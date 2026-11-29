@@ -7,15 +7,15 @@
   padding:16px;
   border:1px solid var(--md-sys-color-outline-variant);
   border-radius:var(--md-sys-shape-corner-medium);
-  background:var(--md-sys-color-surface-container-low);
-  color:var(--md-sys-color-on-surface);
+  background:var(--crowdpoll-color-light-control);
+  color:var(--crowdpoll-color-on-light-control);
   box-shadow:none;
 }
 
 /* ---------- 2. Text ---------- */
 .live-idle-text{
   margin:0 0 8px;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-weight:var(--md-sys-typescale-body-medium-weight);
   font-size:var(--md-sys-typescale-body-medium-size);
   line-height:var(--md-sys-typescale-body-medium-line-height);
@@ -37,8 +37,8 @@
   border:0;
   border-radius:var(--md-sys-shape-corner-full);
   background:transparent;
-  color:var(--md-sys-color-primary);
-  font-family:var(--md-sys-typescale-font);
+  color:var(--crowdpoll-color-control);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-weight:var(--md-sys-typescale-label-large-weight);
   font-size:var(--md-sys-typescale-label-large-size);
   line-height:var(--md-sys-typescale-label-large-line-height);
@@ -60,7 +60,7 @@
 .live-idle-prompt .tab-refresh:focus-visible::before{ opacity:var(--md-sys-state-focus-state-layer-opacity); }
 .live-idle-prompt .tab-refresh:active::before{ opacity:var(--md-sys-state-pressed-state-layer-opacity); }
 .live-idle-prompt .tab-refresh:focus-visible{
-  outline:3px solid var(--md-sys-color-secondary);
+  outline:3px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
 

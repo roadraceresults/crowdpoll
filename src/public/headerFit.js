@@ -1,7 +1,10 @@
 (function () {
   "use strict";
 
-  const LADDER = ["no-name", "no-search"];
+  // In order: the search box becomes its icon (and the user name may then shrink, down to
+  // NAME_MIN_WIDTH), the Create Poll label wraps, the user name goes.
+  const LADDER = ["search-icon", "wrap-create", "no-name"];
+  const NAME_MIN_WIDTH = 200;
   const PHONE_QUERY = "(max-width: 640px)";
   const ATTRIBUTE = "data-header-fit";
 
@@ -18,8 +21,14 @@
     return Boolean(phone) && phone.matches;
   }
 
+  // A user name cut short below its minimum width does not fit either.
+  function nameTooNarrow() {
+    const name = document.getElementById("header-username");
+    return Boolean(name) && name.scrollWidth > name.clientWidth && name.clientWidth < NAME_MIN_WIDTH;
+  }
+
   function overflows() {
-    return header.scrollWidth > header.clientWidth;
+    return header.scrollWidth > header.clientWidth || nameTooNarrow();
   }
 
   function applyTokens(tokens) {
@@ -40,13 +49,35 @@
   }
 
   function syncTerms(tokens) {
-    const searchIsHidden = tokens.includes("no-search");
+    const searchIsHidden = tokens.includes("search-icon");
     if (searchIsHidden && !searchWasHidden) copyHeaderTermsToSearchTab();
     searchWasHidden = searchIsHidden;
   }
 
+  // On phones the user name's box is narrowed to its widest shown line, so the room its wrapped,
+  // right-aligned lines leave unused goes to the left of the Search icon instead.
+  function fitNameToItsLines() {
+    const name = document.getElementById("header-username");
+    if (!name) return;
+    name.style.width = "";
+    if (!isPhone() || !name.firstChild || typeof document.createRange !== "function") return;
+    const range = document.createRange();
+    if (typeof range.getClientRects !== "function") return;
+    range.selectNodeContents(name);
+    const bottom = name.getBoundingClientRect().bottom;
+    let widest = 0;
+    for (const line of Array.from(range.getClientRects())) {
+      if (line.bottom <= bottom + 1) widest = Math.max(widest, line.width);
+    }
+    const style = window.getComputedStyle(name);
+    const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+    if (widest <= 0 || widest >= name.clientWidth - padding - 0.5) return;
+    name.style.width = Math.ceil(widest + (style.boxSizing === "border-box" ? padding : 0)) + "px";
+  }
+
   function evaluate() {
     scheduled = 0;
+    fitNameToItsLines();
     const tokens = [];
     applyTokens(tokens);
     if (!isPhone()) {

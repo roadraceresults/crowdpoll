@@ -17,7 +17,8 @@ Every ratio below was computed with the WCAG 2.2 formula
 - **How**: add a Light alias block in `m3-tokens.css` under `:root:not([data-theme="dark"])` (specificity 0,2,0, above
   the legacy `:root` 0,1,0), the twin of the existing Dark alias block. The legacy blocks stay as they are (Surgical
   Changes); their aliased properties are shadowed in both schemes. Their non-alias properties (`--moss`, `--amber`,
-  `--max-width`, `--shadow` in Light) keep working.
+  `--max-width`, `--shadow` in Light) keep working. Later (TWEAK38), their `--moss` and `--moss-dark` became the 100%
+  CrowdPoll green and their `--line` and `--track` the 20% one, by `var()`: the one edit to them, naming a shade.
 - **Alternatives**: edit the three legacy blocks (three copies to keep in step, and Light still bypasses the roles);
   delete them (removes `--moss`/`--max-width` that other rules read; beyond scope).
 

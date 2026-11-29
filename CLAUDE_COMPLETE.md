@@ -32,12 +32,12 @@ What was built:
   `--md-sys-color-surface-container-lowest` (`#FFFFFF` / `#0A0F0B`) (R9).
 - **A grid reorder keeps a row in use** (R18): `createGrid`'s `render` in `tabs.js` notes a focused `.add-own-input` and
   its selection and re-focuses it (`preventScroll`) after `insertBefore` moves the card.
-- **Buttons** (R11, R12): "Cast Your Vote"; "Cast this vote" / "Cast these votes" / "Remove vote". The sizers keep the
-  old labels ("Submit vote(s)", "Remove vote"), and `.btn-vote-label` is `width:0; min-width:100%`, so the width is
-  unchanged; `fitLabel` shrinks the label in 0.5px steps to 9px, then wraps. The primary button is on the left, the
+- **Buttons** (R11, R12): "Cast Your Vote"; "Cast this vote" / "Cast these votes" / "Remove vote". The front's sizers
+  keep the old labels ("Submit vote(s)", "Remove vote"); the ballot's take its own ("Cast this vote" / "Cast these
+  votes", "Remove vote"); `.btn-vote-label` is `width:0; min-width:100%`, so the sizers set the width; `fitLabel` shrinks the label in 0.5px steps to 9px, then wraps. The primary button is on the left, the
   flip-back on the right, the phone `#voteBar` likewise; Live Results keeps the right edge on the front.
-- **Long ballots** (R13, R14): a maximized desktop ballot of 10 or more choices shows `hr.top-divider` and
-  `.actions--top` (`.top-submit-btn`, `.top-back-btn`) under the title, kept in step with the bottom row by `syncTopRow`;
+- **Long ballots** (R13, R14): a maximized desktop ballot of 10 or more choices shows
+  `.actions--top` (no divider) (`.top-submit-btn`, `.top-back-btn`) under the title, kept in step with the bottom row by `syncTopRow`;
   the names differ because `tabs.js` and the suites find `.submit-vote-btn` / `.back-btn` by `querySelector`. A
   multiple-choice ballot shows "You may select more than one choice." (`.multi-help`) under each shown action row.
 - **Follow** (R15, R16): the maximized back face's `.question-row` has a `.bookmark-btn` between Share and Maximize
@@ -57,14 +57,15 @@ The requirements report is `requirements/20261120-175903-color-contrast/requirem
 What was built:
 - **`m3-tokens.css` sets the aliases for both schemes** (R1): a Light block `:root:not([data-theme="dark"])` beside the
   Dark `:root[data-theme="dark"]` one sets `--ink`, `--paper`, `--paper-raised`, `--line`, `--track`, `--muted`,
-  `--choice-unselected`, `--choice-selected` and the new `--choice-edge` and `--on-choice-selected`. The legacy `:root`
-  palettes of `tabs.css`, `pollCard.css` and `site.css` are shadowed, not edited; their `--moss`, `--moss-dark`,
-  `--amber` and `--shadow` still apply.
+  `--choice-unselected` and the new `--choice-edge` (the amber `--choice-selected` / `--on-choice-selected` were later
+  removed). The legacy `:root`
+  palettes of `tabs.css`, `pollCard.css` and `site.css` are shadowed, not edited; their
+  `--amber` and `--shadow` still apply (`--moss` and `--moss-dark` were later retired).
 - **Page, card and border** (R2, R3): page `#E5EAE2` / `#0A0E0B`, card `#FFFFFF` / `#1C211D` (`surface-container`),
   border `#A3ABA2` / `#4A524B`; Light `--muted` is `on-surface-variant`.
 - **Vote rows** (R4): every row has a 1 px inset `--choice-edge` (`pollCard.css`, a `box-shadow`, so nothing moves and
-  the phone row's transparent border keeps it inside); a selected row is `#643F00` / `#FFB956` with a 2 px inset edge,
-  and its label, radio ring, dot and check take `--on-choice-selected` (`pollCard-m3.css`). Rows are never focusable and
+  the phone row's transparent border keeps it inside); a selected row takes its choice's bar colours: the bar's fill,
+  with its label, radio ring, dot and check in the bar's text-on-fill colour (`pollCard-m3.css`). Rows are never focusable and
   have no disabled look, so no focus or disabled pair exists.
 - **One lift rule for bars** (R5, R7, R8): `barColorsFor` / `darkBarColorsFor` take the stored colour and derive
   `fill = lineColorOn(stored, card)` (`#FFFFFF`, `RESULTS_DARK_SURFACE` `#1C211D`), `track = trackOn(fill, card, tint)`

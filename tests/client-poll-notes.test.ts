@@ -95,19 +95,20 @@ describe("notes on the poll card", () => {
     expect(box.compareDocumentPosition(choices) & p.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(box.hidden).toBe(false);
     expect(box.querySelector(".poll-notes-body")!.innerHTML).toBe("<strong>Bring</strong> a plate");
-    expect(more(viewport).textContent).toBe("Read more...");
+    expect(more(viewport).textContent).toBe("read more...");
     expect(more(viewport).querySelector("svg")).toBeNull();
   });
 
-  it("fills the notes and Read more with --poll-notes-background (#E0E0E0 in Light), Read more keeping its old fill on hover", () => {
+  it("fills the notes and read more with --poll-notes-background (#E0E0E0 in Light), read more turning brand green while the notes are hovered", () => {
     const sheet = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8");
     const rule = (selector: string) => sheet.slice(sheet.indexOf(selector + "{")).split("}")[0]!;
     expect(rule(".card-face .poll-notes")).toContain("background:var(--poll-notes-background);");
     expect(rule(".card-face .poll-notes-more")).toContain("background:var(--poll-notes-background);");
-    expect(sheet).toContain(".card-face .poll-notes-more:hover{ background:color-mix(in srgb, var(--md-sys-color-primary) 16%, var(--md-sys-color-surface-container-low)); }");
+    expect(sheet).toContain(".card-face .poll-notes:hover .poll-notes-more{ background:var(--crowdpoll-green-100-percent); color:#FFFFFF; }");
+    expect(sheet).not.toContain(".poll-notes-more:hover");
     const tokens = readFileSync(path.resolve("src/public/m3-tokens.css"), "utf8");
     expect(tokens).toContain("--poll-notes-background:#E0E0E0;");
-    expect(tokens).toContain("--poll-notes-background:var(--md-sys-color-surface-container-low);");
+    expect(tokens).toContain("--poll-notes-background:var(--crowdpoll-color-light-control);");
   });
 
   it("hides the notes without any, and on a placeholder", async () => {
@@ -129,6 +130,8 @@ describe("notes on the poll card", () => {
     expect(more(viewport).hidden).toBe(true);
     card.applyPoll(detail({ notesPreviewHtml: "Long…", hasMoreNotes: true }));
     expect(more(viewport).hidden).toBe(false);
+    // The last line is cut to half its width so read more sits beside it.
+    expect(viewport.querySelector(".poll-notes-text")!.classList.contains("is-clipped")).toBe(true);
     more(viewport).click();
     expect(asked).toEqual(["p1"]);
   });
@@ -158,8 +161,19 @@ describe("notes on the poll card", () => {
     expect(rule(".card-face .poll-notes-frame")).toContain("display:flex;");
     expect(rule(".card-face .poll-notes-text.is-clipped::before")).toContain("float:right;");
     expect(rule(".card-face .poll-notes-text.is-clipped .poll-notes-cut")).toContain("width:50%;");
+    // Read more sits in the cut half of the last line: the third on wide cards, the second on a phone.
+    expect(rule(".card-face .poll-notes")).toContain("position:relative;");
+    expect(rule(".card-face .poll-notes")).toContain("padding:4px 0 6px 14px;");
+    expect(rule(".card-face .poll-notes-more")).toMatch(/position:absolute;\s*right:8px;\s*bottom:2px;/);
+    // The button's text is the notes' size, on wide cards and phones.
+    expect(rule(".card-face .poll-notes")).toContain("font-size:var(--crowdpoll-notes-size);");
+    expect(rule(".card-face .poll-notes-more")).toContain("font-size:var(--md-sys-typescale-body-medium-size);");
     const phone = readFileSync(path.resolve("src/public/phone-card-m3.css"), "utf8");
-    expect(phone).toContain(".card-face .poll-notes-text.is-clipped .poll-notes-cut{ display:none; }");
+    expect(phone.slice(phone.indexOf(".card-face .poll-notes-more{")).split("}")[0]).toContain("font-size:var(--md-sys-typescale-body-medium-size);");
+    expect(phone).not.toContain(".poll-notes-cut{ display:none; }");
+    expect(phone).toMatch(/\.card-face \.poll-notes-text\{\s*-webkit-line-clamp:2;\s*line-clamp:2;\s*\}/);
+    expect(phone).toContain(".card-face .poll-notes-more{ right:8px; bottom:6px; }");
+    expect(phone).not.toContain("line-clamp:1;");
   });
 
   it("maps the preview fields in toPollDetail, empty for a placeholder", async () => {

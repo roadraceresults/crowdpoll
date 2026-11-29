@@ -22,7 +22,6 @@
     font-size:var(--md-sys-typescale-label-small-size);
     line-height:var(--md-sys-typescale-label-small-line-height);
   }
-  .admin-tab-bar .tab.is-active::after{ left:14px; right:14px; }
 
   .admin-card-list{ gap:16px; }
   .admin-result-row{ gap:16px; }
@@ -34,7 +33,7 @@
     height:6px;
     margin:0 10px;
     border-radius:var(--md-sys-shape-corner-full);
-    background:var(--md-sys-color-primary);
+    background:var(--crowdpoll-color-control);
     vertical-align:middle;
   }
   .admin-search{ gap:9px; margin-bottom:16px; }
@@ -59,13 +58,13 @@
     min-height:48px;
     justify-content:flex-end;
     overflow:visible;
-    border:1px solid var(--md-sys-color-primary);
+    border:1px solid var(--crowdpoll-color-control);
     border-radius:20px 20px 0 0;
-    background:var(--md-sys-color-secondary-container);
+    background:var(--crowdpoll-color-alternate-control);
   }
   .admin-search-toggle[aria-expanded="false"]{ border-radius:20px; }
   .admin-search-toggle-row + .admin-search{
-    border-color:var(--md-sys-color-primary);
+    border-color:var(--crowdpoll-color-control);
     border-top:0;
     border-top-left-radius:0;
     border-top-right-radius:0;

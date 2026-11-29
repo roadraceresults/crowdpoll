@@ -11,7 +11,7 @@
 
 .line-graph-title{
   margin:0;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-title-font);
   font-size:var(--md-sys-typescale-title-large-size);
   font-weight:var(--md-sys-typescale-title-large-weight);
   line-height:var(--md-sys-typescale-title-large-line-height);
@@ -22,20 +22,20 @@
 
 .line-graph-subtitle{
   margin:-4px 0 0;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-title-font);
   font-size:var(--md-sys-typescale-label-small-size);
   line-height:var(--md-sys-typescale-label-small-line-height);
   letter-spacing:var(--md-sys-typescale-label-small-tracking);
-  color:var(--md-sys-color-on-surface-variant);
+  color:var(--md-sys-color-on-surface);
 }
 
 .line-graph-note{
   margin:0;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-article-font);
   font-size:var(--md-sys-typescale-body-medium-size);
   line-height:var(--md-sys-typescale-body-medium-line-height);
   letter-spacing:var(--md-sys-typescale-body-medium-tracking);
-  color:var(--md-sys-color-on-surface-variant);
+  color:var(--md-sys-color-on-surface);
 }
 .line-graph-note[hidden]{ display:none; }
 
@@ -44,7 +44,7 @@
   display:flex;
   align-items:baseline;
   gap:16px;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-label-large-size);
   line-height:var(--md-sys-typescale-label-large-line-height);
   letter-spacing:var(--md-sys-typescale-label-large-tracking);
@@ -66,7 +66,7 @@
   justify-content:start;
   justify-items:start;
   column-gap:4px;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-label-small-size);
   line-height:var(--md-sys-typescale-label-small-line-height);
   letter-spacing:-.4px;
@@ -101,8 +101,8 @@
   text-align:start;
 }
 .line-graph-legend-entry[aria-pressed="true"]{
-  background:var(--md-sys-color-secondary-container);
-  color:var(--md-sys-color-on-secondary-container);
+  background:var(--crowdpoll-color-alternate-control);
+  color:var(--crowdpoll-color-on-alternate-control);
 }
 .line-graph.has-highlight .line-graph-legend-entry[aria-pressed="false"]{ opacity:0.6; }
 
@@ -120,13 +120,13 @@
   /* min-width:4.5ch; */
   font-variant-numeric:tabular-nums;
   font-weight:var(--md-sys-typescale-label-large-weight);
-  color:var(--md-sys-color-on-surface-variant);
+  color:var(--md-sys-color-on-surface);
 }
 .line-graph-legend-entry[aria-pressed="true"] .line-graph-legend-pct{ color:inherit; }
 
 .line-graph-total{
   margin-left:auto;
-  color:var(--md-sys-color-on-surface-variant);
+  color:var(--md-sys-color-on-surface);
 }
 
 /* Outlined button: https://m3.material.io/components/buttons/specs */
@@ -141,12 +141,12 @@
   border-radius:var(--md-sys-shape-corner-full);
   background:transparent;
   cursor:pointer;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-label-small-size);
   font-weight:var(--md-sys-typescale-label-small-weight);
   line-height:var(--md-sys-typescale-label-small-line-height);
   letter-spacing:var(--md-sys-typescale-label-small-tracking);
-  color:var(--md-sys-color-primary);
+  color:var(--crowdpoll-color-control);
 }
 .line-graph-show-all[hidden]{ display:none; }
 
@@ -157,8 +157,8 @@
 }
 
 .line-graph-svg text{
-  fill:var(--md-sys-color-on-surface-variant);
-  font-family:var(--md-sys-typescale-font);
+  fill:var(--md-sys-color-on-surface);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-label-small-size);
   letter-spacing:var(--md-sys-typescale-label-small-tracking);
 }
@@ -229,7 +229,7 @@
   border-radius:0;
   background:transparent;
   cursor:pointer;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-label-small-size);
   font-weight:var(--md-sys-typescale-label-small-weight);
   line-height:var(--md-sys-typescale-label-small-line-height);
@@ -247,8 +247,8 @@
 }
 
 .line-graph-segment[aria-pressed="true"]{
-  background:var(--md-sys-color-secondary-container);
-  color:var(--md-sys-color-on-secondary-container);
+  background:var(--crowdpoll-color-alternate-control);
+  color:var(--crowdpoll-color-on-alternate-control);
 }
 
 .line-graph-segment-icon{
@@ -281,7 +281,7 @@
 .line-graph-legend-entry:focus-visible,
 .line-graph-show-all:focus-visible,
 .line-graph-plot:focus-visible{
-  outline:3px solid var(--md-sys-color-secondary);
+  outline:3px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
 .line-graph-plot:focus:not(:focus-visible){ outline:none; }

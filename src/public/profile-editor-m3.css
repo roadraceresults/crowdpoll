@@ -1,11 +1,8 @@
 /* Material 3 profile editor current values: https://m3.material.io/components/text-fields/specs */
 
 /* ---------- 5. Current values ---------- */
+/* A current value's label is the same size as a new value's (the card's field label); only its colour is its own. */
 .card-shell-body .card-shell-group:has(.profile-current) > label{
-  font-weight:var(--md-sys-typescale-body-small-weight);
-  font-size:var(--md-sys-typescale-body-small-size);
-  line-height:var(--md-sys-typescale-body-small-line-height);
-  letter-spacing:var(--md-sys-typescale-body-small-tracking);
   color:var(--md-sys-color-on-surface-variant);
 }
 .card-shell-body .card-shell-group input.profile-current,
@@ -17,7 +14,7 @@
   background:transparent;
   box-shadow:none;
   outline:none;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-weight:var(--md-sys-typescale-body-large-weight);
   font-size:var(--md-sys-typescale-body-large-size);
   line-height:var(--md-sys-typescale-body-large-line-height);
@@ -64,8 +61,8 @@
   width:min(440px, 100%);
   padding:24px;
   border-radius:28px;
-  background:var(--md-sys-color-surface-container-high);
-  color:var(--md-sys-color-on-surface);
+  background:var(--crowdpoll-color-light-control);
+  color:var(--crowdpoll-color-on-light-control);
 }
 
 .delete-dialog-title{ margin:0 0 16px; font-size:var(--md-sys-typescale-headline-small-size); }
@@ -82,7 +79,7 @@
   border:0;
   border-radius:20px;
   background:transparent;
-  color:var(--md-sys-color-primary);
+  color:var(--crowdpoll-color-control);
   font-size:var(--md-sys-typescale-label-large-size);
   cursor:pointer;
 }

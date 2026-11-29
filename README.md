@@ -161,7 +161,7 @@ delivery network.
   with its text still easy to read.
 - **Result percentages** — on a single-choice poll a bar shows the share of voters who chose it. On a
   multiple-choice poll it shows the share of all the selections made, so the bars add up to 100%.
-- **Look and dark mode** — the site follows Google's Material 3 design, in the Roboto typeface:
+- **Look and dark mode** — the site follows Google's Material 3 design, in the Oswald typeface (notes in Source Serif 4):
   tabs, buttons, menus, dialogs and short messages ("snackbars") look and respond the same way
   everywhere. The site is light for everyone, whatever your device's own light or dark setting.
 - **Site Settings** — the avatar menu's Site Settings item (a gear, for every logged-in user) opens a

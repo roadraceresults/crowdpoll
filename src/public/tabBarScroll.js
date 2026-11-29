@@ -82,10 +82,49 @@
     return tabBar.querySelector('.tab[data-tab="' + name + '"]');
   }
 
+  // The menu's tabs in related groups, a line between one group and the next.
+  const MENU_GROUPS = { home: 0, "your-polls": 1, "shared-with-you": 1, "your-votes": 1, trending: 2, newest: 2, watching: 2, live: 2, search: 3 };
+  const REFRESH_GLYPH = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>';
+
+  function menuDivider() {
+    const line = document.createElement("div");
+    line.className = "tab-menu-divider";
+    line.setAttribute("role", "separator");
+    return line;
+  }
+
+  // A row of icon buttons above the tabs; for now the Tab Bar's Refresh, which it presses.
+  function menuActions() {
+    const refresh = document.getElementById("refreshBtn");
+    if (!refresh) return null;
+    const row = document.createElement("div");
+    row.className = "tab-menu-actions";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "tab-menu-action";
+    button.dataset.action = "refresh";
+    button.setAttribute("role", "menuitem");
+    button.setAttribute("aria-label", "Refresh");
+    button.title = refresh.title || "Refresh";
+    if (refresh.getAttribute("aria-disabled") === "true" || refresh.disabled) button.setAttribute("aria-disabled", "true");
+    button.innerHTML = REFRESH_GLYPH;
+    row.appendChild(button);
+    return row;
+  }
+
   function buildTabMenu() {
     menu.textContent = "";
+    const actions = menuActions();
+    if (actions) {
+      menu.appendChild(actions);
+      menu.appendChild(menuDivider());
+    }
+    let group = null;
     tabBar.querySelectorAll(".tab").forEach((tab) => {
       if (tab.hidden) return;
+      const tabGroup = MENU_GROUPS[tab.dataset.tab];
+      if (group !== null && tabGroup !== group) menu.appendChild(menuDivider());
+      group = tabGroup;
       const item = document.createElement("button");
       item.type = "button";
       item.className = "tab-menu-item";
@@ -103,7 +142,7 @@
   }
 
   function menuItems() {
-    return Array.from(menu.querySelectorAll(".tab-menu-item"));
+    return Array.from(menu.querySelectorAll(".tab-menu-action, .tab-menu-item"));
   }
 
   function setMenuOpen(open, focusTarget) {
@@ -111,8 +150,8 @@
     menu.hidden = !open;
     openers.forEach((button) => button.setAttribute("aria-expanded", String(open && button === opener)));
     if (open) {
-      const items = menuItems();
-      const current = items.find((item) => item.classList.contains("is-active")) || items[0];
+      const tabs = Array.from(menu.querySelectorAll(".tab-menu-item"));
+      const current = tabs.find((item) => item.classList.contains("is-active")) || tabs[0] || menuItems()[0];
       if (current) current.focus();
     } else if (focusTarget) {
       opener.focus();
@@ -161,10 +200,19 @@
     });
   });
   menu.addEventListener("click", (event) => {
+    const action = event.target.closest(".tab-menu-action");
+    if (action) {
+      if (action.getAttribute("aria-disabled") === "true") return;
+      const refresh = document.getElementById("refreshBtn");
+      setMenuOpen(false, true);
+      if (refresh) refresh.click();
+      return;
+    }
     const item = event.target.closest(".tab-menu-item");
     if (item) chooseMenuItem(item);
   });
   menu.addEventListener("keydown", moveMenuFocus);
   document.addEventListener("keydown", closeMenuOnEscape);
-  document.addEventListener("click", closeMenuOnOutsideClick);
+  // In the capture phase, so a control that stops its click (the header's menu, a card's buttons) still closes the menu.
+  document.addEventListener("click", closeMenuOnOutsideClick, true);
 })();

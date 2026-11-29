@@ -16,7 +16,7 @@ There is **no HTTP, database or configuration contract change**; `postman/openap
 
 | Property | Value | Meaning |
 |---|---|---|
-| `--header-search-min-width` | `200px` | The narrowest the header search box shrinks to before the `no-search` step hides it |
+| `--header-search-min-width` | `200px` | The narrowest the header search box shrinks to before the `search-icon` step narrows it to its icon (COLOR-CONTRAST TWEAK120) |
 
 ## C3. Header layout (new sheet, inside `@media not all and (max-width: 639.98px)`)
 
@@ -34,8 +34,12 @@ All of C3 sits inside the wide-range query, so below 640 px the header is exactl
 
 | Selector | Rule |
 |---|---|
+| `#header-username` | `min-width:0; max-width:300px; overflow:hidden; text-overflow:ellipsis` (COLOR-CONTRAST TWEAK120) |
+| `html[data-header-fit~="search-icon"] .site-header > .header-search` | `flex:0 0 auto; width:40px; min-width:0; padding:0`: the box becomes its icon, which opens the Search tab |
+| `html[data-header-fit~="search-icon"] .header-search > :not(.search-icon-btn)` | `display:none` |
+| `html[data-header-fit~="search-icon"]` `.site-header > .header-actions`, `.header-user` | `flex-shrink:1; min-width:0`: the user name may now shrink, down to 200 px |
+| `html[data-header-fit~="wrap-create"] .header-nav-link` | `width:min-content; white-space:normal; text-align:center`, Label Medium size on the Label Small line height: "Create" over "Poll", no taller than the 24 px icon |
 | `html[data-header-fit~="no-name"] #header-username` | `display:none` |
-| `html[data-header-fit~="no-search"] .header-search` | `display:none` |
 
 ## C5. Search tab field (`single-column-m3.css`)
 
@@ -43,21 +47,21 @@ All of C3 sits inside the wide-range query, so below 640 px the header is exactl
 |---|---|
 | `.search-tab-form` | `display:none` by default; the field's look (row, height 40 px, border, input) outside any media query |
 | `.search-tab-form` in the phone query | `display:flex` (as in 030) |
-| `html[data-header-fit~="no-search"] .search-tab-form` | `display:flex` |
+| `html[data-header-fit~="no-search"] .search-tab-form` | `display:flex` (since removed: the Search tab field shows at every width) |
 
 ## C6. `headerFit.js`
 
 - Loaded with `defer` after `app.js`, on all seven pages. Returns at once if `#site-header` is missing.
 - Guards `matchMedia` and `ResizeObserver` the way `m3-ripple.js` and `floatingActions.js` do.
-- Writes only `data-header-fit` on `document.documentElement`, and (while `no-search` is set) the value of `#searchTabBox` and, through `window.SiteSearch.set`, the header box.
+- Writes only `data-header-fit` on `document.documentElement`, and (while `search-icon` is set) the value of `#searchTabBox` and, through `window.SiteSearch.set`, the header box.
 - Exposes nothing on `window`.
 
 ## C7. Behavior
 
-1. Measurement starts from no tokens and applies, in order, `no-name`, `no-search`, re-measuring after each and stopping as soon as the row fits. `app.js` renders the Create Poll link only for a user who may create polls (FIX07), so no step hides it.
+1. Measurement starts from no tokens and applies, in order, `search-icon`, `wrap-create`, `no-name` (COLOR-CONTRAST TWEAK120; it was `no-name`, `no-search`), re-measuring after each and stopping as soon as the row fits. The row does not fit when it overflows, or when the user name is cut short below 200 px. `app.js` renders the Create Poll link only for a user who may create polls (FIX07), so no step hides it.
 2. On a phone (`max-width: 639.98px`) the attribute is removed.
 3. Triggers: header resize, header or one of its direct children changing size (a text-size change), header children replaced, fonts ready, the phone query changing; coalesced to one frame.
-4. Entering `no-search` copies the header box's terms into the Search tab field; while it is set, typing in the field is copied to the header box.
+4. Entering `search-icon` copies the header box's terms into the Search tab field; while it is set, typing in the field is copied to the header box.
 
 ## C8. Tab sizing from 900 px and the Create Poll icon
 

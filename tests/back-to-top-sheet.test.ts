@@ -17,7 +17,7 @@ describe("the back-to-top sheet", () => {
 
   it("has its own green, the same in both colour schemes", () => {
     expect(sheet).toContain("background:#3A8C5D;");
-    expect(sheet).toContain("color:var(--md-sys-color-on-primary);");
+    expect(sheet).toContain("color:var(--crowdpoll-color-on-control);");
   });
 
   it("is hidden until backToTopFab.js adds the visible class", () => {
@@ -32,7 +32,7 @@ describe("the back-to-top sheet", () => {
   });
 
   it("gives the button a visible focus outline", () => {
-    expect(flat(sheet)).toContain(".back-to-top-fab:focus-visible{ outline:3px solid var(--md-sys-color-secondary); outline-offset:2px; }");
+    expect(flat(sheet)).toContain(".back-to-top-fab:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:2px; }");
   });
 
   it("carries no token section, dark twin, literal font size or comment", () => {

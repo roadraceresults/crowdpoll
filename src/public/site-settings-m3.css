@@ -28,7 +28,7 @@
   align-items:center;
   gap:12px;
   min-height:48px;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-weight:var(--md-sys-typescale-body-large-weight);
   font-size:var(--md-sys-typescale-body-large-size);
   line-height:var(--md-sys-typescale-body-large-line-height);
@@ -73,18 +73,18 @@
   height:10px;
   margin:-5px 0 0 -5px;
   border-radius:50%;
-  background:var(--md-sys-color-primary);
+  background:var(--crowdpoll-color-control);
   transform:scale(0);
   transition:transform 0.15s ease;
 }
 .card-shell-body .settings-group input[type="radio"]:hover::before{ opacity:var(--md-sys-state-hover-state-layer-opacity); }
 .card-shell-body .settings-group input[type="radio"]:focus-visible::before{ opacity:var(--md-sys-state-focus-state-layer-opacity); }
 .card-shell-body .settings-group input[type="radio"]:active::before{ opacity:var(--md-sys-state-pressed-state-layer-opacity); }
-.card-shell-body .settings-group input[type="radio"]:checked{ border-color:var(--md-sys-color-primary); }
-.card-shell-body .settings-group input[type="radio"]:checked::before{ background:var(--md-sys-color-primary); }
+.card-shell-body .settings-group input[type="radio"]:checked{ border-color:var(--crowdpoll-color-control); }
+.card-shell-body .settings-group input[type="radio"]:checked::before{ background:var(--crowdpoll-color-control); }
 .card-shell-body .settings-group input[type="radio"]:checked::after{ transform:scale(1); }
 .card-shell-body .settings-group input[type="radio"]:focus-visible{
-  outline:3px solid var(--md-sys-color-secondary);
+  outline:3px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
 

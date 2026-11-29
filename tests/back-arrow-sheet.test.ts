@@ -32,8 +32,8 @@ describe("the back-arrow sheet", () => {
       "width:40px;",
       "height:40px;",
       "border-radius:var(--md-sys-shape-corner-full);",
-      "background:var(--icon-button-background);",
-      "color:var(--md-sys-color-on-secondary-container);",
+      "background:var(--crowdpoll-color-light-control);",
+      "color:var(--crowdpoll-color-on-light-control);",
       "pointer-events:auto;"
     ]) expect(button).toContain(decl);
     expect(rule(".back-arrow svg")).toContain("width:26px; height:26px;");
@@ -43,7 +43,7 @@ describe("the back-arrow sheet", () => {
     expect(rule(".back-arrow:hover::before")).toContain("opacity:var(--md-sys-state-hover-state-layer-opacity);");
     expect(rule(".back-arrow:focus-visible::before")).toContain("opacity:var(--md-sys-state-focus-state-layer-opacity);");
     expect(rule(".back-arrow:active::before")).toContain("opacity:var(--md-sys-state-pressed-state-layer-opacity);");
-    expect(flat(sheet)).toContain(".back-arrow:focus-visible{ outline:3px solid var(--md-sys-color-secondary); outline-offset:2px; }");
+    expect(flat(sheet)).toContain(".back-arrow:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:2px; }");
   });
 
   it("carries no token section, dark twin, literal font size or comment", () => {

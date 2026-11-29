@@ -200,7 +200,7 @@ describe("the ballot where there is nothing to remove", () => {
     expect(selectedLabels(page)).toEqual([]);
     expect(submitBtn(page).disabled).toBe(true);
     expect(submitLabel(page)).toBe("Cast this vote");
-    expect(Array.from(submitBtn(page).querySelectorAll(".btn-vote-sizer")).map((el) => el.textContent)).toEqual(["Submit vote", ""]);
+    expect(Array.from(submitBtn(page).querySelectorAll(".btn-vote-sizer")).map((el) => el.textContent)).toEqual(["Cast this vote", ""]);
   });
 });
 

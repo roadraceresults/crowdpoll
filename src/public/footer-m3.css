@@ -1,16 +1,18 @@
-/* The footer is appended to <body> after .page; positioned and lifted like .page, it is drawn above the
-   page glows (.page-decor, fixed at z-index 0) instead of under them, so its colours stay its own. */
+/* The footer is appended to <body> after .page and .page-decor. At z-index 0, as the glows are, it is drawn
+   above them (it comes later), so its colours stay its own; and below .page (z-index 1), so the fixed
+   header, the Tab Bar and the avatar menu inside .page are drawn over it. */
 .site-footer{
   position:relative;
-  z-index:1;
+  z-index:0;
   box-sizing:border-box;
   width:min(calc(100% - 40px), calc(var(--max-width, 1280px) - 40px));
   margin:0 auto calc(16px + var(--cookie-banner-offset, 0px));
   padding:18px 16px 12px;
   border-radius:16px;
-  background:var(--md-sys-color-primary);
-  color:var(--md-sys-color-on-primary);
+  background:var(--crowdpoll-color-control);
+  color:var(--crowdpoll-color-on-control);
   text-align:center;
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-body-small-size);
 }
 
@@ -20,4 +22,4 @@
 
 .site-footer a:hover{ text-decoration-thickness:2px; }
 
-.site-footer a:focus-visible{ outline:2px solid var(--md-sys-color-on-primary); outline-offset:2px; border-radius:2px; }
+.site-footer a:focus-visible{ outline:2px solid var(--crowdpoll-color-on-control); outline-offset:2px; border-radius:2px; }

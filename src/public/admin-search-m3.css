@@ -5,11 +5,11 @@
   display:flex;
   flex-direction:column;
   gap:16px;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   color:var(--md-sys-color-on-surface);
 }
 .admin-search :is(button, input, select){
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   filter:none;
 }
 
@@ -41,8 +41,8 @@
 .admin-search .m3-outlined :is(input, select):hover{ border-color:var(--md-sys-color-on-surface); }
 .admin-search .m3-outlined :is(input, select):focus{
   outline:none;
-  border-color:var(--md-sys-color-primary);
-  box-shadow:0 0 0 1px var(--md-sys-color-primary);
+  border-color:var(--crowdpoll-color-control);
+  box-shadow:0 0 0 1px var(--crowdpoll-color-control);
 }
 .admin-search .m3-outlined label{
   position:absolute;
@@ -68,7 +68,7 @@
   line-height:var(--md-sys-typescale-body-small-line-height);
   letter-spacing:var(--md-sys-typescale-body-small-tracking);
 }
-.admin-search .m3-outlined :is(input, select):focus ~ label{ color:var(--md-sys-color-primary); }
+.admin-search .m3-outlined :is(input, select):focus ~ label{ color:var(--crowdpoll-color-control); }
 
 /* An operator beside its value, in equal columns so the longer labels fit, stacked under 320px. */
 .admin-search .admin-field-pair{
@@ -103,14 +103,15 @@
   letter-spacing:var(--md-sys-typescale-label-large-tracking);
   cursor:pointer;
 }
+/* Filled like the admin card's buttons: the light CrowdPoll tan with black text, in both schemes. */
 .admin-search .admin-search-btn{
-  background:var(--md-sys-color-primary);
-  color:var(--md-sys-color-on-primary);
+  background:var(--crowdpoll-tan-light);
+  color:#000000;
 }
 .admin-search .admin-search-clear{
   padding:0 12px;
   background:transparent;
-  color:var(--md-sys-color-primary);
+  color:var(--crowdpoll-color-control);
 }
 .admin-search .admin-search-clear{
   display:inline-flex;
@@ -122,7 +123,7 @@
   width:24px;
   height:24px;
 }
-.admin-search .admin-search-clear svg path{ stroke:var(--md-sys-color-on-primary); }
+.admin-search .admin-search-clear svg path{ stroke:var(--crowdpoll-color-on-control); }
 .admin-search .admin-search-btn::before,
 .admin-search .admin-search-clear::before{
   content:'';
@@ -140,7 +141,7 @@
 .admin-search .admin-search-clear:active::before{ opacity:var(--md-sys-state-pressed-state-layer-opacity); }
 .admin-search .admin-search-btn:focus-visible,
 .admin-search .admin-search-clear:focus-visible{
-  outline:2px solid var(--md-sys-color-primary);
+  outline:2px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
 
@@ -190,14 +191,14 @@
   width:10px;
   height:10px;
   border-radius:var(--md-sys-shape-corner-full);
-  background:var(--md-sys-color-primary);
+  background:var(--crowdpoll-color-control);
   transform:scale(0);
   transition:transform 0.12s ease-in-out;
 }
-.admin-search .admin-radio input:checked{ border-color:var(--md-sys-color-primary); }
+.admin-search .admin-radio input:checked{ border-color:var(--crowdpoll-color-control); }
 .admin-search .admin-radio input:checked::before{ transform:scale(1); }
 .admin-search .admin-radio input:focus-visible{
-  outline:2px solid var(--md-sys-color-primary);
+  outline:2px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
 @media (prefers-reduced-motion: reduce){
@@ -251,18 +252,18 @@
   width:4px;
   height:9px;
   margin-top:-2px;
-  border:solid var(--md-sys-color-on-primary);
+  border:solid var(--crowdpoll-color-on-control);
   border-width:0 2px 2px 0;
   transform:rotate(45deg) scale(0);
   transition:transform 0.12s ease-in-out;
 }
 .admin-search .admin-checkbox input:checked{
-  border-color:var(--md-sys-color-primary);
-  background:var(--md-sys-color-primary);
+  border-color:var(--crowdpoll-color-control);
+  background:var(--crowdpoll-color-control);
 }
 .admin-search .admin-checkbox input:checked::before{ transform:rotate(45deg) scale(1); }
 .admin-search .admin-checkbox input:focus-visible{
-  outline:2px solid var(--md-sys-color-primary);
+  outline:2px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
 @media (prefers-reduced-motion: reduce){
@@ -271,7 +272,7 @@
 
 /* ---------- 5. The status line: supporting text under the view tabs ---------- */
 .admin-search-notice{
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-body-small-size);
   line-height:var(--md-sys-typescale-body-small-line-height);
   font-weight:var(--md-sys-typescale-body-small-weight);
@@ -300,8 +301,8 @@
   border:0;
   border-radius:var(--md-sys-shape-corner-full);
   background:transparent;
-  color:var(--md-sys-color-primary);
-  font-family:var(--md-sys-typescale-font);
+  color:var(--crowdpoll-color-control);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-label-large-size);
   line-height:var(--md-sys-typescale-label-large-line-height);
   font-weight:var(--md-sys-typescale-label-large-weight);
@@ -321,7 +322,7 @@
 .admin-search-toggle:focus-visible::before{ opacity:var(--md-sys-state-focus-state-layer-opacity); }
 .admin-search-toggle:active::before{ opacity:var(--md-sys-state-pressed-state-layer-opacity); }
 .admin-search-toggle:focus-visible{
-  outline:2px solid var(--md-sys-color-primary);
+  outline:2px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
 .admin-search-toggle svg{ width:24px; height:24px; }
@@ -330,10 +331,25 @@
 /* ---------- 7. Result rows: one disclosure button per poll in a shared frame, its card under it ---------- */
 /* Material 3 lists: https://m3.material.io/components/lists/specs */
 .admin-result{ position:relative; }
-.admin-result:nth-child(even){ background:var(--md-sys-color-surface-container); }
+/* Every other result, and an open one with its admin card, are the 30% green with black text, in both schemes. */
+.admin-result:nth-child(even){ background:var(--admin-row-alternate); color:var(--on-admin-row-alternate); }
 .admin-result.admin-result--open{
-  background:var(--md-sys-color-secondary-container);
-  color:var(--md-sys-color-on-secondary-container);
+  background:var(--admin-row-alternate);
+  color:var(--on-admin-row-alternate);
+}
+/* In Dark those rows take the Light text and surface colours, so the row and the admin card inside it read as they
+   do in Light: black text, green rings, white fields and 10% green panels on the 30% green. */
+:root[data-theme="dark"] :is(.admin-result:nth-child(even), .admin-result.admin-result--open){
+  color-scheme:light;
+  --md-sys-color-surface:#FFFFFF;
+  --md-sys-color-on-surface:#000000;
+  --md-sys-color-on-surface-variant:var(--crowdpoll-green-100-percent);
+  --md-sys-color-outline-variant:var(--crowdpoll-green-50-percent);
+  --muted:var(--crowdpoll-green-100-percent);
+  --line:var(--crowdpoll-green-50-percent);
+  --paper-raised:#FFFFFF;
+  --crowdpoll-color-light-control:var(--crowdpoll-green-10-percent);
+  --crowdpoll-color-on-light-control:var(--crowdpoll-green-100-percent);
 }
 .admin-result-row{
   position:relative;
@@ -349,8 +365,8 @@
   border:0;
   border-radius:inherit;
   background:transparent;
-  color:var(--md-sys-color-on-surface-variant);
-  font-family:var(--md-sys-typescale-font);
+  color:var(--md-sys-color-on-surface);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-body-medium-size);
   line-height:var(--md-sys-typescale-body-medium-line-height);
   font-weight:var(--md-sys-typescale-body-medium-weight);
@@ -372,7 +388,7 @@
 .admin-result-row:focus-visible::before{ opacity:var(--md-sys-state-focus-state-layer-opacity); }
 .admin-result-row:active::before{ opacity:var(--md-sys-state-pressed-state-layer-opacity); }
 .admin-result-row:focus-visible{
-  outline:2px solid var(--md-sys-color-primary);
+  outline:2px solid var(--crowdpoll-color-control);
   outline-offset:-2px;
 }
 .admin-result-row:disabled{
@@ -383,7 +399,7 @@
 .admin-result--open .admin-result-row{
   border-bottom-left-radius:0;
   border-bottom-right-radius:0;
-  color:var(--md-sys-color-on-secondary-container);
+  color:var(--on-admin-row-alternate);
 }
 .admin-result--open .admin-result-row:disabled{ opacity:1; }
 .admin-result-main{
@@ -411,7 +427,7 @@
   color:var(--md-sys-color-on-surface);
   font-weight:var(--md-sys-typescale-title-medium-weight);
 }
-.admin-result--open .admin-result-title{ color:var(--md-sys-color-on-secondary-container); }
+.admin-result:is(:nth-child(even), .admin-result--open) :is(.admin-result-row, .admin-result-title){ color:var(--on-admin-row-alternate); }
 .admin-result-subtitle{ font-weight:var(--md-sys-typescale-body-large-weight); }
 .admin-result-facts > span{ overflow-wrap:anywhere; }
 .admin-result-facts > span:not(:first-child)::before{
@@ -421,7 +437,7 @@
   height:6px;
   margin:0 10px;
   border-radius:var(--md-sys-shape-corner-full);
-  background:var(--md-sys-color-primary);
+  background:var(--crowdpoll-color-control);
   vertical-align:middle;
 }
 .admin-result-subtitle:empty,
@@ -454,14 +470,14 @@
 .admin-result-open svg{ width:36px; height:36px; }
 .admin-result-open:hover .admin-result-open-disc{ opacity:0.92; }
 .admin-result-open:focus-visible{
-  outline:2px solid var(--md-sys-color-primary);
+  outline:2px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
-.admin-result-open-disc{ fill:var(--md-sys-color-primary); }
-.admin-result-open-mark{ fill:var(--md-sys-color-on-primary); }
+.admin-result-open-disc{ fill:var(--crowdpoll-color-control); }
+.admin-result-open-mark{ fill:var(--crowdpoll-color-on-control); }
 .admin-result-open-stroke{
   fill:none;
-  stroke:var(--md-sys-color-on-primary);
+  stroke:var(--crowdpoll-color-on-control);
   stroke-width:2.4;
 }
 .admin-result-panel{ padding:4px 12px 20px; }

@@ -3771,7 +3771,7 @@
                       ],
                       "pattern": "^#[0-9A-Fa-f]{6}$"
                     },
-                    "description": "One bar color per entry of labels, in the same order: a palette hex code (any letter case, stored in the palette's spelling), a color the poll already stores on a choice, or null for Automatic. A list of a different length, or any other entry, is refused with 400 and nothing is saved. Labels sent without colors replace the choices with none colored. Sent alone, it sets the colors of the existing choices by position and changes no id, label or vote."
+                    "description": "One bar color per entry of labels, in the same order: a palette hex code (any letter case, stored in the palette's spelling), or null for Automatic. A color outside the palette that the poll already stores is ignored and saved as Automatic. A list of a different length, or any other entry, is refused with 400 and nothing is saved. Labels sent without colors replace the choices with none colored. Sent alone, it sets the colors of the existing choices by position and changes no id, label or vote."
                   },
                   "timeZone": {
                     "type": "string",
@@ -4031,7 +4031,7 @@
                       ],
                       "pattern": "^#[0-9A-Fa-f]{6}$"
                     },
-                    "description": "One bar color per entry of labels, in the same order: a palette hex code (any letter case, stored in the palette's spelling), a color the poll already stores on a choice, or null for Automatic. A list of a different length, or any other entry, is refused with 400 and nothing is saved. Labels sent without colors replace the choices with none colored. Ignored when no label is sent."
+                    "description": "One bar color per entry of labels, in the same order: a palette hex code (any letter case, stored in the palette's spelling), or null for Automatic. A color outside the palette that the poll already stores is ignored and saved as Automatic. A list of a different length, or any other entry, is refused with 400 and nothing is saved. Labels sent without colors replace the choices with none colored. Ignored when no label is sent."
                   },
                   "timeZone": {
                     "type": "string",
@@ -5787,7 +5787,7 @@
                       ],
                       "pattern": "^#[0-9A-Fa-f]{6}$"
                     },
-                    "description": "Exactly one entry per choice, in choice order: a palette hex code (any letter case), a color the poll already stores on a choice, or null for Automatic."
+                    "description": "Exactly one entry per choice, in choice order: a palette hex code (any letter case), or null for Automatic. A color outside the palette that the poll already stores is ignored and saved as Automatic."
                   },
                   "timeZone": {
                     "type": "string",
@@ -6461,6 +6461,34 @@
         "responses": {
           "200": {
             "description": "The Terms of Service, open to everyone (the terms gate lets it through)"
+          }
+        }
+      }
+    },
+    "/faq": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "operationId": "faqPage",
+        "summary": "Frequently Asked Questions, open to everyone",
+        "responses": {
+          "200": {
+            "description": "Frequently Asked Questions, open to everyone"
+          }
+        }
+      }
+    },
+    "/contact": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "operationId": "contactPage",
+        "summary": "How to contact CrowdPoll, open to everyone",
+        "responses": {
+          "200": {
+            "description": "How to contact CrowdPoll, open to everyone"
           }
         }
       }

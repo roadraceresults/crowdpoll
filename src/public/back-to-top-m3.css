@@ -11,7 +11,7 @@
   border:none;
   border-radius:16px;
   background:#3A8C5D;
-  color:var(--md-sys-color-on-primary);
+  color:var(--crowdpoll-color-on-control);
   cursor:pointer;
   opacity:0;
   transform:translateY(8px);
@@ -27,7 +27,7 @@
   pointer-events:auto;
 }
 
-.back-to-top-fab:focus-visible{ outline:3px solid var(--md-sys-color-secondary); outline-offset:2px; }
+.back-to-top-fab:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:2px; }
 
 @media (prefers-reduced-motion: reduce){
   .back-to-top-fab{ transition:none; }

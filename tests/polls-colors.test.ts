@@ -252,7 +252,7 @@ describe("colors on a poll that has votes", () => {
   });
 });
 
-describe("a color the poll already stores", () => {
+describe("a stored color the palette does not hold", () => {
   const stored = [
     { id: "s1", label: "Left", position: 0, color: "#123456" },
     { id: "s2", label: "Right", position: 1 }
@@ -260,27 +260,27 @@ describe("a color the poll already stores", () => {
   const colorsRoute = (pid: string, body: Record<string, unknown>) =>
     request(ctx.app).post(`/api/admin/polls/${pid}/colors`).set("Cookie", cookie).send(body);
 
-  it("is accepted and kept on save, on publish and on the colors route, in any letter case", async () => {
+  it("is ignored and saved as Automatic on save, on publish and on the colors route", async () => {
     const draftPoll = await draft({ choices: stored });
     expect((await save(draftPoll._id, { clientGuid: "tab-1", labels: ["Left", "Right"], colors: ["#123456", "#EC0606"] })).status).toBe(200);
-    expect((await storedChoices(draftPoll._id)).map((c) => c.color)).toEqual(["#123456", "#EC0606"]);
+    expect((await storedChoices(draftPoll._id)).map((c) => c.color)).toEqual([undefined, "#EC0606"]);
 
     const publishedPoll = await draft({ choices: stored });
     expect((await publish(publishedPoll._id, { clientGuid: "tab-1", title: "Kept", colors: ["#123456", null] })).status).toBe(200);
-    expect((await storedChoices(publishedPoll._id)).map((c) => c.color)).toEqual(["#123456", undefined]);
+    expect((await storedChoices(publishedPoll._id)).map((c) => c.color)).toEqual([undefined, undefined]);
 
     const voted = makePoll({ pollState: "OPEN", choices: stored });
     await polls(ctx).insertOne(voted);
     await voteHistory(ctx).insertOne({ pid: voted._id, emailAddress: "v@example.com", userName: "v", choiceIds: ["s1"], votedAt: new Date() });
     expect((await editSession(voted._id, "tab-1")).status).toBe(200);
     expect((await colorsRoute(voted._id, { clientGuid: "tab-1", colors: ["#123456", "#0808FD"] })).status).toBe(200);
-    expect((await storedChoices(voted._id)).map((c) => c.color)).toEqual(["#123456", "#0808FD"]);
+    expect((await storedChoices(voted._id)).map((c) => c.color)).toEqual([undefined, "#0808FD"]);
   });
 
-  it("is accepted when it arrives in lower case, and a different color outside the palette is refused", async () => {
+  it("is ignored in any letter case, and a different color outside the palette is refused", async () => {
     const poll = await draft({ choices: [{ id: "s1", label: "Left", position: 0, color: "#ABCDEF" }, { id: "s2", label: "Right", position: 1 }] });
     expect((await save(poll._id, { clientGuid: "tab-1", labels: ["Left", "Right"], colors: ["#abcdef", null] })).status).toBe(200);
-    expect((await storedChoices(poll._id)).map((c) => c.color)).toEqual(["#ABCDEF", undefined]);
+    expect((await storedChoices(poll._id)).map((c) => c.color)).toEqual([undefined, undefined]);
     const refused = await save(poll._id, { clientGuid: "tab-1", labels: ["Left", "Right"], colors: [null, "#654321"] });
     expect(refused.status).toBe(400);
     expect(refused.body.error).toMatch(/palette/i);

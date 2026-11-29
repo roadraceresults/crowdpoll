@@ -220,7 +220,7 @@ const resultColors = [...new Set([
   constantOf("SEMANTIC_AFFIRMATIVE_COLOR")!,
   constantOf("SEMANTIC_NEGATIVE_COLOR")!,
   ...BAR_PALETTE.map((c) => c.hex.toUpperCase()),
-  "#FFFFFF", "#000000", "#FFFF00", "#E0E0E0", "#E3E335"
+  "#000000", "#E0E0E0"
 ])];
 
 // CIE76 colour difference over CIELAB (D65): https://en.wikipedia.org/wiki/Color_difference#CIE76
@@ -266,16 +266,17 @@ describe("COLOR-CONTRAST.md: result colours", () => {
     expect(readFileSync(path.resolve("src/public/lineGraph.js"), "utf8")).toContain("window.PollCard.darkTwinOf(stored)");
   });
 
-  it("draws white text on the Dark colours darkened for it, and black on mediumspringgreen, which was left bright", () => {
-    // Light colour → its Dark twin, darkened until white reaches 4.5:1.
-    const whiteInDark: Record<string, string> = {
-      "#006120": "#00872C", "#EC0606": "#EC0606", "#880015": "#D900B6", "#0808FD": "#006EFE",
-      "#B045B0": "#C434C4", "#FF6601": "#C84F00", "#7B7924": "#4F8400"
+  it("draws the Dark colours lightened to 3:1 on the Dark card, where white no longer reaches 4.5:1, so with black text, as on mediumspringgreen", () => {
+    // Light colour → its Dark twin, lightened where it was under 3:1 on the Dark card (#344534); white text, once
+    // listed for these, falls below 4.5:1 on them, so they take black.
+    const blackInDark: Record<string, string> = {
+      "#006120": "#00A335", "#EC0606": "#FA4C4C", "#880015": "#FF00D6", "#0808FD": "#338BFF",
+      "#B045B0": "#D35AD3", "#FF6601": "#F05F00", "#7B7924": "#5F9E00"
     };
-    for (const [light, dark] of Object.entries(whiteInDark)) {
+    for (const [light, dark] of Object.entries(blackInDark)) {
       const drawn = barColorsOf(light).dark;
       expect(drawn.fill.toUpperCase(), light).toBe(dark);
-      expect(drawn.inkOnFill.toUpperCase(), light).toBe("#FFFFFF");
+      expect(drawn.inkOnFill.toUpperCase(), light).toBe("#000000");
     }
     const teal = barColorsOf("#007A7E").dark;
     expect(teal.fill.toUpperCase()).toBe("#02F2A4");
@@ -294,7 +295,8 @@ describe("COLOR-CONTRAST.md: result colours", () => {
 
   it("covers the base palette, Yes/No and the creator swatches", () => {
     expect(basePalette).toEqual(RESULTS_PALETTE.map((c) => c.hex.toUpperCase()));
-    expect(resultColors.length).toBeGreaterThan(20);
+    // The fifteen base colours, Yes, No and the grey #E0E0E0 (the creator's swatches are the base colours, Yes and No).
+    expect(resultColors).toHaveLength(basePalette.length + 3);
   });
 
   for (const scheme of SCHEMES) {
@@ -331,7 +333,8 @@ describe("CrowdPoll green shades", () => {
       expect(resolve(name, "light"), name).toBe(serverShade(n));
       expect(resolve(name, "dark"), name).toBe(serverShade(n));
     }
-    expect(Object.keys(brandColors).sort()).toEqual(PERCENTS.map((n) => `CROWDPOLL_GREEN_${n}_PERCENT`).sort());
+    const tans = ["DARK", "MEDIUM", "LIGHT"].map((tone) => `CROWDPOLL_TAN_${tone}`);
+    expect(Object.keys(brandColors).sort()).toEqual([...PERCENTS.map((n) => `CROWDPOLL_GREEN_${n}_PERCENT`), ...tans, "CROWDPOLL_RED", "CROWDPOLL_GREEN"].sort());
   });
 
   it("spells a shade's hex only where it is defined", () => {
@@ -347,10 +350,257 @@ describe("CrowdPoll green shades", () => {
     expect(read(path.join(root, "src/email/templates.ts")).toUpperCase()).not.toMatch(new RegExp(hexes.join("|")));
   });
 
+  it("defines each CrowdPoll tan once in m3-tokens.css, as src/brandColors.ts holds it, and spells its hex nowhere else", () => {
+    const tans = { dark: brandColors.CROWDPOLL_TAN_DARK, medium: brandColors.CROWDPOLL_TAN_MEDIUM, light: brandColors.CROWDPOLL_TAN_LIGHT };
+    expect(Object.values(tans)).toEqual(["#7A6226", "#DEB345", "#FFCD50"]);
+    for (const [tone, hex] of Object.entries(tans)) {
+      const name = `--crowdpoll-tan-${tone}`;
+      expect(tokens.match(new RegExp(`${name}:`, "g")), name).toHaveLength(1);
+      expect(resolve(name, "light"), name).toBe(hex);
+      expect(resolve(name, "dark"), name).toBe(hex);
+    }
+    const hexes = Object.values(tans).map((hex) => hex.toUpperCase());
+    for (const name of readdirSync(publicDir).filter((file) => file.endsWith(".css"))) {
+      for (const line of stripComments(read(path.join(publicDir, name))).split(/\r?\n/)) {
+        if (name === "m3-tokens.css" && /^\s*--crowdpoll-tan-(dark|medium|light):/.test(line)) continue;
+        for (const hex of hexes) expect(line.toUpperCase(), `${name}: ${line.trim()}`).not.toContain(hex);
+      }
+    }
+  });
+
+  it("defines CrowdPoll red and green once, as the server holds them, and every stylesheet names them", () => {
+    expect([brandColors.CROWDPOLL_RED, brandColors.CROWDPOLL_GREEN]).toEqual(["#EC0606", "#006120"]);
+    for (const [name, hex] of [["--crowdpoll-red", brandColors.CROWDPOLL_RED], ["--crowdpoll-green", brandColors.CROWDPOLL_GREEN]] as const) {
+      expect(tokens.match(new RegExp(`${name}:`, "g")), name).toHaveLength(1);
+      expect(resolve(name, "light"), name).toBe(hex);
+      expect(resolve(name, "dark"), name).toBe(hex);
+    }
+    expect(resolve("--md-sys-color-error", "light")).toBe(brandColors.CROWDPOLL_RED);
+    for (const name of readdirSync(publicDir).filter((file) => file.endsWith(".css"))) {
+      for (const line of stripComments(read(path.join(publicDir, name))).split(/\r?\n/)) {
+        if (name === "m3-tokens.css" && /^\s*--crowdpoll-(red|green):/.test(line)) continue;
+        expect(line, `${name}: ${line.trim()}`).not.toMatch(/(?<!=")#(EC0606|006120)\b/i);
+        expect(line, `${name}: ${line.trim()}`).not.toMatch(/#(BA1A1A|B0242E|B3261E|FA706E)\b/i);
+      }
+    }
+    expect(constantOf("SEMANTIC_NEGATIVE_COLOR")).toBe(brandColors.CROWDPOLL_RED);
+    expect(constantOf("SEMANTIC_NEGATIVE_COLOR_DARK")).toBe(brandColors.CROWDPOLL_RED);
+    expect(constantOf("SEMANTIC_AFFIRMATIVE_COLOR")).toBe(brandColors.CROWDPOLL_GREEN);
+    for (const file of ["favicon.svg", "og-logo.svg"]) {
+      const svg = read(path.join(publicDir, file));
+      expect(svg, file).toContain(`fill="${brandColors.CROWDPOLL_RED}"`);
+      expect(svg, file).toContain(`fill="${brandColors.CROWDPOLL_GREEN}"`);
+    }
+    const header = read(path.join(publicDir, "header-tab-bar-m3.css"));
+    expect(header).toContain('.brand svg [fill="#EC0606" i]{ fill:var(--crowdpoll-red); }');
+    expect(header).toContain('.brand svg [fill="#006120" i]{ fill:var(--crowdpoll-green); }');
+  });
+
+  it("draws the invitee chips in the tans, each label 4.5:1 from its chip in both schemes", () => {
+    const sheet = read(path.join(publicDir, "admin-card-m3.css"));
+    const expected = { Invited: ["--crowdpoll-tan-dark", "#FFFFFF"], Accepted: ["--crowdpoll-tan-medium", "#000000"], Voted: ["--crowdpoll-tan-light", "#000000"] };
+    for (const [status, [tan, ink]] of Object.entries(expected)) {
+      const rule = sheet.match(new RegExp(`\\.invitee-chip\\[data-status="${status}"\\]\\{([^}]*)\\}`))?.[1] ?? "";
+      expect(rule, status).toContain(`background:var(${tan});`);
+      expect(rule, status).toContain(`color:${ink};`);
+      for (const scheme of SCHEMES) {
+        const ratio = contrast(ink!, resolve(tan!, scheme));
+        expect(ratio, `${scheme} ${status}: ${ink} on ${tan} is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("draws the card-shell badge in primary with on-primary, its icon 3:1 or more in both schemes", () => {
+    const sheet = read(path.join(publicDir, "card-shell-m3.css"));
+    const rule = sheet.slice(sheet.indexOf(".card-shell-badge{"), sheet.indexOf("}", sheet.indexOf(".card-shell-badge{")));
+    expect(rule).toContain("background:var(--crowdpoll-color-control);");
+    expect(rule).toContain("color:var(--crowdpoll-color-on-control);");
+    for (const scheme of SCHEMES) {
+      const ratio = contrast(resolve("--crowdpoll-color-on-control", scheme), resolve("--crowdpoll-color-control", scheme));
+      expect(ratio, `${scheme}: on-primary on primary is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("names the site's own primary and alternate control colours --crowdpoll-color-*, not as Material 3 roles", () => {
+    for (const name of readdirSync(publicDir).filter((file) => /\.(css|js|html)$/.test(file))) {
+      const text = read(path.join(publicDir, name));
+      expect(text, name).not.toMatch(/--md-sys-color-(on-)?primary(?![\w-])/);
+      expect(text, name).not.toMatch(/--md-sys-color-(on-)?primary-container/);
+      expect(text, name).not.toMatch(/--md-color-/);
+      expect(text, name).not.toMatch(/--crowdpoll-color-(on-)?primary(?![\w-])/);
+    }
+    for (const name of ["--crowdpoll-color-control", "--crowdpoll-color-on-control", "--crowdpoll-color-alternate-control", "--crowdpoll-color-on-alternate-control"]) {
+      expect(tokens.match(new RegExp(`${name}:`, "g")), name).toHaveLength(2);
+    }
+  });
+
+  it("colours an inactive tab the 100% green in Light and the 50% green in Dark, 4.5:1 on its Tab Bar", () => {
+    expect(resolve("--tab-text", "light")).toBe(brandColors.CROWDPOLL_GREEN_100_PERCENT);
+    expect(resolve("--tab-text", "dark")).toBe(brandColors.CROWDPOLL_GREEN_50_PERCENT);
+    for (const scheme of SCHEMES) {
+      expect(contrast(resolve("--tab-text", scheme), resolve("--tab-bar-background", scheme)), scheme).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("paints the header with --header-paper in both schemes: no --header-background", () => {
+    expect(resolve("--header-paper", "light")).toBe("#FFFFFF");
+    expect(resolve("--header-paper", "dark")).toBe(resolve("--paper", "dark"));
+    for (const name of readdirSync(publicDir).filter((file) => /\.(css|js|html)$/.test(file))) {
+      expect(read(path.join(publicDir, name)), name).not.toContain("--header-background");
+    }
+  });
+
+  it("draws the Tab Bar's Refresh button as a light control in both schemes, with no tokens of its own", () => {
+    expect(tokens).not.toMatch(/--tab-refresh-(background|icon)/);
+    const bar = read(path.join(publicDir, "header-tab-bar-m3.css"));
+    const rule = bar.match(/\.tab-bar-wrap \.tab-refresh--icon\{[^}]*\}/)?.[0] ?? bar.match(/\.tab-refresh--icon\{[^}]*\}/)?.[0] ?? "";
+    expect(rule).toContain("background:var(--crowdpoll-color-light-control);");
+    expect(rule).toContain("color:var(--crowdpoll-color-on-light-control);");
+  });
+
+  it("lifts a Dark card to #344534, with the border, lift edge and result surface that go with it", () => {
+    expect(resolve("--paper-raised", "dark")).toBe("#344534");
+    expect(resolve("--line", "dark")).toBe("#545F55");
+    expect(resolve("--card-lift-edge", "dark")).toBe("#4A90FF");
+    expect(resolve("--card-lift-edge", "light")).toBe("#2178F5");
+    // pollCard.js derives the Dark bar fills, tracks and graph lines against the Dark card.
+    expect(constantOf("RESULTS_DARK_SURFACE")).toBe(resolve("--paper-raised", "dark"));
+  });
+
+  it("names the text colour --md-sys-color-on-surface everywhere: no sheet sets or reads --ink", () => {
+    for (const name of readdirSync(publicDir).filter((file) => /\.(css|js|html)$/.test(file))) {
+      expect(read(path.join(publicDir, name)), name).not.toMatch(/--ink(?![\w-])/);
+    }
+  });
+
+  it("draws the cookie banner black with white text in Light, white with black text in Dark, Body Large above 640px", () => {
+    const header = read(path.join(publicDir, "header-tab-bar-m3.css"));
+    expect([resolve("--cookie-banner-background", "light"), resolve("--on-cookie-banner", "light")]).toEqual(["#000000", "#FFFFFF"]);
+    expect([resolve("--cookie-banner-background", "dark"), resolve("--on-cookie-banner", "dark")]).toEqual(["#FFFFFF", "#000000"]);
+    // The banner's rule comes in two parts, its M3 shape and then its colours; read them together.
+    const banner = [...header.matchAll(/\n#cookie-banner\{[^}]*\}/g)].map((m) => m[0]).join("");
+    expect(banner).toContain("background:var(--cookie-banner-background);");
+    expect(banner).toContain("color:var(--on-cookie-banner);");
+    expect(header).toContain("#cookie-banner a{ color:var(--on-cookie-banner); }");
+    expect(header).toMatch(/#cookie-banner button\{[^}]*text-decoration:underline;/);
+    expect(header).toMatch(/@media \(min-width:641px\)\{\s*#cookie-banner,\s*#cookie-banner button\{\s*font-size:var\(--md-sys-typescale-body-large-size\);/);
+  });
+
+  it("draws the cookie banner's button and the snackbar's sand in the light tan, the 100% green in Dark", () => {
+    const header = read(path.join(publicDir, "header-tab-bar-m3.css"));
+    const snackbar = read(path.join(publicDir, "snackbar-m3.css"));
+    expect(header).toMatch(/#cookie-banner button\{[^}]*color:var\(--crowdpoll-color-alternate-control\);/);
+    expect(header).toContain(':root[data-theme="dark"] #cookie-banner button{ color:var(--crowdpoll-color-control); }');
+    expect(snackbar).toContain(".m3-snackbar-hourglass .hourglass-part{ fill:var(--crowdpoll-color-alternate-control); }");
+    expect(snackbar).toContain(':root[data-theme="dark"] .m3-snackbar-hourglass .hourglass-part{ fill:var(--crowdpoll-color-control); }');
+    for (const name of readdirSync(publicDir).filter((file) => /\.(css|js|html)$/.test(file))) {
+      expect(read(path.join(publicDir, name)), name).not.toContain("--md-sys-color-inverse-primary");
+    }
+  });
+
+  it("draws every other admin result, and an open one, in the 30% green with black text in both schemes", () => {
+    for (const scheme of SCHEMES) {
+      expect(resolve("--admin-row-alternate", scheme), scheme).toBe(brandColors.CROWDPOLL_GREEN_30_PERCENT);
+      expect(resolve("--on-admin-row-alternate", scheme), scheme).toBe("#000000");
+    }
+  });
+
+  it("fills the tinted areas with one light control colour, its text on-light-control, and sets no surface container", () => {
+    for (const name of readdirSync(publicDir).filter((file) => /\.(css|js|html)$/.test(file))) {
+      expect(read(path.join(publicDir, name)), name).not.toMatch(/--md-sys-color-surface-container/);
+    }
+    expect(resolve("--crowdpoll-color-light-control", "light")).toBe(brandColors.CROWDPOLL_GREEN_10_PERCENT);
+    expect(resolve("--crowdpoll-color-on-light-control", "light")).toBe(brandColors.CROWDPOLL_GREEN_100_PERCENT);
+    expect(resolve("--crowdpoll-color-light-control", "dark")).toBe("#1C211D");
+    expect(resolve("--crowdpoll-color-on-light-control", "dark")).toBe(brandColors.CROWDPOLL_GREEN_20_PERCENT);
+    for (const scheme of SCHEMES) {
+      const ratio = contrast(resolve("--crowdpoll-color-on-light-control", scheme), resolve("--crowdpoll-color-light-control", scheme));
+      expect(ratio, `${scheme}: on-light-control on light-control is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+    }
+    // A bar's track and Dark's unselected ballot row keep their own shades: the 10% green would not stand from the card.
+    expect(resolve("--track", "light")).toBe(brandColors.CROWDPOLL_GREEN_20_PERCENT);
+    expect(resolve("--track", "dark")).toBe("#313631");
+    expect(resolve("--choice-unselected", "dark")).toBe("#313631");
+    const sheets = readdirSync(publicDir).filter((file) => file.endsWith(".css") && file !== "m3-tokens.css");
+    for (const name of sheets) {
+      for (const [, selector, body] of read(path.join(publicDir, name)).matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+        if (!/background:var\(--crowdpoll-color-light-control\)/.test(body!) || selector!.includes(".m3-switch")) continue;
+        expect(body, name).toContain("color:var(--crowdpoll-color-on-light-control)");
+      }
+    }
+  });
+
+  it("sets no tertiary roles, which nothing reads", () => {
+    expect(tokens).not.toMatch(/--md-sys-color-(on-)?tertiary/);
+    for (const name of readdirSync(publicDir).filter((file) => /\.(css|js)$/.test(file))) {
+      expect(read(path.join(publicDir, name)), name).not.toMatch(/--md-sys-color-(on-)?tertiary/);
+    }
+  });
+
+  it("fills the admin page's buttons with the light tan and black text, and leaves its state controls green", () => {
+    const card = read(path.join(publicDir, "admin-card-m3.css"));
+    const search = read(path.join(publicDir, "admin-search-m3.css"));
+    const body = (sheet: string, selector: string) => {
+      const at = sheet.indexOf(`${selector}{`);
+      expect(at, selector).toBeGreaterThanOrEqual(0);
+      return sheet.slice(at, sheet.indexOf("}", at));
+    };
+    for (const [sheet, selector] of [
+      [card, ".poll-admin-card :is(.m3-filled-btn, .btn-header-primary)"],
+      [card, ".poll-admin-card .invitees-invite-btn"],
+      [search, ".admin-search .admin-search-btn"]
+    ] as const) {
+      expect(body(sheet, selector), selector).toContain("background:var(--crowdpoll-tan-light);");
+      expect(body(sheet, selector), selector).toContain("color:#000000;");
+    }
+    expect(body(card, ".poll-admin-card :is(.m3-filled-btn, .btn-header-primary):hover")).toContain("background:var(--crowdpoll-tan-light);");
+    for (const scheme of SCHEMES) {
+      const ratio = contrast("#000000", resolve("--crowdpoll-tan-light", scheme));
+      expect(ratio, `${scheme}: black on the light tan is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(body(card, ".poll-admin-card .is-visited .wizard-step-circle")).toContain("background:var(--crowdpoll-color-control);");
+    expect(body(card, ".poll-admin-card .m3-switch:checked")).toContain("background:var(--crowdpoll-color-control);");
+    expect(body(search, ".admin-search .admin-checkbox input:checked")).toContain("background:var(--crowdpoll-color-control);");
+  });
+
+  it("names the shades in the legacy palettes: line and track 20%, and no --moss or --moss-dark", () => {
+    for (const name of ["pollCard.css", "site.css", "tabs.css", "m3-tokens.css"]) {
+      expect(read(path.join(publicDir, name)), name).not.toMatch(/--moss(-dark)?[:)]/);
+    }
+    expect(read(path.join(publicDir, "site.css"))).toContain(".btn-header-primary:hover{ background:var(--crowdpoll-green-100-percent); }");
+    expect(read(path.join(publicDir, "tabs.css")).match(/color:var\(--crowdpoll-green-100-percent\);/g)).toHaveLength(2);
+    const site = read(path.join(publicDir, "site.css"));
+    expect(site).toMatch(/\.card-shell-body :focus-visible\{\s*outline:3px solid var\(--crowdpoll-color-control\);/);
+    expect(site).toMatch(/\.maximize-btn:focus-visible\{[^}]*outline:3px solid var\(--crowdpoll-color-control\);/);
+    for (const name of ["pollCard.css", "site.css", "tabs.css"]) {
+      const sheet = read(path.join(publicDir, name));
+      expect(sheet, name).toMatch(/--line:var\(--crowdpoll-green-20-percent\);/);
+      expect(sheet, name).not.toMatch(/#3D5A46|#2C4234|#D8DCD3|#DDE1D6/i);
+    }
+    expect(read(path.join(publicDir, "pollCard.css"))).toMatch(/--track:var\(--crowdpoll-green-20-percent\);/);
+  });
+
   it("names the shades in the roles that use them", () => {
-    expect(resolve("--md-sys-color-primary", "light")).toBe(brandColors.CROWDPOLL_GREEN_100_PERCENT);
-    expect(tokens).toContain("--md-sys-color-primary:var(--crowdpoll-green-100-percent);");
-    expect(tokens).toContain("--md-sys-color-inverse-primary:var(--crowdpoll-green-100-percent);");
-    expect(tokens).toContain("--icon-button-background:var(--crowdpoll-green-30-percent);");
+    expect(resolve("--crowdpoll-color-control", "light")).toBe(brandColors.CROWDPOLL_GREEN_100_PERCENT);
+    expect(tokens).toContain("--crowdpoll-color-control:var(--crowdpoll-green-100-percent);");
+    expect(tokens).not.toContain("--icon-button-background");
+    const lightRole = (role: string) => resolve(`--md-sys-color-${role}`, "light");
+    expect(resolve("--crowdpoll-color-alternate-control", "light")).toBe(brandColors.CROWDPOLL_TAN_LIGHT);
+    expect(resolve("--crowdpoll-color-on-alternate-control", "light")).toBe("#000000");
+    for (const role of ["on-surface-variant"]) {
+      expect(lightRole(role), role).toBe(brandColors.CROWDPOLL_GREEN_100_PERCENT);
+    }
+    expect(tokens).not.toContain("--md-sys-color-inverse-primary");
+    expect(lightRole("on-surface")).toBe("#000000");
+    expect(tokens).toContain("--md-sys-color-on-surface:#FFFFFF;");
+    const darkRole = (role: string) => resolve(role, "dark");
+    expect(tokens).not.toMatch(/--md-sys-color-(on-)?secondary/);
+    for (const role of ["--crowdpoll-color-control"]) {
+      expect(darkRole(role), role).toBe(brandColors.CROWDPOLL_GREEN_100_PERCENT);
+    }
+    expect(darkRole("--crowdpoll-color-alternate-control")).toBe(brandColors.CROWDPOLL_TAN_LIGHT);
+    expect(darkRole("--crowdpoll-color-on-alternate-control")).toBe("#000000");
+    expect(darkRole("--md-sys-color-outline-variant")).toBe(brandColors.CROWDPOLL_GREEN_90_PERCENT);
+    expect(lightRole("inverse-surface")).toBe("#000000");
   });
 });

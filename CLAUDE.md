@@ -18,8 +18,8 @@ Decisions that are easy to get wrong:
   `mayAddChoice()` (unchanged) and the poll is below `maxChoices` (R3).
 - **The top action row's buttons are `.top-submit-btn` / `.top-back-btn`**, kept in step by `syncTopRow`; `tabs.js`
   and the suites find `.submit-vote-btn` / `.back-btn` by `querySelector` (R13).
-- **The button sizers keep today's labels** ("Submit vote(s)", "Remove vote"); "Cast Your Vote" and "Cast these votes"
-  shrink to fit (R11).
+- **The front button's sizers keep today's labels** ("Submit vote(s)", "Remove vote"); the ballot's buttons size to
+  their own labels ("Cast this vote" / "Cast these votes", "Remove vote"), so their text keeps its size (R11).
 <!-- SPECKIT END -->
 
 ## Project Overview

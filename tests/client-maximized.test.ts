@@ -361,7 +361,7 @@ describe("every choice at once", () => {
     const sizes = Array.from(card.querySelectorAll(".result-row > .result-label, .result-row > .result-pct, .vote-row > .vote-label"))
       .map((el) => (el as HTMLElement).style.fontSize);
     expect(sizes).toHaveLength(6);
-    for (const size of sizes) expect(size).toBe("13px");
+    for (const size of sizes) expect(size).toBe("16px");
   });
 
   it("goes back to the grid's own sizing when closed", async () => {
@@ -874,7 +874,6 @@ describe("the Who voted panel follows the maximized poll", () => {
 
 describe("a long maximized ballot repeats its actions under the title", () => {
   const topRow = (card: Element) => card.querySelector(".card-back .actions--top") as HTMLElement;
-  const divider = (card: Element) => card.querySelector(".card-back .top-divider") as HTMLElement;
   const topCast = (card: Element) => card.querySelector(".top-submit-btn") as HTMLButtonElement;
   const bottomCast = (card: Element) => card.querySelector(".submit-vote-btn") as HTMLButtonElement;
   const helps = (card: Element) => Array.from(card.querySelectorAll(".card-back .multi-help")) as HTMLElement[];
@@ -899,18 +898,25 @@ describe("a long maximized ballot repeats its actions under the title", () => {
     return card;
   }
 
-  it("shows the divider and top row at ten choices, first on the face, and not at nine", async () => {
+  it("shows the top row at ten choices, right under the title with no divider, and not at nine", async () => {
     const card = await openBallot("Ten", 10);
-    expect(divider(card).hidden).toBe(false);
     expect(topRow(card).hidden).toBe(false);
     const face = Array.from(card.querySelector(".card-back")!.children);
     expect(face.indexOf(topRow(card))).toBeLessThan(face.indexOf(card.querySelector(".voting-scroll-wrap")!));
-    expect(face.indexOf(divider(card))).toBe(face.indexOf(topRow(card)) - 1);
+    expect(face.indexOf(topRow(card))).toBe(face.indexOf(card.querySelector(".card-back .question-wrap")!) + 1);
+    expect(card.querySelector("hr")).toBeNull();
     page!.close();
 
     const nine = await openBallot("Nine", 9);
-    expect(divider(nine).hidden).toBe(true);
     expect(topRow(nine).hidden).toBe(true);
+  });
+
+  it("centres the top row's Cast button between the title's rule and the first bar", () => {
+    const css = readFileSync(path.join(process.cwd(), "src/public/pollCard-m3.css"), "utf8");
+    // 12px under the title section, 12px over the first bar; the 40px row holds the 32px button centred.
+    expect(css).toContain(".card-face .actions--top{ margin:0 0 12px; }");
+    expect(css).toMatch(/\.question-wrap\{\s*margin:-18px -20px 12px;/);
+    expect(css).not.toContain("top-divider");
   });
 
   it("is not shown on a compact card or at phone width", async () => {
@@ -920,7 +926,6 @@ describe("a long maximized ballot repeats its actions under the title", () => {
 
     const phone = await openBallot("Phone", 10, {}, true, phoneWidth);
     expect(topRow(phone).hidden).toBe(true);
-    expect(divider(phone).hidden).toBe(true);
   });
 
   it("mirrors the bottom Cast button and casts, and its flip-back button turns the card", async () => {
@@ -1094,7 +1099,8 @@ describe("a card closed from the maximized view comes into view and lifts", () =
     const reveals = watchReveal(page);
 
     await page.click('.tab[data-tab="newest"]');
-    expect(reveals).toEqual([]);
+    // The chosen tab is brought into view in the Tab Bar; no card is.
+    expect(reveals.filter((r) => !r.card.matches(".tab"))).toEqual([]);
     expect(card.classList.contains("is-lifted")).toBe(false);
   });
 
@@ -1112,7 +1118,7 @@ describe("a lifted card's edge grows with a glow", () => {
   });
 
   it("runs once on a lifted grid card, grows from 1px to 4px, then steps down through 3, 2 and 1px and goes", () => {
-    expect(css()).toContain(".card-viewport.is-lifted:not(.maximized-card-viewport) .card-face::after{ animation:cardEdgeGrow 1.5s ease-in-out 1 forwards; }");
+    expect(css()).toContain(".card-viewport.is-lifted:not(.maximized-card-viewport) .card-face::after{ animation:cardEdgeGrow 0.75s ease-in-out 1 forwards; }");
     const frames = css().match(/@keyframes cardEdgeGrow\{([\s\S]*?)\n\}/)![1];
     expect(frames).toMatch(/0%\{ border-width:1px;/);
     expect(frames).toMatch(/\n  40%\{ border-width:4px;/);

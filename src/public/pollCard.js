@@ -173,8 +173,8 @@ const RESULTS_MIN_BAR_HEIGHT = 25;  // floor so bars stay visible at high choice
 // Above it, font-size scales continuously between MIN and MAX (see
 // scaleFontSize) so labels keep showing, just smaller, as bars shrink.
 const RESULTS_COMPACT_THRESHOLD = 10;
-const RESULTS_FONT_MIN = 7;   // smallest still-legible label/% size
-const RESULTS_FONT_MAX = 13;  // label/% size at/above RESULTS_FONT_FULL_HEIGHT
+const RESULTS_FONT_MIN = 9;   // smallest still-legible label/% size
+const RESULTS_FONT_MAX = 16;  // label/% size at/above RESULTS_FONT_FULL_HEIGHT
 const RESULTS_FONT_FULL_HEIGHT = 26; // bar height at which font reaches max
 
 // Gap between bars. Spacing is reduced before bar height is: bars stay
@@ -347,8 +347,16 @@ function assignResultColors(data, paletteOffset, palette = RESULTS_COLOR_PALETTE
 
 const MANUAL_COLOR = /^#[0-9A-Fa-f]{6}$/;
 
+// The creator's palette: the Yes and No colours and the result colours. A stored color outside it is ignored,
+// and its choice takes its Automatic color.
+const CREATOR_PALETTE = new Set(
+  [SEMANTIC_AFFIRMATIVE_COLOR, SEMANTIC_NEGATIVE_COLOR, ...RESULTS_PALETTE_ENTRIES.map((entry) => entry.hex)].map((hex) => hex.toUpperCase())
+);
+
 function manualColorOf(item){
-  return typeof item.color === 'string' && MANUAL_COLOR.test(item.color) ? item.color.toUpperCase() : null;
+  if (typeof item.color !== 'string' || !MANUAL_COLOR.test(item.color)) return null;
+  const hex = item.color.toUpperCase();
+  return CREATOR_PALETTE.has(hex) ? hex : null;
 }
 
 // Relative luminance as WCAG defines it: https://www.w3.org/TR/WCAG21/#dfn-relative-luminance
@@ -419,7 +427,6 @@ const TEXT_ON_FILL_OVERRIDES = new Map(Object.entries({
   '#FF6601': '#FFFFFF',
   '#006120': '#FFFFFF',
   '#9E9E9E': '#FFFFFF',
-  '#545454': '#FFFFFF',
   '#000000': '#FFFFFF',
   '#0808FD': '#FFFFFF',
   '#007A7E': '#FFFFFF',
@@ -428,11 +435,6 @@ const TEXT_ON_FILL_OVERRIDES = new Map(Object.entries({
   '#1A539E': '#FFFFFF',
   '#880015': '#FFFFFF',
   '#E0E0E0': '#000000',
-  '#E3E335': '#000000',
-  '#FFFF00': '#000000',
-  '#06D400': '#000000',
-  '#FF91CB': '#FFFFFF',
-  '#784315': '#FFFFFF',
   // Colours darkened until white reaches 4.5:1 (black is only just higher on them): Dark palette colours, Dark Yes,
   // No (the same in both schemes) and Light olive.
   '#00872C': '#FFFFFF',
@@ -454,7 +456,7 @@ function inkOnFillFor(fill, stored = fill){
 }
 
 const RESULTS_LIGHT_SURFACE = '#FFFFFF';
-const RESULTS_DARK_SURFACE = '#1C211D';
+const RESULTS_DARK_SURFACE = '#344534';
 const RESULTS_TRACK_TARGET_CONTRAST = 1.5;
 const RESULTS_TRACK_TINT_STEP = 0.05;
 const RESULTS_DARK_INK_START_LIGHTNESS = 0.75;
@@ -555,8 +557,15 @@ function barColorsFor(stored){
 function darkBarColorsFor(stored){
   const twin = darkTwinOf(stored);
   const fill = lineColorOn(twin, RESULTS_DARK_SURFACE);
-  const track = trackOn(fill, RESULTS_DARK_SURFACE, BAR_TRACK_TINT_DARK, BAR_TRACK_CONTRAST_DARK);
-  return { fill, track, inkOnTrack: lightShadeFor(track), inkOnFill: inkOnFillFor(fill, twin) };
+  let track = trackOn(fill, RESULTS_DARK_SURFACE, BAR_TRACK_TINT_DARK, BAR_TRACK_CONTRAST_DARK);
+  let inkOnTrack = lightShadeFor(track);
+  // A bright fill leaves a track too light for its pale ink to reach 7:1 on the Dark card: darken the track
+  // until it does (a 7:1 track still stands apart from the card).
+  for (let i = 0; i < 40 && contrastRatio(inkOnTrack, track) < RESULTS_INK_TARGET_CONTRAST; i++){
+    track = mixWith(track, '#000000', RESULTS_TRACK_TINT_STEP);
+    inkOnTrack = lightShadeFor(track);
+  }
+  return { fill, track, inkOnTrack, inkOnFill: inkOnFillFor(fill, twin) };
 }
 
 const BAR_COLORS = new Map();
@@ -815,7 +824,7 @@ function setLastRow(button, lastRow){
   shared dataset), but the visual meaning of each bar is different:
   there's no proportional fill and no per-position palette color, just
   two states. Unselected choices show --choice-unselected; selected
-  choices (any number — this is multi-select) show --choice-selected
+  choices (any number — this is multi-select) show their bar colour
   across the full width of the bar. A round button at the left of each
   bar fills in solid when that choice is selected. Clicking anywhere
   on a row toggles its selection.
@@ -833,6 +842,8 @@ function scaleRadioSize(barHeight){
 }
 
 const WIDTH_SETTING_LABELS = { single: 'Submit vote', multiple: 'Submit votes', removal: 'Remove vote' };
+// The ballot's buttons are as wide as their own longest label, so "Cast these votes" keeps the button's font size.
+const BALLOT_WIDTH_LABELS = { single: 'Cast this vote', multiple: 'Cast these votes', removal: 'Remove vote' };
 const LABEL_FONT_FLOOR = 9;
 const fittedLabels = new WeakMap();
 
@@ -1145,7 +1156,6 @@ function initPollCard(viewport, opts){
 
   // FR-023: submission disabled until at least one choice is selected, unless the
   // empty selection removes the vote the viewer holds.
-  const topDivider = viewport.querySelector('.top-divider');
   const topRow = viewport.querySelector('.actions--top');
   const topSubmitBtn = viewport.querySelector('.top-submit-btn');
   const multiHelps = viewport.querySelectorAll('.multi-help');
@@ -1153,7 +1163,6 @@ function initPollCard(viewport, opts){
   function syncTopRow(){
     if (!topRow || !submitBtn) return;
     const shown = isMaximized && !isPhoneLayout() && Boolean(poll) && poll.choices.length >= 10 && !submitBtn.hidden;
-    topDivider.hidden = !shown;
     topRow.hidden = !shown;
     topSubmitBtn.querySelector('.btn-vote-label').textContent = submitBtn.querySelector('.btn-vote-label').textContent;
     const sizers = submitBtn.querySelectorAll('.btn-vote-sizer');
@@ -1202,14 +1211,16 @@ function initPollCard(viewport, opts){
     decideNotesMore();
   }
 
-  // Notes longer than the lines shown end halfway along the last line, in an ellipsis (is-clipped: the
-  // .poll-notes-cut float); whether they are longer is measured without that cut.
+  // While read more shows, the notes' last line is cut to half its width (is-clipped: the .poll-notes-cut float),
+  // and read more sits in the other half; notes longer than the lines shown end in an ellipsis there. Whether
+  // they are longer is measured without that cut.
   function decideNotesMore(){
     if (!notesBox || notesBox.hidden) return;
     notesText.classList.remove('is-clipped');
     const overflows = notesText.scrollHeight > notesText.clientHeight;
-    notesText.classList.toggle('is-clipped', overflows);
-    notesMore.hidden = !(poll && poll.hasMoreNotes) && !overflows;
+    const showMore = Boolean(poll && poll.hasMoreNotes) || overflows;
+    notesText.classList.toggle('is-clipped', showMore);
+    notesMore.hidden = !showMore;
   }
 
   if (notesText && typeof ResizeObserver === 'function') new ResizeObserver(decideNotesMore).observe(notesText);
@@ -1231,12 +1242,13 @@ function initPollCard(viewport, opts){
     viewport.querySelectorAll('.question').forEach((el) => { el.textContent = poll.title; });
     viewport.querySelectorAll('.subtitle').forEach((el) => { el.textContent = poll.subtitle || ''; });
     setNotes(poll.notesPreviewHtml || '');
-    // The buttons keep the width these labels gave them before Cast; fitLabel shrinks a longer label into it.
-    const widths = [
-      poll.choiceMode === 'Multiple-Choice Poll' ? WIDTH_SETTING_LABELS.multiple : WIDTH_SETTING_LABELS.single,
-      poll.voteMutability === 'Dynamic-Vote Poll' ? WIDTH_SETTING_LABELS.removal : ''
+    // The front button keeps the width these labels gave it before Cast; the ballot's buttons take their own
+    // labels' width. fitLabel shrinks a longer label into what is left.
+    const widthsFrom = (labels) => [
+      poll.choiceMode === 'Multiple-Choice Poll' ? labels.multiple : labels.single,
+      poll.voteMutability === 'Dynamic-Vote Poll' ? labels.removal : ''
     ];
-    [voteBtn, submitBtn].forEach((btn) => {
+    [[voteBtn, widthsFrom(WIDTH_SETTING_LABELS)], [submitBtn, widthsFrom(BALLOT_WIDTH_LABELS)]].forEach(([btn, widths]) => {
       if (btn) btn.querySelectorAll('.btn-vote-sizer').forEach((el, i) => { el.textContent = widths[i] || ''; });
     });
     // FR-022: totals alongside the results (app addition; see site.css).
@@ -2050,7 +2062,7 @@ const POLL_CARD_TEMPLATE = `
 
           <div class="poll-notes" hidden>
             <div class="poll-notes-frame"><div class="poll-notes-text"><span class="poll-notes-cut" aria-hidden="true"></span><div class="poll-notes-body"></div></div></div>
-            <button type="button" class="poll-notes-more" hidden>Read more...</button>
+            <button type="button" class="poll-notes-more" hidden>read more...</button>
           </div>
 
           <div class="bar-scroll-wrap results-scroll-wrap">
@@ -2108,11 +2120,10 @@ const POLL_CARD_TEMPLATE = `
             <p class="subtitle"></p>
           </div>
 
-          <hr class="top-divider" hidden>
           <div class="actions actions--top" hidden>
             <button class="btn-primary btn-vote top-submit-btn" type="button" disabled><span class="btn-vote-label">Cast this vote</span><span class="btn-vote-sizer" aria-hidden="true"></span><span class="btn-vote-sizer" aria-hidden="true"></span></button>
             <button class="icon-btn top-back-btn" type="button" aria-label="Back to results without voting">
-              <svg viewBox="-143 -218 1193 1193" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M12 11H712V528H12Z M73 70V466H648V70Z"/><path d="M125 130h470v65H125zM125 243h385v65H125zM124 351h332v65H124z"/><g transform="matrix(-1 0 0 1 900 0)" style="fill:var(--md-sys-color-primary);stroke:var(--md-sys-color-primary)" stroke-linejoin="round"><path d="M163 169C81 187 6 245 6 335C7 553 293 623 468 628V531C339 526 118 484 77 331C76 283 123 252 163 236Z" stroke-width="80"/><path d="M468 431L695 579L468 746Z" stroke-width="56"/><path d="M468 431L695 579L720 541L493 393Z" stroke="none"/><circle cx="468" cy="431" r="42" stroke="none"/></g><path d="M648 11h64v289h-64z"/><g transform="matrix(-1 0 0 1 900 0)"><path d="M163 169C81 187 6 245 6 335C7 553 293 623 468 628V531C339 526 118 484 77 331C76 283 123 252 163 236Z"/><path d="M468 431L695 579L468 746Z"/></g></svg>
+              <svg viewBox="-234.5 -218 1193 1193" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M12 11H712V528H12Z M73 70V466H648V70Z"/><path d="M125 130h470v65H125zM125 243h385v65H125zM124 351h332v65H124z"/><g transform="matrix(-1 0 0 1 900 0)" style="fill:var(--crowdpoll-color-control);stroke:var(--crowdpoll-color-control)" stroke-linejoin="round"><path d="M163 169C81 187 6 245 6 335C7 553 293 623 468 628V531C339 526 118 484 77 331C76 283 123 252 163 236Z" stroke-width="80"/><path d="M468 431L695 579L468 746Z" stroke-width="56"/><path d="M468 431L695 579L720 541L493 393Z" stroke="none"/><circle cx="468" cy="431" r="42" stroke="none"/></g><path d="M648 11h64v289h-64z"/><g transform="matrix(-1 0 0 1 900 0)"><path d="M163 169C81 187 6 245 6 335C7 553 293 623 468 628V531C339 526 118 484 77 331C76 283 123 252 163 236Z"/><path d="M468 431L695 579L468 746Z"/></g></svg>
             </button>
           </div>
           <p class="multi-help" hidden>You may select more than one choice.</p>
@@ -2132,7 +2143,7 @@ const POLL_CARD_TEMPLATE = `
             <!-- The gaps where the arrow crosses the page are painted in the button's colour, not
                  masked, since a mask's id would repeat on every card. -->
             <button class="icon-btn back-btn" type="button" aria-label="Back to results without voting">
-              <svg viewBox="-143 -218 1193 1193" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M12 11H712V528H12Z M73 70V466H648V70Z"/><path d="M125 130h470v65H125zM125 243h385v65H125zM124 351h332v65H124z"/><g transform="matrix(-1 0 0 1 900 0)" style="fill:var(--md-sys-color-primary);stroke:var(--md-sys-color-primary)" stroke-linejoin="round"><path d="M163 169C81 187 6 245 6 335C7 553 293 623 468 628V531C339 526 118 484 77 331C76 283 123 252 163 236Z" stroke-width="80"/><path d="M468 431L695 579L468 746Z" stroke-width="56"/><path d="M468 431L695 579L720 541L493 393Z" stroke="none"/><circle cx="468" cy="431" r="42" stroke="none"/></g><path d="M648 11h64v289h-64z"/><g transform="matrix(-1 0 0 1 900 0)"><path d="M163 169C81 187 6 245 6 335C7 553 293 623 468 628V531C339 526 118 484 77 331C76 283 123 252 163 236Z"/><path d="M468 431L695 579L468 746Z"/></g></svg>
+              <svg viewBox="-234.5 -218 1193 1193" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M12 11H712V528H12Z M73 70V466H648V70Z"/><path d="M125 130h470v65H125zM125 243h385v65H125zM124 351h332v65H124z"/><g transform="matrix(-1 0 0 1 900 0)" style="fill:var(--crowdpoll-color-control);stroke:var(--crowdpoll-color-control)" stroke-linejoin="round"><path d="M163 169C81 187 6 245 6 335C7 553 293 623 468 628V531C339 526 118 484 77 331C76 283 123 252 163 236Z" stroke-width="80"/><path d="M468 431L695 579L468 746Z" stroke-width="56"/><path d="M468 431L695 579L720 541L493 393Z" stroke="none"/><circle cx="468" cy="431" r="42" stroke="none"/></g><path d="M648 11h64v289h-64z"/><g transform="matrix(-1 0 0 1 900 0)"><path d="M163 169C81 187 6 245 6 335C7 553 293 623 468 628V531C339 526 118 484 77 331C76 283 123 252 163 236Z"/><path d="M468 431L695 579L468 746Z"/></g></svg>
             </button>
           </div>
           <p class="multi-help" hidden>You may select more than one choice.</p>

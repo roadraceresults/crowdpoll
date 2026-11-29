@@ -17,6 +17,7 @@ let appJs = "";
 let avatarSvg = "";
 let pollCardCss = "";
 let headerM3Css = "";
+let siteCss = "";
 
 const TAB_ORDER = ["home", "your-polls", "shared-with-you", "your-votes", "trending", "newest", "watching", "live", "search"];
 
@@ -44,6 +45,7 @@ beforeAll(async () => {
   avatarSvg = await get("/avatar-default.svg");
   pollCardCss = await get("/pollCard.css");
   headerM3Css = await get("/header-tab-bar-m3.css");
+  siteCss = await get("/site.css");
 });
 
 afterAll(async () => {
@@ -84,7 +86,10 @@ describe("the tab bar's icons", () => {
   it("the Your Polls icon is the default avatar's shapes, and the avatar file says so", () => {
     const button = tabButton("your-polls");
     expect(button).toContain('viewBox="0 0 64 64"');
-    for (const shape of avatarSvg.match(/<(circle|path) [^>]*\/>/g)!) expect(button).toContain(shape);
+    // The same shapes; the icon keeps the tabs' grey, the avatar its own colours.
+    const unfilled = (shape: string) => shape.replace(/ fill="[^"]*"/, "");
+    const iconShapes = (button.match(/<(circle|path) [^>]*\/>/g) ?? []).map(unfilled);
+    for (const shape of avatarSvg.match(/<(circle|path) [^>]*\/>/g)!) expect(iconShapes).toContain(unfilled(shape));
     expect(button).not.toContain("<img");
     expect(avatarSvg).toContain("index.html");
   });
@@ -133,6 +138,8 @@ describe("the Material 3 tab bar", () => {
     expect(headerM3Css).toMatch(/\.tab-icon \[fill="#8093a7" i\]\{ fill:currentColor; \}/);
     expect(headerM3Css).toMatch(/\.tab-icon \[fill="#e8edf2" i\]\{ fill:var\(--paper\); \}/);
     expect(headerM3Css).toMatch(/\.tab-icon \[stroke="#9AA197" i\]\{ stroke:currentColor; \}/);
+    expect(headerM3Css).toMatch(/\.tab-icon \[stroke="#e8edf2" i\]\{ stroke:var\(--paper\); \}/);
+    expect(headerM3Css).toMatch(/\.tab-bar \.tab-icon \[stroke="#e8edf2" i\]\{ stroke:var\(--tab-bar-background\); \}/);
     expect(headerM3Css).toMatch(/\.tab \.live-bars i:nth-child\(n\)\{ background:currentColor; \}/);
   });
 
@@ -150,14 +157,22 @@ describe("the Material 3 tab bar", () => {
     expect(headerM3Css).toContain('.tab-bar .tab-icon [color="#e8edf2" i]{ color:var(--tab-bar-background); }');
   });
 
-  it("gives the header's wordmark a transparent ground in both schemes", () => {
+  it("draws the wordmark in its three inks, with no ground", () => {
     const start = appJs.indexOf('<svg class="brand-wordmark"');
     const wordmark = appJs.slice(start, appJs.indexOf("</svg>", start));
-    for (const fill of wordmark.match(/fill="#[0-9A-F]{6}"/gi)!) {
-      const hex = fill.slice(7, 13);
-      const light = [0, 2, 4].every((at) => parseInt(hex.slice(at, at + 2), 16) > 0xd0);
-      if (light) expect(headerM3Css, hex).toMatch(new RegExp(`\\.brand-wordmark :is\\([^)]*\\[fill="#${hex}" i\\][^{]*\\{ fill:transparent; \\}`));
-    }
+    const fills = new Set(wordmark.match(/fill="[^"]+"/g)!.map((fill) => fill.slice(6, -1).toUpperCase()));
+    // Crowd green, Poll the No colour, .vote and the trade mark black, each letter a path built from the fonts.
+    expect([...fills].sort()).toEqual(["#000000", "#006120", "#EC0606"]);
+    expect(wordmark).toContain('viewBox="0 0 1385 269"');
+    expect(wordmark.match(/<path /g)).toHaveLength(4);
+    expect(headerM3Css).not.toContain(".brand-wordmark :is(");
+    expect(headerM3Css).toContain(':root[data-theme="dark"] .brand svg [fill="#000000" i]{ fill:var(--md-sys-color-on-surface); }');
+    expect(headerM3Css).toContain('.brand svg [fill="#006120" i]{ fill:var(--crowdpoll-green); }');
+    expect(headerM3Css).toContain(':root[data-theme="dark"] .brand-logo [fill="#FFFFFF" i]{ fill:transparent; }');
+  });
+
+  it("sizes the wordmark so Poll is as tall as in the earlier wordmark", () => {
+    expect(siteCss).toMatch(/\.brand-wordmark\{\s*height:36\.5px;\s*width:auto;/);
   });
 
   it("is linked after the production sheets, with the empty-tab line's layer", () => {

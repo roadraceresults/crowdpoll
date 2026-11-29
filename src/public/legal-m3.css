@@ -3,6 +3,7 @@
   margin:0 auto;
   padding:24px 0 32px;
   color:var(--md-sys-color-on-surface);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-body-large-size);
   line-height:1.6;
 }
@@ -23,12 +24,15 @@
 
 .legal-doc .legal-version{ font-size:var(--md-sys-typescale-body-small-size); color:var(--md-sys-color-on-surface-variant); margin:0 0 16px; }
 
-.legal-doc a{ color:var(--md-sys-color-primary); }
+.legal-doc a{ color:var(--crowdpoll-color-control); }
+
+.legal-doc code{ font-family:var(--crowdpoll-branding-mono-font); }
 
 .legal-summary{
-  background:var(--md-sys-color-surface-container);
+  background:var(--crowdpoll-color-light-control);
   border-radius:12px;
   padding:4px 20px 8px;
+  color:var(--crowdpoll-color-on-light-control);
 }
 
 .legal-summary h2{ margin-top:12px; }
@@ -37,4 +41,4 @@
 
 .legal-table th, .legal-table td{ border:1px solid var(--md-sys-color-outline-variant); padding:8px; text-align:left; vertical-align:top; }
 
-.legal-table th{ background:var(--md-sys-color-surface-container-low); }
+.legal-table th{ background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control); }

@@ -4,7 +4,7 @@
  * the ripple script ahead of the page's scripts. The lists below are the whole
  * allowlist, so any other change to a page's sheets or scripts fails here.
  */
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -95,6 +95,16 @@ const PAGES: Record<string, PageAssets> = {
     layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "legal-m3.css", "footer-m3.css", "phone-m3.css"]
   },
   "terms.html": {
+    sheets: ["tabs.css", "pollCard.css", "site.css"],
+    scripts: ["app.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "backToTopFab.js"],
+    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "legal-m3.css", "footer-m3.css", "phone-m3.css"]
+  },
+  "faq.html": {
+    sheets: ["tabs.css", "pollCard.css", "site.css"],
+    scripts: ["app.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "backToTopFab.js"],
+    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "legal-m3.css", "footer-m3.css", "phone-m3.css"]
+  },
+  "contact.html": {
     sheets: ["tabs.css", "pollCard.css", "site.css"],
     scripts: ["app.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "backToTopFab.js"],
     layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "legal-m3.css", "footer-m3.css", "phone-m3.css"]
@@ -205,18 +215,22 @@ describe("Material 3 page assets", () => {
       const start = tokens.indexOf(`${selector}{`);
       return tokens.slice(start, tokens.indexOf("}", start));
     };
+    const last = (block: string, name: string) => [...block.matchAll(new RegExp(`(?<![\\w-])${name}:([^;]+);`, "g"))].pop()?.[1];
     for (const selector of [':root:not([data-theme="dark"])', ':root[data-theme="dark"]']) {
-      for (const declaration of ["--page-glow-1-color:#3D5A46;", "--page-glow-1-strength:6%;", "--page-glow-2-color:#E8A33D;", "--page-glow-2-strength:8%;"]) {
-        expect(scheme(selector), `${selector} ${declaration}`).toContain(declaration);
+      for (const glow of [1, 2, 3, 4]) {
+        expect(last(scheme(selector), `--page-glow-${glow}-color`), `${selector} glow ${glow}`).toMatch(/^var\(--crowdpoll-[a-z0-9-]+\)$/);
+        expect(last(scheme(selector), `--page-glow-${glow}-strength`), `${selector} glow ${glow}`).toMatch(/^\d+%$/);
       }
     }
-    for (const declaration of ["--page-glow-1-size:600px 400px;", "--page-glow-1-at:12% 8%;", "--page-glow-2-size:500px 380px;", "--page-glow-2-at:90% 95%;"]) {
+    for (const declaration of ["--page-glow-1-at:0% 45%;", "--page-glow-1-size:100% 60%;", "--page-glow-2-at:100% 45%;", "--page-glow-2-size:30% 60%;",
+      "--page-glow-3-at:100% 100%;", "--page-glow-3-size:50% 30%;", "--page-glow-4-at:0% 100%;", "--page-glow-4-size:50% 30%;"]) {
       expect(tokens).toContain(declaration);
     }
+    expect(tokens).not.toMatch(/--page-glow-\d-color:#/);
     const decor = tokens.match(/:root \.page-decor\{([^}]*)\}/)![1];
-    for (const glow of [1, 2]) {
+    for (const glow of [1, 2, 3, 4]) {
       expect(decor).toContain(
-        `radial-gradient(var(--page-glow-${glow}-size) at var(--page-glow-${glow}-at), color-mix(in srgb, var(--page-glow-${glow}-color) var(--page-glow-${glow}-strength), transparent), transparent 60%)`
+        `radial-gradient(var(--page-glow-${glow}-size) at var(--page-glow-${glow}-at), color-mix(in srgb, var(--page-glow-${glow}-color) var(--page-glow-${glow}-strength), transparent), transparent 100%)`
       );
     }
   });
@@ -227,25 +241,26 @@ describe("Material 3 page assets", () => {
       const start = tokens.indexOf(`${selector}{`);
       return tokens.slice(start, tokens.indexOf("\n}", start));
     };
-    const levers = {
-      "--header-background": "var(--paper)",
-      "--header-divider": "var(--md-sys-color-outline-variant)",
+    const last = (block: string, name: string) => [...block.matchAll(new RegExp(`(?<![\\w-])${name}:([^;]+);`, "g"))].pop()?.[1];
+    const common = {
       "--header-text": "var(--md-sys-color-on-surface)",
-      "--header-link": "var(--md-sys-color-primary)",
-      "--header-button": "var(--md-sys-color-primary)",
-      "--on-header-button": "var(--md-sys-color-on-primary)",
-      "--search-field-background": "var(--md-sys-color-surface-container-high)",
-      "--tab-bar-background": "var(--paper)",
-      "--tab-bar-divider": "var(--md-sys-color-outline-variant)",
-      "--tab-text": "var(--md-sys-color-on-surface-variant)",
-      "--tab-active-text": "var(--md-sys-color-primary)",
-      "--tab-indicator": "var(--md-sys-color-primary)",
-      "--tab-refresh-background": "var(--icon-button-background)",
-      "--tab-refresh-icon": "var(--md-sys-color-on-secondary-container)"
+      "--header-link": "var(--crowdpoll-color-control)",
+      "--header-button": "var(--crowdpoll-color-control)",
+      "--on-header-button": "var(--crowdpoll-color-on-control)",
+      "--search-field-background": "var(--crowdpoll-color-light-control)",
+      "--tab-bar-background": "var(--header-paper)"
     };
-    for (const selector of [':root:not([data-theme="dark"])', ':root[data-theme="dark"]']) {
+    const perScheme: Array<[string, Record<string, string>]> = [
+      [':root:not([data-theme="dark"])', { ...common, "--header-paper": "#ffffff", "--header-divider": "var(--header-paper-raised)",
+        "--tab-bar-divider": "var(--header-paper-raised)", "--tab-text": "var(--crowdpoll-green-100-percent)",
+        "--tab-active-text": "var(--header-paper-raised)", "--tab-indicator": "var(--header-paper-raised)" }],
+      [':root[data-theme="dark"]', { ...common, "--header-paper": "var(--paper)", "--header-divider": "var(--md-sys-color-outline-variant)",
+        "--tab-bar-divider": "#ffffff", "--tab-text": "var(--crowdpoll-green-50-percent)",
+        "--tab-active-text": "#ffffff", "--tab-indicator": "#ffffff" }]
+    ];
+    for (const [selector, levers] of perScheme) {
       for (const [name, value] of Object.entries(levers)) {
-        expect(scheme(selector), `${selector} ${name}`).toContain(`${name}:${value};`);
+        expect(last(scheme(selector), name), `${selector} ${name}`).toBe(value);
       }
     }
     const bar = read("header-tab-bar-m3.css");
@@ -255,8 +270,8 @@ describe("Material 3 page assets", () => {
       "color:var(--tab-active-text);",
       "background:var(--tab-indicator);",
       '.tab-bar .tab-icon [fill="#e8edf2" i]{ fill:var(--tab-bar-background); }',
-      "background:var(--tab-refresh-background);",
-      "color:var(--tab-refresh-icon);",
+      "background:var(--crowdpoll-color-light-control);   /* a light control, in both schemes */",
+      "color:var(--crowdpoll-color-on-light-control);",
       "background:var(--search-field-background);",
       ".search-icon-btn{ color:var(--header-text); }",
       "color:var(--header-link);",
@@ -266,6 +281,30 @@ describe("Material 3 page assets", () => {
       expect(bar, use).toContain(use);
     }
     expect(read("single-column-m3.css")).toMatch(/\.tab-menu-btn\{[^}]*color:var\(--tab-text\);/);
+  });
+
+  it("draws secondary text, the Tab Bar's other tabs and the More tab and its menu in on-surface", () => {
+    const rules: Array<[string, string]> = [
+      ["pollCard-m3.css", ".card-face .poll-blocked-message{"],
+      ["card-shell-m3.css", ".card-shell-face .card-shell-status{"],
+      ["card-shell-m3.css", ".card-shell-body .oauth-sharing{"],
+      ["card-shell-m3.css", ".card-shell-body .oauth-divider{"],
+      ["card-shell-m3.css", ".card-shell-signin .card-shell-foot{"],
+      ["line-graph-m3.css", ".line-graph-subtitle{"],
+      ["line-graph-m3.css", ".line-graph-note{"],
+      ["line-graph-m3.css", ".line-graph-legend-pct{"],
+      ["line-graph-m3.css", ".line-graph-total{"],
+      ["line-graph-m3.css", ".line-graph-svg text{"],
+      ["empty-tab-line-m3.css", ".tab-empty{"],
+      ["admin-search-m3.css", ".admin-result-row{"],
+      ["single-column-m3.css", "#tabBar .tab-more{"],
+      ["single-column-m3.css", ".tab-menu-item{"],
+    ];
+    const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    for (const [file, selector] of rules) {
+      const onSurface = new RegExp("(^|\\n)\\s*" + escape(selector) + "[^}]*(color|fill):var\\(--md-sys-color-on-surface\\);");
+      expect(read(file), selector).toMatch(onSurface);
+    }
   });
 
   it("borders the header's Search field and the Search tab's field as a poll card is bordered", () => {
@@ -281,18 +320,18 @@ describe("Material 3 page assets", () => {
     expect(read("m3-tokens.css")).not.toContain("--header-search-background");
   });
 
-  it("fills the filled icon buttons (Refresh, back arrow, phone vote bar) from one token, CrowdPoll green 30% in Light", () => {
+  it("fills the filled icon buttons (Refresh, back arrow, phone vote bar) as light controls, with no token of their own", () => {
     const tokens = read("m3-tokens.css");
     const block = (selector: string) => {
       const from = tokens.indexOf(`${selector}{`);
       return tokens.slice(from, tokens.indexOf("\n}", from));
     };
-    expect(block(':root:not([data-theme="dark"])')).toContain("--icon-button-background:var(--crowdpoll-green-30-percent);");
-    expect(block(':root[data-theme="dark"]')).toContain("--icon-button-background:var(--md-sys-color-secondary-container);");
-    expect(read("back-arrow-m3.css")).toMatch(/\.back-arrow\{[^}]*background:var\(--icon-button-background\);/);
-    expect(read("phone-card-m3.css")).toMatch(/\.vote-bar \.icon-btn\{[^}]*background:var\(--icon-button-background\);/);
-    // The M3 role is its own token: chips, tonal buttons and pressed segments keep it.
-    expect(tokens).toContain("--md-sys-color-secondary-container:var(--crowdpoll-green-20-percent);");
+    expect(block(':root:not([data-theme="dark"])')).not.toContain("--icon-button-background");
+    expect(block(':root[data-theme="dark"]')).not.toContain("--icon-button-background");
+    expect(read("back-arrow-m3.css")).toMatch(/\.back-arrow\{[^}]*background:var\(--crowdpoll-color-light-control\);\s*color:var\(--crowdpoll-color-on-light-control\);/);
+    expect(read("phone-card-m3.css")).toMatch(/\.vote-bar \.icon-btn\{[^}]*background:var\(--crowdpoll-color-light-control\);\s*color:var\(--crowdpoll-color-on-light-control\);/);
+    // The M3 container role is its own token: chips, tonal buttons and pressed segments keep it.
+    expect(tokens).toContain("--crowdpoll-color-alternate-control:var(--crowdpoll-tan-light);");
   });
 
   it("rounds the Search tab's field fully, as the header's Search field is, with the same padding around its magnifier", () => {
@@ -324,9 +363,10 @@ describe("Material 3 page assets", () => {
     expect(layer).toContain("position:fixed;");
     expect(layer).toContain("z-index:-1;");
     expect(layer).toContain("pointer-events:none;");
-    expect(layer).toContain("background:var(--header-glows);");
-    expect(sheet).toMatch(/\.tab-bar-wrap::after\{[^}]*z-index:-1;[^}]*var\(--header-glows\)/);
-    expect(sheet).toMatch(/\.tab-bar-wrap::before\{[^}]*background:var\(--header-glows\), var\(--tab-bar-background\);/);
+    expect(layer).toContain("background:var(--header-row-background);");
+    expect(sheet).toMatch(/\.tab-bar-wrap::after\{[^}]*z-index:-1;[^}]*var\(--tab-bar-section-background\)/);
+    expect(sheet).toMatch(/\.tab-bar-wrap::before\{[^}]*background:var\(--tab-bar-section-background\), var\(--tab-bar-background\);/);
+    expect(tokens).toContain("--tab-bar-section-background:var(--crowdpoll-green-20-percent);");
     for (const side of [["left", "right"], ["right", "left"]]) {
       const [glow, toward] = side;
       expect(tokens).toContain(
@@ -395,7 +435,7 @@ describe("Material 3 page assets", () => {
     expect(css).toMatch(/\.m3-snackbar-text\{[^}]*flex:1 1 auto;[^}]*min-width:0;[^}]*overflow-wrap:anywhere;/);
     expect(css).toMatch(/\.m3-snackbar-hourglass\{[^}]*flex:none;[^}]*width:22px;[^}]*height:32px;[^}]*margin-inline-start:12px;/);
     expect(css).toMatch(/\.hourglass-frame\{[^}]*stroke:var\(--md-sys-color-inverse-on-surface\);/);
-    expect(css).toMatch(/\.hourglass-part\{[^}]*fill:var\(--md-sys-color-inverse-primary\);/);
+    expect(css).toMatch(/\.hourglass-part\{[^}]*fill:var\(--crowdpoll-color-alternate-control\);/);
     const timed = css.match(/\.m3-snackbar--timed \.hourglass-part\{[^}]*\}/)?.[0] ?? "";
     expect(timed).toContain("transform-box:fill-box;");
     expect(timed).toContain("animation-duration:var(--m3-snackbar-timer);");
@@ -405,6 +445,155 @@ describe("Material 3 page assets", () => {
     expect(selectors.filter((s) => s.includes("is-shown") && s.includes("hourglass"))).toEqual([]);
     const reducedMotion = css.match(/@media \(prefers-reduced-motion: reduce\)\{[\s\S]*?\n\}/)?.[0] ?? "";
     expect(reducedMotion).toContain(".m3-snackbar--timed .hourglass-part{ animation:none; }");
+  });
+
+  it("sets a poll card's title in Oswald 450 and its subtitle in Oswald 250 at -0.04em, from the committed font", () => {
+    const tokens = read("m3-tokens.css");
+    expect(tokens).toContain("--crowdpoll-card-title-font:var(--crowdpoll-branding-title-font);");
+    expect(tokens).toMatch(/--crowdpoll-card-title-weight:\d+;/);
+    expect(tokens).toContain("--crowdpoll-card-subtitle-font:var(--crowdpoll-branding-title-font);");
+    expect(tokens).toContain("--crowdpoll-card-subtitle-weight:250;");
+    expect(tokens).toMatch(/--crowdpoll-card-subtitle-tracking:-?[\d.]+em;/);
+    expect(tokens).toMatch(/--crowdpoll-card-title-tracking:-?[\d.]+em;/);
+    const card = read("pollCard-m3.css");
+    expect(card).toMatch(/\.card-viewport:not\(\.card-shell-viewport\) \.card-face \.question\{\s*font-family:var\(--crowdpoll-card-title-font\);\s*font-weight:var\(--crowdpoll-card-title-weight\);\s*letter-spacing:var\(--crowdpoll-card-title-tracking\);\s*\}/);
+    expect(card).toMatch(/\.card-viewport:not\(\.card-shell-viewport\) \.card-face \.subtitle\{\s*font-family:var\(--crowdpoll-card-subtitle-font\);\s*font-weight:var\(--crowdpoll-card-subtitle-weight\);\s*letter-spacing:var\(--crowdpoll-card-subtitle-tracking\);\s*color:var\(--md-sys-color-on-surface\);\s*\}/);
+    const fonts = read("fonts/fonts.css");
+    expect(fonts).toContain('src: url("/fonts/oswald-latin.woff2")');
+    expect(fonts).toContain('src: url("/fonts/oswald-latin-ext.woff2")');
+  });
+
+  it("sets the site's sans in Oswald, the card titles' face, keeping Roboto only for Google's sign-in button", () => {
+    const tokens = read("m3-tokens.css");
+    expect(tokens).toContain("--md-sys-typescale-font:var(--crowdpoll-branding-title-font);");
+    expect(read("fonts/fonts.css")).not.toMatch(/Barlow|barlow-condensed/);
+    expect(tokens).toContain("--crowdpoll-google-button-font:'Roboto', system-ui, -apple-system, \"Segoe UI\", sans-serif;");
+    expect(read("card-shell-m3.css")).toContain(".card-shell-body .oauth-google{ background:#FFFFFF; border-color:#747775; color:#1F1F1F; font-family:var(--crowdpoll-google-button-font); }");
+    const fonts = read("fonts/fonts.css");
+    expect(fonts).toContain('src: url("/fonts/roboto-latin.woff2")');
+  });
+
+  it("names the font stacks once, as the branding fonts, and builds the other font tokens from them", () => {
+    const tokens = read("m3-tokens.css");
+    expect(tokens).toContain("--crowdpoll-branding-title-font:'Oswald', system-ui, -apple-system, \"Segoe UI\", sans-serif;");
+    expect(tokens).toContain("--crowdpoll-branding-labels-font:'Carlito', Calibri, system-ui, -apple-system, \"Segoe UI\", sans-serif;");
+    expect(tokens).toContain("--crowdpoll-branding-poll-labels-font:'Economica', \"Arial Narrow\", system-ui, -apple-system, \"Segoe UI\", sans-serif;");
+    expect(tokens).toContain("--crowdpoll-branding-article-font:'Source Serif 4', Georgia, serif;");
+    expect(tokens).toContain("--crowdpoll-branding-mono-font:'Roboto Mono', ui-monospace, Consolas, monospace;");
+    expect(tokens).toContain("--md-sys-typescale-font:var(--crowdpoll-branding-title-font);");
+    expect(tokens).toContain("--crowdpoll-card-title-font:var(--crowdpoll-branding-title-font);");
+    expect(tokens).toContain("--crowdpoll-card-subtitle-font:var(--crowdpoll-branding-title-font);");
+    expect(tokens).toContain("--crowdpoll-user-name-font:var(--crowdpoll-branding-labels-font);");
+    expect(tokens).toContain("--crowdpoll-notes-font:var(--crowdpoll-branding-article-font);");
+    // Google's sign-in button keeps a stack of its own, whatever the branding fonts are set to.
+    expect(tokens).toContain("--crowdpoll-google-button-font:'Roboto', system-ui, -apple-system, \"Segoe UI\", sans-serif;");
+    const fonts = read("fonts/fonts.css");
+    for (const family of ["Oswald", "Roboto", "Source Serif 4", "Roboto Mono", "Carlito", "Economica"]) expect(fonts).toContain(`font-family: '${family}';`);
+    // Carlito and Economica come in 400 and 700 only, each in its latin and latin-ext files.
+    for (const face of ["carlito", "economica"]) for (const weight of ["400", "700"]) for (const subset of ["latin", "latin-ext"]) {
+      expect(fonts).toContain(`src: url("/fonts/${face}-${weight}-${subset}.woff2")`);
+      expect(existsSync(path.resolve(`src/public/fonts/${face}-${weight}-${subset}.woff2`)), `${face}-${weight}-${subset}`).toBe(true);
+    }
+    expect(fonts).toContain('src: url("/fonts/roboto-mono-latin.woff2")');
+    expect(fonts).toContain('src: url("/fonts/roboto-mono-latin-ext.woff2")');
+    // The legal pages' code is the one text in the mono font so far.
+    expect(read("legal-m3.css")).toContain(".legal-doc code{ font-family:var(--crowdpoll-branding-mono-font); }");
+  });
+
+  it("sets each text in one of the branding fonts, and names a family only in the tokens and the Google button's stack", () => {
+    const title = "font-family:var(--crowdpoll-branding-title-font);";
+    const labels = "font-family:var(--crowdpoll-branding-labels-font);";
+    const pollLabels = "font-family:var(--crowdpoll-branding-poll-labels-font);";
+    const flatSheet = (name: string) => read(name).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    const header = flatSheet("header-tab-bar-m3.css");
+    expect(header).toContain(".site-header, .tab-bar-wrap, .tab-notice, .header-nav-link, .header-user{ " + title + " }");
+    expect(header).toContain("#cookie-banner, .header-search input, .btn-header-ghost, .btn-header-primary, .search-kbd{ " + labels + " }");
+    const card = flatSheet("pollCard-m3.css");
+    expect(card).toContain(".card-face .result-label, .card-face .result-pct, .card-face .vote-label{ " + pollLabels);
+    expect(card).toContain(".card-face .vote-label{ " + title + " color:var(--md-sys-color-on-surface); }");
+    expect(card).toContain(".card-face .poll-blocked-message{ " + labels);
+    expect(card).toContain(".card-face .poll-totals{ " + title + " }");
+    // The page default is the title font; the footer and the legal pages take the labels font.
+    expect(flatSheet("pollCard.css")).toContain("html,body{ margin:0; padding:0;");
+    expect(flatSheet("pollCard.css")).toMatch(/html,body\{[^}]*font-family:var\(--crowdpoll-branding-title-font\);/);
+    expect(flatSheet("footer-m3.css")).toMatch(/\.site-footer\{[^}]*font-family:var\(--crowdpoll-branding-labels-font\);/);
+    expect(flatSheet("legal-m3.css")).toMatch(/\.legal-doc\{[^}]*font-family:var\(--crowdpoll-branding-labels-font\);/);
+    // No sheet names a family or the M3 type face itself: only the tokens and the Google button's stack do.
+    const sheets = readdirSync(path.resolve("src/public")).filter((f) => f.endsWith(".css") && f !== "m3-tokens.css");
+    for (const sheet of sheets) {
+      const css = read(sheet).replace(/\/\*[\s\S]*?\*\//g, "");
+      expect(css, sheet).not.toMatch(/'(Oswald|Roboto|Source Serif 4|Roboto Mono|Carlito|Economica)'/);
+      expect(css, sheet).not.toContain("var(--md-sys-typescale-font)");
+    }
+  });
+
+  it("paints a poll card's title section, from the card's top edge to its divider, with --card-head-background", () => {
+    const tokens = read("m3-tokens.css");
+    expect(tokens.match(/--card-head-background:var\(--crowdpoll-tan-light\);/g)).toHaveLength(2);
+    const flatSheet = (name: string) => read(name).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    expect(flatSheet("pollCard-m3.css")).toContain(".card-viewport:not(.card-shell-viewport) .card-face .question-wrap{ margin:-18px -20px 12px; padding:12px 20px 8px; border-bottom:2px solid var(--line); border-radius:19px 19px 0 0; background:var(--card-head-background); }");
+    expect(flatSheet("phone-card-m3.css")).toContain(".card-viewport:not(.card-shell-viewport) .card-face .question-wrap{ margin:-20px -18px 12px; padding:12px 18px 8px; }");
+    expect(read("pollCard.css")).not.toContain("--card-head-background");
+    // Its own text and icon colours: as the card's in Light, black and green 100 % in Dark; a Follow that is on keeps the control green.
+    const light = tokens.slice(0, tokens.indexOf(':root[data-theme="dark"]'));
+    const dark = tokens.slice(tokens.indexOf(':root[data-theme="dark"]'));
+    expect(light).toContain("--card-head-text:var(--md-sys-color-on-surface);");
+    expect(light).toContain("--card-head-icon:var(--md-sys-color-on-surface-variant);");
+    expect(dark).toContain("--card-head-text:#000000;");
+    expect(dark).toContain("--card-head-icon:var(--crowdpoll-green-100-percent);");
+    const card = read("pollCard-m3.css");
+    expect(card).toContain(".card-viewport:not(.card-shell-viewport) .card-face .question-wrap :is(.question, .subtitle){ color:var(--card-head-text); }");
+    expect(card).toContain('.card-viewport:not(.card-shell-viewport) .card-face .question-wrap :is(.share-btn, .maximize-btn, .bookmark-btn:not([aria-pressed="true"])){ color:var(--card-head-icon); }');
+    // Above phones the title's lines are as tall as its type, whatever size the clamp gives it.
+    expect(card.match(/\.card-face \.question\{[^}]*\}/)![0]).toContain("line-height:1.0;");
+    expect(card).toMatch(/@media not all and \(max-width: 640px\)\{\s*\.card-face \.question-row \.question::before\{ height:max\(1lh, calc\(var\(--title-icon-size\) - 5px\)\); \}/);
+  });
+
+  it("holds the menu font tokens on Roboto, a committed font", () => {
+    const tokens = read("m3-tokens.css");
+    expect(tokens).toContain("--crowdpoll-menu-font:'Roboto', sans-serif;");
+    expect(tokens).toMatch(/--crowdpoll-menu-weight:\d+;/);
+    expect(tokens).toMatch(/--crowdpoll-menu-tracking:-?[\d.]*(em)?;/);
+    expect(read("fonts/fonts.css")).toContain('src: url("/fonts/roboto-latin.woff2")');
+  });
+
+  it("uses Roboto, not Inter, as the legacy sheets' sans, and no longer ships Inter", () => {
+    for (const sheet of ["site.css", "pollCard.css", "tabs.css", "m3-tokens.css", "fonts/fonts.css"]) {
+      expect(read(sheet), sheet).not.toMatch(/'Inter'/);
+    }
+    expect(read("site.css")).toContain("font-family:var(--crowdpoll-branding-labels-font);");
+    expect(read("tabs.css")).toContain("font-family:var(--crowdpoll-branding-labels-font);");
+  });
+
+  it("sets the sign-in cards' title in Oswald, and no longer ships Fraunces", () => {
+    for (const sheet of ["site.css", "pollCard.css", "tabs.css", "m3-tokens.css", "fonts/fonts.css"]) {
+      expect(read(sheet), sheet).not.toMatch(/Fraunces/);
+    }
+    expect(read("pollCard.css")).toMatch(/\.question\{\s*font-family:var\(--crowdpoll-branding-title-font\);/);
+    expect(read("pollCard.css")).toMatch(/\.live-results-title\{\s*font-family:var\(--crowdpoll-branding-labels-font\);/);
+  });
+
+  it("sets a poll's notes in Source Serif 4, from the committed font, and keeps read more in the sans", () => {
+    const tokens = read("m3-tokens.css");
+    expect(tokens).toContain("--crowdpoll-notes-font:var(--crowdpoll-branding-article-font);");
+    expect(tokens).toMatch(/--crowdpoll-notes-weight:\d+;/);
+    expect(tokens).toMatch(/--crowdpoll-notes-tracking:-?[\d.]+em;/);
+    expect(tokens).toContain("--crowdpoll-notes-size:13px;");
+    expect(tokens).toContain("--crowdpoll-notes-large-size:15px;");
+    const phone = tokens.slice(tokens.indexOf("@media (max-width: 640px)"));
+    expect(phone).toContain("--crowdpoll-notes-size:16px;");
+    expect(phone).toContain("--crowdpoll-notes-large-size:18px;");
+    const card = read("pollCard-m3.css");
+    for (const rule of [card.match(/\.card-face \.poll-notes\{[^}]*\}/)![0], card.match(/\.maximized-notes\{[^}]*\}/)![0]]) {
+      expect(rule).toContain("font-family:var(--crowdpoll-notes-font);");
+      expect(rule).toContain("letter-spacing:var(--crowdpoll-notes-tracking);");
+    }
+    expect(card.match(/\.card-face \.poll-notes\{[^}]*\}/)![0]).toContain("font-size:var(--crowdpoll-notes-size);");
+    expect(card.match(/\.maximized-notes\{[^}]*\}/)![0]).toContain("font-size:var(--crowdpoll-notes-large-size);");
+    expect(card.match(/\.card-face \.poll-notes-more\{[^}]*\}/)![0]).toContain("font-family:var(--crowdpoll-branding-labels-font);");
+    const fonts = read("fonts/fonts.css");
+    expect(fonts).toContain('src: url("/fonts/source-serif-4-latin.woff2")');
+    expect(fonts).toContain('src: url("/fonts/source-serif-4-latin-ext.woff2")');
   });
 
   it("scales the card title between 18px and Title Large's 20px", () => {
@@ -493,7 +682,7 @@ describe("Material 3 page assets", () => {
     const css = read("pollCard-m3.css").replace(/\s+/g, " ");
     expect(css).toContain(".maximize-hint{ display:none; }");
     const hover = css.slice(css.indexOf("@media (hover:hover){"));
-    expect(hover).toContain(".card-flip:not(.maximized-card-flip) .card-face:hover .maximize-btn{ color:var(--md-sys-color-primary); animation:maximize-pulse 1.8s ease-out infinite; }");
+    expect(hover).toContain(".card-flip:not(.maximized-card-flip) .card-face:hover .maximize-btn{ color:var(--crowdpoll-color-control); animation:maximize-pulse 1.8s ease-out infinite; }");
     expect(hover).toContain(".card-flip:not(.maximized-card-flip) .card-face:hover .maximize-hint{ display:block; position:absolute; top:-14px; translate:0 -100%; right:calc(var(--title-icon-size) / 2 - 22px);");
     expect(css).toContain(".maximize-hint::after{ content:''; position:absolute; top:100%; right:11px; border:5px solid transparent; border-top-color:var(--md-sys-color-inverse-surface); }");
     expect(hover).toContain(".card-flip:not(.maximized-card-flip) .card-face .maximize-btn:hover + .maximize-hint{ display:none; }");
@@ -504,7 +693,7 @@ describe("Material 3 page assets", () => {
   it("pulses every grid card's Maximize button on a touch phone until the first maximize on the page", () => {
     const css = read("pollCard-m3.css").replace(/\s+/g, " ");
     const selector = ":root:not(.maximize-hint-dismissed) .card-flip:not(.maximized-card-flip) .card-face .maximize-btn";
-    expect(css).toContain(`@media (max-width: 640px) and (hover: none){ ${selector}{ color:var(--md-sys-color-primary); animation:maximize-pulse 1.8s ease-out infinite; } }`);
+    expect(css).toContain(`@media (max-width: 640px) and (hover: none){ ${selector}{ color:var(--crowdpoll-color-control); animation:maximize-pulse 1.8s ease-out infinite; } }`);
     expect(css).toContain(`@media (max-width: 640px) and (hover: none) and (prefers-reduced-motion: reduce){ ${selector}{ animation:none; box-shadow:`);
   });
 
@@ -513,27 +702,152 @@ describe("Material 3 page assets", () => {
     expect(read("pollCard-m3.css")).toContain("font-weight:var(--md-sys-typescale-title-large-weight);");
   });
 
-  it("wraps the card title around the Share, Watch and Maximize icons, shortening only its first line", () => {
+  it("keeps Maximize beside the card title's first line, and sets Share and Follow at the end of the subtitle's line", () => {
     const css = read("pollCard-m3.css").replace(/\s+/g, " ");
     expect(css).toContain(".card-face .question-row{ --title-icon-size:32px; display:block; position:relative; }");
     expect(css).toContain(".card-face .question-row .bookmark-btn, .card-face .question-row .share-btn, .card-face .question-row .maximize-btn{ position:absolute; top:0;");
     expect(css).toContain(".card-face .question-row .maximize-btn{ right:0; }");
-    expect(css).toContain(".card-face .question-row .bookmark-btn, .card-face .question-row .share-btn{ right:calc(var(--title-icon-size) - 4px); }");
-    expect(css).toContain(".card-face .question-row.has-bookmark .share-btn{ right:calc(2 * var(--title-icon-size) - 8px); }");
-    // 1lh (Chromium 109) follows a fallback of one title line, and the two-icon width keys on a class
-    // the card sets, not :has() (Chromium 105): Opera 83 (Chromium 97) ran titles under the icons.
+    // Share and Follow hang below the title row, centred on the subtitle's line, Follow outermost.
+    // Set on the section, so the subtitle beside the row reads it too.
+    expect(css).toContain(".card-face .question-wrap{ --subtitle-line:var(--md-sys-typescale-body-medium-line-height); }");
+    expect(css).toContain(".card-face .question-row .bookmark-btn, .card-face .question-row .share-btn{ top:calc(100% + 4px + (var(--subtitle-line) - var(--title-icon-size)) / 2 + 6px); right:0; }");
+    // A one-line title is shorter than Maximize: the row keeps Maximize's height, so Follow never meets it.
+    expect(css).toContain(".card-face .question-row:is(.has-share, .has-bookmark){ min-height:var(--title-icon-size); }");
+    expect(css).toContain(".card-face .question-row.has-bookmark .share-btn{ right:calc(var(--title-icon-size) - 4px); }");
+    // The subtitle keeps their width clear, and its line even when empty; the class is the card's, not :has() (Chromium 105).
+    expect(css).toContain(".card-face .question-row:is(.has-share, .has-bookmark) + .subtitle{ min-height:var(--subtitle-line); padding-right:calc(var(--title-icon-size) + 2px); }");
+    expect(css).toContain(".card-face .question-row.has-share.has-bookmark + .subtitle{ padding-right:calc(2 * var(--title-icon-size) + 4px); }");
+    // The title's first line keeps room for Maximize alone; 1lh (Chromium 109) follows a fallback of one title line.
     expect(css).toContain(".card-face .question-row .question::before{ content:''; float:right; width:calc(var(--title-icon-size) + 2px); height:1.27em;");
     expect(css).toContain("height:1lh; }");
-    expect(css).toContain(".card-face .question-row.has-bookmark .question::before, .card-face .question-row.has-share .question::before{ width:calc(2 * var(--title-icon-size) + 4px); }");
-    expect(css).toContain(".card-face .question-row.has-bookmark.has-share .question::before{ width:calc(3 * var(--title-icon-size) - 4px); }");
+    expect(css).not.toMatch(/\.has-(bookmark|share)[^{]*\.question::before/);
+  });
+
+  it("sizes the Poll Bars' labels about 25 % larger than they were (13 to 16 px, 7 to 9 px, phones Label Large × 1.25)", () => {
+    const js = read("pollCard.js");
+    expect(js).toContain("const RESULTS_FONT_MIN = 9;");
+    expect(js).toContain("const RESULTS_FONT_MAX = 16;");
+  });
+
+  it("sets the poll editor's support and help text in the labels font and the text colour", () => {
+    const css = read("admin-card-m3.css");
+    expect(css).toContain(".poll-admin-card :is(.m3-field-below, .m3-radio-support, .m3-switch-support, .wizard-note, .wizard-tz, .wizard-copy-note, .wizard-added-by, .wizard-locked, .wizard-review-note){\n  font-family:var(--crowdpoll-branding-labels-font);\n  color:var(--md-sys-color-on-surface);\n}");
+    // Last in the sheet, so it wins over the earlier variant colour; errors and disabled rows are more specific.
+    expect(css.trimEnd().endsWith("color:var(--md-sys-color-on-surface);\n}")).toBe(true);
+    expect(css).toContain(".poll-admin-card .m3-field.is-error .m3-field-support,");
+  });
+
+  it("draws the Tab Bar's bevel below the open tab's indicator", () => {
+    const sheet = read("header-fixed-m3.css");
+    expect(sheet).toContain(".tab-bar-wrap::after{ top:0; bottom:calc(-1 * var(--tab-bar-bevel-height)); height:auto;");
+    // The strip under the Tab Bar on narrow screens starts below the bevel, so it does not cover it.
+    expect(sheet).toContain("top:calc(100% + var(--tab-bar-bevel-height));");
+  });
+
+  it("draws the header's folded search like the default avatar: white on green 100 %, 32 px, in both schemes", () => {
+    const tokens = read("m3-tokens.css");
+    expect(tokens).toContain("--header-search-icon-size:32px;");
+    expect(tokens).toContain("--header-search-icon-glyph-size:20px;");
+    expect(tokens).toContain("--header-search-icon-background:var(--crowdpoll-green-100-percent);");
+    expect(tokens).toContain("--header-search-icon-color:#FFFFFF;");
+    expect(tokens.slice(tokens.indexOf(':root[data-theme="dark"]'))).not.toContain("--header-search-icon-");
+    expect(read("avatar-default.svg")).toContain('<circle cx="32" cy="32" r="32" fill="#2C6A46"/>');
+    // On phones, the size of the header avatar there (22 px).
+    expect(tokens).toMatch(/@media \(max-width: 640px\)\{\s*:root\{[^}]*--header-search-icon-size:22px;\s*--header-search-icon-glyph-size:14px;/);
+  });
+
+  it("sets a Profile current value's label the same size as a new value's", () => {
+    const rule = /\.card-shell-body \.card-shell-group:has\(\.profile-current\) > label\{([^}]*)\}/.exec(read("profile-editor-m3.css"))![1]!;
+    expect(rule).not.toMatch(/font-size|line-height|font-weight|letter-spacing/);
+  });
+
+  it("draws a 6 px bevel along the bottom of the Tab Bar row, a dark line fading down", () => {
+    const tokens = read("m3-tokens.css");
+    expect(tokens).toContain("--tab-bar-bevel:linear-gradient(rgb(0 0 0 / 0.76) 0 1px, rgb(0 0 0 / 0.72) 1px 2px, rgb(0 0 0 / 0.48) 2px 3px, rgb(0 0 0 / 0.16) 3px 4px, rgb(0 0 0 / 0.06) 4px 5px, rgb(0 0 0 / 0.08) 5px 6px);");
+    expect(tokens).toContain("--tab-bar-bevel-height:6px;");
+    expect(read("header-fixed-m3.css")).toMatch(/\.tab-bar-wrap::after\{[^}]*background:var\(--tab-bar-bevel\) bottom \/ 100% var\(--tab-bar-bevel-height\) no-repeat, var\(--tab-bar-section-background\);/);
+  });
+
+  it("fills every filled button white on green 100 % in both schemes", () => {
+    const tokens = read("m3-tokens.css");
+    expect(tokens).toContain("--crowdpoll-filled-button:var(--crowdpoll-green-100-percent);");
+    expect(tokens).toContain("--crowdpoll-on-filled-button:#FFFFFF;");
+    // Set once in :root, so Dark draws them the same.
+    expect(tokens.slice(tokens.indexOf(':root[data-theme="dark"]'))).not.toContain("--crowdpoll-filled-button:");
+    expect(read("pollCard.css")).toContain("background:var(--crowdpoll-filled-button); color:var(--crowdpoll-on-filled-button);");
+    expect(read("pollCard-m3.css")).toMatch(/\.card-face \.btn-vote\{[^}]*background:var\(--crowdpoll-filled-button\);\s*color:var\(--crowdpoll-on-filled-button\);/);
+    expect(read("card-shell-m3.css")).toContain(".card-shell-face .card-shell-action .btn-primary{ background:var(--crowdpoll-filled-button); color:var(--crowdpoll-on-filled-button); }");
+  });
+
+  it("draws titles and subtitles in the title font black in Light and white in Dark", () => {
+    const shell = read("card-shell-m3.css");
+    expect(shell).toContain(".card-viewport.card-shell-viewport .card-shell-face :is(.question, .subtitle){ color:var(--md-sys-color-on-surface); }");
+    expect(shell).toContain("#card-root:is(.profile-page, .settings-page) .card-shell-body :is(.card-shell-group > label, .settings-group-label){ color:var(--md-sys-color-on-surface); }");
+    expect(read("pollCard-m3.css")).toMatch(/\n\.card-face \.subtitle\{[^}]*color:var\(--md-sys-color-on-surface\);/);
+    expect(read("admin-card-m3.css")).toMatch(/\.poll-admin-card \.wizard-summary \.subtitle\{[^}]*color:var\(--md-sys-color-on-surface\);/);
+  });
+
+  it("sets the Profile and Site Settings cards' title a size up, their labels in the title font, and their icon centred in the title row", () => {
+    const shell = read("card-shell-m3.css").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    expect(shell).toContain(":is(.profile-page, .settings-page) .card-shell-face .question{ font-size:var(--md-sys-typescale-headline-small-size); line-height:var(--md-sys-typescale-headline-small-line-height); }");
+    expect(shell).toContain(":is(.profile-page, .settings-page) .card-shell-body :is(.card-shell-group > label, .settings-group-label){ font-family:var(--crowdpoll-branding-title-font); }");
+    // The 48px icon is centred on the title row (32px, 48px on phones), and lets clicks through to the close control.
+    expect(shell).toContain(":is(.profile-page, .settings-page) .card-shell-subtitle{ --card-shell-title-row-height:32px; margin-top:calc((var(--card-shell-title-row-height) - 48px) / 2 - var(--card-shell-title-row-height)); pointer-events:none; }");
+    expect(shell).toContain(":is(.profile-page, .settings-page) .card-shell-subtitle .profile-avatar-wrap{ justify-content:center; }");
+    expect(read("phone-m3.css")).toContain(":is(.profile-page, .settings-page) .card-shell-subtitle{ --card-shell-title-row-height:48px; }");
+    // The login cards keep Title Large and their labels' font.
+    expect(read("profile.html")).toContain('<main id="card-root" class="profile-page">');
+    expect(read("settings.html")).toContain('<main id="card-root" class="settings-page">');
+  });
+
+  it("gives a poll card its own control colour, green 50 % in Dark, and keeps the head's icon colour in its title section", () => {
+    const tokens = read("m3-tokens.css");
+    const light = tokens.slice(0, tokens.indexOf(':root[data-theme="dark"]'));
+    const dark = tokens.slice(tokens.indexOf(':root[data-theme="dark"]'));
+    expect(light).toContain("--crowdpoll-color-control-on-card:var(--crowdpoll-color-control);");
+    expect(light).toContain("--crowdpoll-color-on-control-on-card:var(--crowdpoll-color-on-control);");
+    expect(dark).toContain("--crowdpoll-color-control-on-card:var(--crowdpoll-green-50-percent);");
+    expect(dark).toContain("--crowdpoll-color-on-control-on-card:#00391E;");
+    const card = read("pollCard-m3.css");
+    expect(card).toContain(".card-face{ --crowdpoll-color-control:var(--crowdpoll-color-control-on-card); --crowdpoll-color-on-control:var(--crowdpoll-color-on-control-on-card); }");
+    expect(card).toContain(".card-viewport:not(.card-shell-viewport) .card-face .question-wrap{ --crowdpoll-color-control:var(--card-head-icon); }");
   });
 
   it("closes the card's title section with a 2px rule from edge to edge, matching the face's side padding", () => {
     const css = read("pollCard-m3.css").replace(/\s+/g, " ");
-    expect(css).toContain(".card-viewport:not(.card-shell-viewport) .card-face .question-wrap{ margin:0 -22px 12px; padding:0 22px 8px; border-bottom:2px solid var(--line); }");
+    expect(css).toContain(".card-viewport:not(.card-shell-viewport) .card-face .question-wrap{ margin:-18px -20px 12px; padding:12px 20px 8px; border-bottom:2px solid var(--line);");
     const face = /\.card-face\s*\{([^}]*)\}/.exec(read("pollCard.css"))![1]!;
     expect(face).toMatch(/padding:\s*18px 22px 16px;/);
-    expect(read("phone-card-m3.css")).not.toContain(".question-wrap");
+    expect(read("phone-card-m3.css").replace(/\s+/g, " ")).toContain(".card-viewport:not(.card-shell-viewport) .card-face .question-wrap{ margin:-20px -18px 12px; padding:12px 18px 8px; }");
+  });
+
+  it("narrows a poll card face's side padding by 2px and its title section's top padding by 6px, at every width", () => {
+    const card = read("pollCard-m3.css").replace(/\s+/g, " ");
+    expect(card).toContain(".card-viewport:not(.card-shell-viewport) .card-face{ padding-left:20px; padding-right:20px; }");
+    const phone = read("phone-card-m3.css").replace(/\s+/g, " ");
+    expect(phone).toContain(".card-viewport:not(.card-shell-viewport) .card-face{ padding-left:18px; padding-right:18px; padding-bottom:18px; }");
+    // The phone rule outranks phone-m3.css's shared 20px for every card-like surface.
+    expect(read("phone-m3.css").replace(/\s+/g, " ")).toContain(".admin-search{ padding:20px; border-radius:20px; }");
+  });
+
+  it("shows the descenders of a phone poll card's clamped title without changing its line height", () => {
+    const phone = read("phone-card-m3.css").replace(/\s+/g, " ");
+    expect(phone).toContain(".card-flip .card-face .question{ font-size:var(--md-sys-typescale-title-large-size); line-height:1.0; }");
+    // The clip reaches 0.14em lower (Oswald's g, j, p, q, y), and the negative margin keeps the layout as it was.
+    expect(phone).toContain("line-clamp:3; overflow:hidden; padding-bottom:0.14em; margin-bottom:-0.14em; }");
+  });
+
+  it("shows a three-line menu icon in place of the avatar button's chevron on phones only", () => {
+    const app = read("app.js");
+    expect(app).toContain('<svg class="avatar-btn-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>');
+    expect(read("header-tab-bar-m3.css")).toContain(".header-user .avatar-btn-menu-icon{ display:none; }");
+  });
+
+  it("gives a guest the three-line menu icon alone at every width, and the menu lines between its groups", () => {
+    const css = read("header-tab-bar-m3.css");
+    expect(css).toContain(".header-user--guest .avatar-btn-chevron{ display:none; }");
+    expect(css).toContain(".header-user--guest .avatar-btn-menu-icon{ display:block; width:24px; height:24px; color:var(--header-text); }");
+    expect(css).toContain(".avatar-menu-divider{ height:1px; margin:4px 16px; background:var(--line); }");
   });
 
   it("keeps the poll-card title hover off the card-shell pages", () => {
@@ -547,5 +861,15 @@ describe("Material 3 page assets", () => {
       if (file === "index.html") continue;
       expect(read(file), file).not.toContain("tab-bar-wrap");
     }
+  });
+});
+
+describe("the Tab Bar menu's icon row and lines", () => {
+  it("draws the Refresh icon in the light control colours and the lines in --line", () => {
+    const css = read("single-column-m3.css");
+    expect(css).toContain(".tab-menu-actions{ display:flex; justify-content:flex-end;");
+    expect(css).toContain("background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control);");
+    expect(css).toContain(".tab-menu-action svg{ width:18px; height:18px; }");
+    expect(css).toContain(".tab-menu-divider{ height:1px; margin:4px 16px; background:var(--line); }");
   });
 });

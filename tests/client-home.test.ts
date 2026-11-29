@@ -69,16 +69,18 @@ describe("the home page in a browser", () => {
     expect(panels.map((s) => s.hasAttribute("hidden"))).toEqual([true, true, true, true, false, true, true, true, true]);
   });
 
-  it("gives a guest the Search tab's icon left of Log In in the header, which opens the Search tab", async () => {
+  it("gives a guest the Search tab's icon left of Log In, and the menu button after it, in the header; the icon opens the Search tab", async () => {
     page = await openPage(ctx, "index.html");
     await page.settle(50);
     const actions = page.document.getElementById("header-actions")!;
     const buttons = Array.from(actions.querySelectorAll("button"));
-    expect(buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Search", "Log In"]);
+    expect(buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Search", "Log In", "Menu"]);
     const search = buttons[0]!;
     expect(search.classList.contains("header-search-tab-btn")).toBe(true);
-    const tabIcon = page.document.querySelector("#tab-search svg")!;
-    expect(search.querySelector("svg")!.innerHTML).toBe(tabIcon.innerHTML);
+    // The header draws the tab's magnifier on its own, without the tab icon's disc.
+    const magnifier = '<circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>';
+    expect(search.querySelector("svg")!.innerHTML).toBe(magnifier);
+    expect(page.document.querySelector("#tab-search svg")!.innerHTML).toContain(magnifier);
     search.click();
     await page.settle(50);
     expect(page.document.getElementById("tab-search")!.getAttribute("aria-selected")).toBe("true");
@@ -326,7 +328,7 @@ describe("a bar's percentage", () => {
     expect(totals).toContain("2 voters");
   });
 
-  it("labels Cast for one vote until two are ticked, and keeps both buttons' sizers on the Submit and Remove vote widths", async () => {
+  it("labels Cast for one vote until two are ticked; the front keeps the Submit width, the ballot takes its Cast labels' width", async () => {
     await polls(ctx).insertMany([
       makePoll({ title: "Pick any", choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll" }),
       makePoll({ title: "Pick one", voteMutability: "Final-Vote Poll" }),
@@ -339,8 +341,8 @@ describe("a bar's percentage", () => {
       const sizers = (button: string) => Array.from(card.querySelectorAll(`${button} .btn-vote-sizer`)).map((el) => el.textContent);
       return { label: card.querySelector(".submit-vote-btn .btn-vote-label")!.textContent, front: sizers(".vote-btn"), back: sizers(".submit-vote-btn") };
     };
-    expect(labelsOf("Pick any")).toEqual({ label: "Cast this vote", front: ["Submit votes", "Remove vote"], back: ["Submit votes", "Remove vote"] });
-    expect(labelsOf("Pick one")).toEqual({ label: "Cast this vote", front: ["Submit vote", ""], back: ["Submit vote", ""] });
+    expect(labelsOf("Pick any")).toEqual({ label: "Cast this vote", front: ["Submit votes", "Remove vote"], back: ["Cast these votes", "Remove vote"] });
+    expect(labelsOf("Pick one")).toEqual({ label: "Cast this vote", front: ["Submit vote", ""], back: ["Cast this vote", ""] });
   });
 });
 
@@ -1759,21 +1761,24 @@ describe("the header's Create Poll link and the vote grant (025)", () => {
     expectLive(createPollLink(page));
   });
 
-  it("lists Poll Administration under Edit Profile for a creator, and not for a user missing a creator grant", async () => {
+  it("lists Poll Administration under Create Poll for a creator, and not for a user missing a creator grant", async () => {
     const menuLinks = (p: BrowserPage) =>
       Array.from(p.document.querySelectorAll(".avatar-menu a")).map((a) => [a.querySelector(".avatar-menu-label")!.firstChild!.textContent, a.getAttribute("href")]);
     page = await signedInWith("menu-creator@example.com");
     expect(menuLinks(page)).toEqual([
       ["Home", "/?tab=home"],
-      ["Edit Profile", "/profile"],
-      ["Site Settings", "/settings"],
+      ["Search", "/?tab=search"],
       ["Create Poll", "/admin"],
       ["Poll Administration", "/admin"],
+      ["Edit Profile", "/profile"],
+      ["Site Settings", "/settings"],
+      ["FAQ", "/faq"],
+      ["Contact Us", "/contact"],
       ["Logout", "#"]
     ]);
     page.close();
     page = await signedInWith("menu-no-create@example.com", ["View Polls", "Vote on Polls"]);
-    expect(menuLinks(page).map(([text]) => text)).toEqual(["Home", "Edit Profile", "Site Settings", "Create Poll", "Logout"]);
+    expect(menuLinks(page).map(([text]) => text)).toEqual(["Home", "Search", "Create Poll", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Logout"]);
     expect(page.document.querySelector(".avatar-menu-create-poll")!.getAttribute("aria-disabled")).toBe("true");
   });
 

@@ -1149,13 +1149,14 @@ function storedColorsOf(poll: Pick<Poll, "choices">): Set<string> {
   return new Set(poll.choices.flatMap((c) => (c.color ? [c.color.toUpperCase()] : [])));
 }
 
+// A colour outside the palette that the poll already stores is ignored and saved as Automatic, so a page opened
+// before the palette changed still saves; any other colour outside the palette is refused.
 function checkedColor(value: unknown, stored: ReadonlySet<string>): string | undefined {
   if (value === null || value === undefined) return undefined;
   const color = normalizeColor(value);
-  if (color === undefined || !(isPaletteColor(color) || stored.has(color))) {
-    throw new AdminError(400, "Colors must come from the palette.");
-  }
-  return color;
+  if (color !== undefined && isPaletteColor(color)) return color;
+  if (color !== undefined && stored.has(color)) return undefined;
+  throw new AdminError(400, "Colors must come from the palette.");
 }
 
 function checkedColors(colors: unknown, expected: number, stored: ReadonlySet<string>): (string | undefined)[] {

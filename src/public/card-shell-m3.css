@@ -7,7 +7,7 @@
 /* ---------- 2. Type ---------- */
 .card-shell-body,
 .card-shell-face .card-shell-status{
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
 }
 
 /* ---------- 3. Title ---------- */
@@ -18,6 +18,8 @@
   cursor:default;
   text-decoration:none;
 }
+/* Titles and subtitles in the title font: black in Light, white in Dark. */
+.card-viewport.card-shell-viewport .card-shell-face :is(.question, .subtitle){ color:var(--md-sys-color-on-surface); }
 
 /* ---------- 4. Underlined fields ---------- */
 .card-shell-body .card-shell-group{
@@ -30,7 +32,7 @@
   font-weight:500;
   font-size:var(--md-sys-typescale-body-medium-size);
   line-height:18px;
-  color:var(--md-sys-color-primary);
+  color:var(--crowdpoll-color-control);
 }
 .card-shell-body input:is([type="text"], [type="email"]):not(.profile-current){
   padding:0 0 6px;
@@ -38,13 +40,13 @@
   border-radius:0;
   background:transparent;
   box-shadow:inset 0 -1px 0 var(--md-sys-color-on-surface);
-  font:400 17px/1.4 var(--md-sys-typescale-font);
+  font:400 17px/1.4 var(--crowdpoll-branding-labels-font);
   color:var(--md-sys-color-on-surface);
   outline:none;
 }
 .card-shell-body input:is([type="text"], [type="email"]):not(.profile-current):focus,
 .card-shell-body input:is([type="text"], [type="email"]):not(.profile-current):focus-visible{
-  box-shadow:inset 0 -2px 0 var(--md-sys-color-primary);
+  box-shadow:inset 0 -2px 0 var(--crowdpoll-color-control);
   outline:none;
 }
 
@@ -59,10 +61,9 @@
   padding:0 24px;
 }
 .card-shell-face a.btn-vote{ text-decoration:none; }
-/* An action keeps production's --ink fill (on-surface); its fixed light label would vanish on the light
-   fill of the dark scheme, so the label takes the surface colour. The text, disabled and running rules
+/* An action is a filled button, white on green 100 % in both schemes. The text, disabled and running rules
    below are more specific or later, and keep their own colours. */
-.card-shell-face .card-shell-action .btn-primary{ color:var(--md-sys-color-surface); }
+.card-shell-face .card-shell-action .btn-primary{ background:var(--crowdpoll-filled-button); color:var(--crowdpoll-on-filled-button); }
 .card-shell-face .card-shell-action .btn-primary:disabled,
 .card-shell-face .btn-primary.is-running{
   opacity:1;
@@ -78,7 +79,7 @@
   font-size:var(--md-sys-typescale-body-small-size);
   line-height:var(--md-sys-typescale-body-small-line-height);
   letter-spacing:var(--md-sys-typescale-body-small-tracking);
-  color:var(--md-sys-color-on-surface-variant);
+  color:var(--md-sys-color-on-surface);
 }
 .card-shell-face .card-shell-status.error{ color:var(--md-sys-color-error); }
 
@@ -100,7 +101,7 @@
   background:var(--md-sys-color-inverse-surface);
   color:var(--md-sys-color-inverse-on-surface);
   box-shadow:var(--md-sys-elevation-3);
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-weight:var(--md-sys-typescale-body-medium-weight);
   font-size:var(--md-sys-typescale-body-medium-size);
   line-height:var(--md-sys-typescale-body-medium-line-height);
@@ -123,7 +124,7 @@
   align-items:center;
   gap:4px;
   margin-top:10px;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-weight:var(--md-sys-typescale-body-large-weight);
   font-size:var(--md-sys-typescale-body-large-size);
   line-height:var(--md-sys-typescale-body-large-line-height);
@@ -167,7 +168,7 @@
   top:45%;
   width:30%;
   height:55%;
-  border:solid var(--md-sys-color-on-primary);
+  border:solid var(--crowdpoll-color-on-control);
   border-width:0 2px 2px 0;
   transform:translate(-50%, -50%) rotate(45deg) scale(0);
   transition:transform 0.15s ease;
@@ -176,13 +177,13 @@
 .card-shell-body label.checkbox input[type="checkbox"]:focus-visible::before{ opacity:var(--md-sys-state-focus-state-layer-opacity); }
 .card-shell-body label.checkbox input[type="checkbox"]:active::before{ opacity:var(--md-sys-state-pressed-state-layer-opacity); }
 .card-shell-body label.checkbox input[type="checkbox"]:checked{
-  border-color:var(--md-sys-color-primary);
-  background:var(--md-sys-color-primary);
+  border-color:var(--crowdpoll-color-control);
+  background:var(--crowdpoll-color-control);
 }
-.card-shell-body label.checkbox input[type="checkbox"]:checked::before{ background:var(--md-sys-color-primary); }
+.card-shell-body label.checkbox input[type="checkbox"]:checked::before{ background:var(--crowdpoll-color-control); }
 .card-shell-body label.checkbox input[type="checkbox"]:checked::after{ transform:translate(-50%, -50%) rotate(45deg) scale(1); }
 .card-shell-body label.checkbox input[type="checkbox"]:focus-visible{
-  outline:3px solid var(--md-sys-color-secondary);
+  outline:3px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
 
@@ -212,9 +213,9 @@
   font-size:var(--md-sys-typescale-body-small-size);
   line-height:var(--md-sys-typescale-body-small-line-height);
   letter-spacing:var(--md-sys-typescale-body-small-tracking);
-  color:var(--md-sys-color-on-surface-variant);
+  color:var(--md-sys-color-on-surface);
 }
-.card-shell-body .oauth-sharing a{ color:var(--md-sys-color-primary); }
+.card-shell-body .oauth-sharing a{ color:var(--crowdpoll-color-control); }
 .card-shell-body .login-terms-line + .oauth-providers{ margin-top:16px; }
 .card-shell-body .oauth-provider + .oauth-provider{ margin-top:8px; }
 .card-shell-body .oauth-provider .oauth-sharing{ margin-top:4px; }
@@ -229,14 +230,14 @@
   padding:0 16px;
   border:1px solid transparent;
   border-radius:22px;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-label-large-size);
   line-height:var(--md-sys-typescale-label-large-line-height);
   font-weight:var(--md-sys-typescale-label-large-weight);
   cursor:pointer;
 }
 .card-shell-body .oauth-button:focus-visible{
-  outline:3px solid var(--md-sys-color-primary);
+  outline:3px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
 .card-shell-body .oauth-button[aria-disabled="true"]{
@@ -244,7 +245,7 @@
   cursor:default;
 }
 .card-shell-body .oauth-logo{ width:20px; height:20px; flex:0 0 20px; }
-.card-shell-body .oauth-google{ background:#FFFFFF; border-color:#747775; color:#1F1F1F; }
+.card-shell-body .oauth-google{ background:#FFFFFF; border-color:#747775; color:#1F1F1F; font-family:var(--crowdpoll-google-button-font); }
 .card-shell-body .oauth-microsoft{ background:#FFFFFF; border-color:#8C8C8C; color:#5E5E5E; }
 .card-shell-body .oauth-apple{ background:#000000; color:#FFFFFF; }
 .card-shell-body .oauth-amazon{ background:#F0C14B; border-color:#A88734; color:#111111; }
@@ -267,7 +268,7 @@
   align-items:center;
   gap:12px;
   margin:16px 0 4px;
-  color:var(--md-sys-color-on-surface-variant);
+  color:var(--md-sys-color-on-surface);
 }
 .card-shell-body .oauth-divider::before,
 .card-shell-body .oauth-divider::after{
@@ -300,13 +301,13 @@
 .card-shell-body label.terms-box input[type="checkbox"]{ margin-top:2px; }
 .card-shell-body .terms-box-text{ flex:1 1 auto; min-width:0; }
 .card-shell-body .terms-box a,
-.card-shell-body .login-terms-line a{ color:var(--md-sys-color-primary); text-underline-offset:2px; }
+.card-shell-body .login-terms-line a{ color:var(--crowdpoll-color-control); text-underline-offset:2px; }
 
 /* ---------- 11. A secondary action beside the main one ---------- */
 .card-shell-actions:has(.btn-text){ flex-direction:row-reverse; justify-content:flex-start; align-items:flex-start; }
 .card-shell-face .card-shell-action .btn-primary.btn-text{
   background:transparent;
-  color:var(--md-sys-color-primary);
+  color:var(--crowdpoll-color-control);
   border:1px solid var(--md-sys-color-outline);
 }
 
@@ -325,8 +326,8 @@
   width:40px;
   height:40px;
   border-radius:50%;
-  background:var(--md-sys-color-primary-container);
-  color:var(--md-sys-color-on-primary-container);
+  background:var(--crowdpoll-color-control);
+  color:var(--crowdpoll-color-on-control);
 }
 .card-shell-badge svg{ width:20px; height:20px; }
 .card-shell-signin .card-shell-title-row{ margin-top:4px; }
@@ -347,13 +348,35 @@
 .card-shell-signin .card-shell-foot{
   margin:16px 0 0;
   text-align:center;
-  font-family:var(--md-sys-typescale-font);
-  color:var(--md-sys-color-on-surface-variant);
+  font-family:var(--crowdpoll-branding-labels-font);
+  color:var(--md-sys-color-on-surface);
 }
 .card-shell-signin .card-shell-foot a{
-  color:var(--md-sys-color-primary);
+  color:var(--crowdpoll-color-control);
   font-weight:500;
   text-decoration:none;
 }
 .card-shell-signin .card-shell-foot a:hover,
 .card-shell-signin .card-shell-foot a:focus-visible{ text-decoration:underline; }
+
+/* ---------- 9. The Profile and Site Settings cards ---------- */
+/* The title a size up from the other cards (Headline Small), at the same weight; the field and group labels in the
+   title font; the avatar (Profile) or gear (Site Settings) centred in the title row, over neither the title nor
+   the close control, which stays clickable through it. The row is 32px tall (the title's line and the close
+   control): the 48px icon sits 8px above and below it. */
+:is(.profile-page, .settings-page) .card-shell-face .question{
+  font-size:var(--md-sys-typescale-headline-small-size);
+  line-height:var(--md-sys-typescale-headline-small-line-height);
+}
+:is(.profile-page, .settings-page) .card-shell-body :is(.card-shell-group > label, .settings-group-label){
+  font-family:var(--crowdpoll-branding-title-font);
+}
+/* Titles in the title font are black in Light and white in Dark: the labels too, over the profile editor's own
+   colours for them (the page's id outranks them). */
+#card-root:is(.profile-page, .settings-page) .card-shell-body :is(.card-shell-group > label, .settings-group-label){ color:var(--md-sys-color-on-surface); }
+:is(.profile-page, .settings-page) .card-shell-subtitle{
+  --card-shell-title-row-height:32px;
+  margin-top:calc((var(--card-shell-title-row-height) - 48px) / 2 - var(--card-shell-title-row-height));
+  pointer-events:none;
+}
+:is(.profile-page, .settings-page) .card-shell-subtitle .profile-avatar-wrap{ justify-content:center; }

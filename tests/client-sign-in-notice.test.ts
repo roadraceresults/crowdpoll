@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { forgeSession, startTestContext, withoutAgreement, type TestContext } from "./helpers/setup.js";
 import { openPage, type BrowserPage } from "./helpers/browser.js";
 
-const NOTICE_MS = 6000;
+const NOTICE_MS = 4500;
 const PID = "6f1c2b9e-3d4a-4f5b-8c7d-9e0a1b2c3d4e";
 
 let ctx: TestContext;
@@ -28,7 +28,7 @@ async function account() {
   return { ...(await forgeSession(ctx, email)), email };
 }
 
-/** Holds back the notice's timer, so a suite need not wait out its seven seconds. */
+/** Holds back the notice's timer, so a suite need not wait out its four and a half seconds. */
 async function openHome(query: string, cookie?: string) {
   const held: (() => void)[] = [];
   page = await openPage(ctx, "index.html", {
@@ -53,7 +53,7 @@ async function openHome(query: string, cookie?: string) {
 const snackbar = (p: BrowserPage) => p.document.querySelector<HTMLElement>(".m3-snackbar");
 
 describe("the snackbar (C4)", () => {
-  it("shows the address once, politely and with no action, for seven seconds", async () => {
+  it("shows the address once, politely and with no action, for four and a half seconds", async () => {
     const { cookie, email } = await account();
     const { page: p, held } = await openHome("?signedIn=1", cookie);
     const bar = snackbar(p)!;

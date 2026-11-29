@@ -19,12 +19,12 @@ describe("the header-fixed sheet", () => {
   });
 
   it("gives the header and the Tab Bar each an opaque background of its own, --paper unless retuned", () => {
-    expect(sheet).toContain("#site-header{ top:0; z-index:41; background:var(--header-background);");
+    expect(sheet).toContain("#site-header{ top:0; z-index:41; background:var(--header-paper);");
     expect(sheet).toContain(".tab-bar-wrap{ top:var(--fixed-chrome-height-header,0px); background:var(--tab-bar-background);");
   });
 
   it("paints that background out to both edges of a window wider than the column, without clipping what hangs below", () => {
-    expect(sheet).toContain("border-image:linear-gradient(var(--header-background) 0 0) fill 0 / 0 / 0 100vw;");
+    expect(sheet).toContain("border-image:linear-gradient(var(--header-paper) 0 0) fill 0 / 0 / 0 100vw;");
     expect(sheet).toContain("border-image:linear-gradient(var(--tab-bar-background) 0 0) fill 0 / 0 / 0 100vw;");
     expect(sheet).not.toContain("clip-path");
   });
@@ -34,8 +34,15 @@ describe("the header-fixed sheet", () => {
     expect(readFileSync(path.resolve("src/public/index.html"), "utf8")).toContain('<body class="is-guest has-tab-bar">');
   });
 
-  it("runs the header's glows through the header and the Tab Bar as one band, beneath their content, with the Tab Bar's line on top", () => {
-    expect(flat(sheet)).toContain("#site-header::before{ content:''; position:fixed; top:0; left:0; right:0; height:var(--fixed-chrome-height-header,0px); z-index:-1; pointer-events:none; background:var(--header-glows); }");
+  it("draws the header in two sections, each with a background of its own beneath its content: the first row raised by its bevel, the Tab Bar with its line on top", () => {
+    expect(flat(sheet)).toContain("#site-header::before{ content:''; position:fixed; top:0; left:0; right:0; height:var(--fixed-chrome-height-header,0px); z-index:-1; pointer-events:none; background:var(--header-row-background); }");
+    // The first row's bevel: a white highlight along its top, a dark line with a light line under it along its bottom.
+    const tokens = readFileSync(path.resolve("src/public/m3-tokens.css"), "utf8");
+    expect(flat(tokens)).toContain("--header-row-background: var(--header-bevel-highlight) top / 100% 6px no-repeat, var(--header-bevel-shadow) bottom / 100% 8px no-repeat, var(--crowdpoll-green-40-percent);");
+    expect(tokens).toContain("--header-bevel-highlight:linear-gradient(rgb(255 255 255 / 0.17) 0 1px, rgb(255 255 255 / 0.54) 1px 2px, rgb(255 255 255 / 0.89) 2px 3px, rgb(255 255 255 / 0.73) 3px 4px, rgb(255 255 255 / 0.37) 4px 5px, rgb(255 255 255 / 0.06) 5px 6px);");
+    expect(tokens).toContain("--header-bevel-shadow:linear-gradient(rgb(0 0 0 / 0.13) 0 1px, rgb(0 0 0 / 0.385) 1px 2px, rgb(0 0 0 / 0.66) 2px 3px, rgb(0 0 0 / 0.78) 3px 4px, rgb(0 0 0 / 0.51) 4px 5px, rgb(0 0 0 / 0.05) 5px 6px, rgb(255 255 255 / 0.29) 6px 7px, rgb(255 255 255 / 0.08) 7px 8px);");
+    expect(tokens).toContain("--tab-bar-section-background:var(--crowdpoll-green-20-percent);");
+    expect(sheet).toContain("body:not(.has-tab-bar) #site-header::after{ display:none; }");
   });
 
   it("keeps the header's glow layer out of the header's own width, so headerFit never hides the Search field for it", () => {
@@ -43,7 +50,7 @@ describe("the header-fixed sheet", () => {
     expect(layer).toContain("position:fixed;");
     expect(layer).not.toContain("100vw");
     expect(layer).not.toContain("position:absolute");
-    expect(sheet).toContain(".tab-bar-wrap::after{ top:0; height:auto; z-index:-1; pointer-events:none; background:linear-gradient(var(--tab-bar-divider) 0 0) bottom / 100% 1px no-repeat, var(--header-glows); }");
+    expect(sheet).toContain(".tab-bar-wrap::after{ top:0; bottom:calc(-1 * var(--tab-bar-bevel-height)); height:auto; z-index:-1; pointer-events:none; background:var(--tab-bar-bevel) bottom / 100% var(--tab-bar-bevel-height) no-repeat, var(--tab-bar-section-background); }");
   });
 
   it("reserves space for the fixed chrome in .container's top padding, at both breakpoints", () => {
@@ -52,7 +59,7 @@ describe("the header-fixed sheet", () => {
   });
 
   it("pins a background behind the Hamburger and Refresh row from 900 px down, so cards scroll under it", () => {
-    expect(flat(sheet)).toContain("@media (max-width: 900px){ .tab-bar-wrap::before{ content:''; position:absolute; left:0; right:0; top:100%; height:calc(40px + var(--refresh-gap)); background:var(--header-glows), var(--tab-bar-background); } }");
+    expect(flat(sheet)).toContain("@media (max-width: 900px){ .tab-bar-wrap::before{ content:''; position:absolute; left:0; right:0; top:calc(100% + var(--tab-bar-bevel-height)); height:calc(40px + var(--refresh-gap) - var(--tab-bar-bevel-height)); background:var(--tab-bar-section-background), var(--tab-bar-background); } }");
   });
 
   it("carries no token section, dark twin, literal font size or comment", () => {
