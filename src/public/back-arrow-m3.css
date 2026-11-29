@@ -21,8 +21,8 @@
   padding:0;
   border:none;
   border-radius:var(--md-sys-shape-corner-full);
-  background:var(--icon-button-background);
-  color:var(--md-sys-color-on-secondary-container);
+  background:var(--crowdpoll-color-light-control);
+  color:var(--crowdpoll-color-on-light-control);
   cursor:pointer;
   pointer-events:auto;
 }
@@ -41,5 +41,5 @@
 .back-arrow:hover::before{ opacity:var(--md-sys-state-hover-state-layer-opacity); }
 .back-arrow:focus-visible::before{ opacity:var(--md-sys-state-focus-state-layer-opacity); }
 .back-arrow:active::before{ opacity:var(--md-sys-state-pressed-state-layer-opacity); }
-.back-arrow:focus-visible{ outline:3px solid var(--md-sys-color-secondary); outline-offset:2px; }
+.back-arrow:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:2px; }
 .back-arrow svg{ width:26px; height:26px; }

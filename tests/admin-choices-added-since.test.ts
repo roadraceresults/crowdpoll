@@ -25,10 +25,11 @@ beforeEach(async () => {
   await voteHistory(ctx).deleteMany({});
 });
 
+// Z carries a colour from the creator's palette: one outside it is ignored and saved as Automatic.
 const STORED: Choice[] = [
   { id: "x", label: "X", position: 0 },
   { id: "y", label: "Y", position: 1 },
-  { id: "z", label: "Z", position: 2, color: "#FFE5AD" }
+  { id: "z", label: "Z", position: 2, color: "#C8468B" }
 ];
 
 async function seed(overrides: Partial<Poll>, withVotes: boolean) {
@@ -54,7 +55,7 @@ describe("an ever-voted poll (mergeChoices)", () => {
     expect(pending.map((c) => c.label).sort()).toEqual(["W", "X", "Y", "Z"]);
     const z = pending.find((c) => c.label === "Z")!;
     expect(z.id).toBe("z");
-    expect(z.color).toBe("#FFE5AD");
+    expect(z.color).toBe("#C8468B");
   });
 
   it("still deletes what the creator removed", async () => {
@@ -85,7 +86,7 @@ describe("a never-voted poll (replaceChoices)", () => {
     const choices = (await reload(poll._id)).choices;
     // The added choice follows the submitted labels (R10).
     expect(choices.map((c) => c.label)).toEqual(["X", "Y", "W", "Z"]);
-    expect(choices.find((c) => c.label === "Z")!.color).toBe("#FFE5AD");
+    expect(choices.find((c) => c.label === "Z")!.color).toBe("#C8468B");
   });
 
   it("keeps the added choice on /save, and drops what the creator removed", async () => {

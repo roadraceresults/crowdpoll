@@ -15,13 +15,13 @@ A named custom property with one `#RRGGBB` value per scheme, set in `m3-tokens.c
 
 | Field | Meaning |
 |---|---|
-| name | the custom property, e.g. `--md-sys-color-primary`, `--choice-edge` |
+| name | the custom property, e.g. `--crowdpoll-color-control`, `--choice-edge` |
 | light, dark | its value in each scheme, a literal or `var()` of another role |
 | frozen | true for the FR-012 list; a frozen role's two values never change |
 
-**Frozen roles** (both schemes, values as today): `--md-sys-color-primary`, `--md-sys-color-on-primary`,
-`--md-sys-color-primary-container`, `--md-sys-color-on-primary-container`, `--md-sys-color-inverse-primary`, `--moss`,
-`--moss-dark`; plus the semantic Yes colour `#006120` (a constant in `pollCard.js`, not a role).
+**Frozen roles** (both schemes, values as today): `--crowdpoll-color-control`, `--crowdpoll-color-on-control`,
+`--crowdpoll-color-alternate-control`, `--crowdpoll-color-on-alternate-control` (the primary container roles until TWEAK96), `--md-sys-color-inverse-primary` (retired by TWEAK101)
+(`--moss` and `--moss-dark` were later retired); plus the semantic Yes colour `#006120` (a constant in `pollCard.js`, not a role).
 
 **Alias roles** (set per scheme in `m3-tokens.css`, research R1–R4):
 
@@ -33,10 +33,8 @@ A named custom property with one `#RRGGBB` value per scheme, set in `m3-tokens.c
 | `--line` | `#A3ABA2` | `#4A524B` |
 | `--muted` | `on-surface-variant` `#414942` | `on-surface-variant` `#C0C9C0` |
 | `--track` | `surface-container-highest` `#DFE4DD` | `surface-container-highest` `#313631` |
-| `--choice-unselected` | `surface-container` `#EAEFE8` | `surface-container-highest` `#313631` |
+| `--choice-unselected` | CrowdPoll green 5% `#F4F8F6` | `surface-container-highest` `#313631` |
 | `--choice-edge` | `outline` `#717971` | `outline` `#8A938B` |
-| `--choice-selected` | `#643F00` | `tertiary` `#FFB956` |
-| `--on-choice-selected` | `#FFFFFF` | `on-tertiary` `#462B00` |
 
 ## Contrast pair
 
@@ -91,5 +89,5 @@ stateDiagram-v2
 | State | Fill | Edge | Label / radio / check |
 |---|---|---|---|
 | Unselected | `--choice-unselected` | 1 px `--choice-edge` | `on-surface` / ring `on-surface-variant` |
-| Selected | `--choice-selected` | 2 px `--choice-selected` | `--on-choice-selected` (ring, dot, check, label) |
+| Selected | its bar's fill (`--bar-fill`) | its bar's fill | its bar's text-on-fill (ring, dot, check, label) |
 | Disabled | as its state | as its state | as today (dimmed) |

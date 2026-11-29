@@ -73,6 +73,30 @@ describe("native mode", () => {
     expect(hint?.previousElementSibling?.id).toBe("email");
   });
 
+  it("Return in the email field puts the keyboard away and scrolls the outcome line into view", async () => {
+    page = await login(ctx);
+    const p = page;
+    const scrolled: Element[] = [];
+    p.window.Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    p.window.fetch = ((input: RequestInfo | URL) =>
+      String(input).endsWith("/api/auth/request-login-link")
+        ? Promise.resolve(new p.window.Response(JSON.stringify({ message: "Check your inbox" }), { status: 200, headers: { "Content-Type": "application/json" } }))
+        : Promise.reject(new Error("unexpected " + String(input)))) as typeof p.window.fetch;
+    const input = p.document.getElementById("email") as HTMLInputElement;
+    input.value = "reader@example.com";
+    input.dispatchEvent(new p.window.Event("input", { bubbles: true }));
+    input.focus();
+    expect(p.document.activeElement).toBe(input);
+    p.document.getElementById("login-form")!.dispatchEvent(new p.window.Event("submit", { bubbles: true, cancelable: true }));
+    expect(p.document.activeElement).not.toBe(input);
+    await p.settle(100);
+    const status = scrolled.at(-1) as HTMLElement | undefined;
+    expect(status?.classList.contains("card-shell-status")).toBe(true);
+    expect(status?.textContent).toContain("Check your inbox");
+  });
+
   it("the Create Account card has the badge, its subtitle lines and a Log in line", async () => {
     page = await createAccount(ctx);
     expectBadge(page);

@@ -8,14 +8,16 @@
 .site-header,
 .tab-bar-wrap,
 .tab-notice,
+.header-nav-link,
+.header-user{
+  font-family:var(--crowdpoll-branding-title-font);
+}
 #cookie-banner,
 .header-search input,
-.header-nav-link,
 .btn-header-ghost,
 .btn-header-primary,
-.header-user,
 .search-kbd{
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
 }
 
 /* ---------- 3. Tab bar: M3 primary tabs, icon inline ---------- */
@@ -42,7 +44,7 @@
   border-radius:0;
   background:none;
   color:var(--tab-text);
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-title-font);
   font-weight:500;
   font-size:var(--md-sys-typescale-title-small-size);
   line-height:var(--md-sys-typescale-title-small-line-height);
@@ -56,11 +58,11 @@
 .tab-bar .tab.is-active::after{
   content:'';
   position:absolute;
-  left:16px;
-  right:16px;
+  left:0;
+  right:0;
   bottom:0;
-  height:3px;
-  border-radius:3px 3px 0 0;
+  height:5px;
+  border-radius:5px 5px 0 0;
   background:var(--tab-indicator);
 }
 
@@ -87,7 +89,6 @@
   gap:2px;
 }
 #tabBar .tab .tab-icon{ width:24px; height:24px; }
-#tabBar .tab.is-active::after{ left:12px; right:12px; }
 .tab-bar-wrap.has-tabs-before #tabBar{
   -webkit-mask-image:linear-gradient(to right, transparent 0, #000 var(--tab-fade, 24px));
   mask-image:linear-gradient(to right, transparent 0, #000 var(--tab-fade, 24px));
@@ -107,6 +108,8 @@
 .tab-bar .tab-icon [fill="#e8edf2" i]{ fill:var(--tab-bar-background); }
 .tab-icon [color="#e8edf2" i]{ color:var(--paper); }
 .tab-bar .tab-icon [color="#e8edf2" i]{ color:var(--tab-bar-background); }
+.tab-icon [stroke="#e8edf2" i]{ stroke:var(--paper); }
+.tab-bar .tab-icon [stroke="#e8edf2" i]{ stroke:var(--tab-bar-background); }
 .tab-icon [stroke="#9AA197" i]{ stroke:currentColor; }
 .tab .live-bars i:nth-child(n){ background:currentColor; }
 
@@ -119,8 +122,8 @@
   height:40px;
   border:0;
   border-radius:var(--md-sys-shape-corner-full);
-  background:var(--tab-refresh-background);
-  color:var(--tab-refresh-icon);
+  background:var(--crowdpoll-color-light-control);   /* a light control, in both schemes */
+  color:var(--crowdpoll-color-on-light-control);
 }
 .tab-refresh--icon svg{ width:26px; height:26px; }
 .tab-bar-wrap .tab-refresh--icon:disabled,
@@ -193,9 +196,9 @@
 
 .btn-header-ghost,
 .btn-header-ghost:hover{
-  border:1px solid var(--md-sys-color-outline);
-  background:transparent;
-  color:var(--header-link);
+  border:1px solid var(--crowdpoll-color-on-light-control);
+  background:var(--crowdpoll-color-light-control);
+  color:var(--crowdpoll-color-on-light-control);  
 }
 
 .btn-header-primary,
@@ -239,6 +242,10 @@
   letter-spacing:0.1px;
   color:var(--header-text);
 }
+#header-username{ 
+  font-family:var(--crowdpoll-user-name-font); 
+  letter-spacing:-0.04em;
+}
 .header-user .avatar-btn{
   position:relative;
   display:inline-flex;
@@ -252,10 +259,16 @@
   cursor:pointer;
 }
 .header-user .avatar-btn-chevron{
-  width:20px;
-  height:20px;
+  color:var(--crowdpoll-tan-dark);
+  width:30px;
+  height:30px;
   flex:0 0 auto;
 }
+/* On phones a menu icon (three lines) stands in for the chevron. */
+.header-user .avatar-btn-menu-icon{ display:none; }
+/* A guest has no avatar: the menu icon alone opens the menu, at every width. */
+.header-user--guest .avatar-btn-chevron{ display:none; }
+.header-user--guest .avatar-btn-menu-icon{ display:block; width:24px; height:24px; color:var(--header-text); }
 .header-user .avatar-btn .avatar{
   width:32px;
   height:32px;
@@ -269,7 +282,7 @@
   box-shadow:0 0 0 4px color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
 }
 .header-user .avatar-btn:focus-visible{
-  outline:3px solid var(--md-sys-color-secondary);
+  outline:3px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
 
@@ -291,7 +304,7 @@
   align-items:center;
   gap:12px;
   padding:10px 16px;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-title-font);
   font-weight:500;
   font-size:calc(var(--md-sys-typescale-title-small-size) * var(--tab-label-scale, 1));
   line-height:20px;
@@ -300,14 +313,17 @@
   color:var(--md-sys-color-on-surface-variant);
 }
 .avatar-menu-icon{ width:24px; height:24px; flex:0 0 auto; clip-path:circle(50%); }
+/* Lines between the menu's groups, as in the Tab Bar's menu. */
+.avatar-menu-divider{ height:1px; margin:4px 16px; background:var(--line); }
 .avatar-menu a:hover,
 .avatar-menu button:hover{ background:none; }
 
-/* ---------- 8. Logo and wordmark: dark scheme inks; the wordmark's white ground and counters are transparent in both ---------- */
-:root[data-theme="dark"] .brand svg :is([fill="#000000" i], [fill="#020202" i], [fill="#030202" i], [fill="#030302" i], [fill="#30302F" i], [fill="#303030" i], [fill="#313030" i]){ fill:var(--md-sys-color-on-surface); }
+/* ---------- 8. Logo and wordmark: dark scheme inks; the wordmark has no ground ---------- */
+.brand svg [fill="#EC0606" i]{ fill:var(--crowdpoll-red); }
+.brand svg [fill="#006120" i]{ fill:var(--crowdpoll-green); }
+:root[data-theme="dark"] .brand svg [fill="#000000" i]{ fill:var(--md-sys-color-on-surface); }
 :root[data-theme="dark"] .brand svg [stroke="#000000" i]{ stroke:var(--md-sys-color-on-surface); }
-:root[data-theme="dark"] .brand svg :is([fill="#FAFAFA" i], [fill="#FBFBFB" i], [fill="#FDFAFA" i], [fill="#F9F9F9" i], [fill="#EEEDED" i], [fill="#EAEAEA" i]){ fill:transparent; }
-.brand-wordmark :is([fill="#FAFAFA" i], [fill="#FBFBFB" i], [fill="#FDFAFA" i], [fill="#F9F9F9" i], [fill="#EEEDED" i], [fill="#EAEAEA" i]){ fill:transparent; }
+:root[data-theme="dark"] .brand-logo [fill="#FFFFFF" i]{ fill:transparent; }
 
 /* ---------- 9. Snackbars ---------- */
 .tab-notice,
@@ -372,7 +388,10 @@
   bottom:16px;
   justify-content:space-between;
   padding:4px 8px 4px 16px;
+  background:var(--cookie-banner-background);
+  color:var(--on-cookie-banner);
 }
+#cookie-banner a{ color:var(--on-cookie-banner); }
 #cookie-banner > span{
   flex:1 1 240px;
   padding:10px 0;
@@ -387,10 +406,23 @@
   border:0;
   border-radius:var(--md-sys-shape-corner-full);
   background:transparent;
-  color:var(--md-sys-color-inverse-primary);
+  color:var(--crowdpoll-color-alternate-control);
+  text-decoration:underline;   /* underlined, as the Cookie Use link beside it is */
   font-weight:500;
   font-size:var(--md-sys-typescale-label-large-size);
   letter-spacing:0.1px;
+}
+/* The light tan reads on Light's black banner (14.10:1) but not on Dark's white one, where the button is the 100%
+   green (6.45:1). */
+:root[data-theme="dark"] #cookie-banner button{ color:var(--crowdpoll-color-control); }
+/* Wider than a phone, the banner's text, link and button are Body Large. */
+@media (min-width:641px){
+  #cookie-banner,
+  #cookie-banner button{
+    font-size:var(--md-sys-typescale-body-large-size);
+    line-height:var(--md-sys-typescale-body-large-line-height);
+    letter-spacing:var(--md-sys-typescale-body-large-tracking);
+  }
 }
 
 @keyframes m3-snackbar-in{
@@ -466,13 +498,13 @@
 .btn-header-primary:focus-visible,
 #cookie-banner button:focus-visible,
 .tab-notice-close:focus-visible{
-  outline:3px solid var(--md-sys-color-secondary);
+  outline:3px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
 
 .tab-bar .tab:focus-visible,
 .avatar-menu a:focus-visible,
 .avatar-menu button:focus-visible{
-  outline:3px solid var(--md-sys-color-secondary);
+  outline:3px solid var(--crowdpoll-color-control);
   outline-offset:-3px;
 }

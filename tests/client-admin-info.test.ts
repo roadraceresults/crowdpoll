@@ -317,7 +317,7 @@ describe("U14: wording", () => {
   const LINE_GRAPH_ON = "On: the line graph is drawn on the Maximized view of a poll.";
 
   it("says how Automatic colors are assigned when the colors are set by hand", async () => {
-    const p = await step(4, { choices: [{ id: "c1", label: "Red", position: 0, color: "#d32f2f" }] });
+    const p = await step(4, { choices: [{ id: "c1", label: "Red", position: 0, color: "#ec0606" }] });
     expect(wizardCard(p).querySelector(".wizard-colors-help")!.textContent).toBe(COLORS_HELP);
   });
 

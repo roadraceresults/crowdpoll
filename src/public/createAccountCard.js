@@ -226,6 +226,8 @@
 
     form.addEventListener("submit", function (event) {
       event.preventDefault();
+      // Return on a phone keyboard: put the keyboard away so the outcome below can be seen.
+      input.blur();
       action.button.click();
     });
   }

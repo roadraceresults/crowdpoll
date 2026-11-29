@@ -61,8 +61,8 @@ describe("the avatar menu's Home item", () => {
     expect(menu!.hidden).toBe(true);
   });
 
-  it("is not offered to a guest", async () => {
-    expect(await menuFor(null)).toBeNull();
-    expect(page!.document.querySelector('a[href="/?tab=home"]')).toBeNull();
+  it("comes first in a guest's menu too", async () => {
+    const menu = await menuFor(null);
+    expect((menu!.querySelector("a") as HTMLAnchorElement).getAttribute("href")).toBe("/?tab=home");
   });
 });

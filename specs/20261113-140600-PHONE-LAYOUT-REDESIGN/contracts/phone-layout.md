@@ -29,18 +29,19 @@ In the phone layout the typescale tokens have these values, and no rendered text
 | label-medium | 15 / 20 |
 | label-small | 15 / 18 |
 
-No phone-layout rule multiplies a type token by less than 1.
+No phone-layout rule multiplies a type token by less than 1, except the header's Create Poll label: Label Small × 0.7 (10.5 px) on a Label Small × 0.9 (13.5 px) line, two lines 27 px tall, and the user name: Label Medium × 0.9 (13.5 px) on a 15 px line (COLOR-CONTRAST TWEAK121, TWEAK126, TWEAK130).
 
 ## P3. Touch targets (FR-003)
 
-Every control has a 64 × 64 px target. "48 + halo" is a 48 px visible shape with a transparent 8 px extension on each
+Every control has a 64 × 64 px target, except the Home tab bar's, which keep their 641–900 px sizes with targets of at least 48 × 48 px (COLOR-CONTRAST TWEAK119). "48 + halo" is a 48 px visible shape with a transparent 8 px extension on each
 side; "row" is a control at least 64 px tall across its container.
 
 | Control | Form |
 |---|---|
-| Header: Search, Log In, avatar menu | 48 + halo |
-| Home tab bar tabs | row (64 px) |
-| Refresh, All tabs, maximized Back arrow | 48 + halo |
+| Header: Search, Create Poll, avatar menu | 20 px icons (the avatar 22 px) in 48 px tall controls, a transparent extension of 8 px above and below and 5 px to each side (targets 30 to 55 px wide, 64 px tall; COLOR-CONTRAST TWEAK121) |
+| Header: Log In | 48 + halo |
+| Home tab bar tabs | row (50 px), labels Label Small − 2 px (13 px) on lines 3 px under Label Small's (15 px; TWEAK130), 10 px each side; scroll arrows a 32 px circle with a 4 px pulse, a 16 px outward and 9 px vertical extension (48 × 50 px targets; COLOR-CONTRAST TWEAK127) |
+| All tabs (the kebab), maximized Back arrow | 40 and 36 px visible + halo (52–56 px targets); Refresh hidden for now (COLOR-CONTRAST TWEAK127) |
 | Card: Watch, Maximize / Minimize | 48 + halo |
 | Card: Live Results, Vote, Submit, Back, Add Choice | 48 + halo |
 | Card: "more choices" row, "Show all" row, notes line | row |
@@ -66,8 +67,8 @@ Adjacent "48 + halo" controls are at least 16 px apart.
 |---|---|
 | Content column | 448 px (16 px gutters) |
 | Card frame (poll card, admin card, admin search, card-shell card) | 448 px wide, padding 20 px, radius 20 px, one per row |
-| Header | 64 px |
-| Home tab bar | 64 px, and 64 px for the row under it (Refresh, All tabs, maximized Back) |
+| Header | 64 px; one row with 10 px edges and gaps: logo 22 px wide, word mark 165 px, then on the right Search icon 20 px beside Create Poll (icon 20 px, its label on two lines, 27 px tall, 10 px after it), the user name in Roboto at Label Medium × 0.9, −0.04 em letter spacing, on at most two right-aligned 15 px lines, at most 125 px wide with 10 px after it, an ellipsis ending the second line, 2 px from the avatar; avatar 22 px, chevron 18 px (COLOR-CONTRAST TWEAK121, TWEAK126, TWEAK130) |
+| Home tab bar | 50 px, one row: left arrow, the scrolling tabs, right arrow, then the kebab fixed at the right end (it opens the All tabs menu and does not scroll); no More tab; a 40 px row under it only for the maximized Back (COLOR-CONTRAST TWEAK119, TWEAK127) |
 | Legal text | full column, body-large |
 | Admin tab bar | full column, a 1 px `outline-variant` line under it, as under the Home tab bar (TWEAK16) |
 | Admin card summary | title and subtitle in their own sizes; the sentences under the subtitle (notes included) in `body-small`, 15 px on 24 px lines, an underlined part padded 3 px above and below (TWEAK32, TWEAK33) |

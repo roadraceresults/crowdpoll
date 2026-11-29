@@ -414,7 +414,7 @@ describe("structure", () => {
 
   it("keeps the panel's look in M3 tokens with no height cap or scrolling of its own", () => {
     const css = readFileSync(path.join(publicDir, "who-voted-m3.css"), "utf8");
-    expect(css).toMatch(/\.who-voted-table tbody:nth-of-type\(even\)\{\s*background:var\(--md-sys-color-surface-container\);/);
+    expect(css).toMatch(/\.who-voted-table tbody:nth-of-type\(even\)\{\s*background:var\(--crowdpoll-color-light-control\);/);
     expect(css).not.toContain("max-height");
     const section = css.slice(css.indexOf(".maximized-voters{"), css.indexOf("}", css.indexOf(".maximized-voters{")));
     expect(section).not.toMatch(/height|overflow/);

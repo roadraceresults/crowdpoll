@@ -121,7 +121,7 @@ cited as FR-nnn; the requirements report's resolutions as (AM1), (UA2) and so on
 - **Decision**: `add-own-*` styles go in `add-own-m3.css` (renamed from `add-choice-m3.css`, see R10).
   - **Row**: fill `--md-sys-color-surface-container-lowest`, a 1px `--md-sys-color-outline` border, the bar's radius.
   - **Text**: `--md-sys-color-on-surface`; the placeholder in `--md-sys-color-on-surface-variant`, italic.
-  - **Focus**: the site's text-field focus, a 2px `--md-sys-color-primary` border.
+  - **Focus**: the site's text-field focus, a 2px `--crowdpoll-color-control` border.
   - **Support line**: `--md-sys-color-error`.
   - **Counter**: right-aligned inside the row, where a result's percentage sits, in `--md-sys-color-on-surface-variant`.
   - `m3-tokens.css` gains the missing `--md-sys-color-surface-container-lowest`: `#FFFFFF` light and `#0A0F0B` dark,
@@ -162,6 +162,9 @@ cited as FR-nnn; the requirements report's resolutions as (AM1), (UA2) and so on
   shrinking comes first and wrapping is the last resort.
 - **Alternatives considered**: Sizers carrying the new labels, rejected because the buttons would grow by up to a third
   ("Cast these votes").
+- **Revised (COLOR-CONTRAST TWEAK57)**: "Cast these votes" shrank too far on the ballot, so the ballot's buttons now
+  take sizers carrying their own labels (`BALLOT_WIDTH_LABELS`: "Cast this vote" / "Cast these votes", "Remove vote")
+  and grow to fit them; the front's "Cast Your Vote" keeps the old sizers and width.
 
 ## R12. Button order
 

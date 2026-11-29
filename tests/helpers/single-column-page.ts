@@ -161,14 +161,16 @@ export interface HeaderWidths {
   logo: number;
   wordmark: number;
   searchMin: number;
+  searchIcon: number;
   link: number;
+  linkWrapped: number;
   name: number;
   avatar: number;
   button: number;
   gap: number;
 }
 
-export const HEADER_WIDTHS: HeaderWidths = { logo: 40, wordmark: 247, searchMin: 200, link: 150, name: 100, avatar: 32, button: 150, gap: 16 };
+export const HEADER_WIDTHS: HeaderWidths = { logo: 40, wordmark: 247, searchMin: 200, searchIcon: 40, link: 150, linkWrapped: 70, name: 100, avatar: 32, button: 150, gap: 16 };
 
 export interface HeaderModel {
   setClientWidth(width: number): void;
@@ -187,9 +189,9 @@ export function modelHeaderWidth(window: JSDOM["window"], clientWidth: number, w
     const parts: number[] = [];
     if (inHeader(".brand-logo")) parts.push(size.logo);
     if (inHeader(".brand-wordmark")) parts.push(size.wordmark);
-    if (inHeader(".header-search") && !hidden.includes("no-search")) parts.push(size.searchMin);
+    if (inHeader(".header-search")) parts.push(hidden.includes("search-icon") ? size.searchIcon : size.searchMin);
     const link = header.querySelector(".header-nav-link");
-    if (link) parts.push(size.link);
+    if (link) parts.push(hidden.includes("wrap-create") ? size.linkWrapped : size.link);
     if (inHeader("#header-username") && !hidden.includes("no-name")) parts.push(size.name);
     if (inHeader(".avatar-btn")) parts.push(size.avatar);
     header.querySelectorAll("#header-actions .btn-header-ghost, #header-actions .btn-header-primary").forEach(() => parts.push(size.button));

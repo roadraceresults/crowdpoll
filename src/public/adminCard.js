@@ -758,9 +758,17 @@
       return choiceLines(s).map((line) => (s.manualColors === false ? null : s.colors[line.trim()] ?? null));
     }
 
+    // A stored color outside the palette is ignored: its choice opens on Automatic. Until /api/config has
+    // answered the palette is unknown, so the color is kept and the server saves it as Automatic.
     function storedColors() {
       const colors = {};
-      for (const choice of current.choices || []) if (choice.color) colors[choice.label] = choice.color;
+      const known = runtime.barPalette.length > 0;
+      for (const choice of current.choices || []) {
+        if (!choice.color) continue;
+        const hex = String(choice.color).toUpperCase();
+        if (known && !runtime.barPalette.some((color) => color.hex === hex)) continue;
+        colors[choice.label] = choice.color;
+      }
       return colors;
     }
 
@@ -2067,15 +2075,6 @@
         swatch.focus();
       }
 
-      function showStoredColorSwatch(hex) {
-        const old = popover.querySelector(".wizard-swatch-extra");
-        if (old) old.remove();
-        if (!hex || runtime.barPalette.some((color) => color.hex === hex)) return;
-        const extra = swatchButton(hex, hex);
-        extra.classList.add("wizard-swatch-extra");
-        popover.appendChild(extra);
-      }
-
       function dismissOnOutsidePress(event) {
         if (!popover.isConnected) {
           document.removeEventListener("pointerdown", dismissOnOutsidePress);
@@ -2108,7 +2107,6 @@
         button.parentElement.appendChild(popover);
         button.setAttribute("aria-expanded", "true");
         popover.setAttribute("aria-label", "Color for " + label);
-        showStoredColorSwatch(wizard.colors[label]);
         paintSwatches(wizard.colors[label]);
         popover.hidden = false;
         placePopover(button);

@@ -10,7 +10,7 @@ import { openPage, type BrowserPage } from "./helpers/browser.js";
 import { BAR_PALETTE } from "../src/polls/barPalette.js";
 
 const LIGHT = "#FFFFFF";
-const DARK = "#1C211D";
+const DARK = "#344534";
 
 let ctx: TestContext;
 let page: BrowserPage;
@@ -65,7 +65,8 @@ const hueDistance = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Ma
 
 describe("line colours on the graph's surface (C1)", () => {
   it("covers the automatic, Yes/No and manual colours", () => {
-    expect(colors.length).toBeGreaterThan(20);
+    // The creator's palette holds Yes, No and every automatic colour.
+    expect(colors).toHaveLength(BAR_PALETTE.length);
   });
 
   for (const [name, surface] of [["light", LIGHT], ["dark", DARK]] as const) {
@@ -87,8 +88,8 @@ describe("line colours on the graph's surface (C1)", () => {
   }
 
   it("shades to the nearest passing shade", () => {
-    expect(lineColorOn("#000000", DARK)).toBe("#6B6B6B");
-    expect(lineColorOn("#880015", DARK)).toBe("#D60021");
+    expect(lineColorOn("#000000", DARK)).toBe("#8C8C8C");
+    expect(lineColorOn("#880015", DARK)).toBe("#FF425F");
     expect(lineColorOn("#FFFF00", LIGHT)).toBe("#999900");
     expect(lineColorOn("#E0E0E0", LIGHT)).toBe("#949494");
   });
@@ -96,9 +97,11 @@ describe("line colours on the graph's surface (C1)", () => {
   it("draws each colour's line in its bar's fill, on the light and the dark card", () => {
     type BarColorsOf = (hex: string) => { light: { fill: string }; dark: { fill: string } };
     const barColorsOf = (page.window as unknown as { barColorsOf: BarColorsOf }).barColorsOf;
+    const darkTwinOf = (page.window as unknown as { PollCard: { darkTwinOf: (hex: string) => string } }).PollCard.darkTwinOf;
     for (const hex of colors) {
       expect(barColorsOf(hex).light.fill.toUpperCase(), hex).toBe(lineColorOn(hex, LIGHT).toUpperCase());
-      expect(barColorsOf(hex).dark.fill.toUpperCase(), hex).toBe(lineColorOn(hex, DARK).toUpperCase());
+      // In Dark, from the colour's Dark twin.
+      expect(barColorsOf(hex).dark.fill.toUpperCase(), hex).toBe(lineColorOn(darkTwinOf(hex), DARK).toUpperCase());
     }
   });
 

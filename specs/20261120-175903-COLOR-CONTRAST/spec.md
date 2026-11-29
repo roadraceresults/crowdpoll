@@ -220,7 +220,9 @@ a regression.
   are drawn in the same shade.
 - **FR-009**: Every bar's track MUST contrast with the card by at least 1.5:1 in both schemes, while the text on the
   track keeps 7:1.
-- **FR-010**: A creator-stored colour MUST be kept as stored; only the drawn shade changes.
+- **FR-010**: A creator-stored colour MUST be kept as stored; only the drawn shade changes. A stored colour the
+  creator's palette does not hold is ignored: its choice takes its Automatic colour, and saving the poll stores it as
+  Automatic (TWEAK37).
 
 **Cards and page**
 

@@ -18,7 +18,7 @@
   background:var(--md-sys-color-inverse-surface);
   color:var(--md-sys-color-inverse-on-surface);
   box-shadow:var(--md-sys-elevation-3);
-  font:400 var(--md-sys-typescale-body-medium-size)/var(--md-sys-typescale-body-medium-line-height) var(--md-sys-typescale-font);
+  font:400 var(--md-sys-typescale-body-medium-size)/var(--md-sys-typescale-body-medium-line-height) var(--crowdpoll-branding-labels-font);
   letter-spacing:var(--md-sys-typescale-body-medium-tracking);
   opacity:0;
   transform:translate(-50%, 8px);
@@ -43,7 +43,9 @@
   stroke-linejoin:round;
   stroke-linecap:round;
 }
-.m3-snackbar-hourglass .hourglass-part{ fill:var(--md-sys-color-inverse-primary); }
+.m3-snackbar-hourglass .hourglass-part{ fill:var(--crowdpoll-color-alternate-control); }
+/* On Dark's 20% green snackbar the light tan would not show: the sand keeps the 100% green there. */
+:root[data-theme="dark"] .m3-snackbar-hourglass .hourglass-part{ fill:var(--crowdpoll-color-control); }
 .m3-snackbar-hourglass .hourglass-top{ transform:scaleY(1); transform-origin:50% 100%; }
 .m3-snackbar-hourglass .hourglass-bottom{ transform:scaleY(0); transform-origin:50% 100%; }
 .m3-snackbar-hourglass .hourglass-stream{ opacity:0; }

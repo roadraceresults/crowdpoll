@@ -183,7 +183,7 @@ describe("the field at a wide width", () => {
   it("is on screen while the header search box is hidden, so \"/\" focuses it", () => {
     home = openHome();
     withSheet(home);
-    home.document.documentElement.setAttribute("data-header-fit", "no-name no-search");
+    home.document.documentElement.setAttribute("data-header-fit", "search-icon");
     expect(slash(home).defaultPrevented).toBe(true);
     expect(home.document.activeElement).toBe(home.field);
   });

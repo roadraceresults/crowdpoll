@@ -373,6 +373,415 @@ passing (FR-011, FR-016, C4, C13).
   (`src/email/templates.ts`, fixture updated), `#F7F8F5` button text becomes white; the Google borders, the email's
   grey text and the legacy palettes keep theirs; `COLOR-CONTRAST.md` CrowdPoll green shades and Change log; tests in
   `tests/color-contrast.test.ts` and `tests/m3-assets.test.ts`
+- [X] T069 (TWEAK37) A stored colour outside the creator's palette is ignored: `manualColorOf` in
+  `src/public/pollCard.js` keeps only palette colours (the text colours listed for legacy colours only are removed);
+  `src/polls/lineGraph.ts` sends null for it; the wizard opens it on Automatic and loses its extra swatch
+  (`src/public/adminCard.js`); `src/polls/service.ts` saves it as Automatic when it comes back, and still refuses any
+  other colour outside the palette; `postman/openapi.json`; FR-010, C11; tests in `tests/polls-colors.test.ts`,
+  `tests/client-admin-wizard.test.ts`, `tests/client-bar-colours.test.ts`, `tests/line-graph-route.test.ts`,
+  `tests/client-admin-info.test.ts` and `tests/color-contrast.test.ts`
+- [X] T070 (TWEAK38) The legacy palettes of `src/public/pollCard.css`, `src/public/site.css` and `src/public/tabs.css` name
+  CrowdPoll greens: `--moss` and `--moss-dark` are 100%, `--line` and `--track` 20%; the `--moss` fallbacks in
+  `site.css` go; the Frozen colours rows of `--moss` (Light) and `--moss-dark` (both) become `#2C6A46` in
+  `COLOR-CONTRAST.md`, with a Change log entry; `research.md` R1 notes it; `tests/color-contrast.test.ts` checks it
+- [X] T071 (TWEAK39) Eight Light roles in `src/public/m3-tokens.css` take a CrowdPoll green or black:
+  `primary-container` 40%; `on-primary-container`, `secondary`, `on-secondary-container`, `on-surface-variant` 100%;
+  `inverse-primary` 50%; `on-surface` and `inverse-surface` `#000000`; Dark unchanged; the Frozen rows of the three
+  Frozen roles follow in `COLOR-CONTRAST.md`, with a Change log entry; `tests/color-contrast.test.ts` checks it
+- [X] T072 (TWEAK40) `src/public/pollCard.css` loses the `body.card-demo-page` rules, which no page of the site uses
+  (they came from the standalone demo in `requirements/pollUserInterface/`); `tests/poll-card-assets.test.ts` checks it
+- [X] T073 (TWEAK41) The Live link's three bars in `src/public/pollCard.css` are `#0000FF`, `#EC0606` (the No colour) and
+  `#006120` (the Yes colour); `tests/poll-card-assets.test.ts` checks it
+- [X] T074 (TWEAK43) The brand icon and word mark take the Yes and No colours: figures `#006120` and `#EC0606`, bubble
+  `#FFFFFF` with a `#000000` outline; "Crowd" and "™" `#000000`, "Poll" `#EC0606`, ".vote" `#838B86`, no ground
+  (`src/public/app.js`, `og-logo.svg`, `favicon.svg`; `favicon.ico`, `email-logo.png`, `og-image.png` remade by
+  `devScripts/favicon-ico.ts`); `header-tab-bar-m3.css` section 8; tests in `tests/client-header-fit.test.ts`,
+  `tests/pages.test.ts`, `tests/tab-bar-assets.test.ts`
+- [X] T075 (TWEAK44) The word mark's ".vote" is `#505450` (`src/public/app.js`); `tests/tab-bar-assets.test.ts` follows
+- [X] T076 (TWEAK45) The notes' button reads "read more..." and, whenever it shows, sits in the cut half of the notes'
+  last line (`src/public/pollCard.js` `decideNotesMore`, `src/public/pollCard-m3.css`; the phone keeps it beside its one
+  line, `src/public/phone-card-m3.css`); on hover it is filled with the 100% CrowdPoll green, white text (6.45:1);
+  `tests/client-poll-notes.test.ts`, `COLOR-CONTRAST.md` Change log
+- [X] T077 (TWEAK46) The notes' "read more..." text is the notes' size (`--md-sys-typescale-body-medium-size`, 14px, 18px
+  on a phone) in `src/public/pollCard-m3.css` and `src/public/phone-card-m3.css`; `tests/client-poll-notes.test.ts`
+- [X] T078 (TWEAK47) Hovering anywhere in a card's notes (all of which open them) lights "read more..." in the 100%
+  CrowdPoll green with white text (`.card-face .poll-notes:hover .poll-notes-more`, `src/public/pollCard-m3.css`);
+  `tests/client-poll-notes.test.ts`, `COLOR-CONTRAST.md` Change log
+- [X] T079 (TWEAK48) A wide card's notes box is 2px taller (bottom padding 4px → 6px) and "read more..." sits 2px lower
+  (`bottom:4px` → `2px`) in `src/public/pollCard-m3.css`; `tests/client-poll-notes.test.ts`
+- [X] T080 (TWEAK50) The flip-back icon centres its page, not the page and arrow: viewBox x `-143` → `-234.5` in the
+  three copies (`src/public/pollCard.js` `.top-back-btn` and `.back-btn`, `src/public/index.html` `.vote-bar-back`); its
+  mirror image, flipping the other way, is saved as `src/public/flip-to-ballot.svg`, not yet used by a page;
+  `tests/phone-sheets.test.ts`
+- [X] T081 (TWEAK51) The long maximized ballot's top row has no divider (`hr.top-divider` removed from `src/public/pollCard.js`
+  and `src/public/pollCard-m3.css`) and a 12px bottom margin, so its Cast button sits 16px from the title's rule and
+  16px from the first bar; `tests/client-maximized.test.ts`; VOTING-CENTER-UI V16 and FR-018, `CLAUDE_COMPLETE.md`
+- [X] T082 (TWEAK53) On a phone the card's flip-back glyph fills its 48px button (`src/public/phone-card-m3.css`; it was
+  28px, the size of the other icon buttons); `tests/phone-sheets.test.ts`
+- [X] T083 (TWEAK54) On a phone a grid card is as tall as the face it shows: the face turned away is taken out of the
+  flow (`src/public/phone-card-m3.css`, as the maximized card already does), so the results side no longer keeps the
+  ballot's extra height as a gap above "Cast Your Vote"; `tests/phone-sheets.test.ts`
+- [X] T084 (TWEAK55) The unseen amber selected-row colours are removed: `--choice-selected` and `--on-choice-selected`
+  from `src/public/m3-tokens.css` and `src/public/pollCard.css` (with its overridden `.vote-row.is-selected` rule), the
+  fallbacks in `src/public/pollCard-m3.css`, and their two Required pairs in `COLOR-CONTRAST.md`; contract C6 and
+  `data-model.md` describe the bar colours; `tests/client-wide-card.test.ts`
+- [X] T085 (TWEAK56) The ballot: "You may select more than one choice." sits at the left, in italics; the foot (count,
+  anonymity, ballot rules) is italic and, in Light, the 100% CrowdPoll green (`src/public/pollCard-m3.css`); a Light
+  unselected row is the 5% green (`--choice-unselected` in `src/public/m3-tokens.css`); `tests/poll-card-assets.test.ts`
+- [X] T086 (TWEAK57) The ballot's Cast buttons are as wide as their own labels ("Cast this vote" / "Cast these votes",
+  "Remove vote"; `BALLOT_WIDTH_LABELS` in `src/public/pollCard.js`), so "Cast these votes" no longer shrinks; the
+  front's "Cast Your Vote" keeps its width; VOTING-CENTER-UI R11 and V5; `tests/client-home.test.ts`,
+  `tests/client-remove-vote.test.ts`, `tests/poll-card-assets.test.ts`
+- [X] T087 (TWEAK58) In Light the card front's foot (count, "You voted", vote notice, listed-because) is the 100%
+  CrowdPoll green, one rule with the ballot's foot (`src/public/pollCard-m3.css`); `tests/poll-card-assets.test.ts`
+- [X] T088 (TWEAK60) A poll card's title (grid and maximized) is Oswald 500 at -0.040em (TWEAK61): `oswald-latin.woff2`,
+  `oswald-latin-ext.woff2` and `OFL-oswald.txt` committed under `src/public/fonts/` with their `@font-face` in
+  `fonts.css`; tokens `--crowdpoll-card-title-font` / `-weight` / `-tracking` in `src/public/m3-tokens.css`, used by
+  `.card-viewport:not(.card-shell-viewport) .card-face .question` in `src/public/pollCard-m3.css`; `tests/m3-assets.test.ts`
+- [X] T089 (TWEAK62) The title weight is 450 (the developer's edit); a poll card's subtitle is Oswald 250 at -0.04em:
+  tokens `--crowdpoll-card-subtitle-font` / `-weight` / `-tracking` in `src/public/m3-tokens.css`, used by
+  `.card-viewport:not(.card-shell-viewport) .card-face .subtitle` in `src/public/pollCard-m3.css`; `tests/m3-assets.test.ts`
+- [X] T090 (TWEAK63) A poll's notes are set in Source Serif 4 (a reading serif like the New York Times's): the variable
+  font's latin and latin-ext `woff2` and `OFL-source-serif-4.txt` committed under `src/public/fonts/` with their
+  `@font-face` in `fonts.css`; tokens `--crowdpoll-notes-font` / `-weight` in `src/public/m3-tokens.css`, used by
+  `.card-face .poll-notes` and `.maximized-notes` in `src/public/pollCard-m3.css`; read more keeps the sans;
+  `tests/m3-assets.test.ts`
+- [X] T091 (TWEAK64) Notes weight 300 (`--crowdpoll-notes-weight`) and subtitle tracking -0.1em
+  (`--crowdpoll-card-subtitle-tracking`) in `src/public/m3-tokens.css`; `tests/m3-assets.test.ts`
+- [X] T092 (TWEAK65) The subtitle tracking is back to -0.04em (TWEAK64's -0.1em was meant for the notes); the notes
+  take `--crowdpoll-notes-tracking:-0.01em` (`src/public/m3-tokens.css`) in `.card-face .poll-notes` and
+  `.maximized-notes` (`src/public/pollCard-m3.css`); `tests/m3-assets.test.ts`
+- [X] T093 (TWEAK66) The notes are one step smaller: `--crowdpoll-notes-size` 13px (phone 16px) for a card's preview
+  and `--crowdpoll-notes-large-size` 15px (phone 18px) for the maximized notes (`src/public/m3-tokens.css`,
+  `src/public/pollCard-m3.css`); line heights and read more unchanged; `tests/m3-assets.test.ts` checks the
+  developer-tuned weight and tracking tokens by shape, not value
+- [X] T094 (TWEAK67) On a phone a card's notes show a line and a half, not one line: two lines with the wider cards'
+  half-line cut, and read more right-aligned on the second line, a one-line pill with its 8px halo
+  (`src/public/phone-card-m3.css`); `tests/client-poll-notes.test.ts`
+- [X] T095 (TWEAK68) Menu font tokens for the coming menu redesign: `--crowdpoll-menu-font` ('Inter', the committed
+  sans, a stand-in for the New York Times's Franklin), `--crowdpoll-menu-weight` 500 and `--crowdpoll-menu-tracking` 0
+  in `src/public/m3-tokens.css`; no rule reads them yet; `tests/m3-assets.test.ts`
+- [X] T096 (TWEAK69) The site's sans is Inter: `--md-sys-typescale-font` in `src/public/m3-tokens.css`; Google's
+  sign-in button keeps Roboto for its branding (`--crowdpoll-google-button-font`, `.oauth-google` in
+  `src/public/card-shell-m3.css`), so the Roboto files stay; `README.md`; `tests/m3-assets.test.ts`
+- [X] T097 (TWEAK70) The site's sans is Barlow Condensed, on trial in place of Inter: its 400, 500, 600 and 700 weights
+  (latin, latin-ext) and `OFL-barlow-condensed.txt` committed under `src/public/fonts/` with their `@font-face` in
+  `fonts.css`; `--md-sys-typescale-font` in `src/public/m3-tokens.css`; Google's button keeps Roboto; the legacy
+  sheets' literal Inter (footer, legal pages, sign-in hints) and the menu token are unchanged; `README.md`;
+  `tests/m3-assets.test.ts`
+- [X] T098 (TWEAK71) A poll card's subtitle is `--md-sys-color-on-surface` (black in Light, the light on-surface
+  in Dark) in `src/public/pollCard-m3.css`; `COLOR-CONTRAST.md` Change log; `tests/m3-assets.test.ts`
+- [X] T099 (TWEAK72) Both faces' foot rows are `--md-sys-color-on-surface` in both schemes (black in Light, the 20%
+  CrowdPoll green in Dark), one rule in `src/public/pollCard-m3.css`; `COLOR-CONTRAST.md` Change log;
+  `tests/poll-card-assets.test.ts`
+- [X] T100 (TWEAK73) Dark `--md-sys-color-on-surface` is `#FFFFFF` in `src/public/m3-tokens.css` (the text that reads
+  it, `--ink` and `--header-text`, in white); `COLOR-CONTRAST.md` Change log; `tests/color-contrast.test.ts`
+- [X] T101 (TWEAK75) Secondary text, the Tab Bar's other tabs (`--tab-text`) and the single-column More tab and menu
+  items are `--md-sys-color-on-surface` in `src/public/pollCard-m3.css`, `card-shell-m3.css`, `line-graph-m3.css`,
+  `empty-tab-line-m3.css`, `admin-search-m3.css`, `single-column-m3.css` and `m3-tokens.css`; `COLOR-CONTRAST.md`
+  (the even admin row's Required pair, Change log); `tests/m3-assets.test.ts`
+- [X] T102 (TWEAK78) The Tab Bar's open-tab underline is as wide as the tab, 5 px tall with 5 px top corners, at every
+  width: `src/public/header-tab-bar-m3.css` (`left:0; right:0`), the insets in `single-column-m3.css`, `phone-m3.css`
+  and `phone-admin-m3.css` removed; the phone card's extras tabs unchanged; `tests/phone-sheets.test.ts`,
+  `tests/single-column-sheets.test.ts`
+- [X] T103 (TWEAK79) A tab icon's light stroke (`stroke="#e8edf2"`, the Your Votes tick) is `--paper`, and
+  `--tab-bar-background` in the Tab Bar, as the light fills are, in `src/public/header-tab-bar-m3.css`;
+  `COLOR-CONTRAST.md` Change log; `tests/tab-bar-assets.test.ts`
+- [X] T104 (TWEAK80) Five Dark roles as CrowdPoll shades in `src/public/m3-tokens.css`: `primary` 50%,
+  `primary-container` and `secondary-container` 100%, `on-primary-container` 20%, `outline-variant` 90% (`--line`
+  kept, its 1.5 to under 3:1 card-border pairs allow no shade);
+  the left header glow follows `primary`; the overridden first set of Dark page glows removed; `COLOR-CONTRAST.md`
+  Frozen colours and Change log; `tests/color-contrast.test.ts`; `tests/m3-assets.test.ts` (also brought in line with
+  the developer's Tab Bar, header and page-glow token edits)
+- [X] T105 (TWEAK85) `--moss` retired: the shell cards' and the maximize button's focus outlines in
+  `src/public/site.css` are `3px solid var(--md-sys-color-secondary)`; `.avatar-icon:hover` removed; `--moss` removed
+  from `site.css`, `pollCard.css`, `tabs.css` and `m3-tokens.css`; `COLOR-CONTRAST.md` (Frozen row, Change log),
+  `ARCHITECTURE.md`, `CLAUDE_COMPLETE.md`, `data-model.md`; `tests/color-contrast.test.ts`
+- [X] T106 (TWEAK86) `--moss-dark` retired: its uses in `src/public/site.css` (header button hover) and
+  `src/public/tabs.css` (legacy active tab and pill text) name `--crowdpoll-green-100-percent`; removed from the
+  palettes of `site.css`, `pollCard.css` and `tabs.css`; `COLOR-CONTRAST.md` (Frozen row, Change log),
+  `ARCHITECTURE.md`, `CLAUDE_COMPLETE.md`, `data-model.md`; `tests/color-contrast.test.ts`
+- [X] T107 (TWEAK87) Three CrowdPoll tans (`--crowdpoll-tan-dark` `#7A6226`, `-medium` `#DEB345`, `-light` `#FFCD50`)
+  defined beside the green shades in `src/public/m3-tokens.css`, copied in `src/brandColors.ts`; `COLOR-CONTRAST.md`
+  (tan table, Change log); `tests/color-contrast.test.ts`
+- [X] T108 (TWEAK89) `--crowdpoll-red` `#EC0606` and `--crowdpoll-green` `#006120` in `src/public/m3-tokens.css`
+  and `src/brandColors.ts` (`barPalette.ts` imports them); Light `--md-sys-color-error`, the red page glows,
+  `site.css`'s two legacy error reds, the Live Results bars (`pollCard.css`) and the header logo
+  (`header-tab-bar-m3.css`) name them; `COLOR-CONTRAST.md` (table, Change log); `tests/color-contrast.test.ts`,
+  `tests/poll-card-assets.test.ts`, `tests/m3-assets.test.ts`
+- [X] T109 (TWEAK91) The invitee chips Invited, Accepted and Voted are `--crowdpoll-tan-dark` (white text),
+  `-medium` and `-light` (black text) in `src/public/admin-card-m3.css`; `COLOR-CONTRAST.md` Change log;
+  `tests/color-contrast.test.ts`
+- [X] T110 (TWEAK92) The `/admin` filled buttons (poll admin card, Invite, Search) are `--crowdpoll-tan-light` with
+  black text in `src/public/admin-card-m3.css` and `src/public/admin-search-m3.css`; state controls keep `primary`;
+  `COLOR-CONTRAST.md` Change log; `tests/color-contrast.test.ts`, `tests/admin-search-assets.test.ts`
+- [X] T111 (TWEAK93) The four tertiary roles are removed from both schemes of `src/public/m3-tokens.css`;
+  `COLOR-CONTRAST.md` Change log; `tests/color-contrast.test.ts`, `tests/color-scheme-contrast.test.ts`
+- [X] T112 (TWEAK94) `.card-shell-badge` is `primary` with `on-primary` in `src/public/card-shell-m3.css`;
+  `COLOR-CONTRAST.md` Change log; `tests/color-contrast.test.ts`
+- [X] T113 (TWEAK95) The four secondary roles are removed from `src/public/m3-tokens.css`; their uses in 17
+  sheets name `primary`, `primary-container` and `on-primary-container`; Light `primary-container` is the 20% green;
+  `COLOR-CONTRAST.md` (Frozen row, two Required pairs, Change log); eight test files follow the names
+- [X] T114 (TWEAK96) `--md-sys-color-primary-container` and `--md-sys-color-on-primary-container` are renamed
+  `--md-color-alternate-control` and `--md-color-on-alternate-control` in `src/public/m3-tokens.css` and every
+  sheet; `COLOR-CONTRAST.md` (Frozen, Required pairs, Change log), `data-model.md`; the tests follow
+- [X] T115 (TWEAK97) `--md-sys-color-primary`, `--md-sys-color-on-primary`, `--md-color-alternate-control` and
+  `--md-color-on-alternate-control` are renamed `--crowdpoll-color-*` in `src/public/` (27 files),
+  `COLOR-CONTRAST.md`, `contracts/colors.md`, `quickstart.md`, `data-model.md` and VOTING-CENTER-UI `research.md`;
+  the tests follow
+- [X] T116 (TWEAK99) The five surface containers are replaced by `--crowdpoll-color-light-control` and
+  `--crowdpoll-color-on-light-control` in `src/public/m3-tokens.css` and ten sheets; `--track`, Dark `--choice-unselected`
+  and Dark `--paper-raised` name their shades; `COLOR-CONTRAST.md` (Required pairs, Change log); the tests follow
+- [X] T117 (TWEAK100) `--admin-row-alternate` (30% green) and `--on-admin-row-alternate` (black) in both schemes
+  of `src/public/m3-tokens.css`; every other and every open `/admin` result use them in `src/public/admin-search-m3.css`,
+  which in Dark re-declares the Light text and surface colours inside those rows; `COLOR-CONTRAST.md` (two Required
+  pairs, Change log); `tests/admin-search-assets.test.ts`, `tests/color-contrast.test.ts`
+- [X] T118 (TWEAK101) `--md-sys-color-inverse-primary` removed from `src/public/m3-tokens.css`; the cookie banner
+  button (`header-tab-bar-m3.css`) and the snackbar hourglass (`snackbar-m3.css`) name `--crowdpoll-color-alternate-control`,
+  with a Dark rule each naming `--crowdpoll-color-primary`; `COLOR-CONTRAST.md` (Frozen row removed, two Required pairs,
+  Change log), `data-model.md`; `tests/color-contrast.test.ts`, `tests/m3-assets.test.ts`
+- [X] T119 (TWEAK102) TEMPORARY: `src/public/app.js` shows the cookie banner even once acknowledged, for reviewing
+  its colours; restore the `cookieBannerAcknowledged` check before release
+- [X] T120 (TWEAK103) `--cookie-banner-background` and `--on-cookie-banner` in `src/public/m3-tokens.css`; the
+  banner and its Cookie Use link use them, and Body Large above 640px, in `src/public/header-tab-bar-m3.css`;
+  `COLOR-CONTRAST.md` (Required pairs, Change log); `tests/color-contrast.test.ts`
+- [X] T121 (TWEAK105) The cookie banner's "I Understand" is underlined (`src/public/header-tab-bar-m3.css`);
+  `tests/color-contrast.test.ts`
+- [X] T122 (TWEAK106) `--ink` removed: its uses name `--md-sys-color-on-surface` in `admin-search-m3.css`, `admin.css`, `m3-tokens.css`, `pollCard-m3.css`, `pollCard.css`, `site.css`, `styles.css`, `tabs.css`;
+  `COLOR-CONTRAST.md` (three Required pairs, Change log); `tests/color-contrast.test.ts`
+- [X] T123 (TWEAK108) Dark `--paper-raised` `#344534`, `--line` `#545F55`, `--card-lift-edge` `#4A90FF` in
+  `src/public/m3-tokens.css`; `RESULTS_DARK_SURFACE` in `src/public/pollCard.js`; `COLOR-CONTRAST.md` (Result colours,
+  Change log); `tests/color-contrast.test.ts`, `tests/client-bar-colours.test.ts`, `tests/client-line-colors.test.ts`
+- [X] T124 (TWEAK109) `--tab-refresh-background` and `--tab-refresh-icon` removed from `src/public/m3-tokens.css`; the
+  Refresh button names the light control pair in `src/public/header-tab-bar-m3.css`; `COLOR-CONTRAST.md` (Technique 8,
+  a Required pair's note, Change log); `tests/m3-assets.test.ts`, `tests/color-contrast.test.ts`
+- [X] T125 (TWEAK110) `--crowdpoll-color-primary` and `--crowdpoll-color-on-primary` are renamed
+  `--crowdpoll-color-control` and `--crowdpoll-color-on-control` in `src/public/` (28 files), `COLOR-CONTRAST.md`,
+  `contracts/colors.md`, `quickstart.md`, `data-model.md` and VOTING-CENTER-UI `research.md`; the tests follow
+- [X] T126 (TWEAK111) `--icon-button-background` removed from `src/public/m3-tokens.css`; the back arrow
+  (`src/public/back-arrow-m3.css`) and the phone vote bar's icon buttons (`src/public/phone-card-m3.css`) name the light
+  control pair; `COLOR-CONTRAST.md` (Technique 8, Required pairs, Change log); `tests/back-arrow-sheet.test.ts`,
+  `tests/m3-assets.test.ts`, `tests/color-contrast.test.ts`
+- [X] T127 (TWEAK112) `--header-background` removed: the header is painted with `--header-paper` (Dark sets it to
+  `var(--paper)`) in `src/public/m3-tokens.css` and `src/public/header-fixed-m3.css`; `COLOR-CONTRAST.md` (two Required
+  pairs, Techniques 8 and 9, Change log); `tests/header-fixed-sheet.test.ts`, `tests/m3-assets.test.ts`,
+  `tests/color-contrast.test.ts`
+- [X] T128 (TWEAK113) The cookie banner's `cookieBannerAcknowledged` check is restored in `src/public/app.js`, so an
+  acknowledged banner stays hidden again; this closes T119
+- [X] T129 (TWEAK114) Between 641 and 900 px the Tab Bar's labels take Body Large
+  (`src/public/single-column-m3.css`); phones keep Label Small; `tests/single-column-sheets.test.ts`
+- [X] T130 (TWEAK115) Between 641 and 900 px the Tab Bar's labels do not wrap (`white-space:nowrap` in
+  `src/public/single-column-m3.css`); `tests/single-column-sheets.test.ts`
+- [X] T131 (TWEAK116) The footer is drawn at z-index 0, below `.page`, so the header's avatar menu covers it
+  (`src/public/footer-m3.css`); `tests/client-footer.test.ts`
+- [X] T132 (TWEAK117) `--tab-text` is the 100% green in Light and the 50% green in Dark (`src/public/m3-tokens.css`);
+  `COLOR-CONTRAST.md` Change log; `tests/color-contrast.test.ts`; `tests/m3-assets.test.ts` follows the hand-set header and
+  Tab Bar levers
+- [X] T133 (TWEAK118) Between 641 and 900 px each tab stacks its label under a 20 px icon and the More button is
+  hidden (`src/public/single-column-m3.css`); `tests/single-column-sheets.test.ts`
+- [X] T134 (TWEAK119) On phones the Home tab bar keeps its 641–900 px sizes (scroll arrows 32 × 50, Refresh 32,
+  All tabs 40, maximized Back 36, a 40 px row), each control reaching a 48 px target through its halo
+  (`src/public/phone-m3.css`); PHONE-LAYOUT-REDESIGN `contracts/phone-layout.md` P3 and P4; `tests/phone-sheets.test.ts`
+- [X] T135 (TWEAK120) The header's top row narrows in steps: the search box shrinks to 200 px, then becomes its
+  icon (opening the Search tab), the user name (at most 300 px) shrinks to 200 px, the Create Poll label wraps to two lines,
+  the name goes (`src/public/header-single-row-m3.css`, `src/public/headerFit.js`, `src/public/app.js`); SINGLE-ROW-HEADER
+  `contracts/ui-contracts.md` C2, C4, C6, C7; `tests/client-header-fit.test.ts`, `tests/single-row-header-sheet.test.ts`,
+  `tests/client-search-tab-field.test.ts`, `tests/helpers/single-column-page.ts`
+- [X] T136 (TWEAK121) The phone header fits one row: 10 px edges and gaps, logo 20 px, word mark 135 px, Search,
+  Create Poll (label on two 10 px lines), user name (at most 135 px) and avatar at 20 px (`src/public/phone-m3.css`,
+  `src/public/header-single-column-m3.css`); a member's header gets the Search icon (`src/public/app.js`);
+  PHONE-LAYOUT-REDESIGN `contracts/phone-layout.md` P2, P3, P4; `tests/phone-sheets.test.ts`, `tests/single-column-sheets.test.ts`
+- [X] T137 (TWEAK123) Roboto replaces Inter as the legacy sans (footer, legal pages, sign-in card text):
+  `src/public/site.css`, `src/public/pollCard.css`, `src/public/tabs.css`, `--crowdpoll-menu-font` in `src/public/m3-tokens.css`;
+  Google's sign-in button keeps Roboto for its branding; the Inter files and `@font-face` rules are removed
+  (`src/public/fonts/`); `tests/m3-assets.test.ts`
+- [X] T138 (TWEAK124) The sign-in cards' title (`.question`) and `.live-results-title` are set in Oswald
+  (`src/public/pollCard.css`); the Fraunces files and `@font-face` rules are removed (`src/public/fonts/`);
+  `tests/m3-assets.test.ts`
+- [X] T139 (TWEAK125) The site's sans is Oswald, the card titles' face, in place of Barlow Condensed
+  (`--md-sys-typescale-font` in `src/public/m3-tokens.css`); the Barlow Condensed files and `@font-face` rules are removed
+  (`src/public/fonts/`); `README.md`; `tests/m3-assets.test.ts`
+- [X] T140 (TWEAK126) Phone header: logo 22 px, word mark 165 px, Search beside Create Poll on the right, the
+  Create Poll label on two 11 px lines, avatar 22 px, chevron 18 px, the name at Label Medium shrinking to the space left
+  (`src/public/phone-m3.css`); the user name in Roboto at every width (`--crowdpoll-user-name-font` in
+  `src/public/m3-tokens.css`, `src/public/header-tab-bar-m3.css`); PHONE-LAYOUT-REDESIGN `contracts/phone-layout.md` P2,
+  P3, P4; `tests/phone-sheets.test.ts`
+- [X] T141 (TWEAK127) The header's 3 px tan edges, top and bottom (`--header-edge-lines` in `src/public/m3-tokens.css`,
+  `src/public/header-fixed-m3.css`); the default avatar in tan dark and tan light (`src/public/avatar-default.svg`) and the
+  chevron in tan dark (`src/public/header-tab-bar-m3.css`); on phones the Tab Bar is one row: 13 px labels, 10 px padding,
+  smaller arrow pulse, no More, Refresh hidden, the All tabs button a kebab fixed at the bar's right end
+  (`src/public/phone-m3.css`, `src/public/single-column-m3.css`, `src/public/index.html`, `src/public/pageTabBar.js`);
+  `COLOR-CONTRAST.md` Change log; PHONE-LAYOUT-REDESIGN `contracts/phone-layout.md` P3, P4; `tests/phone-sheets.test.ts`,
+  `tests/header-fixed-sheet.test.ts`, `tests/header-tan-accents.test.ts`
+- [X] T142 (TWEAK130) The developer's hand edits to the phone header and Tab Bar, recorded: the user name on up to two
+  right-aligned lines with an ellipsis, Label Medium × 0.9 on 15 px lines, 125 px wide, 2 px from the avatar, −0.04 em
+  letter spacing at every width; Create Poll's label Label Small × 0.7 on × 0.9 lines; Tab Bar labels on lines 3 px under
+  Label Small's; the left header glow across the window, the right one off (`src/public/phone-m3.css`,
+  `src/public/header-tab-bar-m3.css`, `src/public/m3-tokens.css`); `COLOR-CONTRAST.md` Change log; PHONE-LAYOUT-REDESIGN
+  `contracts/phone-layout.md` P2, P3, P4; `tests/phone-sheets.test.ts` (its helper now leaves comments out)
+- [X] T143 (TWEAK131) The header in two sections with backgrounds of their own: `--header-row-background` (the first
+  row's tan edges, now part of it, then the glows; `--header-edge-height`) and `--tab-bar-section-background` (the
+  Tab Bar and the strip under it) in `src/public/m3-tokens.css`, drawn by `src/public/header-fixed-m3.css`;
+  `COLOR-CONTRAST.md` (the header's glows); `tests/header-fixed-sheet.test.ts`, `tests/m3-assets.test.ts`
+- [X] T144 (TWEAK132) The header's first row raised by a bevel in place of its tan edges: `--header-bevel-highlight`
+  (top, 6 px) and `--header-bevel-shadow` (bottom, 8 px) in `--header-row-background` over the developer's
+  `--crowdpoll-green-40-percent` (`src/public/m3-tokens.css`); `COLOR-CONTRAST.md` item 9 and Change log;
+  `tests/header-fixed-sheet.test.ts`, `tests/m3-assets.test.ts`
+- [X] T145 (TWEAK134) The branding fonts: `--crowdpoll-branding-title-font` (Oswald), `--crowdpoll-branding-labels-font`
+  and `--crowdpoll-branding-poll-labels-font` (Roboto), `--crowdpoll-branding-article-font` (Source Serif 4), the only
+  font stacks named; `--md-sys-typescale-font`, the card title and subtitle, the user name and the notes fonts take
+  them; the Google button keeps its own stack (`src/public/m3-tokens.css`); `tests/m3-assets.test.ts`,
+  `tests/phone-sheets.test.ts`
+- [X] T146 (TWEAK136) Every text set in one of the branding fonts, as the developer picked in TWEAK135's list: the M3
+  sheets read the branding tokens in place of `--md-sys-typescale-font`, the production sheets' literal families
+  likewise; the header, result and poll-line groups split so each element shows its own pick; the page default
+  the title font, the footer and the legal pages the labels font; `tests/m3-assets.test.ts`
+- [X] T147 (TWEAK137) The mono branding font: Roboto Mono's latin and latin-ext `woff2` and `OFL-roboto-mono.txt`
+  committed under `src/public/fonts/` with their `@font-face` in `fonts.css`; `--crowdpoll-branding-mono-font` in
+  `src/public/m3-tokens.css`, read by the legal pages' `code` (`src/public/legal-m3.css`); `tests/m3-assets.test.ts`
+- [X] T148 (TWEAK139) A poll card's title section on its own background: `--card-head-background` (Light and Dark,
+  `var(--paper-raised)` until set) in `src/public/m3-tokens.css`; the section reaches the card's top edge and corners
+  (`src/public/pollCard-m3.css`, the developer's rule moved there from `pollCard.css`, which it overrode; phones in
+  `src/public/phone-card-m3.css`); `COLOR-CONTRAST.md` Required pairs and Change log; `tests/m3-assets.test.ts`
+- [X] T149 (TWEAK141) A poll card's title at line-height 1.0 above phones (`src/public/pollCard-m3.css`); its title
+  section's text and icons in `--card-head-text` and `--card-head-icon` (black and green 100 % in Dark, as before in
+  Light) in `src/public/m3-tokens.css`; the room kept beside the title's icons reaches their foot above phones;
+  `COLOR-CONTRAST.md` Required pairs and Change log; `tests/m3-assets.test.ts`
+- [X] T150 (TWEAK142) A poll card's Maximize stays beside the title's first line, and Share and Follow move to the
+  end of the subtitle's line, so the title's later lines run the card's full width (`src/public/pollCard-m3.css`,
+  `src/public/phone-card-m3.css`); `tests/m3-assets.test.ts`, `tests/phone-sheets.test.ts`
+- [X] T151 (TWEAK143) With a one-line title, Share and Follow clear of Maximize: the title row at least Maximize's
+  height when either shows, an empty subtitle keeping its line, the icons centred on it (`src/public/pollCard-m3.css`,
+  `src/public/phone-card-m3.css`); `tests/m3-assets.test.ts`, `tests/phone-sheets.test.ts`
+- [X] T152 (TWEAK144) The seven tests the uncommitted TWEAK130-141 work broke brought up to date; Light
+  `--card-head-background` as `var(--crowdpoll-tan-light)` (`src/public/m3-tokens.css`); the title's Maximize room
+  joined to the wide-rows block (`src/public/pollCard-m3.css`); `tests/m3-assets.test.ts`,
+  `tests/client-maximized.test.ts`, `tests/header-fixed-sheet.test.ts`
+- [X] T153 (TWEAK145) The older failing tests brought up to date (palette, hand-set colours, colour roles, icons, hand
+  tuning, the Tab Bar's own scroll); Dark tracks darkened until their text reaches 7:1 (`src/public/pollCard.js`); a
+  poll card's own control colour, green 50 % in Dark (`--crowdpoll-color-control-on-card`, `src/public/m3-tokens.css`,
+  `src/public/pollCard-m3.css`); comments removed from the phone and single-column sheets; `COLOR-CONTRAST.md` Frozen
+  colours, Required pairs, track rule, Dark text on fills and Change log
+- [X] T154 (TWEAK146) The labels font Carlito and the poll labels font Economica, committed as woff2 (400 and 700,
+  latin and latin-ext) with their OFL licences in `src/public/fonts/`, `fonts.css` and `src/public/m3-tokens.css`;
+  `tests/m3-assets.test.ts`
+- [X] T155 (TWEAK148) The Profile and Site Settings cards: title in Headline Small, field and group labels in
+  `--crowdpoll-branding-title-font`, the avatar or gear centred in the title row (`src/public/card-shell-m3.css`,
+  `src/public/phone-m3.css`); `tests/m3-assets.test.ts`
+- [X] T156 (TWEAK149) Every filled button white on green 100 % in both schemes (`--crowdpoll-filled-button`,
+  `--crowdpoll-on-filled-button`); titles, subtitles and the Profile and Site Settings labels in the title font in
+  `--md-sys-color-on-surface` (`src/public/m3-tokens.css`, `pollCard.css`, `pollCard-m3.css`, `card-shell-m3.css`,
+  `admin-card-m3.css`); `COLOR-CONTRAST.md` Required pair and Change log; `tests/m3-assets.test.ts`
+- [X] T157 (TWEAK150) A 6 px bevel along the bottom of the Tab Bar row in place of its 1 px divider (`--tab-bar-bevel`,
+  `--tab-bar-bevel-height` in `src/public/m3-tokens.css`; `src/public/header-fixed-m3.css`); `tests/m3-assets.test.ts`,
+  `tests/header-fixed-sheet.test.ts`
+- [X] T158 (TWEAK151) The Profile card's current-value labels the same size as its new-value labels
+  (`src/public/profile-editor-m3.css`); `tests/m3-assets.test.ts`
+- [X] T159 (TWEAK152) The header's folded search drawn like the default avatar: a 32 px green 100 % circle, white
+  20 px magnifier, both schemes (`--header-search-icon-*` in `src/public/m3-tokens.css`;
+  `src/public/header-single-row-m3.css`); `tests/m3-assets.test.ts`, `tests/single-row-header-sheet.test.ts`
+- [X] T160 (TWEAK153) The phone header's Search button drawn like the phone avatar (22 px green 100 % circle, white
+  14 px magnifier) and the Tab Bar's bevel moved below the open tab's indicator (`src/public/m3-tokens.css`,
+  `src/public/phone-m3.css`, `src/public/header-fixed-m3.css`); `tests/m3-assets.test.ts`, `tests/phone-sheets.test.ts`,
+  `tests/header-fixed-sheet.test.ts`
+- [X] T161 (TWEAK154) The admin page's Create New Poll white on green 100 % in both schemes, like every filled button
+  (`src/public/admin-card-m3.css`); `tests/poll-card-assets.test.ts`
+- [X] T162 (TWEAK155) The poll editor's support and help text in `--crowdpoll-branding-labels-font` and
+  `--md-sys-color-on-surface` (`src/public/admin-card-m3.css`); `tests/m3-assets.test.ts`
+- [X] T163 (TWEAK157) A lifted poll card's edge glow in 0.75 s instead of 1.5 s (`src/public/pollCard-m3.css`);
+  `tests/client-maximized.test.ts`
+- [X] T164 (TWEAK158) The Poll Bars' labels about 25 % larger: 9 to 16 px by bar height off phones (were 7 to 13),
+  Label Large × 1.25 (22.5 px) on phones (`src/public/pollCard.js`, `src/public/phone-card-m3.css`);
+  `tests/m3-assets.test.ts`, `tests/client-maximized.test.ts`, `tests/phone-sheets.test.ts`
+- [X] T165 (TWEAK160) A poll card face's side padding 2px less (20px, 18px on phones) and its title section's top
+  padding 6px less (12px, 14px on phones), front and back (`src/public/pollCard-m3.css`, `src/public/phone-card-m3.css`);
+  `tests/m3-assets.test.ts`, `tests/client-maximized.test.ts`
+- [X] T166 (TWEAK161) TWEAK160's poll card padding restored after hand experiments: the face's sides 20px and the
+  title section's sides 20px off phones (`src/public/pollCard-m3.css`)
+- [X] T167 (TWEAK162) On phones a poll card's top padding (title section's) 12px and its bottom padding 18px, 2px less
+  each (`src/public/phone-card-m3.css`); `tests/m3-assets.test.ts`
+- [X] T168 (TWEAK163) A phone poll card's clamped title shows its last line's descenders: the clip reaches 0.14em
+  lower, the line height unchanged (`src/public/phone-card-m3.css`); `tests/m3-assets.test.ts`
+- [X] T169 (TWEAK164) The phone header's top row 2px taller item by item (logo 24px, wordmark 177 x 28.7px, Search
+  24px, Create Poll icon 22px, Log In 34px, avatar 24px) and a three-line menu icon in --header-text in place of the
+  avatar button's chevron (`src/public/phone-m3.css`, `src/public/m3-tokens.css`, `src/public/header-tab-bar-m3.css`,
+  `src/public/app.js`); `tests/phone-sheets.test.ts`, `tests/m3-assets.test.ts`
+- [X] T170 (TWEAK165) On phones the user name's box narrowed to its widest shown line, so the room its wrapped,
+  right-aligned lines leave goes left of the Search icon, and the avatar-to-menu-icon gap 2px narrower
+  (`src/public/headerFit.js`, `src/public/phone-m3.css`); `tests/client-header-fit.test.ts`, `tests/phone-sheets.test.ts`;
+  `tests/m3-assets.test.ts` and `tests/header-fixed-sheet.test.ts` follow the developer's `m3-tokens.css` edits
+- [X] T171 (TWEAK166) The brand wordmark redrawn in the brand fonts, every letter a path: "Crowd" and "Poll" in Oswald 450,
+  -0.04em, slanted 11 degrees, #006120 and #EC0606; ".vote" in Roboto Mono 400, -0.04em, #545F55; "TM" in Carlito, #000000
+  (`specs/20261120-175903-COLOR-CONTRAST/brand-wordmark-2026-11-28.svg`); not yet on the site
+- [X] T172 (TWEAK167) The new wordmark's "CrowdPoll" at Oswald 500 (Medium, was 450), ".vote" at -0.09em (its letters'
+  gaps now in proportion to CrowdPoll's) and "TM" in Carlito Bold
+  (`specs/20261120-175903-COLOR-CONTRAST/brand-wordmark-2026-11-28.svg`); not yet on the site
+- [X] T173 (TWEAK168) The Tab Bar menu redesigned after Chrome's Android menu: a row of icon buttons at its top, for now
+  Refresh (it presses the Tab Bar's Refresh, unavailable while that one is), in the light control colours, and a --line
+  line between related tabs (`src/public/tabBarScroll.js`, `src/public/single-column-m3.css`, `src/public/phone-m3.css`);
+  `tests/client-tab-bar-scroll.test.ts`, `tests/m3-assets.test.ts`, `tests/phone-sheets.test.ts`
+- [X] T174 (TWEAK169) A 3D wordmark after the developer's mockup: "CrowdPoll" in Oswald 700 at -0.085em with a black
+  extrusion down and to the left, ".vote" in Carlito, black, "TM" in Carlito Bold
+  (`specs/20261120-175903-COLOR-CONTRAST/brand-wordmark-3d-01.svg`); not yet on the site
+- [X] T175 (TWEAK170) The 3D wordmark without its depth, "Crowd" outlined in thin black (5 units at a 250-unit cap height)
+  (`specs/20261120-175903-COLOR-CONTRAST/brand-wordmark-outline-01.svg`; the 3D one kept as the reference); not yet on the site
+- [X] T176 (TWEAK171) The outlined wordmark with a thinner outline (3 units, was 5) and "Crowd" crowded to -0.10em (was
+  -0.085em) (`specs/20261120-175903-COLOR-CONTRAST/brand-wordmark-outline-02.svg`; outline-01 kept); not yet on the site
+- [X] T177 (TWEAK172) At 641-900px the Tab Bar's scroll arrows in the row, as on phones, and the all-tabs button the
+  kebab, flush right in the row after the right arrow, its menu just under the row (`src/public/single-column-m3.css`);
+  `tests/single-column-sheets.test.ts`, `tests/header-tan-accents.test.ts`
+- [X] T178 (TWEAK173) The crowded wordmark: "Crowd" at -0.12em with its letters' overlaps black, a wider step to "Poll",
+  P and o apart, ".vote" in Oswald 250 with no tracking (the card subtitle's settings)
+  (`specs/20261120-175903-COLOR-CONTRAST/brand-wordmark-crowded-01.svg`); not yet on the site
+- [X] T179 (TWEAK174) The Tab Bar's kebab and its menu at every width: above 900px the kebab last in the row, right of
+  Refresh, the menu under the row; its styles moved out of the 900px block, with that block's values as fallbacks
+  (`src/public/single-column-m3.css`); `tests/single-column-sheets.test.ts`
+- [X] T180 (TWEAK175) The Tab Bar's tabs take the row's spare width, so the kebab is at the row's right edge also when
+  Refresh is hidden (Live Results) or absent (admin, profile, settings) (`src/public/single-column-m3.css`);
+  `tests/single-column-sheets.test.ts`
+- [X] T181 (TWEAK176) The wordmark with Crowd's letters just touching (no overlap, no outline), Crowd to Poll 10 units
+  closer, P to o 4 closer, "vote" at -0.03em (`specs/20261120-175903-COLOR-CONTRAST/brand-wordmark-touching-01.svg`);
+  not yet on the site
+- [X] T182 (TWEAK177) The header menu regrouped with lines (Home, Search | Create Poll, Poll Administration | Edit Profile,
+  Site Settings | FAQ, Contact Us | Logout), and a guest menu (Home, Search | Create Poll | FAQ, Contact Us | Login) behind a
+  three-line button after Log In; Search, FAQ, Contact Us and Login icons; empty `/faq` and `/contact` pages like the Terms
+  (`src/public/app.js`, `header-tab-bar-m3.css`, `header-single-column-m3.css`, `faq.html`, `contact.html`,
+  `src/routes/pages.ts`, `postman/openapi.json`); tests in `client-create-poll-item`, `client-home-menu-item`, `client-home`,
+  `client-site-settings`, `single-column-sheets`, `m3-assets`, `legal-pages`
+- [X] T183 (TWEAK178) The Tab Bar's menu and the header menu close on any click outside them, each other's button and
+  controls that stop their click included: the header button no longer stops its click, and both menus listen in the
+  capture phase (`src/public/app.js`, `src/public/tabBarScroll.js`); `tests/client-tab-bar-scroll.test.ts`,
+  `tests/client-create-poll-item.test.ts`
+- [X] T184 (TWEAK179) The drawing-tool wordmark (`brand-wordmark-10.png`) traced to SVG, one even-odd path per ink
+  (#006120, #EC0606, #000000), 5 KB, saved as `brand-wordmark-10.svg` and placed in the header (`src/public/app.js`);
+  `tests/tab-bar-assets.test.ts`
+- [X] T185 (TWEAK180) Back to the font-built touching wordmark, adjusted: .vote's x-height the height of P's bowl bottom,
+  .vote's gaps halved but o-t doubled, the d-P gap 75%, the dot midway between the last l and the v
+  (`brand-wordmark-touching-02.svg`), in the header (`src/public/app.js`); `tests/tab-bar-assets.test.ts`
+- [X] T186 (TWEAK181) The touching wordmark's o-t gap 1.5× touching-01's instead of 2× (`brand-wordmark-touching-03.svg`),
+  sized so Poll is as tall as in the wordmark before TWEAK179: 36.5px tall above 640px (`src/public/site.css`), 26px on phones
+  (`src/public/phone-m3.css`); in the header (`src/public/app.js`); `tests/tab-bar-assets.test.ts`, `tests/phone-sheets.test.ts`
+- [X] T187 (TWEAK182) The wordmark's .vote in bold (Oswald 700, the approved gaps kept) and its TM 1.5× larger
+  (`brand-wordmark-touching-04.svg`, in `src/public/app.js`); on phones the header's edges 8px and a member's name taking the
+  row's spare width, so Search and Create Poll stay beside the wordmark (`src/public/phone-m3.css`);
+  `tests/tab-bar-assets.test.ts`, `tests/phone-sheets.test.ts`
+- [X] T188 (TWEAK183) On phones a member's name box grows to the whole spare width, up to Create Poll
+  (`src/public/phone-m3.css`); `tests/phone-sheets.test.ts`
+- [X] T189 (TWEAK184) On phones the user name's text 20px wider: Create Poll without its 10px right padding, the name 5px
+  after it (was 10px) and 5px before the avatar (was 10px) (`src/public/phone-m3.css`); `tests/phone-sheets.test.ts`
+- [X] T190 (TWEAK185) The maximized notes in a card's notes colours (`src/public/pollCard-m3.css`); the phone extras tabs in
+  the Tab Menu's colours, on its background (`src/public/phone-card-m3.css`); `COLOR-CONTRAST.md` change log;
+  `tests/phone-sheets.test.ts`
+- [X] T191 (TWEAK186) The phone extras tab row on `--md-sys-color-outline-variant` with the maximized notes' small corners;
+  the open tab's label and underline in `on-surface` (`src/public/phone-card-m3.css`); `COLOR-CONTRAST.md` change log;
+  `tests/phone-sheets.test.ts`
+- [X] T192 (TWEAK187) A card action's outcome line is scrolled into view when it arrives (`src/public/cardShell.js`), and
+  Return in the Login and Create Account email fields puts the keyboard away (`src/public/loginCard.js`,
+  `src/public/createAccountCard.js`); `tests/client-login-card.test.ts`
+- [X] T193 (TWEAK188) The "Logged in as" notice and its hourglass 4.5 s instead of 6 s (`src/public/app.js`);
+  `tests/client-sign-in-notice.test.ts`
+- [X] T194 (TWEAK189) The wordmark's o-t gap as narrow as .vote's other gaps (`brand-wordmark-touching-05.svg`, in
+  `src/public/app.js`); `tests/tab-bar-assets.test.ts`
 
 ---
 

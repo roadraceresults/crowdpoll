@@ -66,8 +66,8 @@ function contrast(a: string, b: string): number {
 
 // The text on a drawn fill, as the page should pick it: the color listed for the stored color when it
 // reaches 4.5:1 on the drawn fill, else white or black by contrast.
-const BLACK_TEXT_ON = new Set(["#E0E0E0", "#E3E335", "#FFFF00", "#06D400"]);
-const LISTED_WHITE_TEXT_ON = new Set(["#EC0606", "#7B7924", "#0695F5", "#399FA2", "#C8468B", "#FF6601", "#006120", "#9E9E9E", "#545454", "#000000", "#0808FD", "#007A7E", "#B045B0", "#800080", "#1A539E", "#880015", "#FF91CB", "#784315"]);
+const BLACK_TEXT_ON = new Set(["#E0E0E0"]);
+const LISTED_WHITE_TEXT_ON = new Set(["#EC0606", "#7B7924", "#0695F5", "#399FA2", "#C8468B", "#FF6601", "#006120", "#9E9E9E", "#000000", "#0808FD", "#007A7E", "#B045B0", "#800080", "#1A539E", "#880015"]);
 function textOn(stored: string): string {
   const hex = stored.toUpperCase();
   const fill = drawn(hex);
@@ -193,6 +193,17 @@ describe("bar colours and text on every card", () => {
     expect(first).toEqual([0, 1, 2].map((i) => drawn(palette[(paletteStartOf("poll-colours-a") + i) % palette.length]!)));
     expect(second).toEqual([0, 1, 2].map((i) => drawn(palette[(paletteStartOf("poll-colours-b") + i) % palette.length]!)));
     expect(first[0]).not.toBe(second[0]);
+  });
+
+  it("draws a stored colour the palette does not hold in its Automatic colour", async () => {
+    await seed("Legacy", ["Alpha", "Beta", "Gamma"], [], "poll-colours-a", ["#FF91CB", undefined, "#0808FD"]);
+    await trendingSweep(ctx, ctx.config, ctx.trendingPublisher);
+    page = await openPage(ctx, "index.html");
+    await page.settle(50);
+    const start = paletteStartOf("poll-colours-a");
+    expect(fillsOf(cardTitled(page, "Legacy"))).toEqual(
+      [palette[start]!, palette[(start + 1) % palette.length]!, "#0808FD"].map(drawn)
+    );
   });
 
   it("keeps a poll's colours when maximized and after a reload", async () => {
@@ -322,7 +333,7 @@ describe("bar colours and text on every card", () => {
       for (const text of textsOf(row)) expect(text.style.color).toBe("");
       for (const copy of Array.from(row.querySelectorAll(".result-ink-on-fill > *")) as HTMLElement[]) expect(copy.style.color).toBe("");
       const darkFill = barProperty(row, "--bar-fill-dark");
-      expect(contrast(darkFill, "#1C211D")).toBeGreaterThanOrEqual(3);
+      expect(contrast(darkFill, "#344534")).toBeGreaterThanOrEqual(3);
       expect(contrast(barProperty(row, "--bar-ink-on-fill-dark"), darkFill)).toBeGreaterThanOrEqual(4.5);
       const darkTrack = barProperty(row, "--bar-track-dark");
       const darkInk = barProperty(row, "--bar-ink-dark");
@@ -350,18 +361,21 @@ describe("manual bar colours", () => {
   const asData = (labels: string[], colors: Record<number, string> = {}) =>
     labels.map((label, i) => ({ label, ...(colors[i] ? { color: colors[i] } : {}) }));
   const isYesNo = (label: string) => label === "Yes" || label === "No";
+  // Colours from the creator's palette; a stored colour outside it is ignored and drawn as Automatic.
+  const BLUE = "#0808FD";
+  const MAROON = "#880015";
 
   it("draws a color set by hand in preference to the Yes and No colors and to the automatic palette", async () => {
-    await seed("Agree", ["Yes", "No", "Maybe"], [3, 2, 1], "poll-agree", ["#0000FF", undefined, "#FF0000"]);
+    await seed("Agree", ["Yes", "No", "Maybe"], [3, 2, 1], "poll-agree", [BLUE, undefined, MAROON]);
     page = await openPage(ctx, "index.html");
     await page.settle(50);
     await pause(120);
     const [yes, no, maybe] = rowsOf(page);
-    expect(fillOf(yes!)).toBe(drawn("#0000FF"));
-    expect(trackOf(yes!)).toBe(trackFor("#0000FF"));
+    expect(fillOf(yes!)).toBe(drawn(BLUE));
+    expect(trackOf(yes!)).toBe(trackFor(BLUE));
     expect(fillOf(no!)).toBe(drawn(NO));
     expect(trackOf(no!)).toBe(trackFor(NO));
-    expect(fillOf(maybe!)).toBe(drawn("#FF0000"));
+    expect(fillOf(maybe!)).toBe(drawn(MAROON));
   });
 
   it("changes no Automatic bar when one choice is colored, for 2 to 50 choices with and without Yes or No", async () => {
@@ -373,8 +387,8 @@ describe("manual bar colours", () => {
         const labels = Array.from({ length: count }, (_, i) => (withYesNo && i < 2 ? ["Yes", "No"][i]! : `Option ${i + 1}`));
         const baseline = assign(asData(labels), 7);
         for (let colored = 0; colored < count; colored++) {
-          const result = assign(asData(labels, { [colored]: "#7092BE" }), 7);
-          expect(result[colored]).toBe("#7092BE");
+          const result = assign(asData(labels, { [colored]: MAROON }), 7);
+          expect(result[colored]).toBe(MAROON);
           result.forEach((color, j) => {
             if (j !== colored) expect(color, `${count} choices, ${withYesNo ? "with" : "without"} Yes/No, choice ${colored} colored, bar ${j}`).toBe(baseline[j]);
           });
@@ -388,9 +402,9 @@ describe("manual bar colours", () => {
     await page.settle(50);
     const assign = assignOn(page);
     const plain = assign(asData(["Alpha", "Yes", "Beta"]), 5);
-    const colored = assign(asData(["Alpha", "Yes", "Beta"], { 0: "#FF0000", 1: "#0000FF" }), 5);
+    const colored = assign(asData(["Alpha", "Yes", "Beta"], { 0: MAROON, 1: BLUE }), 5);
     expect(plain[1]).toBe(YES);
-    expect(colored).toEqual(["#FF0000", "#0000FF", plain[2]]);
+    expect(colored).toEqual([MAROON, BLUE, plain[2]]);
     expect(plain[2]).toBe(palette[6]);
   });
 
@@ -420,12 +434,12 @@ describe("manual bar colours", () => {
     expect(fills[2]).toBe(drawn(palette[(paletteStartOf("poll-colours-a") + 2) % palette.length]!));
   });
 
-  it("draws a color outside the fifty automatic ones, without error, with all four bar properties set", async () => {
+  it("draws a stored color outside the creator's palette as Automatic, without error, with all four bar properties set", async () => {
     await seed("Odd", ["Alpha", "Beta"], [2, 1], "poll-colours-b", ["#123456"]);
     page = await openPage(ctx, "index.html");
     await page.settle(50);
     const [first, second] = rowsOf(page);
-    expect(fillOf(first!)).toBe(drawn("#123456"));
+    expect(fillOf(first!)).toBe(drawn(palette[paletteStartOf("poll-colours-b") % palette.length]!));
     for (const name of ["--bar-fill", "--bar-track", "--bar-ink", "--bar-ink-on-fill", "--bar-fill-dark", "--bar-track-dark", "--bar-ink-dark", "--bar-ink-on-fill-dark"]) {
       expect(first!.style.getPropertyValue(name)).toMatch(/^#[0-9A-Fa-f]{6}$/);
     }
@@ -477,12 +491,12 @@ describe("manual bar colours", () => {
     const refreshed = {
       ...held,
       contentVersion: held.contentVersion + 1,
-      choices: held.choices.map((c, i) => (i === 0 ? { ...c, color: "#FF91CB" } : c))
+      choices: held.choices.map((c, i) => (i === 0 ? { ...c, color: "#EC0606" } : c))
     };
     trending.grid.render(trending.state, w.DeltaClient.apply(trending.state, { cards: { [poll._id]: refreshed } }));
     await page.settle(100);
 
-    expect(fillsOf(card)).toEqual(["#FF91CB", palette[(start + 1) % palette.length]!].map(drawn));
+    expect(fillsOf(card)).toEqual(["#EC0606", palette[(start + 1) % palette.length]!].map(drawn));
     expect(Array.from(card.querySelectorAll(".results-list > .result-row"))).toEqual(rowsBefore);
   });
 });

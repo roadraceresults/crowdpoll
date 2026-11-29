@@ -22,9 +22,9 @@ const labels = (menu: HTMLElement) => Array.from(menu.querySelectorAll("a")).map
 const item = (menu: HTMLElement) => menu.querySelector("a.avatar-menu-create-poll") as HTMLAnchorElement;
 
 describe("the avatar menu's Create Poll item", () => {
-  it("sits between Site Settings and Poll Administration and opens poll administration for an administrator", async () => {
+  it("comes after Search, before Poll Administration, and opens poll administration for an administrator", async () => {
     const { menu } = await menuFor(ADMINISTRATOR);
-    expect(labels(menu!)).toEqual(["Home", "Edit Profile", "Site Settings", "Create Poll", "Poll Administration", "Logout"]);
+    expect(labels(menu!)).toEqual(["Home", "Search", "Create Poll", "Poll Administration", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Logout"]);
     expect(item(menu!).getAttribute("href")).toBe("/admin");
     expect(item(menu!).hasAttribute("aria-disabled")).toBe(false);
     expect(item(menu!).querySelector(".avatar-menu-create-poll-reason")).toBeNull();
@@ -39,7 +39,7 @@ describe("the avatar menu's Create Poll item", () => {
   it("is dimmed, focusable, inert and says why for a user who may not create polls", async () => {
     const { home, menu } = await menuFor(PLAIN_MEMBER);
     const link = item(menu!);
-    expect(labels(menu!)).toEqual(["Home", "Edit Profile", "Site Settings", "Create Poll", "Logout"]);
+    expect(labels(menu!)).toEqual(["Home", "Search", "Create Poll", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Logout"]);
     expect(link.getAttribute("aria-disabled")).toBe("true");
     expect(link.getAttribute("href")).toBe("/admin");
     expect(link.title).toBe("You need permission to create polls");
@@ -56,10 +56,11 @@ describe("the avatar menu's Create Poll item", () => {
     expect(item(menu!).getAttribute("aria-disabled")).toBe("true");
   });
 
-  it("is not there for a guest, who has no avatar menu", async () => {
-    const { home, menu } = await menuFor(null);
-    expect(menu).toBeNull();
-    expect(home.document.querySelector(".avatar-menu-create-poll")).toBeNull();
+  it("leads a guest to Login, enabled", async () => {
+    const { menu } = await menuFor(null);
+    expect(labels(menu!)).toEqual(["Home", "Search", "Create Poll", "FAQ", "Contact Us", "Login"]);
+    expect(item(menu!).getAttribute("href")).toBe("/login");
+    expect(item(menu!).hasAttribute("aria-disabled")).toBe(false);
   });
 });
 
@@ -82,17 +83,99 @@ describe("the avatar menu's icons", () => {
   it("gives every item an icon before its label, and Create Poll the header link's icon", async () => {
     const { menu } = await menuFor(ADMINISTRATOR);
     const links = Array.from(menu!.querySelectorAll("a"));
-    expect(links).toHaveLength(6);
+    expect(links).toHaveLength(9);
     for (const link of links) {
       expect(link.firstElementChild!.matches("svg.avatar-menu-icon[aria-hidden='true']")).toBe(true);
       expect(link.lastElementChild!.matches("span.avatar-menu-label")).toBe(true);
     }
     expect(item(menu!).querySelector(".avatar-menu-icon path")!.getAttribute("d")).toBe("M32 18v28M18 32h28");
-    expect(links[1]!.querySelector('.avatar-menu-icon circle[fill="#8093a7"]')).not.toBeNull();
+    expect(links[4]!.querySelector('.avatar-menu-icon circle[fill="#8093a7"]')).not.toBeNull();
   });
 
   it("keeps the disabled Create Poll item's reason under its label", async () => {
     const { menu } = await menuFor(PLAIN_MEMBER);
     expect(item(menu!).querySelector(".avatar-menu-label .avatar-menu-create-poll-reason")).not.toBeNull();
+  });
+});
+
+describe("the header menu's groups and new items", () => {
+  const rows = (menu: HTMLElement) =>
+    Array.from(menu.children).map((el) => (el.classList.contains("avatar-menu-divider") ? "----" : el.querySelector(".avatar-menu-label")!.firstChild!.textContent));
+
+  it("puts lines between the groups for an administrator", async () => {
+    const { menu } = await menuFor(ADMINISTRATOR);
+    expect(rows(menu!)).toEqual(["Home", "Search", "----", "Create Poll", "Poll Administration", "----", "Edit Profile", "Site Settings", "----", "FAQ", "Contact Us", "----", "Logout"]);
+    for (const line of Array.from(menu!.querySelectorAll(".avatar-menu-divider"))) expect(line.getAttribute("role")).toBe("separator");
+  });
+
+  it("gives a guest Home, Search, Create Poll, FAQ, Contact Us and Login, in groups", async () => {
+    const { menu } = await menuFor(null);
+    expect(rows(menu!)).toEqual(["Home", "Search", "----", "Create Poll", "----", "FAQ", "Contact Us", "----", "Login"]);
+  });
+
+  it("links Search, FAQ, Contact Us and Login to their pages, each with an icon", async () => {
+    const { menu } = await menuFor(null);
+    const href = (label: string) =>
+      Array.from(menu!.querySelectorAll("a")).find((a) => a.querySelector(".avatar-menu-label")!.textContent === label)!;
+    expect(href("Search").getAttribute("href")).toBe("/?tab=search");
+    expect(href("FAQ").getAttribute("href")).toBe("/faq");
+    expect(href("Contact Us").getAttribute("href")).toBe("/contact");
+    expect(href("Login").getAttribute("href")).toBe("/login");
+    for (const label of ["Search", "FAQ", "Contact Us", "Login"]) {
+      expect(href(label).firstElementChild!.matches("svg.avatar-menu-icon[aria-hidden='true']"), label).toBe(true);
+    }
+  });
+
+  it("opens a guest's menu from a three-line menu button after Log In", async () => {
+    const { home, menu } = await menuFor(null);
+    const actions = home.document.getElementById("header-actions")!;
+    const button = actions.querySelector(".header-user--guest .avatar-btn") as HTMLButtonElement;
+    expect(button.getAttribute("aria-label")).toBe("Menu");
+    expect(button.getAttribute("aria-haspopup")).toBe("menu");
+    expect(button.querySelector("img.avatar")).toBeNull();
+    expect(button.querySelector(".avatar-btn-menu-icon")).not.toBeNull();
+    expect(actions.querySelector(".btn-header-ghost")!.compareDocumentPosition(button) & 4).toBeTruthy();
+    expect(menu!.hidden).toBe(true);
+    button.click();
+    expect(menu!.hidden).toBe(false);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("selects the Search tab in place on the home page", async () => {
+    const selected: string[] = [];
+    page = await openStubbedHome({
+      scripts: ["app.js"],
+      user: null,
+      beforeScripts: (window) => {
+        (window as unknown as { Tabs: { select(name: string): void } }).Tabs = { select: (name) => void selected.push(name) };
+      }
+    });
+    const search = Array.from(page.document.querySelectorAll(".avatar-menu a")).find((a) => a.textContent === "Search")!;
+    const click = new page.window.MouseEvent("click", { bubbles: true, cancelable: true });
+    search.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(selected).toEqual(["search"]);
+  });
+});
+
+describe("the header menu closing", () => {
+  it("closes on a tap on a control that stops its click", async () => {
+    const { home, menu } = await menuFor(ADMINISTRATOR);
+    const stopper = home.document.createElement("button");
+    stopper.addEventListener("click", (event) => event.stopPropagation());
+    home.document.body.appendChild(stopper);
+    (home.document.querySelector(".header-user .avatar-btn") as HTMLButtonElement).click();
+    expect(menu!.hidden).toBe(false);
+    stopper.click();
+    expect(menu!.hidden).toBe(true);
+  });
+
+  it("lets its button's click reach the document, and stays open from it", async () => {
+    const { home, menu } = await menuFor(null);
+    let reached = false;
+    home.document.addEventListener("click", () => void (reached = true));
+    (home.document.querySelector(".header-user .avatar-btn") as HTMLButtonElement).click();
+    expect(reached).toBe(true);
+    expect(menu!.hidden).toBe(false);
   });
 });

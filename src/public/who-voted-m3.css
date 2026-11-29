@@ -7,14 +7,14 @@
   margin:0 0 16px;
   padding:12px 16px;
   border-radius:var(--md-sys-shape-corner-small);
-  background:var(--md-sys-color-surface-container-low);
-  color:var(--md-sys-color-on-surface);
+  background:var(--crowdpoll-color-light-control);
+  color:var(--crowdpoll-color-on-light-control);
 }
 .maximized-voters[hidden]{ display:none; }
 
 .who-voted-heading{
   margin:0 0 12px;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-title-font);
   font-size:var(--md-sys-typescale-title-medium-size);
   font-weight:var(--md-sys-typescale-title-medium-weight);
   line-height:var(--md-sys-typescale-title-medium-line-height);
@@ -51,7 +51,7 @@
   border-radius:0;
   background:transparent;
   cursor:pointer;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-label-large-size);
   font-weight:var(--md-sys-typescale-label-large-weight);
   line-height:var(--md-sys-typescale-label-large-line-height);
@@ -69,8 +69,8 @@
 }
 
 .who-voted-segment[aria-pressed="true"]{
-  background:var(--md-sys-color-secondary-container);
-  color:var(--md-sys-color-on-secondary-container);
+  background:var(--crowdpoll-color-alternate-control);
+  color:var(--crowdpoll-color-on-alternate-control);
 }
 
 .who-voted-check{
@@ -92,14 +92,14 @@
 .who-voted-segment:focus-visible::before{ opacity:var(--md-sys-state-focus-state-layer-opacity); }
 .who-voted-segment:active::before{ opacity:var(--md-sys-state-pressed-state-layer-opacity); }
 .who-voted-segment:focus-visible{
-  outline:3px solid var(--md-sys-color-secondary);
+  outline:3px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
 
 .who-voted-table{
   width:100%;
   border-collapse:collapse;
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-body-medium-size);
   line-height:var(--md-sys-typescale-body-medium-line-height);
   letter-spacing:var(--md-sys-typescale-body-medium-tracking);
@@ -120,6 +120,6 @@
   color:var(--md-sys-color-on-surface-variant);
   border-bottom:1px solid var(--md-sys-color-outline-variant);
 }
-.who-voted-table tbody:nth-of-type(even){ background:var(--md-sys-color-surface-container); }
+.who-voted-table tbody:nth-of-type(even){ background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control); }
 .who-voted-table .who-voted-group{ font-weight:var(--md-sys-typescale-title-small-weight); }
 .who-voted-date{ white-space:nowrap; }

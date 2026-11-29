@@ -390,7 +390,10 @@ describe("a selected choice on the voting side", () => {
     }
     const sheet = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8");
     expect(sheet).toContain(".card-face .vote-row.is-selected{ background:var(--vote-selected-fill); color:var(--vote-selected-ink); }");
-    expect(sheet).toContain("--vote-selected-fill:var(--bar-fill-dark, var(--choice-selected));");
+    expect(sheet).toContain("--vote-selected-fill:var(--bar-fill-dark);");
+    expect(sheet).not.toContain("--choice-selected");
+    expect(readFileSync(path.resolve("src/public/m3-tokens.css"), "utf8")).not.toMatch(/--(on-)?choice-selected/);
+    expect(readFileSync(path.resolve("src/public/pollCard.css"), "utf8")).not.toContain("--choice-selected");
   });
 });
 

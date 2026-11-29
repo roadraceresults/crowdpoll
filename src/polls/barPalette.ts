@@ -1,3 +1,5 @@
+import { CROWDPOLL_GREEN, CROWDPOLL_RED } from "../brandColors.js";
+
 export interface BarPaletteColor {
   name: string;
   hex: string;
@@ -26,8 +28,8 @@ export const RESULTS_PALETTE: readonly BarPaletteColor[] = [
 ];
 
 /** The Yes and No colours (SEMANTIC_AFFIRMATIVE_COLOR and SEMANTIC_NEGATIVE_COLOR in pollCard.js). */
-export const AFFIRMATIVE_COLOR: BarPaletteColor = { name: "darkgreen", hex: "#006120" };
-export const NEGATIVE_COLOR: BarPaletteColor = { name: "red", hex: "#EC0606" };
+export const AFFIRMATIVE_COLOR: BarPaletteColor = { name: "darkgreen", hex: CROWDPOLL_GREEN };
+export const NEGATIVE_COLOR: BarPaletteColor = { name: "red", hex: CROWDPOLL_RED };
 
 /**
  * The Dark scheme's palette: entry i is drawn in Dark wherever entry i of RESULTS_PALETTE would be. Colours are
@@ -54,7 +56,7 @@ export const RESULTS_PALETTE_DARK: readonly BarPaletteColor[] = [
 
 /** The Yes and No colours for DARK MODE (SEMANTIC_AFFIRMATIVE_COLOR_DARK and SEMANTIC_NEGATIVE_COLOR_DARK in pollCard.js). */
 export const AFFIRMATIVE_COLOR_DARK: BarPaletteColor = { name: "forestgreen", hex: "#00872C" };
-export const NEGATIVE_COLOR_DARK: BarPaletteColor = { name: "red", hex: "#EC0606" };
+export const NEGATIVE_COLOR_DARK: BarPaletteColor = { name: "red", hex: CROWDPOLL_RED };
 
 
 /** The creator's palette: the Yes and No colours, then the automatic palette. */

@@ -1169,43 +1169,39 @@ describe("colors follow their labels", () => {
     expect(sent("/save")[0]!.body).toMatchObject({ labels: ["Cake", "Cookies"], colors: [null, "#006120"] });
   });
 
-  it("shows a stored color the palette no longer holds as an extra, selected swatch labelled with its hex", async () => {
+  it("opens a stored color the palette does not hold on Automatic, with no swatch of its own", async () => {
     await seed(makePoll({
       title: "Old palette", pollState: "INITIALIZED",
-      choices: [{ id: "o1", label: "Left", position: 0, color: "#123456" }, { id: "o2", label: "Right", position: 1 }]
+      choices: [{ id: "o1", label: "Left", position: 0, color: "#123456" }, { id: "o2", label: "Right", position: 1, color: "#EC0606" }]
     }));
     const p = await open();
     link(cardWith(p, "Old palette"), "Old palette").click();
     await p.settle(50);
     await next(p);
     await next(p);
-    expect(nameOf(colorButton(p, "Left"))).toBe("#123456");
+    expect(nameOf(colorButton(p, "Left"))).toBe("Automatic");
+    expect(nameOf(colorButton(p, "Right"))).not.toBe("Automatic");
     colorButton(p, "Left").click();
     await p.settle();
     const swatches = Array.from(wizardCard(p).querySelectorAll<HTMLButtonElement>('.wizard-color-popover [role="radio"]'));
-    expect(swatches).toHaveLength(20);
-    const extra = swatches.find((s) => s.getAttribute("aria-label") === "#123456")!;
-    expect(extra.getAttribute("aria-checked")).toBe("true");
-    expect(swatches.filter((s) => s.getAttribute("aria-checked") === "true")).toEqual([extra]);
-    colorButton(p, "Right").click();
-    await p.settle();
-    expect(wizardCard(p).querySelectorAll('.wizard-color-popover [role="radio"]')).toHaveLength(19);
+    expect(swatches.some((s) => s.getAttribute("aria-label") === "#123456")).toBe(false);
+    expect(swatches.filter((s) => s.getAttribute("aria-checked") === "true").map((s) => s.getAttribute("aria-label"))).toEqual(["Automatic"]);
   });
 
-  it("keeps a stored color the palette no longer holds when the poll is saved", async () => {
+  it("saves a stored color the palette does not hold as Automatic", async () => {
     await seed(makePoll({
       title: "Old palette", pollState: "INITIALIZED",
-      choices: [{ id: "o1", label: "Left", position: 0, color: "#123456" }, { id: "o2", label: "Right", position: 1 }]
+      choices: [{ id: "o1", label: "Left", position: 0, color: "#123456" }, { id: "o2", label: "Right", position: 1, color: "#EC0606" }]
     }));
     const p = await open();
     link(cardWith(p, "Old palette"), "Old palette").click();
     await p.settle(50);
     footerButton(wizardCard(p), "Save").click();
     await p.settle(100);
-    expect(sent("/save")[0]!.body!.colors).toEqual(["#123456", null]);
+    expect(sent("/save")[0]!.body!.colors).toEqual([null, "#EC0606"]);
   });
 
-  it("shows seventeen swatches, and one more in the grid, when the palette gains a color", async () => {
+  it("shows a swatch for each palette colour, and one more in the grid, when the palette gains a color", async () => {
     const p = await open();
     const config = (await request(ctx.app).get("/api/config")).body;
     (p.window as unknown as { AdminCard: { setRuntimeConfig: (c: unknown) => void } }).AdminCard.setRuntimeConfig({
@@ -1215,7 +1211,8 @@ describe("colors follow their labels", () => {
     colorButton(p, "Cakes").click();
     await p.settle();
     const swatches = Array.from(wizardCard(p).querySelectorAll<HTMLButtonElement>('.wizard-color-popover [role="radio"]'));
-    expect(swatches.filter((s) => s.getAttribute("aria-label") !== "Automatic")).toHaveLength(19);
+    // The creator's palette (Yes, No and the automatic colours) and the added one.
+    expect(swatches.filter((s) => s.getAttribute("aria-label") !== "Automatic")).toHaveLength(BAR_PALETTE.length + 1);
     expect(swatches[swatches.length - 1]!.getAttribute("aria-label")).toBe("Lime");
   });
 });

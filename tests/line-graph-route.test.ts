@@ -152,6 +152,20 @@ describe("response shape (contracts/api.md A1)", () => {
     expect(series[1]!.points[buckets.length - 1]).toBe(33);
   });
 
+  it("sends null for a stored colour the palette does not hold, so the graph takes the card's colour", async () => {
+    const poll = await seed({
+      choices: [
+        { id: "c1", label: "Legacy", position: 0, color: "#123456" },
+        { id: "c2", label: "Coloured", position: 1, color: "#0808fd" }
+      ]
+    });
+    await vote(poll._id, "a@example.com", ["c1"], 2 * HOUR);
+    await vote(poll._id, "b@example.com", ["c2"], HOUR);
+
+    const { series } = view((await graph(poll._id)).body);
+    expect(series.map((s) => s.color)).toEqual([null, "#0808FD"]);
+  });
+
   it("answers 200 with the data it has when the poll cannot fill two buckets", async () => {
     const empty = await seed();
     const res = await graph(empty._id);

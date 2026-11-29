@@ -33,9 +33,9 @@ function blockAt(css: string, open: number): string {
   throw new Error("unbalanced braces");
 }
 
-/** The declarations of every rule in the sheet whose selector list names `selector` exactly. */
+/** The declarations of every rule in the sheet whose selector list names `selector` exactly, comments left out. */
 function declarationsOf(css: string, selector: string): string {
-  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+  const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)];
   return rules
     .filter(([, selectors]) => selectors!.split(",").some((one) => one.trim() === selector))
     .map(([, , body]) => body)
@@ -72,9 +72,11 @@ describe("the phone sheets", () => {
       expect(css).not.toContain("data-theme");
       expect(css).not.toMatch(/#[0-9A-Fa-f]{3,8}\b/);
       expect(css).not.toMatch(/\b(rgba?|hsla?)\(/);
-      for (const [, factor] of css.matchAll(/var\(--md-sys-typescale-[a-z-]+\)\s*\*\s*([\d.]+)/g)) {
-        expect(Number(factor)).toBeGreaterThanOrEqual(1);
-      }
+      // Type is scaled up only, except the phone header's user name (Label Medium × 0.9) and its nav links
+      // (Label Small × 0.7 on a × 0.9 line), set by hand; any other scale below 1 is a mistake.
+      const shrunk = [...css.matchAll(/var\(--md-sys-typescale-([a-z-]+)\)\s*\*\s*([\d.]+)/g)]
+        .filter(([, , factor]) => Number(factor) < 1).map(([, role, factor]) => `${role} × ${Number(factor)}`);
+      expect(shrunk).toEqual(name === "phone-m3.css" ? ["label-medium-size × 0.9", "label-small-size × 0.7", "label-small-size × 0.9"] : []);
     });
   }
 
@@ -103,11 +105,6 @@ describe("touch targets in the phone layout (contract P3)", () => {
     "phone-m3.css": [
       ".header-actions .btn-header-ghost",
       ".header-actions .btn-header-primary",
-      ".header-search-tab-btn",
-      ".header-user .avatar-btn",
-      ".tab-bar-wrap .tab-refresh--icon",
-      ".tab-bar-wrap .tab-menu-btn",
-      ".tab-bar-wrap .maximized-back",
       ".back-arrow",
       "#cookie-banner button",
       ".card-shell-face .btn-vote",
@@ -125,7 +122,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
   };
   /** A control that is itself at least 64px tall across its container. */
   const ROWS: Record<string, string[]> = {
-    "phone-m3.css": ["#tabBar .tab", ".card-shell-body label.checkbox", ".card-shell-body .settings-group label"],
+    "phone-m3.css": [".card-shell-body label.checkbox", ".card-shell-body .settings-group label"],
     "phone-card-m3.css": [".extras-tab"]
   };
 
@@ -146,6 +143,98 @@ describe("touch targets in the phone layout (contract P3)", () => {
       });
     }
   }
+
+  it("phone-m3.css: keeps the Tab Bar to one row: 13px labels, a fixed kebab, no More, no Refresh, each control a 48px target", () => {
+    const css = read("phone-m3.css");
+    const tab = declarationsOf(css, "#tabBar .tab");
+    expect(tab).toContain("min-height:50px");
+    expect(tab).toContain("padding:010px;");
+    expect(tab).toContain("font-size:calc(var(--md-sys-typescale-label-small-size)-2px);");
+    expect(tab).toContain("line-height:calc(var(--md-sys-typescale-label-small-line-height)-3px);");
+    // A 32px circle with a 4px pulse, whose ::after reaches 16px outward and 9px above and below.
+    expect(declarationsOf(css, ".tab-scroll-arrow:not([hidden])")).toContain("height:32px;min-height:0;align-self:center;");
+    expect(declarationsOf(css, ".tab-scroll-arrow.is-idle")).toBe("animation-name:tab-arrow-pulse-small;");
+    expect(css).toContain("70%{ box-shadow:0 0 0 4px");
+    expect(declarationsOf(css, ".tab-scroll-arrow::after")).toContain("inset:-9px0;");
+    expect(declarationsOf(css, ".tab-scroll-arrow--left::after")).toBe("left:-16px;");
+    expect(declarationsOf(css, ".tab-scroll-arrow--right::after")).toBe("right:-16px;");
+    // The kebab sits in the bar's row, after the right arrow, and opens the menu just under the bar.
+    const kebab = declarationsOf(css, ".tab-bar-wrap .tab-menu-btn");
+    expect(kebab).toContain("position:relative;right:auto;top:auto;align-self:center;width:40px;height:40px;");
+    expect(declarationsOf(css, ".tab-bar-wrap .tab-menu-btn .tab-menu-list")).toBe("display:none;");
+    expect(declarationsOf(css, ".tab-bar-wrap .tab-menu-btn .tab-menu-kebab")).toBe("display:block;");
+    expect(declarationsOf(css, ".tab-menu")).toContain("top:100%;");
+    for (const [selector, size] of [[".tab-bar-wrap .tab-menu-btn", 40], [".tab-bar-wrap .maximized-back", 36]] as const) {
+      expect(declarationsOf(css, `${selector}::after`), selector).toContain("position:absolute;inset:-8px");
+      expect(declarationsOf(css, selector), selector).toContain(`width:${size}px;height:${size}px;`);
+    }
+    // No row under the bar, except for the maximized Back.
+    expect(declarationsOf(css, ".tab-bar-wrap")).toContain("margin-bottom:0;");
+    expect(declarationsOf(css, ".tab-bar-wrap:has(> #maximizedBack:not([hidden]))")).toBe("margin-bottom:calc(40px+var(--refresh-gap));");
+    expect(declarationsOf(css, ".tab-bar-wrap .tab-refresh--icon")).toContain("display:none;");
+    expect(declarationsOf(css, "#tabBar .tab-more")).toContain("display:none;");
+  });
+
+  it("phone-card-m3.css: the maximized card's extras tabs on the outline colour, rounded like the notes, every label in the text colour", () => {
+    const tabMenu = read("single-column-m3.css");
+    const css = read("phone-card-m3.css");
+    expect(declarationsOf(css, ".extras-tabs")).toContain("border-radius:var(--md-sys-shape-corner-small);background:var(--md-sys-color-outline-variant);");
+    expect(declarationsOf(read("pollCard-m3.css"), ".maximized-notes")).toContain("border-radius:var(--md-sys-shape-corner-small);");
+    expect(declarationsOf(css, ".extras-tab")).toContain("color:var(--md-sys-color-on-surface);");
+    // The control green is 1.26:1 on the Dark outline colour, so the open tab is marked by its underline alone.
+    expect(declarationsOf(css, ".extras-tab.is-active")).toBe("color:var(--md-sys-color-on-surface);");
+    expect(declarationsOf(css, ".extras-tab.is-active::after")).toContain("background:var(--md-sys-color-on-surface);");
+    const disabled = declarationsOf(tabMenu, '.tab-menu-item[aria-disabled="true"]').match(/color:[^;]+;/)![0];
+    expect(declarationsOf(css, '.extras-tab[aria-disabled="true"]')).toContain(disabled);
+  });
+
+  it("pollCard-m3.css: the maximized notes in a card's notes colours", () => {
+    const css = read("pollCard-m3.css");
+    expect(declarationsOf(css, ".card-face .poll-notes")).toContain("background:var(--poll-notes-background);");
+    expect(declarationsOf(css, ".card-face .poll-notes")).toContain("color:var(--md-sys-color-on-surface);");
+    expect(declarationsOf(css, ".maximized-notes")).toContain("background:var(--poll-notes-background);");
+    expect(declarationsOf(css, ".maximized-notes")).toContain("color:var(--md-sys-color-on-surface);");
+  });
+
+  it("phone-m3.css: fits the header on one row, 8px edges, 10px gaps, 24px logo and avatar, Search beside Create Poll, the user name on up to two right-aligned lines in the spare width, each control a 64px-tall target", () => {
+    const css = read("phone-m3.css");
+    expect(declarationsOf(css, "#site-header")).toContain("padding-inline:8px");
+    expect(declarationsOf(css, ".site-header")).toContain("gap:10px;");
+    expect(declarationsOf(css, ".brand-logo")).toBe("width:24px;height:auto;");
+    expect(declarationsOf(css, ".brand-wordmark")).toBe("height:26px;width:auto;");
+    expect(declarationsOf(css, ".header-search-tab-btn")).toContain("width:var(--header-search-icon-size);padding:0;");
+    expect(declarationsOf(css, ".header-search-tab-btn .search-icon")).toBe("box-sizing:border-box;width:var(--header-search-icon-size);height:var(--header-search-icon-size);padding:calc((var(--header-search-icon-size) - var(--header-search-icon-glyph-size)) / 2);border-radius:50%;background:var(--header-search-icon-background);color:var(--header-search-icon-color);");
+    expect(declarationsOf(css, ".site-header > .header-search-tab-btn")).toBe("margin-left:auto;");
+    expect(declarationsOf(css, ".header-search-tab-btn + .header-nav")).toBe("margin-left:0;");
+    expect(declarationsOf(css, ".header-user .avatar-btn .avatar")).toBe("width:24px;height:24px;");
+    expect(declarationsOf(css, ".header-user .avatar-btn-chevron")).toBe("display:none;");
+    expect(declarationsOf(css, ".header-user .avatar-btn-menu-icon")).toBe("display:block;width:20px;height:20px;color:var(--header-text);");
+    expect(css).toContain(".header-user .avatar-btn{ gap:2px; }");
+    expect(css).toContain(".tab-menu-action{ width:36px; height:36px; }");
+    expect(css).toContain(".tab-menu-action svg{ width:22px; height:22px; }");
+    expect(css.replace(/\s+/g, " ")).toContain(".header-actions .btn-header-primary{ position:relative; height:34px; padding:0 22px;");
+    expect(declarationsOf(css, ".site-header > .header-actions")).toBe("flex-shrink:1;min-width:0;");
+    // A member's name takes the row's spare width, 5px after Create Poll, so Search and Create Poll stay beside the wordmark.
+    expect(declarationsOf(css, ".site-header > .header-actions:has(#header-username)")).toBe("flex-grow:1;justify-content:flex-end;margin-left:-5px;");
+    expect(declarationsOf(css, ".site-header > .header-actions:has(#header-username) > .header-user")).toBe("flex-grow:1;");
+    expect(declarationsOf(css, ".header-nav-icon")).toContain("width:22px;height:22px;");
+    // The user name: 2px from the avatar, at most two right-aligned lines of 13.5px on 15px, then an ellipsis.
+    expect(declarationsOf(css, ".header-user")).toBe("gap:2px;min-width:0;");
+    expect(declarationsOf(css, "#header-username")).toBe(
+      "flex-grow:1;min-width:0;max-width:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-align:right;padding-right:5px;line-clamp:2;" +
+        "overflow:hidden;white-space:normal;overflow-wrap:anywhere;" +
+        "font-size:calc(var(--md-sys-typescale-label-medium-size)*0.9);line-height:calc(var(--md-sys-typescale-label-medium-size)*1.0);",
+    );
+    expect(declarationsOf(read("header-tab-bar-m3.css"), "#header-username")).toBe("font-family:var(--crowdpoll-user-name-font);letter-spacing:-0.04em;");
+    expect(read("m3-tokens.css")).toContain("--crowdpoll-user-name-font:var(--crowdpoll-branding-labels-font);");
+    // "Create" over "Poll": Label Small x 0.7 (10.5px) on two 13.5px lines, 27px tall.
+    expect(declarationsOf(css, ".header-nav-link")).toContain("width:min-content;height:48px;padding:0;margin:0;white-space:normal;");
+    expect(declarationsOf(css, ".header-nav-link")).toContain("font-size:calc(var(--md-sys-typescale-label-small-size)*0.7);line-height:calc(var(--md-sys-typescale-label-small-size)*0.9);");
+    for (const selector of [".header-search-tab-btn", ".header-nav-link", ".header-user .avatar-btn"]) {
+      expect(declarationsOf(css, `${selector}::after`), selector).toContain("position:absolute;inset:-8px-5px;");
+      expect(declarationsOf(css, selector), selector).toContain("height:48px");
+    }
+  });
 
   for (const selector of [".avatar-menu a", ".avatar-menu button", ".tab-menu-item"]) {
     it(`phone-m3.css: ${selector} is a row of at least 36px`, () => {
@@ -189,7 +278,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
 
   it("draws the admin search toggle as a control bar on top of the search form", () => {
     const base = read("admin-search-m3.css");
-    expect(base).toMatch(/\.admin-search-toggle\{[^}]*color:var\(--md-sys-color-primary\);/);
+    expect(base).toMatch(/\.admin-search-toggle\{[^}]*color:var\(--crowdpoll-color-control\);/);
     expect(base).toContain(".admin-search[data-collapsed]{ display:none; }");
     const phone = read("phone-admin-m3.css");
     const bar = declarationsOf(phone, ".admin-search-toggle");
@@ -197,9 +286,9 @@ describe("touch targets in the phone layout (contract P3)", () => {
       "width:100%",
       "min-height:48px",
       "justify-content:flex-end",
-      "border:1pxsolidvar(--md-sys-color-primary)",
+      "border:1pxsolidvar(--crowdpoll-color-control)",
       "border-radius:20px20px00",
-      "background:var(--md-sys-color-secondary-container)"
+      "background:var(--crowdpoll-color-alternate-control)"
     ]) {
       expect(bar, declaration).toContain(declaration);
     }
@@ -211,8 +300,8 @@ describe("touch targets in the phone layout (contract P3)", () => {
 
   it("outlines the search form in the control bar's color, so the two read as one card", () => {
     const phone = read("phone-admin-m3.css");
-    expect(declarationsOf(phone, ".admin-search-toggle")).toContain("border:1pxsolidvar(--md-sys-color-primary)");
-    expect(phone).toMatch(/\.admin-search-toggle-row \+ \.admin-search\{\s*border-color:var\(--md-sys-color-primary\);\s*border-top:0;/);
+    expect(declarationsOf(phone, ".admin-search-toggle")).toContain("border:1pxsolidvar(--crowdpoll-color-control)");
+    expect(phone).toMatch(/\.admin-search-toggle-row \+ \.admin-search\{\s*border-color:var\(--crowdpoll-color-control\);\s*border-top:0;/);
     expect(read("admin.css")).toMatch(/\.poll-admin-card,\s*\.admin-search\s*\{[^}]*border:\s*1px solid var\(--line\)/);
   });
 
@@ -340,8 +429,8 @@ describe("touch targets in the phone layout (contract P3)", () => {
   it("draws the Reset control's X on a solid circle of the control's color", () => {
     expect(read("admin.html").match(/<circle cx="12" cy="12" r="11" fill="currentColor" stroke="none"\/><path d="M8\.5 8\.5l7 7M15\.5 8\.5l-7 7"\/><\/svg>\s*<\/button>/g)).toHaveLength(2);
     const base = read("admin-search-m3.css");
-    expect(base).toContain(".admin-search .admin-search-clear svg path{ stroke:var(--md-sys-color-on-primary); }");
-    expect(base).toMatch(/\.admin-search \.admin-search-clear\{\s*padding:0 12px;\s*background:transparent;\s*color:var\(--md-sys-color-primary\);/);
+    expect(base).toContain(".admin-search .admin-search-clear svg path{ stroke:var(--crowdpoll-color-on-control); }");
+    expect(base).toMatch(/\.admin-search \.admin-search-clear\{\s*padding:0 12px;\s*background:transparent;\s*color:var\(--crowdpoll-color-control\);/);
   });
 
   it("puts the admin search's two checkboxes side by side, their labels wrapping", () => {
@@ -415,7 +504,7 @@ describe("the extras tab bar and the Submit bar", () => {
     const home = read("header-tab-bar-m3.css");
     const homePhone = read("phone-m3.css");
     const tab = declarationsOf(phone, ".extras-tab");
-    expect(declarationsOf(homePhone, "#tabBar .tab")).toContain("font-size:var(--md-sys-typescale-label-small-size)");
+    expect(declarationsOf(homePhone, "#tabBar .tab")).toContain("font-size:calc(var(--md-sys-typescale-label-small-size)-2px)");
     expect(tab).toContain("font-size:var(--md-sys-typescale-label-small-size)");
     expect(tab).toContain("line-height:var(--md-sys-typescale-label-small-line-height)");
     for (const declaration of ["font-weight:500", "letter-spacing:var(--md-sys-typescale-title-small-tracking)"]) {
@@ -425,13 +514,18 @@ describe("the extras tab bar and the Submit bar", () => {
     expect(declarationsOf(home, ".tab-bar .tab")).toContain("color:var(--tab-text)");
     expect(tab).toContain("color:var(--md-sys-color-on-surface-variant)");
     expect(declarationsOf(home, ".tab-bar .tab.is-active")).toContain("color:var(--tab-active-text)");
-    expect(declarationsOf(phone, ".extras-tab.is-active")).toContain("color:var(--md-sys-color-primary)");
-    for (const declaration of ["bottom:0", "height:3px", "border-radius:3px3px00"]) {
+    expect(declarationsOf(phone, ".extras-tab.is-active")).toContain("color:var(--crowdpoll-color-control)");
+    for (const declaration of ["left:0", "right:0", "bottom:0", "height:5px", "border-radius:5px5px00"]) {
       expect(declarationsOf(home, ".tab-bar .tab.is-active::after"), declaration).toContain(declaration);
+    }
+    for (const declaration of ["bottom:0", "height:3px", "border-radius:3px3px00"]) {
       expect(declarationsOf(phone, ".extras-tab.is-active::after"), declaration).toContain(declaration);
     }
+    for (const sheet of ["header-tab-bar-m3.css", "single-column-m3.css", "phone-m3.css", "phone-admin-m3.css"]) {
+      expect(readFileSync(path.join(publicDir, sheet), "utf8"), sheet).not.toMatch(/(#tabBar|\.admin-tab-bar) \.tab\.is-active::after\{/);
+    }
     expect(declarationsOf(home, ".tab-bar .tab.is-active::after")).toContain("background:var(--tab-indicator)");
-    expect(declarationsOf(phone, ".extras-tab.is-active::after")).toContain("background:var(--md-sys-color-primary)");
+    expect(declarationsOf(phone, ".extras-tab.is-active::after")).toContain("background:var(--crowdpoll-color-control)");
     const greyed = "color:color-mix(insrgb,var(--md-sys-color-on-surface)38%,transparent)";
     expect(declarationsOf(home, '.tab-bar .tab[aria-disabled="true"]')).toContain(greyed);
     expect(declarationsOf(phone, '.extras-tab[aria-disabled="true"]')).toContain(greyed);
@@ -449,7 +543,8 @@ describe("the extras tab bar and the Submit bar", () => {
   });
 
   it("sizes the bar labels from the label-large token", () => {
-    expect(declarationsOf(read("phone-card-m3.css"), ".card-face .result-row.is-phone > .result-label")).toContain("font-size:var(--md-sys-typescale-label-large-size)");
+    expect(declarationsOf(read("phone-card-m3.css"), ".card-face .result-row.is-phone > .result-label")).toContain("font-size:calc(var(--md-sys-typescale-label-large-size) * 1.25)");
+    expect(declarationsOf(read("phone-card-m3.css"), ".card-face .vote-row.is-phone > .vote-label")).toContain("font-size:calc(var(--md-sys-typescale-label-large-size) * 1.25)");
   });
 
   it("lets the maximized card be as tall as the side showing", () => {
@@ -493,6 +588,15 @@ describe("the thresholds under 480px", () => {
       expect(read(name), name).not.toMatch(/max-width:\s*(479\.98|359\.98|319\.98)px/);
     }
     expect(read("admin.css")).not.toContain("292px");
+  });
+});
+
+describe("a phone card's height in the grid", () => {
+  it("is the face shown, so the results side has no gap above its actions when the ballot is taller", () => {
+    expect(read("phone-card-m3.css")).toContain(
+      "  .card-flip:not(.maximized-card-flip):not(.is-flipped) .card-back,\n" +
+      "  .card-flip:not(.maximized-card-flip).is-flipped .card-front{ position:absolute; inset:0 0 auto 0; height:auto; }"
+    );
   });
 });
 
@@ -548,21 +652,33 @@ describe("the flip-back button and the Submit bar", () => {
     expect(read("pollCard.js")).toContain(flipBack);
     expect(read("index.html")).toContain(flipBack);
     // The arrow's gaps are painted in the button's colour: a mask's id would repeat on every card.
-    expect(read("pollCard.js")).toContain('style="fill:var(--md-sys-color-primary);stroke:var(--md-sys-color-primary)"');
+    expect(read("pollCard.js")).toContain('style="fill:var(--crowdpoll-color-control);stroke:var(--crowdpoll-color-control)"');
     expect(read("pollCard.js")).not.toContain('<rect x="5" y="1.5" width="14" height="12" rx="2"/>');
     expect(read("pollCard.js")).not.toContain('<path d="M11 18l-6-6 6-6"/>');
   });
 
+  it("centres the page, not the page and its arrow, in every flip-back icon; the flip-to-ballot icon is its mirror image", () => {
+    const centred = '<svg viewBox="-234.5 -218 1193 1193"';
+    expect(read("pollCard.js").split(centred).length - 1).toBe(2);
+    expect(read("index.html").split(centred).length - 1).toBe(1);
+    expect(read("pollCard.js") + read("index.html")).not.toContain('viewBox="-143 -218 1193 1193"');
+    // On a phone the card's flip-back glyph fills its 48px button, as the vote bar's does.
+    expect(read("phone-card-m3.css")).toMatch(/\.card-face \.back-btn svg,\s*\.card-flip:not\(\.maximized-card-flip\) \.card-face \.back-btn svg\{ width:48px; height:48px; \}/);
+    const ballot = read("flip-to-ballot.svg");
+    expect(ballot).toContain('viewBox="-234.5 -218 1193 1193"');
+    expect(ballot).toContain('<g transform="matrix(-1 0 0 1 724 0)">' + flipBack);
+  });
+
   it("fills it and the top flip-back button like an enabled Cast button, a size up on the card, its glyph filling the button", () => {
     const card = /\.card-face \.back-btn,\s*\.card-face \.top-back-btn\{([^}]*)\}/.exec(read("pollCard-m3.css"))![1]!;
-    expect(card).toContain("background:var(--md-sys-color-primary);");
-    expect(card).toContain("color:var(--md-sys-color-on-primary);");
+    expect(card).toContain("background:var(--crowdpoll-color-control);");
+    expect(card).toContain("color:var(--crowdpoll-color-on-control);");
     expect(card).toContain("width:40px;");
     expect(read("pollCard-m3.css")).toContain(".card-face .back-btn svg,\n.card-face .top-back-btn svg{ width:40px; height:40px; }");
     expect(read("phone-card-m3.css")).toContain(".vote-bar .vote-bar-back svg{ width:48px; height:48px; }");
     const bar = /\.vote-bar \.vote-bar-back\{([^}]*)\}/.exec(read("phone-card-m3.css"))![1]!;
-    expect(bar).toContain("background:var(--md-sys-color-primary);");
-    expect(bar).toContain("color:var(--md-sys-color-on-primary);");
+    expect(bar).toContain("background:var(--crowdpoll-color-control);");
+    expect(bar).toContain("color:var(--crowdpoll-color-on-control);");
   });
 
   it("puts the count against Submit, and keeps the card's own flip button and Submit while the bar shows", () => {
@@ -583,5 +699,16 @@ describe("the card title beside the icons in the phone layout", () => {
     expect(phone).not.toMatch(/(^|;)height:/);
     const shared = declarationsOf(read("pollCard-m3.css"), ".card-face .question-row .question::before");
     expect(shared).toContain("height:1lh");
+  });
+
+  it("keeps Maximize in the title's corner and sets Share and Follow, 48px targets, at the end of the subtitle's line", () => {
+    const css = read("phone-card-m3.css").replace(/\s+/g, " ");
+    expect(css).toContain(".card-face .question-wrap .question-row .bookmark-btn, .card-face .question-wrap .question-row .share-btn{ top:calc(100% + 2px + (var(--subtitle-line) - 48px) / 2); right:-8px; }");
+    expect(css).toContain(".card-face .question-row:is(.has-share, .has-bookmark){ min-height:40px; }");
+    expect(css).toContain(".card-face .question-row.has-bookmark .share-btn{ right:56px; }");
+    expect(css).toContain(".card-face .question-row:is(.has-share, .has-bookmark) + .subtitle{ padding-right:48px; }");
+    expect(css).toContain(".card-face .question-row.has-share.has-bookmark + .subtitle{ padding-right:112px; }");
+    expect(css).toContain(".card-face .question-row:is(.has-share, .has-bookmark) + .subtitle:empty{ display:block; }");
+    expect(css).not.toMatch(/\.has-(bookmark|share)[^{]*\.question::before/);
   });
 });

@@ -938,10 +938,10 @@ every refresh, because a reorder puts a different choice in each row.
 
 Both schemes' colours are set in `m3-tokens.css`: the M3 roles in `:root` (Light) and
 `:root[data-theme="dark"]`, and the aliases the site's rules read (`--ink`, `--paper`, `--paper-raised`,
-`--line`, `--track`, `--muted`, `--choice-*`, `--on-choice-selected`) in `:root:not([data-theme="dark"])` and
+`--line`, `--track`, `--muted`, `--choice-unselected`, `--choice-edge`) in `:root:not([data-theme="dark"])` and
 `:root[data-theme="dark"]`. Those two blocks outrank the older `:root` palettes of `tabs.css`, `pollCard.css` and
-`site.css`, which load later but are less specific and now supply only the colours the aliases do not set (`--moss`,
-`--moss-dark`, `--amber`, `--shadow`). `COLOR-CONTRAST.md` lists the colours that never change (the greens and
+`site.css`, which load later but are less specific and now supply only the colours the aliases do not set
+(`--amber`, `--shadow`). `COLOR-CONTRAST.md` lists the colours that never change (the greens and
 the Yes colour) and every pair that must stand apart, with its minimum; `tests/color-contrast.test.ts` reads those
 tables, resolves each colour per scheme from the token sheets, and fails on a pair that falls short, naming it.
 
@@ -974,7 +974,7 @@ flowchart TB
 ```
 
 - **Tokens.** `m3-tokens.css` holds every `--md-sys-*` value. In light the production tokens
-  (`--ink`, `--paper`, `--moss` …) keep their values; in dark they are restated as Material 3
+  (`--ink`, `--paper` …) keep their values; in dark they are restated as Material 3
   roles, so every production rule follows the scheme.
 - **Scheme.** Light is the default for everyone; the device's `prefers-color-scheme` is never read.
   Dark applies only under `:root[data-theme="dark"]`, which follows the user's Site Settings choice,

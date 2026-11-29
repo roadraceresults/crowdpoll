@@ -7,11 +7,12 @@
   box-sizing:border-box;
   border:1px solid var(--md-sys-color-outline);
   border-radius:var(--md-sys-shape-corner-small);
-  background:var(--md-sys-color-surface-container-lowest);
+  background:var(--crowdpoll-color-light-control);
+  color:var(--crowdpoll-color-on-light-control);
 }
 .add-own-item[hidden]{ display:none; }
 .add-own-item:focus-within{
-  border:2px solid var(--md-sys-color-primary);
+  border:2px solid var(--crowdpoll-color-control);
 }
 
 .add-own-input{
@@ -24,7 +25,7 @@
   outline:none;
   background:transparent;
   color:var(--md-sys-color-on-surface);
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-body-medium-size);
 }
 .add-own-input::placeholder{
@@ -38,14 +39,14 @@
   padding-right:8px;
   text-align:right;
   color:var(--md-sys-color-on-surface-variant);
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-body-small-size);
 }
 
 .add-own-support{
   margin:4px 0 0;
   color:var(--md-sys-color-error);
-  font-family:var(--md-sys-typescale-font);
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-body-small-size);
   line-height:var(--md-sys-typescale-body-small-line-height);
 }

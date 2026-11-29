@@ -132,20 +132,21 @@ describe("the avatar menu (C1)", () => {
 
   it("offers Site Settings after Edit Profile to a user without permissions", async () => {
     home = await openStubbedHome({ scripts: ["app.js"], user: PLAIN });
-    expect(items(home)).toEqual(["Home", "Edit Profile", "Site Settings", "Create Poll", "Logout"]);
+    expect(items(home)).toEqual(["Home", "Search", "Create Poll", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Logout"]);
     const settings = link(home, "Site Settings");
     expect(settings.getAttribute("href")).toBe("/settings");
     expect(settings.hasAttribute("aria-disabled")).toBe(false);
   });
 
-  it("lists Poll Administration before Logout for a creator", async () => {
+  it("lists Poll Administration after Create Poll for a creator", async () => {
     home = await openStubbedHome({ scripts: ["app.js"], user: CREATOR });
-    expect(items(home)).toEqual(["Home", "Edit Profile", "Site Settings", "Create Poll", "Poll Administration", "Logout"]);
+    expect(items(home)).toEqual(["Home", "Search", "Create Poll", "Poll Administration", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Logout"]);
   });
 
-  it("is not there for a guest", async () => {
+  it("is not in a guest's menu", async () => {
     home = await openStubbedHome({ scripts: ["app.js"], user: null });
-    expect(home.document.querySelector(".avatar-menu")).toBeNull();
+    expect(items(home)).not.toContain("Site Settings");
+    expect(items(home)).not.toContain("Edit Profile");
   });
 
   it("gives Poll Administration a checklist and Site Settings the gear, in theme colours only (FR-003, FR-004)", async () => {

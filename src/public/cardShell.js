@@ -148,6 +148,11 @@
              "email a link" click would spend another rate-limit attempt
              for a link the person already has. */
           if (!settled && !gated) button.disabled = false;
+          /* The outcome can land below the visible part of the page (on a phone,
+             under the keyboard or the fold), so bring its line into view. */
+          if (status.textContent && typeof status.scrollIntoView === "function") {
+            status.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }
         };
         var result;
         try {

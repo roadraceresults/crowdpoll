@@ -20,7 +20,7 @@ Expected: all pass.
 
 **Guardrail proof** (G5, G6; revert afterwards):
 1. In `m3-tokens.css`, set the Light `--choice-edge` to `#C0C9C0` → `light: --choice-edge on --paper-raised ≥ 3` fails.
-2. Change `--md-sys-color-primary` in Light → the frozen-colour test for it fails.
+2. Change `--crowdpoll-color-control` in Light → the frozen-colour test for it fails.
 3. Rename `--choice-edge` in `m3-tokens.css` only → its rows fail as unresolved.
 
 ## By eye (SC-008), both schemes (Site Settings → Color scheme)
@@ -51,7 +51,7 @@ Expected: all pass.
   palette, Yes/No and creator colour's fill (≥ 3), track (≥ 1.5), ink on track (≥ 7) and ink on fill (≥ 4.5) in both
   schemes, plus the ΔE 13 palette rule.
 - **Guardrail proof**: (1) Light `--choice-edge` set to `#C0C9C0` → `light: --choice-edge on --paper-raised ≥ 3`
-  failed; (2) Light `--md-sys-color-primary` changed → `light: --md-sys-color-primary stays #2C6A46` failed;
+  failed; (2) Light `--crowdpoll-color-control` changed → `light: --crowdpoll-color-control stays #2C6A46` failed;
   (3) `--choice-edge` renamed → "names only roles that resolve in their schemes" and both `--choice-edge` rows failed.
   `m3-tokens.css` restored byte for byte after each.
 - **T020 finding**: the graph was not always on the card colour (desktop Dark side panel `#0F1511`; phone layout on

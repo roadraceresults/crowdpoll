@@ -111,6 +111,17 @@ describe("site.css poll card rules (008 FR-001/FR-002)", () => {
     expect(m3.text).toMatch(/\.card-face \.poll-listed-because,\s*\.card-face \.poll-ballot-rules\{ color:var\(--md-sys-color-outline\); \}/);
     expect(m3.text).not.toMatch(/font-style:normal/);
   });
+  it("sets the ballot's hint at the left in italics, and both faces' feet in the card's text colour in both schemes", async () => {
+    const m3 = (await request(ctx.app).get("/pollCard-m3.css")).text;
+    expect(m3).toMatch(/\.card-face \.multi-help\{[^}]*text-align:start;[^}]*font-style:italic;/);
+    expect(m3).toContain(".card-back .card-foot .poll-totals{ font-style:italic; }");
+    const foot = ["poll-totals", "poll-voted", "poll-vote-notice", "poll-listed-because", "poll-anonymous", "poll-ballot-rules"]
+      .map((name) => ".card-face .card-foot ." + name).join(",\n");
+    expect(m3.replace(/\r\n/g, "\n")).toContain(foot + "{ color:var(--md-sys-color-on-surface); }");
+    expect(m3).not.toContain(':root:not([data-theme="dark"]) .card-face .card-foot');
+    const tokens = (await request(ctx.app).get("/m3-tokens.css")).text;
+    expect(tokens).toContain("--choice-unselected:var(--crowdpoll-green-5-percent);");
+  });
 });
 
 describe("pollCard.js card template (008 FR-004)", () => {
@@ -124,10 +135,11 @@ describe("pollCard.js card template (008 FR-004)", () => {
     expect(res.text.match(/class="poll-totals"/g)).toHaveLength(2);
   });
 
-  it("carries the width sizers that equalise the primary buttons, on the labels the back button showed before Cast", async () => {
+  it("carries the width sizers: the front's on the labels before Cast, the ballot's on its own Cast labels", async () => {
     const res = await request(ctx.app).get("/pollCard.js");
     expect(res.text).toContain("btn-vote-sizer");
     for (const label of ["'Submit votes'", "'Submit vote'", "'Remove vote'"]) expect(res.text).toContain(label);
+    expect(res.text).toContain("BALLOT_WIDTH_LABELS = { single: 'Cast this vote', multiple: 'Cast these votes', removal: 'Remove vote' }");
   });
 
   it("gives the back button a label span and two sizers, like the front", async () => {
@@ -222,21 +234,21 @@ describe("pollCard.js choice colours", () => {
     expect(res.text).toContain("/(?:^|[^a-z])(?:no|false|incorrect|disagree|nay|disapprove|disapproved|disapproval|oppose|against|reject|nah)(?![a-z])/i");
   });
 
-  it("draws results from the fourteen base palette colours, in order", async () => {
+  it("draws results from the fifteen base palette colours, in order", async () => {
     const res = await request(ctx.app).get("/pollCard.js");
     const block = res.text.slice(res.text.indexOf("RESULTS_PALETTE_ENTRIES = ["));
-    const entries = Array.from(block.slice(0, block.indexOf("];")).matchAll(/hex:\s*'(#[0-9A-Fa-f]{6})',\s*name:\s*'([a-z]+)'/g), (m) => `${m[1]} ${m[2]}`);
+    const entries = Array.from(block.slice(0, block.indexOf("];")).matchAll(/name:\s*["']([a-z]+)["'],\s*hex:\s*["'](#[0-9A-Fa-f]{6})["']/g), (m) => `${m[2]} ${m[1]}`);
     expect(entries).toEqual([
-      "#880015 darkred", "#C8468B palevioletred", "#0808FD blue", "#1A539E darkslateblue", "#0695F5 dodgerblue",
-      "#000000 black", "#8B4513 saddlebrown", "#6B8E23 olivedrab", "#800080 purple", "#B045B0 darkorchid",
-      "#FF6601 orangered", "#B8860B darkgoldenrod", "#007A7E teal", "#399FA2 lightseagreen"
+      "#880015 maroon", "#C8468B mediumvioletred", "#0808FD blue", "#1A539E darkslateblue", "#0695F5 dodgerblue",
+      "#399FA2 darkcyan", "#B045B0 mediumorchid", "#000000 black", "#404040 darkslategray", "#7D7D7D gray",
+      "#800080 purple", "#FF6601 orangered", "#007A7E teal", "#7B7924 olive", "#DB9044 peru"
     ]);
   });
 
   it("expands the base list to one palette colour per allowed choice, never repeating a neighbour (FR-008, FIX03)", async () => {
     const res = await request(ctx.app).get("/pollCard.js");
     const block = res.text.slice(res.text.indexOf("RESULTS_PALETTE_ENTRIES = ["));
-    const base = block.slice(0, block.indexOf("];")).match(/hex:\s*'#[0-9A-Fa-f]{6}'/g) ?? [];
+    const base = block.slice(0, block.indexOf("];")).match(/hex:\s*["']#[0-9A-Fa-f]{6}["']/g) ?? [];
     expect(base.length).toBeGreaterThan(1);
     const expand = new Function(
       `${res.text.slice(res.text.indexOf("function expandPalette"), res.text.indexOf("const RESULTS_COLOR_PALETTE"))}; return expandPalette;`
@@ -624,9 +636,9 @@ describe("A disabled create control looks disabled (014 FR-037)", () => {
     expect(css).toMatch(/\.admin-create-btn:disabled\s*{[^}]*opacity/);
   });
 
-  it("labels Create New Poll in the surface colour, so it reads on the --ink fill in both schemes", () => {
+  it("fills Create New Poll white on green 100 % in both schemes, like every filled button", () => {
     const css = readFileSync("src/public/admin-card-m3.css", "utf8");
-    expect(css).toMatch(/\.admin-create-btn\s*{[^}]*color:\s*var\(--md-sys-color-surface\)/);
+    expect(css).toContain(".admin-create-btn{ background:var(--crowdpoll-filled-button); color:var(--crowdpoll-on-filled-button); }");
   });
 
   it("labels the card shell's actions in the surface colour, ahead of the disabled and running rules", () => {
@@ -713,16 +725,31 @@ describe("the card without a scrolling list", () => {
     for (const part of [
       ".card-face .more-row,\n  .card-face .show-all-row{",
       "border:1px solid var(--md-sys-color-outline-variant);",
-      "color:var(--md-sys-color-primary);",
+      "color:var(--crowdpoll-color-control);",
       "cursor:pointer;",
       ".card-face .more-row:hover::before,",
       ".card-face .more-row:focus-visible::before,",
       ".card-face .more-row:active::before,",
-      "outline:3px solid var(--md-sys-color-secondary);",
+      "outline:3px solid var(--crowdpoll-color-control);",
       ".card-face .results-list > .more-item{ flex:0 0 auto; }"
     ]) {
       expect(block).toContain(part);
     }
     expect(block).not.toContain("font-size");
+  });
+});
+
+describe("pollCard.css without the standalone demo page's rules", () => {
+  it("has no body.card-demo-page rules, which no page of the site uses", () => {
+    expect(readFileSync("src/public/pollCard.css", "utf8")).not.toContain("card-demo-page");
+  });
+});
+
+describe("the Live link's three bars", () => {
+  it("are blue, the No colour and the Yes colour", () => {
+    const css = readFileSync("src/public/pollCard.css", "utf8");
+    expect(css).toMatch(/\.live-bars i:nth-child\(1\)\{ background:#0000FF;/);
+    expect(css).toMatch(/\.live-bars i:nth-child\(2\)\{ background:var\(--crowdpoll-red\);/);
+    expect(css).toMatch(/\.live-bars i:nth-child\(3\)\{ background:var\(--crowdpoll-green\);/);
   });
 });

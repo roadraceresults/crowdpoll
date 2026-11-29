@@ -238,6 +238,8 @@ export function createPagesRouter({ sessions, config, db, cache }: PageDeps): Ro
 
   router.get("/privacy", publicPage("privacy.html", "/privacy"));
   router.get("/terms", publicPage("terms.html", "/terms"));
+  router.get("/faq", publicPage("faq.html", "/faq"));
+  router.get("/contact", publicPage("contact.html", "/contact"));
 
   router.get("/admin", requireCreator, page("admin.html"));
 

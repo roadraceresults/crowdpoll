@@ -290,8 +290,8 @@ Date" as the date column's heading, whichever order the table is in.
 **Long ballots and the help line**
 
 - **FR-018**: In the desktop layout, a maximized Voting Center of a poll with 10 or more choices (every choice of the
-  poll counted, the add-your-own row not) MUST show, under its title and subtitle, a divider and then a second action
-  row identical to the bottom one; no other Voting Center shows them.
+  poll counted, the add-your-own row not) MUST show, under its title and subtitle (no divider), a second action
+  row identical to the bottom one; no other Voting Center shows it.
 - **FR-019**: The two action rows MUST always agree (label, enabled state), either MUST cast the ballot, and the top
   row MUST come first in keyboard order.
 - **FR-020**: On a multiple-choice poll, every action row with a Cast button, on every Voting Center, MUST be followed

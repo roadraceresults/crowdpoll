@@ -73,7 +73,8 @@ describe("the search panel's Material 3 layer", () => {
   it("makes both buttons at least 48px tall, and the search button filled and the clear button a text button", () => {
     const shared = rule(".admin-search .admin-search-btn,");
     expect(shared).toContain("min-height:48px");
-    expect(rule(".admin-search .admin-search-btn{")).toContain("background:var(--md-sys-color-primary)");
+    expect(rule(".admin-search .admin-search-btn{")).toContain("background:var(--crowdpoll-tan-light)");
+    expect(rule(".admin-search .admin-search-btn{")).toContain("color:#000000");
     expect(rule(".admin-search .admin-search-clear{\n  padding:0 12px;")).toContain("background:transparent");
   });
 
@@ -130,7 +131,7 @@ describe("the radio groups", () => {
     expect(ring).toContain("width:20px");
     expect(ring).toContain("height:20px");
     expect(ring).toContain("border:2px solid var(--md-sys-color-on-surface-variant)");
-    expect(rule(".admin-search .admin-radio input:checked{")).toContain("border-color:var(--md-sys-color-primary)");
+    expect(rule(".admin-search .admin-radio input:checked{")).toContain("border-color:var(--crowdpoll-color-control)");
     expect(rule(".admin-search .admin-radio input:checked::before{")).toContain("transform:scale(1)");
   });
 
@@ -221,8 +222,9 @@ describe("the result rows' style", () => {
     expect(rule(".admin-result:last-child {", base)).toContain("border-bottom-right-radius:19px");
   });
 
-  it("stripes every second result", () => {
-    expect(rule(".admin-result:nth-child(even){")).toContain("background:var(--md-sys-color-surface-container)");
+  it("stripes every second result in the admin row colour, black text in both schemes", () => {
+    expect(rule(".admin-result:nth-child(even){")).toContain("background:var(--admin-row-alternate)");
+    expect(rule(".admin-result:nth-child(even){")).toContain("color:var(--on-admin-row-alternate)");
   });
 
   it("draws a row at least 64px tall with its text beside the chevron, in the type tokens", () => {
@@ -248,7 +250,7 @@ describe("the result rows' style", () => {
       "width:6px",
       "height:6px",
       "border-radius:var(--md-sys-shape-corner-full)",
-      "background:var(--md-sys-color-primary)"
+      "background:var(--crowdpoll-color-control)"
     ]) {
       expect(dot, declaration).toContain(declaration);
     }
@@ -267,13 +269,17 @@ describe("the result rows' style", () => {
     expect(rule(".admin-result-row:hover::before{")).toContain("opacity:var(--md-sys-state-hover-state-layer-opacity)");
     expect(rule(".admin-result-row:focus-visible::before{")).toContain("opacity:var(--md-sys-state-focus-state-layer-opacity)");
     expect(rule(".admin-result-row:active::before{")).toContain("opacity:var(--md-sys-state-pressed-state-layer-opacity)");
-    expect(rule(".admin-result-row:focus-visible{")).toContain("outline:2px solid var(--md-sys-color-primary)");
+    expect(rule(".admin-result-row:focus-visible{")).toContain("outline:2px solid var(--crowdpoll-color-control)");
   });
 
-  it("marks the open result, row and panel, with the secondary container and turns its chevron over", () => {
+  it("marks the open result, row and panel, with the admin row colour and turns its chevron over", () => {
     const open = rule(".admin-result.admin-result--open{");
-    expect(open).toContain("background:var(--md-sys-color-secondary-container)");
-    expect(open).toContain("color:var(--md-sys-color-on-secondary-container)");
+    expect(open).toContain("background:var(--admin-row-alternate)");
+    expect(open).toContain("color:var(--on-admin-row-alternate)");
+    // In Dark the striped and open rows take the Light text colours, so the admin card inside reads on the green.
+    const dark = rule(':root[data-theme="dark"] :is(.admin-result:nth-child(even), .admin-result.admin-result--open){');
+    expect(dark).toContain("--md-sys-color-on-surface:#000000;");
+    expect(dark).toContain("--crowdpoll-color-light-control:var(--crowdpoll-green-10-percent);");
     expect(rule('.admin-result-row[aria-expanded="true"] .admin-result-chevron{')).toContain("transform:rotate(180deg)");
   });
 
@@ -303,9 +309,9 @@ describe("the open-poll link's styles (POLL-ADMIN-IMPROVEMENTS U16)", () => {
     expect(box).toMatch(/width:\s*48px/);
     expect(box).toMatch(/height:\s*48px/);
     expect(rules(".admin-result-open:focus-visible").join(" ")).toMatch(/outline:/);
-    expect(rules(".admin-result-open-disc").join(" ")).toContain("fill:var(--md-sys-color-primary)");
-    expect(rules(".admin-result-open-mark").join(" ")).toContain("fill:var(--md-sys-color-on-primary)");
-    expect(rules(".admin-result-open-stroke").join(" ")).toContain("stroke:var(--md-sys-color-on-primary)");
+    expect(rules(".admin-result-open-disc").join(" ")).toContain("fill:var(--crowdpoll-color-control)");
+    expect(rules(".admin-result-open-mark").join(" ")).toContain("fill:var(--crowdpoll-color-on-control)");
+    expect(rules(".admin-result-open-stroke").join(" ")).toContain("stroke:var(--crowdpoll-color-on-control)");
     const own = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selectors]) => selectors!.includes("admin-result-open"));
     expect(own.length).toBeGreaterThan(0);
     for (const [, , body] of own) {

@@ -15,7 +15,9 @@ address changes (R1). Each item is checked by the client suites named in researc
 - **V3. Back action row**: `.submit-vote-btn` is left of `.back-btn` (R12, FR-003).
 - **V4. Phone vote bar**: `#voteBar` children in order `.vote-bar-submit`, `.vote-bar-count`, `.vote-bar-back`; the submit
   text equals the card's Cast label (R12, FR-004).
-- **V5. Width**: `.vote-btn` and `.submit-vote-btn` keep the width today's sizer labels give them; the visible label is
+- **V5. Width**: `.vote-btn` keeps the width today's sizer labels give it; `.submit-vote-btn` (and `.top-submit-btn`)
+  are as wide as their own longest label ("Cast this vote", or "Cast these votes" on a multiple-choice poll, and
+  "Remove vote" on a Dynamic-Vote poll), so the Cast labels keep the button's font size; the visible label is
   never clipped (`scrollWidth <= clientWidth`), shrinking to 9px before wrapping (R11, FR-005).
 
 ## Add-your-own row
@@ -48,8 +50,9 @@ address changes (R1). Each item is checked by the client suites named in researc
 
 ## Long ballots
 
-- **V16. Top row**: in a maximized card, desktop layout, `poll.choices.length >= 10`: `.top-divider` and
-  `.actions--top` are shown after the back face's title; otherwise both are hidden (R13, FR-018).
+- **V16. Top row**: in a maximized card, desktop layout, `poll.choices.length >= 10`: `.actions--top` is
+  shown right after the back face's title, its Cast button centred between the title's rule and the first bar (no
+  divider since COLOR-CONTRAST TWEAK51); otherwise it is hidden (R13, FR-018).
 - **V17. In step**: `.top-submit-btn` has the bottom Cast button's label, `disabled` and `hidden`; clicking it casts as
   the bottom one does; `.top-back-btn` flips back; the top row precedes the bottom in tab order (FR-019).
 - **V18. Help line**: `.multi-help` "You may select more than one choice." follows each shown back-face action row on a

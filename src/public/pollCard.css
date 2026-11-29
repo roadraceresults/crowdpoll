@@ -6,23 +6,17 @@
   card's look, and it is linked directly by both consumer pages
   (poll-card.html and responsivePollGridUserInterface/
   responsive-grid.html), so changes here apply to the grid
-  automatically. Page-level demo chrome is scoped under
-  body.card-demo-page so linking this sheet never restyles a
-  consumer page's own layout.
+  automatically.
 */
 
 :root{
-  --ink:#1E2422;
   --paper:#F1F3EE;
   --paper-raised:#FFFFFF;
-  --moss:#3D5A46;
-  --moss-dark:#2C4234;
   --amber:#E8A33D;
   --amber-tint:rgba(232,163,61,0.16);
-  --line:#D8DCD3;
-  --track:#DDE1D6;
+  --line:var(--crowdpoll-green-20-percent);
+  --track:var(--crowdpoll-green-20-percent);
   --choice-unselected:var(--paper); /* #F1F3EE — unselected Vote-mode bar */
-  --choice-selected:#E4D3AE;        /* selected Vote-mode bar (any count, multi-select) */
   --muted:#6B7268;
   --shadow:0 20px 50px -25px rgba(30,36,34,0.35);
 }
@@ -34,27 +28,9 @@ html,body{
   padding:0;
   min-height:100%;
   background:var(--paper);
-  color:var(--ink);
-  font-family:'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color:var(--md-sys-color-on-surface);
+  font-family:var(--crowdpoll-branding-title-font);
   -webkit-font-smoothing:antialiased;
-}
-
-/* Demo-page chrome — scoped to the standalone demo page's body class
-   (poll-card.html) so this stylesheet can be linked by other pages
-   (e.g. the responsive grid) without recentering their layout. */
-body.card-demo-page{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  min-height:100vh;
-  padding:32px 20px;
-}
-
-body.card-demo-page .page-decor{
-  position:fixed; inset:0; pointer-events:none; z-index:0;
-  background:
-    radial-gradient(600px 400px at 12% 8%, rgba(61,90,70,0.06), transparent 60%),
-    radial-gradient(500px 380px at 90% 95%, rgba(232,163,61,0.08), transparent 60%);
 }
 
 /* ---------- Card viewport ----------
@@ -69,6 +45,7 @@ body.card-demo-page .page-decor{
   margin:0 auto; /* stay centered in containers wider than the cap (e.g. a single-column grid cell) */
   perspective:1600px;
 }
+
 
 .maximized-card-viewport{
   flex:0 1 420px;
@@ -233,7 +210,7 @@ body.card-demo-page .page-decor{
     z-index:2;
     display:flex;
     align-items:center;
-    font-family:'Inter', sans-serif;
+    font-family:var(--crowdpoll-branding-poll-labels-font);
     font-size:11px; /* overridden per-row via JS (scaleFontSize) */
     font-weight:600;
     white-space:nowrap;
@@ -253,7 +230,7 @@ body.card-demo-page .page-decor{
     z-index:2;
     display:flex;
     align-items:center;
-    font-family:'Inter', sans-serif;
+    font-family:var(--crowdpoll-branding-poll-labels-font);
     font-size:11px; /* overridden per-row via JS (scaleFontSize) */
     font-weight:700;
     font-variant-numeric:tabular-nums;
@@ -284,18 +261,18 @@ body.card-demo-page .page-decor{
   .question-wrap{ margin-bottom:8px; }
 
   .question{
-    font-family:'Fraunces', serif;
+    font-family:var(--crowdpoll-branding-title-font);
     font-weight:600;
     font-size:clamp(18px, 1.8vw, 21px);
     line-height:1.2;
     letter-spacing:-0.01em;
-    color:var(--ink);
+    color:var(--md-sys-color-on-surface);
     margin:0;
     overflow-wrap:anywhere;
   }
 
   .subtitle{
-    font-family:'Inter', sans-serif;
+    font-family:var(--crowdpoll-branding-title-font);
     font-weight:500;
     font-size:clamp(11px, 1vw, 12.5px);
     line-height:1.4;
@@ -342,10 +319,6 @@ body.card-demo-page .page-decor{
     transition:background-color 0.2s ease;
   }
 
-  .vote-row.is-selected{
-    background:var(--choice-selected);
-  }
-
   .vote-row.is-compact{
     border-radius:2px;
   }
@@ -361,8 +334,8 @@ body.card-demo-page .page-decor{
   }
 
   .vote-radio.is-selected{
-    border-color:var(--ink);
-    background:var(--ink);
+    border-color:var(--md-sys-color-on-surface);
+    background:var(--md-sys-color-on-surface);
   }
 
   .vote-label{
@@ -371,9 +344,9 @@ body.card-demo-page .page-decor{
     z-index:2;
     display:flex;
     align-items:center;
-    font-family:'Inter', sans-serif;
+    font-family:var(--crowdpoll-branding-title-font);
     font-weight:600;
-    color:var(--ink);
+    color:var(--md-sys-color-on-surface);
     white-space:nowrap;
     pointer-events:none;
   }
@@ -388,8 +361,8 @@ body.card-demo-page .page-decor{
 
   .btn-primary{
     width:100%; height:46px; border:none; border-radius:13px;
-    background:var(--ink); color:#FFFFFF;
-    font-family:'Inter', sans-serif; font-weight:600; font-size:13.5px;
+    background:var(--crowdpoll-filled-button); color:var(--crowdpoll-on-filled-button);
+    font-family:var(--crowdpoll-branding-labels-font); font-weight:600; font-size:13.5px;
     display:flex; align-items:center; justify-content:center;
     cursor:pointer;
   }
@@ -424,8 +397,8 @@ body.card-demo-page .page-decor{
     align-items:center;
     gap:8px;
     height:28px;
-    color:var(--ink);
-    font-family:'Inter', sans-serif;
+    color:var(--md-sys-color-on-surface);
+    font-family:var(--crowdpoll-branding-labels-font);
     font-weight:700;
     font-size:12.5px;
     letter-spacing:0.01em;
@@ -447,9 +420,9 @@ body.card-demo-page .page-decor{
   }
   /* Palette colors 1–3 — the same colors the top three results bars
      render in, tying the icon to the chart it links to. */
-  .live-bars i:nth-child(1){ background:#3B5FCC; height:60%; animation-delay:0s; }
-  .live-bars i:nth-child(2){ background:#B84A1F; height:100%; animation-delay:0.18s; }
-  .live-bars i:nth-child(3){ background:#1F8A6B; height:75%; animation-delay:0.36s; }
+  .live-bars i:nth-child(1){ background:#0000FF; height:60%; animation-delay:0s; }
+  .live-bars i:nth-child(2){ background:var(--crowdpoll-red); height:100%; animation-delay:0.18s; } /* NEGATIVE_COLOR, the No colour */
+  .live-bars i:nth-child(3){ background:var(--crowdpoll-green); height:75%; animation-delay:0.36s; } /* AFFIRMATIVE_COLOR, the Yes colour */
 
   @keyframes live-bar-bounce{
     0%, 100%{ transform:scaleY(0.55); }
@@ -498,7 +471,7 @@ body.card-demo-page .page-decor{
     border:1px solid var(--line);
     border-radius:11px;
     background:var(--paper);
-    color:var(--ink);
+    color:var(--md-sys-color-on-surface);
     display:flex; align-items:center; justify-content:center;
     cursor:pointer;
   }
@@ -517,11 +490,11 @@ body.card-demo-page .page-decor{
 }
 
 .live-results-title{
-  font-family:'Fraunces', serif;
+  font-family:var(--crowdpoll-branding-labels-font);
   font-weight:600;
   font-size:clamp(22px, 3vw, 30px);
   letter-spacing:-0.01em;
-  color:var(--ink);
+  color:var(--md-sys-color-on-surface);
   margin:0;
 }
 

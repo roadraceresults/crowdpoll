@@ -67,17 +67,18 @@ describe("the footer's Delete Account link", () => {
 describe("the footer's look (C1, TWEAKS07)", () => {
   it("is a primary-coloured band as wide as the header's column", () => {
     const css = readFileSync(path.resolve("src/public/footer-m3.css"), "utf8").replace(/\s+/g, " ");
-    expect(css).toContain("background:var(--md-sys-color-primary);");
-    expect(css).toContain("color:var(--md-sys-color-on-primary);");
+    expect(css).toContain("background:var(--crowdpoll-color-control);");
+    expect(css).toContain("color:var(--crowdpoll-color-on-control);");
     expect(css).toContain("width:min(calc(100% - 40px), calc(var(--max-width, 1280px) - 40px));");
     expect(css).toContain("margin:0 auto calc(16px + var(--cookie-banner-offset, 0px));");
   });
 
-  it("is drawn above the page glows, as the page itself is, so they never tint it", () => {
+  it("is drawn above the page glows, so they never tint it, and below the page, so the header and its menus cover it", () => {
     const footer = /\.site-footer\{([^}]*)\}/.exec(readFileSync(path.resolve("src/public/footer-m3.css"), "utf8").replace(/\s+/g, " "))![1]!;
     expect(footer).toContain("position:relative;");
-    expect(footer).toContain("z-index:1;");
+    expect(footer).toContain("z-index:0;");
     const tabs = readFileSync(path.resolve("src/public/tabs.css"), "utf8").replace(/\s+/g, " ");
+    expect(tabs).toMatch(/\.page\{ position:relative; z-index:1;/);
     expect(tabs).toMatch(/\.page-decor\{ position:fixed; inset:0; pointer-events:none; z-index:0;/);
   });
 });

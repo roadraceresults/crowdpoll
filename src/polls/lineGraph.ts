@@ -7,6 +7,7 @@ import { sql } from "kysely";
 import type { AppConfig } from "../config.js";
 import type { Cache } from "../cache/cache.js";
 import type { PollChoiceJson } from "../db/schema.js";
+import { isPaletteColor, normalizeColor } from "./barPalette.js";
 import type { Db } from "./store.js";
 import { TALLY_VOTERS, tallyDeltas } from "./lineGraphTally.js";
 
@@ -125,7 +126,8 @@ export function seriesFromTally(
     .map((choice) => ({
       id: choice.id,
       label: choice.label,
-      color: choice.color ?? null,
+      // A stored colour outside the palette is ignored: the graph takes the card's colour for the line.
+      color: isPaletteColor(choice.color) ? normalizeColor(choice.color)! : null,
       points: points.get(choice.id)!
     }));
 

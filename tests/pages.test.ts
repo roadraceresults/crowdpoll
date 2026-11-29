@@ -295,11 +295,11 @@ describe("The site favicon (FR-010)", () => {
     const svg = readFileSync(path.resolve("src/public/og-logo.svg"), "utf8");
     expect(svg).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 120 120">\s*<title>CrowdPoll<\/title>/);
     const bubble = "M96 6 H24 A14 14 0 0 0 10 20 V82 A14 14 0 0 0 24 96 H78 L100 116 L96 96 A14 14 0 0 0 110 82 V20 A14 14 0 0 0 96 6 Z";
-    expect(svg).toContain(`<path d="${bubble}" fill="#FAFAFA"/>`);
+    expect(svg).toContain(`<path d="${bubble}" fill="#FFFFFF"/>`);
     expect(svg).toContain(`<path d="${bubble}" fill="none" stroke="#000000" stroke-width="4.5" stroke-linejoin="round"/>`);
     expect(svg).toContain('<mask id="og-logo-front">');
-    expect(svg).toContain('<g mask="url(#og-logo-front)" fill="#E04A4A">');
-    expect(svg).toContain('<circle cx="42" cy="42" r="13" fill="#3FB34F"/>');
+    expect(svg).toContain('<g mask="url(#og-logo-front)" fill="#EC0606">');
+    expect(svg).toContain('<circle cx="42" cy="42" r="13" fill="#006120"/>');
     expect(svg).not.toMatch(/role=|aria-|<!--/);
   });
 

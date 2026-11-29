@@ -90,7 +90,10 @@ describe("the bar palette", () => {
 
   it("is sent to the browser in the configuration response", async () => {
     const res = await request(ctx.app).get("/api/config");
-    expect(res.body.barPalette).toEqual(BAR_PALETTE);
+    // Each colour of the creator's palette, with the hex it is drawn as in Dark.
+    expect(res.body.barPalette).toEqual(SERVED_BAR_PALETTE);
+    expect(res.body.barPalette.map((c: { name: string; hex: string }) => ({ name: c.name, hex: c.hex }))).toEqual(BAR_PALETTE);
+    expect(res.body.barPalette.map((c: { darkHex: string }) => c.darkHex)).toEqual(BAR_PALETTE_DARK.map((c) => c.hex));
   });
 
   it("sends the choice-label limit as choiceLabelMax, with no wizardChoiceMax", async () => {

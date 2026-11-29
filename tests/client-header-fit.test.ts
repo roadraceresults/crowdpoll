@@ -63,10 +63,12 @@ describe("one row", () => {
   });
 });
 
-describe("the user name", () => {
-  it("is the first thing to go, and the avatar and its menu stay", async () => {
+// A creator's row in the model: 849 px in full, 689 with the search icon, 609 with the label wrapped, 493 without the name.
+describe("the search box", () => {
+  it("is the first to narrow, to its icon, and the avatar and its menu stay", async () => {
     const home = await open(800, { user: MEMBER });
-    expect(fit(home)).toBe("no-name");
+    expect(fit(home)).toBe("search-icon");
+    expect(home.document.querySelector("#siteSearch .search-icon-btn")).not.toBeNull();
     expect(home.document.querySelector(".avatar-btn")).not.toBeNull();
     expect(home.document.querySelector(".avatar-menu")).not.toBeNull();
   });
@@ -76,12 +78,14 @@ describe("the user name", () => {
     await resizeTo(home, 900);
     expect(fit(home)).toBeNull();
   });
-});
 
-describe("the search box", () => {
-  it("goes next, when removing the name is not enough", async () => {
-    const home = await open(700, { user: MEMBER });
-    expect(fit(home)).toBe("no-name no-search");
+  it("opens the Search tab when its icon is clicked", async () => {
+    const home = await open(800, { user: MEMBER });
+    let opened = 0;
+    home.document.getElementById("tab-search")!.addEventListener("click", () => opened++);
+    const form = home.document.getElementById("siteSearch") as HTMLFormElement;
+    form.dispatchEvent(new home.window.Event("submit", { bubbles: true, cancelable: true }));
+    expect(opened).toBe(1);
   });
 
   it("hands its terms to the Search tab field, and takes them back", async () => {
@@ -92,8 +96,8 @@ describe("the search box", () => {
     const field = home.document.getElementById("searchTabBox") as HTMLInputElement;
 
     site.set("senate");
-    await resizeTo(home, 700);
-    expect(fit(home)).toBe("no-name no-search");
+    await resizeTo(home, 800);
+    expect(fit(home)).toBe("search-icon");
     expect(field.value).toBe("senate");
     expect(inputs).toContain("searchTabBox");
 
@@ -110,17 +114,50 @@ describe("the search box", () => {
     const home = await open(1400, { user: MEMBER });
     const field = home.document.getElementById("searchTabBox") as HTMLInputElement;
     field.value = "kept";
-    await resizeTo(home, 700);
+    await resizeTo(home, 800);
     expect(field.value).toBe("kept");
   });
 });
 
+describe("the user name, then the Create Poll label", () => {
+  it("wraps the label once the name can shrink no further", async () => {
+    const home = await open(650, { user: MEMBER });
+    expect(fit(home)).toBe("search-icon wrap-create");
+  });
+
+  it("hides the name last", async () => {
+    const home = await open(550, { user: MEMBER });
+    expect(fit(home)).toBe("search-icon wrap-create no-name");
+    expect(home.document.querySelector(".avatar-btn")).not.toBeNull();
+  });
+
+  function nameWidths(home: StubbedHome, clientWidth: number, scrollWidth: number) {
+    const name = home.document.getElementById("header-username")!;
+    Object.defineProperty(name, "clientWidth", { configurable: true, get: () => clientWidth });
+    Object.defineProperty(name, "scrollWidth", { configurable: true, get: () => scrollWidth });
+  }
+
+  it("counts a name cut short below 200 px as not fitting", async () => {
+    const home = await open(1400, { user: MEMBER });
+    nameWidths(home, 150, 260);
+    await resizeTo(home, 1400);
+    expect(fit(home)).toBe("search-icon wrap-create no-name");
+  });
+
+  it("lets a name be cut short at 200 px or wider", async () => {
+    const home = await open(1400, { user: MEMBER });
+    nameWidths(home, 220, 260);
+    await resizeTo(home, 1400);
+    expect(fit(home)).toBeNull();
+  });
+});
+
 describe("the logo, and a Create Poll link that is only there for a creator", () => {
-  it("is never given up: a guest's row ends at the search box, however narrow", async () => {
+  it("is never given up: a guest's row keeps the search icon, however narrow", async () => {
     const home = await open(650);
-    expect(fit(home)).toBe("no-name no-search");
+    expect(fit(home)).toBe("search-icon");
     await resizeTo(home, 600);
-    expect(fit(home)).toBe("no-name no-search");
+    expect(fit(home)).toBe("search-icon");
     expect(home.document.querySelector(".brand-logo") !== null).toBe(true);
   });
 
@@ -128,8 +165,9 @@ describe("the logo, and a Create Poll link that is only there for a creator", ()
     const home = await open(1400);
     const logo = home.document.querySelector(".brand-logo")!;
     expect(logo.querySelector("text")).toBeNull();
-    expect(logo.querySelector('g[mask="url(#brand-logo-front)"][fill="#E04A4A"]')!.children.length).toBe(2);
-    expect(logo.querySelectorAll('[fill="#3FB34F"]').length).toBe(2);
+    expect(logo.querySelector('g[mask="url(#brand-logo-front)"][fill="#EC0606"]')!.children.length).toBe(2);
+    expect(logo.querySelectorAll('[fill="#006120"]').length).toBe(2);
+    expect(logo.querySelectorAll('[fill="#FFFFFF"]').length).toBe(1);
     expect(logo.querySelector('[stroke="#000000"]') !== null).toBe(true);
   });
 
@@ -143,22 +181,22 @@ describe("the logo, and a Create Poll link that is only there for a creator", ()
   it("keeps the link for a user who may create polls", async () => {
     const home = await open(500, { user: MEMBER });
     expect(home.document.querySelector(".header-nav-link") !== null).toBe(true);
-    expect(fit(home)).toBe("no-name no-search");
+    expect(fit(home)).toBe("search-icon wrap-create no-name");
   });
 
-  it("has no link for a user without permission, and fits once the name and the search box are gone", async () => {
+  it("has no link for a user without permission, and fits once the search box is an icon and the name is gone", async () => {
     const home = await open(500, { user: PLAIN_MEMBER });
     expect(home.document.querySelector(".header-nav-link")).toBeNull();
-    expect(fit(home)).toBe("no-name no-search");
+    expect(fit(home)).toBe("search-icon wrap-create no-name");
   });
 });
 
 describe("re-measuring", () => {
   it("follows a resize, and gives the hidden parts back in reverse order", async () => {
     const home = await open(600);
-    expect(fit(home)).toBe("no-name no-search");
+    expect(fit(home)).toBe("search-icon");
     await resizeTo(home, 680);
-    expect(fit(home)).toBe("no-name no-search");
+    expect(fit(home)).toBe("search-icon");
     await resizeTo(home, 700);
     expect(fit(home)).toBeNull();
   });
@@ -167,7 +205,7 @@ describe("re-measuring", () => {
     const home = await open(700);
     expect(fit(home)).toBeNull();
     await signInAs(home, MEMBER);
-    expect(fit(home)).toBe("no-name no-search");
+    expect(fit(home)).toBe("search-icon");
     await signInAs(home, null);
     expect(fit(home)).toBeNull();
   });
@@ -187,18 +225,18 @@ describe("re-measuring", () => {
     expect(fit(home)).toBeNull();
     release();
     await home.settle(30);
-    expect(fit(home)).toBe("no-name no-search");
+    expect(fit(home)).toBe("search-icon");
   });
 
   it("removes its mark when the window becomes a phone, and restores it when it becomes wide", async () => {
     const home = await open(650);
-    expect(fit(home)).toBe("no-name no-search");
+    expect(fit(home)).toBe("search-icon");
     home.setPhone(true);
     await home.settle(30);
     expect(fit(home)).toBeNull();
     home.setPhone(false);
     await home.settle(30);
-    expect(fit(home)).toBe("no-name no-search");
+    expect(fit(home)).toBe("search-icon");
   });
 
   it("measures again when the header or one of its children changes size", async () => {
@@ -229,7 +267,7 @@ describe("re-measuring", () => {
     model.setClientWidth(700);
     watching?.callback();
     await home.settle(30);
-    expect(fit(home)).toBe("no-name no-search");
+    expect(fit(home)).toBe("search-icon");
   });
 
   it("evaluates once for several triggers in the same frame", async () => {
@@ -242,5 +280,40 @@ describe("re-measuring", () => {
     }) as typeof home.window.requestAnimationFrame;
     for (let i = 0; i < 3; i++) home.window.dispatchEvent(new home.window.Event("resize"));
     expect(frames).toBe(1);
+  });
+});
+
+describe("the user name on phones", () => {
+  // The name's lines as the browser lays them out: two shown, a third cut off by the two-line clamp.
+  function layOutName(home: StubbedHome, clientWidth: number) {
+    const name = home.document.getElementById("header-username")!;
+    Object.defineProperty(name, "clientWidth", { configurable: true, get: () => clientWidth });
+    name.getBoundingClientRect = () => ({ bottom: 40 }) as DOMRect;
+    home.document.createRange = () => ({
+      selectNodeContents: () => {},
+      getClientRects: () => [{ width: 60, bottom: 20 }, { width: 80, bottom: 40 }, { width: 200, bottom: 60 }]
+    }) as unknown as Range;
+    return name;
+  }
+
+  it("narrows the name's box to its widest shown line, so the room left over goes beside the logo", async () => {
+    const home = await open(400, { phone: true, user: MEMBER });
+    const name = layOutName(home, 120);
+    await resizeTo(home, 400);
+    expect(name.style.width).toBe("80px");
+  });
+
+  it("leaves the box alone when its widest line fills it", async () => {
+    const home = await open(400, { phone: true, user: MEMBER });
+    const name = layOutName(home, 80);
+    await resizeTo(home, 400);
+    expect(name.style.width).toBe("");
+  });
+
+  it("leaves the box alone off phones", async () => {
+    const home = await open(1400, { user: MEMBER });
+    const name = layOutName(home, 120);
+    await resizeTo(home, 1400);
+    expect(name.style.width).toBe("");
   });
 });

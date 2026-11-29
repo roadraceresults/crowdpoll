@@ -172,3 +172,19 @@ describe("the Privacy Policy and Terms of Service pages (A1, A2)", () => {
     expect(res.body.termsVersion).toBe(TERMS_VERSION);
   });
 });
+
+describe("the FAQ and Contact Us pages", () => {
+  it("are empty pages styled as the Terms of Service is, each with its own title", () => {
+    const shell = (html: string) => html.replace(/<title>[^<]*<\/title>|<meta name="description"[^>]*>|<main class="legal-doc">[\s\S]*<\/main>/g, "");
+    const terms = shell(source("terms.html"));
+    for (const [name, title, h1] of [
+      ["faq.html", "FAQ · CrowdPoll", "Frequently Asked Questions"],
+      ["contact.html", "Contact Us · CrowdPoll", "Contact Us"]
+    ] as const) {
+      const html = source(name);
+      expect(shell(html), name).toBe(terms);
+      expect(html).toContain(`<title>${title}</title>`);
+      expect(html).toMatch(new RegExp(`<main class="legal-doc">\\s*<h1>${h1}</h1>\\s*</main>`));
+    }
+  });
+});

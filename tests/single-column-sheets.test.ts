@@ -49,11 +49,17 @@ function blockBody(css: string, marker: string): string {
 }
 
 describe("the single-column sheets", () => {
-  it("hold their layout rules in the phone block and outside it only hide the new controls and style the Search tab field, shown at every width", () => {
+  it("hold their layout rules in the phone block and outside it only hide More and style the all-tabs menu and the Search tab field, shown at every width", () => {
     const outsideHome = flat(split(home).outside).trim();
-    expect(outsideHome.startsWith(".tab-menu-btn, .tab-menu, .tab-more{ display:none; }")).toBe(true);
-    const rest = outsideHome.slice(".tab-menu-btn, .tab-menu, .tab-more{ display:none; }".length);
-    const selectors = [...rest.matchAll(/([^{}]+)\{/g)].map((match) => match[1].trim());
+    expect(outsideHome.startsWith(".tab-more{ display:none; } #tabBar{ flex-grow:1; }")).toBe(true);
+    const rest = outsideHome.slice(".tab-more{ display:none; } #tabBar{ flex-grow:1; }".length);
+    const all = [...rest.matchAll(/([^{}]+)\{/g)].map((match) => match[1].trim());
+    // The all-tabs button and its menu, at every width, then the Search tab field.
+    const firstSearch = all.indexOf(".search-tab-form");
+    for (const selector of all.slice(0, firstSearch)) expect(selector).toMatch(/^(\.tab-menu|@media \(hover:hover\))/);
+    expect(all.slice(0, firstSearch)).toContain(".tab-menu-btn");
+    expect(all.slice(0, firstSearch)).toContain(".tab-menu");
+    const selectors = all.slice(firstSearch);
     expect(selectors).toEqual([
       ".search-tab-form",
       ".search-tab-form input",
@@ -66,7 +72,8 @@ describe("the single-column sheets", () => {
     expect(rest).toMatch(/\.search-tab-form\{[^}]*box-sizing:border-box;[^}]*max-width:480px;[^}]*margin:0 auto 12px;/);
     expect(home).not.toContain("no-search");
     expect(flat(split(home).inside)).not.toContain(".search-tab-form");
-    expect(flat(split(header).outside).trim()).toBe(".avatar-menu-create-poll{ display:none; } .header-search-tab-btn{ display:none; }");
+    expect(flat(split(header).outside).trim()).toMatch(/\.avatar-menu-create-poll-reason\{ font-weight:400; \} \.header-search-tab-btn\{ display:none; \}$/);
+    expect(header).not.toContain(".avatar-menu-create-poll{ display:none; }");
   });
 
   it("set no marker for the poll card, which asks the phone query itself", () => {
@@ -135,10 +142,19 @@ describe("the tab bar", () => {
     expect(wide).toContain(":root{ --tab-label-scale:0.9; }");
   });
 
+  it("between 641 and 900 px stacks each Body Medium label on one line under a 20 px icon, in a 50 px tab, and hides More; phones keep theirs", () => {
+    const above = wide.slice(wide.indexOf("@media (min-width:641px){"));
+    expect(above).toContain("#tabBar .tab{ flex-direction:column; align-items:center; gap:2px; padding:0 12px; height:50px; font-size:var(--md-sys-typescale-body-medium-size); line-height:var(--md-sys-typescale-body-medium-line-height); white-space:nowrap; }");
+    expect(above).toContain("#tabBar .tab .tab-icon{ width:20px; height:20px; }");
+    expect(above).toContain("#tabBar .tab-more{ display:none; }");
+    expect(wide).toMatch(/#tabBar \.tab\{ flex-direction:row;[^}]*font-size:var\(--md-sys-typescale-label-small-size\);/);
+    expect(wide).toContain("#tabBar .tab .tab-icon{ width:16px; height:16px; }");
+  });
+
   it("lays each tab out in a row, its 11 px label wrapped to its longest word, at least 48 px tall with a 16 px icon, behind a 32 px fade", () => {
     expect(wide).toContain(":root{ --tab-fade:32px; }");
     expect(wide).toContain("#tabBar .tab{ flex-direction:row; width:min-content; min-width:0; height:auto; min-height:48px; gap:2px; padding:0px 10px 2px 0px; white-space:normal; font-size:var(--md-sys-typescale-label-small-size); line-height:var(--md-sys-typescale-label-small-line-height); font-weight:var(--md-sys-typescale-label-small-weight); letter-spacing:var(--md-sys-typescale-label-small-tracking); text-align:left; }");
-    expect(wide).toContain("#tabBar .tab.is-active::after{ left:0; right:10px; }");
+    expect(wide).not.toContain("#tabBar .tab.is-active::after{");
     expect(wide).toMatch(/#tabBar\{[^}]*margin-left:0; scroll-padding:0 var\(--tab-fade\);/);
     expect(wide).toContain("#tabBar .tab .tab-icon{ width:16px; height:16px; }");
     expect(wide).toMatch(/#tabBar \.tab-more\{[^}]*display:inline-flex;[^}]*min-height:48px; gap:2px; padding:0px 10px 2px 0px;[^}]*font-size:var\(--md-sys-typescale-label-small-size\);/);
@@ -156,10 +172,12 @@ describe("the tab bar", () => {
 
   it("draws the highlight behind the menu button, slight on hover and stronger when pressed", () => {
     expect(wide).toContain("--tab-hover-opacity:0.08; --tab-press-opacity:0.2;");
-    expect(wide).toMatch(/\.tab-menu-btn::before\{[^}]*width:32px; height:32px;[^}]*border-radius:50%;[^}]*opacity:0;/);
-    expect(wide).toMatch(/@media \(hover:hover\)\{ \.tab-menu-btn:hover::before\{ opacity:var\(--tab-hover-opacity\); \} \}/);
-    expect(wide).toContain(".tab-menu-btn:active::before{ opacity:var(--tab-press-opacity); }");
-    expect(wide).toContain(".tab-menu-btn[aria-expanded=\"true\"]::before{ opacity:var(--tab-hover-opacity); }");
+    // The button's rules apply at every width; the strengths have their 900 px values as fallbacks above it.
+    const menu = flat(home);
+    expect(menu).toMatch(/\.tab-menu-btn::before\{[^}]*width:32px; height:32px;[^}]*border-radius:50%;[^}]*opacity:0;/);
+    expect(menu).toMatch(/@media \(hover:hover\)\{ \.tab-menu-btn:hover::before\{ opacity:var\(--tab-hover-opacity, 0\.08\); \} \}/);
+    expect(menu).toContain(".tab-menu-btn:active::before{ opacity:var(--tab-press-opacity, 0.2); }");
+    expect(menu).toContain(".tab-menu-btn[aria-expanded=\"true\"]::before{ opacity:var(--tab-hover-opacity, 0.08); }");
   });
 });
 
@@ -186,9 +204,26 @@ describe("the Refresh row", () => {
     expect(wide).not.toContain("data-active");
   });
 
-  it("puts the all-tabs button on the same row, flush right, and opens its menu from there", () => {
-    expect(wide).toContain(".tab-menu-btn{ position:absolute; right:var(--tab-edge); top:100%; width:40px; height:40px; }");
-    expect(wide).toMatch(/\.tab-menu\{[^}]*top:calc\(100% \+ 40px\);[^}]*right:var\(--tab-edge\);/);
+  it("puts the all-tabs button in the row at every width, last and flush right as a kebab, and opens its menu just under the row", () => {
+    const menu = flat(home);
+    expect(menu).not.toMatch(/(^|[\s}])\.tab-menu-btn[,{][^}]*display:none/);
+    // Last in the row: after Refresh, which sits at the row's right above 900 px.
+    expect(menu).toContain(".tab-menu-btn{ order:1; align-self:center; width:40px; height:40px; margin-right:-8px; color:var(--md-sys-color-on-surface); }");
+    expect(menu).toContain(".tab-menu-btn .tab-menu-list{ display:none; }");
+    expect(menu).toContain(".tab-menu-kebab-dot{ fill:var(--tab-bar-background); }");
+    expect(menu).toMatch(/\.tab-menu\{[^}]*top:100%;[^}]*right:var\(--tab-edge, 0px\);/);
+    expect(menu).toContain("font-size:calc(var(--md-sys-typescale-title-small-size) * var(--tab-label-scale, 1));");
+    // The tabs take the row's spare width, so the kebab stays at the right edge when Refresh is hidden (Live Results) or absent (the other pages).
+    expect(menu.startsWith(".tab-more{ display:none; } #tabBar{ flex-grow:1; }")).toBe(true);
+    // The Refresh icon under the row takes the right-hand place when the Back arrow holds the left.
+    expect(wide).toContain(".tab-bar-wrap:has(> #maximizedBack:not([hidden])) .tab-refresh--icon{ left:auto; right:var(--tab-edge); }");
+  });
+
+  it("puts the scroll arrows in the row, so the right one sits just left of the all-tabs button", () => {
+    expect(wide).toContain(".tab-scroll-arrow:not([hidden]){ position:relative; bottom:auto; flex:0 0 auto; align-self:center; overflow:visible; }");
+    const html = readFileSync(path.join(publicDir, "index.html"), "utf8");
+    expect(html.indexOf('id="tabScrollRightArrow"')).toBeLessThan(html.indexOf('id="tabMenuBtn"'));
+    expect(html.indexOf('id="tabScrollLeftArrow"')).toBeLessThan(html.indexOf('id="tabBar"'));
   });
 
   it("keeps the menu and the row's variables out of the phone block", () => {
@@ -200,7 +235,9 @@ describe("the Refresh row", () => {
 
   it("draws the all-tabs icon as three dots before three lines", () => {
     const html = readFileSync(path.join(publicDir, "index.html"), "utf8");
-    const icon = html.slice(html.indexOf('id="tabMenuBtn"'), html.indexOf('id="tabMenu"'));
+    // The list icon; the button's kebab icon, shown on phones instead, is its own svg.
+    const button = html.slice(html.indexOf('id="tabMenuBtn"'), html.indexOf('id="tabMenu"'));
+    const icon = button.slice(button.indexOf('<svg class="tab-menu-list"'), button.indexOf("</svg>", button.indexOf('<svg class="tab-menu-list"')));
     expect(icon.match(/<circle /g)).toHaveLength(3);
     expect(icon.match(/h18v2H9z/g)).toHaveLength(3);
     expect(icon.indexOf("<circle")).toBeLessThan(icon.indexOf("<path"));
@@ -221,15 +258,17 @@ describe("the compact header", () => {
     );
   });
 
-  it("hides the icon, the search box, the Create Poll link and the user name", () => {
+  it("hides only the search box, which the Search icon stands for; the logo, Create Poll and the user name stay", () => {
     expect(inside).not.toContain(".brand-logo{ display:none; }");
-    expect(inside).toContain(".header-nav, #header-username, .header-search{ display:none; }");
+    expect(inside).toContain(".btn-header-primary{ height:24px; } .header-search{ display:none; }");
+    expect(inside).not.toMatch(/\.header-nav|#header-username/);
   });
 
-  it("shows the avatar menu's Create Poll item, dimmed with a reason when it is disabled", () => {
-    expect(inside).toContain(".avatar-menu-create-poll{ display:flex; }");
-    expect(inside).toContain('.avatar-menu-create-poll[aria-disabled="true"]{');
-    expect(inside).toContain(".avatar-menu-create-poll-reason{");
-    expect(inside).toContain('.avatar-menu-create-poll[aria-disabled="true"] .avatar-menu-label{');
+  it("shows the menu's Create Poll item at every width, dimmed with a reason when it is disabled", () => {
+    const outside = flat(split(header).outside);
+    expect(inside).not.toContain(".avatar-menu-create-poll");
+    expect(outside).toContain('.avatar-menu-create-poll[aria-disabled="true"]{');
+    expect(outside).toContain(".avatar-menu-create-poll-reason{");
+    expect(outside).toContain('.avatar-menu-create-poll[aria-disabled="true"] .avatar-menu-label{');
   });
 });

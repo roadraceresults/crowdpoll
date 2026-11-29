@@ -193,14 +193,65 @@ describe("the all-tabs menu", () => {
     expect(home.document.activeElement).toBe(items[3]);
     items[3].dispatchEvent(new home.window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
     expect(home.document.activeElement).toBe(items[4]);
+    // Home goes to the Refresh icon above the tabs, the menu's first item.
+    const refresh = home.document.querySelector<HTMLElement>("#tabMenu .tab-menu-action")!;
     items[4].dispatchEvent(new home.window.KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
+    expect(home.document.activeElement).toBe(refresh);
+    refresh.dispatchEvent(new home.window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
     expect(home.document.activeElement).toBe(items[0]);
-    items[0].dispatchEvent(new home.window.KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+    refresh.dispatchEvent(new home.window.KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
+    refresh.dispatchEvent(new home.window.KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
     expect(home.document.activeElement).toBe(items[SHOWN_TABS - 1]);
 
     home.document.dispatchEvent(new home.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(byId(home, "tabMenu").hidden).toBe(true);
     expect(home.document.activeElement).toBe(byId(home, "tabMenuBtn"));
+  });
+
+  it("starts with a row holding a Refresh icon, and puts a line between related tabs", async () => {
+    const home = await open();
+    byId(home, "tabMenuBtn").click();
+    const menu = byId(home, "tabMenu");
+    const kinds = Array.from(menu.children).map((child) =>
+      child.classList.contains("tab-menu-divider") ? "|" : child.classList.contains("tab-menu-actions") ? "actions" : (child as HTMLElement).dataset.tab
+    );
+    const tabs = kinds.filter((kind) => kind !== "|" && kind !== "actions");
+    expect(kinds[0]).toBe("actions");
+    expect(kinds[1]).toBe("|");
+    // A line wherever the group changes: Home | Your Polls, Shared With You, Your Votes | Trending, Newest, Following | Search.
+    const groups: Record<string, number> = { home: 0, "your-polls": 1, "shared-with-you": 1, "your-votes": 1, trending: 2, newest: 2, watching: 2, live: 2, search: 3 };
+    const expected: string[] = ["actions", "|"];
+    tabs.forEach((tab, i) => {
+      if (i > 0 && groups[tab!] !== groups[tabs[i - 1]!]) expected.push("|");
+      expected.push(tab!);
+    });
+    expect(kinds).toEqual(expected);
+    expect(kinds.filter((kind) => kind === "|").length).toBeGreaterThan(1);
+    for (const line of Array.from(menu.querySelectorAll(".tab-menu-divider"))) expect(line.getAttribute("role")).toBe("separator");
+    const refresh = menu.querySelector<HTMLElement>(".tab-menu-actions .tab-menu-action")!;
+    expect(refresh.getAttribute("role")).toBe("menuitem");
+    expect(refresh.getAttribute("aria-label")).toBe("Refresh");
+    expect(refresh.querySelector("svg")).not.toBeNull();
+  });
+
+  it("presses the Tab Bar's Refresh from its icon, and shows it unavailable while that one is", async () => {
+    const home = await open();
+    const bar = byId(home, "refreshBtn");
+    let pressed = 0;
+    bar.addEventListener("click", () => pressed++);
+    bar.removeAttribute("aria-disabled");
+    byId(home, "tabMenuBtn").click();
+    home.document.querySelector<HTMLElement>("#tabMenu .tab-menu-action")!.click();
+    expect(pressed).toBe(1);
+    expect(byId(home, "tabMenu").hidden).toBe(true);
+
+    bar.setAttribute("aria-disabled", "true");
+    byId(home, "tabMenuBtn").click();
+    const refresh = home.document.querySelector<HTMLElement>("#tabMenu .tab-menu-action")!;
+    expect(refresh.getAttribute("aria-disabled")).toBe("true");
+    refresh.click();
+    expect(pressed).toBe(1);
+    expect(byId(home, "tabMenu").hidden).toBe(false);
   });
 
   it("closes on a tap outside", async () => {
@@ -209,6 +260,28 @@ describe("the all-tabs menu", () => {
     home.document.body.click();
     expect(byId(home, "tabMenu").hidden).toBe(true);
     expect(byId(home, "tabMenuBtn").getAttribute("aria-expanded")).toBe("false");
+  });
+  it("closes on a tap on a control that stops its click, such as the header's menu button", async () => {
+    const home = await open();
+    const stopper = home.document.createElement("button");
+    stopper.addEventListener("click", (event) => event.stopPropagation());
+    home.document.body.appendChild(stopper);
+    byId(home, "tabMenuBtn").click();
+    stopper.click();
+    expect(byId(home, "tabMenu").hidden).toBe(true);
+  });
+
+  it("and the header's menu close each other", async () => {
+    const home = await open({ scripts: ["app.js", "tabBarScroll.js"] });
+    const headerButton = home.document.querySelector(".header-user .avatar-btn") as HTMLButtonElement;
+    const headerMenu = home.document.querySelector(".avatar-menu") as HTMLElement;
+    byId(home, "tabMenuBtn").click();
+    headerButton.click();
+    expect(byId(home, "tabMenu").hidden).toBe(true);
+    expect(headerMenu.hidden).toBe(false);
+    byId(home, "tabMenuBtn").click();
+    expect(headerMenu.hidden).toBe(true);
+    expect(byId(home, "tabMenu").hidden).toBe(false);
   });
 });
 
