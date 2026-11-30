@@ -9,7 +9,7 @@ import type { Poll } from "../src/polls/store.js";
 
 const ADMIN = "admin-rows-ui@example.com";
 const HELD = "Finish editing the open poll first";
-const SCRIPTS = ["app.js", "notesEditor.js", "adminCard.js", "adminList.js"];
+const SCRIPTS = ["app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"];
 let ctx: TestContext;
 let cookie: string;
 let page: BrowserPage | null = null;

@@ -738,7 +738,7 @@
     try {
       const res = await fetch("/api/me");
       if (!res.ok) return false;
-      return (await res.json()).isAdmin === true;
+      return (await res.json())?.isAdmin === true;
     } catch {
       return false;
     }

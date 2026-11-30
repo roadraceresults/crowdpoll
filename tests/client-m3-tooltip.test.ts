@@ -4,7 +4,7 @@ import { makePoll, polls } from "./helpers/poll-fixtures.js";
 import { openPage, type BrowserPage } from "./helpers/browser.js";
 import { trendingSweep } from "../src/polls/sweeps.js";
 
-const HOME_SCRIPTS = ["app.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
+const HOME_SCRIPTS = ["app.js", "discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
 
 let ctx: TestContext;
 let page: BrowserPage | null = null;

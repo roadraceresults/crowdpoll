@@ -34,7 +34,7 @@ const address = (p: BrowserPage) => p.window.location.search;
 const panel = (p: BrowserPage) => p.document.querySelector('.tab-panel[data-panel="search"]')!;
 const maximizedShown = (p: BrowserPage) => !panel(p).querySelector(".maximized-card-grid")!.hasAttribute("hidden");
 const cardTitled = (p: BrowserPage, title: string) =>
-  Array.from(panel(p).querySelectorAll(".card-viewport")).find((card) => card.querySelector(".card-front .question")?.textContent === title)!;
+  Array.from(panel(p).querySelectorAll(".card-viewport")).find((card) => card.querySelector(".card-front .poll-title")?.textContent === title)!;
 
 // The answer to a query is cached across tests, so each test searches for its own words.
 describe("search terms in the address", () => {
@@ -85,7 +85,7 @@ describe("search terms in the address", () => {
     await polls(ctx).insertMany([poll, makePoll({ title: "Quantum percolator" })]);
     const p = await arrive(`?open=${poll._id}&tab=search&q=percolator`);
     expect(maximizedShown(p)).toBe(true);
-    expect(panel(p).querySelector(".maximized-card-grid .question")!.textContent).toBe("Teapot");
+    expect(panel(p).querySelector(".maximized-card-grid .poll-title")!.textContent).toBe("Teapot");
 
     p.document.dispatchEvent(new p.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await p.settle(50);

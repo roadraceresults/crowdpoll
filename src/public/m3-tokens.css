@@ -53,6 +53,8 @@
   /* Every filled button (Cast, Save, Send, a card-shell action): white on green 100 %, the same in both schemes. */
   --crowdpoll-filled-button:var(--crowdpoll-green-100-percent);
   --crowdpoll-on-filled-button:#FFFFFF;
+  /* The label and mark of a selected ballot row, on its deepened choice colour. */
+  --crowdpoll-on-selected-choice:#FFFFFF;
   
   --crowdpoll-color-alternate-control:var(--crowdpoll-tan-light);
   --crowdpoll-color-on-alternate-control:#000000;
@@ -140,6 +142,7 @@
   --crowdpoll-color-on-control:#FFFFFF;
   --crowdpoll-color-control-on-card:var(--crowdpoll-green-50-percent);
   --crowdpoll-color-on-control-on-card:#00391E;
+  --crowdpoll-on-selected-choice:#FFFFFF;
 
   --crowdpoll-color-alternate-control:var(--crowdpoll-tan-light);
   --crowdpoll-color-on-alternate-control:#000000;
@@ -304,6 +307,10 @@
      maximized; the phone block below sets the phone sizes. */
   --crowdpoll-notes-size:13px;
   --crowdpoll-notes-large-size:15px;
+  /* The line spacing of the notes and Voting Instruction boxes, as a multiple of their font size:
+     on the poll grid, and on the maximized card. */
+  --crowdpoll-notes-poll-grid-line-height:1.25;
+  --crowdpoll-notes-maximized-line-height:2;
   /* The menus (avatar menu, the Tab Bar's menu): Roboto, the committed sans already used by the footer and the legal
      pages, at a medium weight like a newspaper's section bar. Set here for the menu redesign; no rule reads it yet. */
   --crowdpoll-menu-font:'Roboto', sans-serif;

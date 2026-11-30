@@ -75,7 +75,8 @@ describe("session cache-aside", () => {
       .where("token", "=", tokenOfCookie(cookie))
       .execute();
     const res = await request(ctx.app).get("/api/me").set("Cookie", cookie);
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(200);
+    expect(res.body).toBeNull();
     expect(await ctx.cache.get(key)).toBeNull();
   });
 
@@ -87,7 +88,7 @@ describe("session cache-aside", () => {
     const out = await request(ctx.app).post("/api/auth/logout").set("Cookie", cookie);
     expect(out.status).toBe(204);
     expect(await ctx.cache.get(key)).toBeNull();
-    expect((await request(ctx.app).get("/api/me").set("Cookie", cookie)).status).toBe(401);
+    expect((await request(ctx.app).get("/api/me").set("Cookie", cookie)).body).toBeNull();
   });
 
   it("a profile rename drops the cached copy so the new name is served", async () => {

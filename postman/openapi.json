@@ -2400,19 +2400,27 @@
           "profile"
         ],
         "operationId": "getProfile",
-        "summary": "Current user's profile",
+        "summary": "Current user's profile, or null for a guest",
         "security": [
           {
             "sessionCookie": []
-          }
+          },
+          {}
         ],
         "responses": {
           "200": {
-            "description": "Profile (emailAddress present in both modes, read-only under oauth; clientSecret never returned)",
+            "description": "Profile (emailAddress present in both modes, read-only under oauth; clientSecret never returned), or null when there is no session (a guest, or a session that has ended): a guest is an expected answer, so it is not an error status",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Profile"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Profile"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               }
             },
@@ -2427,9 +2435,6 @@
                 }
               }
             }
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
           },
           "429": {
             "description": "More than ENV_PAGE_LOADS_PER_MINUTE page loads in a minute from this session or address; the page renders its stored copy with a notice",
@@ -7461,7 +7466,7 @@
             }
           },
           "422": {
-            "description": "UNACCEPTABLE_LANGUAGE \"This choice uses language that isn't allowed.\"",
+            "description": "UNACCEPTABLE_LANGUAGE \"The added choice uses language that is not permitted.\"",
             "content": {
               "application/json": {
                 "schema": {

@@ -148,7 +148,7 @@
 
   .poll-admin-card .wizard-summary{ padding:12px 16px; }
   .poll-admin-card .wizard-summary:empty{ display:none; }
-  .poll-admin-card .wizard-summary .question{
+  .poll-admin-card .wizard-summary .poll-title{
     font-size:var(--md-sys-typescale-title-large-size);
     line-height:var(--md-sys-typescale-title-large-line-height);
   }
@@ -161,8 +161,8 @@
   .poll-admin-card .wizard-summary-title + .wizard-summary-text,
   .poll-admin-card .wizard-summary-subtitle + .wizard-summary-text{ margin-top:8px; }
   .poll-admin-card .wizard-summary-link{ padding-block:3px; }
-  .poll-admin-card .wizard-summary .question .wizard-summary-link,
-  .poll-admin-card .wizard-summary .subtitle .wizard-summary-link{ padding-block:3px; }
+  .poll-admin-card .wizard-summary .poll-title .wizard-summary-link,
+  .poll-admin-card .wizard-summary .poll-subtitle .wizard-summary-link{ padding-block:3px; }
   .poll-admin-card .wizard-summary-swatch{ width:28px; height:28px; }
   .poll-admin-card .wizard-summary-copy-link{
     display:flex;

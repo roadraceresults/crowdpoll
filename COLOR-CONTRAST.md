@@ -11,8 +11,8 @@ The standard is [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA, measured wit
 
 - text at least 4.5:1 against what it sits on; a control's boundary, a selected state or a chart mark at least 3:1;
 - house rules above that: 7:1 for text on a vote row, an amber selected row and a result bar's track; 4.5:1 for text
-  over a bar's fill (black or white), which is also the rule for a selected vote row, drawn in its bar's fill and
-  text-on-fill colours (TWEAK30); 1.5:1 for a bar's track against the card unless `--bar-track-contrast` (or its `-dark`
+  over a bar's fill (black or white), and white text at 4.5:1 on a selected vote row, drawn in its bar's fill
+  darkened until white reaches it; 1.5:1 for a bar's track against the card unless `--bar-track-contrast` (or its `-dark`
   twin) in `m3-tokens.css` sets another ratio; a card's border at least 1.5:1 and below
   3:1 against the card and the page, so it frames the card without outshouting its content.
 
@@ -92,8 +92,13 @@ never changed. `pollCard.js` derives what is drawn from it, once per colour and 
 - **Text on the fill**: black or white, whichever contrasts more with the fill (never below 4.58:1); a colour listed
   in `TEXT_ON_FILL_OVERRIDES` keeps its chosen text colour only while that reaches 4.5:1.
 
-Each row carries these as `--bar-fill`, `--bar-track`, `--bar-ink`, `--bar-ink-on-fill` and their `-dark` twins;
-the stylesheet picks the scheme's set.
+- **Selected vote row**: the fill, its HSL lightness lowered in 0.01 steps until white (`--crowdpoll-on-selected-choice`,
+  `#FFFFFF` in both schemes) reaches 4.5:1 on it; a fill that already reaches it is used as it is. The row's label,
+  radio ring, dot and check are white. `tests/color-contrast.test.ts` checks every colour, Light and Dark, here rather
+  than in Required pairs, since the fill differs per colour.
+
+Each row carries these as `--bar-fill`, `--bar-track`, `--bar-ink`, `--bar-ink-on-fill`, `--bar-fill-selected` and
+their `-dark` twins; the stylesheet picks the scheme's set.
 
 The base palette (`RESULTS_PALETTE_ENTRIES` in `pollCard.js`, `RESULTS_PALETTE` in `src/polls/barPalette.ts`) is the
 reviewed original, in the order that keeps neighbouring bars from clashing. The creator's palette is the Yes and No
@@ -209,6 +214,12 @@ White is not one of them: it stays `#FFFFFF`. The Google sign-in button's border
 `--line` and `--track` are 20%; their other colours are their own.
 
 ## Change log
+
+### 2026-11-29 — white text on a selected ballot row
+
+A selected vote row was drawn in its bar's fill and text-on-fill colour, so some rows were selected in black text.
+It is now always white (`--crowdpoll-on-selected-choice`, new, `#FFFFFF` in both schemes) on the bar's fill darkened
+until white reaches 4.5:1 (`--bar-fill-selected`, `--bar-fill-selected-dark`).
 
 ### 2026-11-28 — the extras tab row on the outline colour
 

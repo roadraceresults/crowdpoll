@@ -13,7 +13,7 @@ let page: BrowserPage | null = null;
 let users = 0;
 
 const MAX_CHOICES = 12;
-const SCRIPTS = ["app.js", "sharePoll.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
+const SCRIPTS = ["app.js", "sharePoll.js", "discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
 
 beforeAll(async () => {
   ctx = await startTestContext({ ENV_MAX_CHOICES: String(MAX_CHOICES), ENV_MIN_VOTE_REFRESH_INTERVAL: "5000", ENV_MIN_MANUAL_REFRESH_INTERVAL: "100" });
@@ -85,7 +85,7 @@ const choicePosts = (p: BrowserPage) => p.requests.filter((r) => r.method === "P
 const snackbar = (p: BrowserPage) => p.document.querySelector(".m3-snackbar")?.textContent ?? "";
 
 async function flip(p: BrowserPage) {
-  (card(p).querySelector(".vote-btn") as HTMLButtonElement).click();
+  (card(p).querySelector(".result-row") as HTMLButtonElement).click();
   await p.settle();
 }
 
@@ -203,7 +203,7 @@ describe("the add-your-own row on the voting face", () => {
     expect(input.getAttribute("enterkeyhint")).toBe("enter");
     expect(input.maxLength).toBe(35);
     expect(input.getAttribute("aria-label")).toBe("Add your own choice");
-    expect(input.placeholder).toBe("Enter your own choice, then press Enter.");
+    expect(input.placeholder).toBe("You may enter your own choice, then press Enter.");
     expect(support(page).classList.contains("add-own-support")).toBe(true);
     expect(support(page).getAttribute("aria-live")).toBe("polite");
     expect(support(page).hidden).toBe(true);
@@ -216,7 +216,7 @@ describe("the add-your-own row on the voting face", () => {
     await seed(voter);
     page = await openShared(voter.cookie, "shared-with-you", touchOnly);
     await flip(page);
-    expect(field(page).placeholder).toBe("Enter your own choice, then press ↵.");
+    expect(field(page).placeholder).toBe("You may enter your own choice, then press ↵.");
   });
 });
 
@@ -304,7 +304,7 @@ describe("Enter in the add-your-own row", () => {
     await flip(page);
     type(page, "shit");
     await enter(page);
-    expect(support(page).textContent).toBe("This choice uses language that isn't allowed.");
+    expect(support(page).textContent).toBe("The added choice uses language that is not permitted.");
     expect(field(page).value).toBe("shit");
     expect(field(page).getAttribute("aria-invalid")).toBe("true");
     expect(page.document.activeElement).toBe(field(page));
@@ -383,7 +383,7 @@ describe("a row in use through live updates", () => {
     state.order = [first._id, second._id];
     grid.render(state);
     const moved = gridEl.children[1] as HTMLElement;
-    (moved.querySelector(".vote-btn") as HTMLButtonElement).click();
+    (moved.querySelector(".result-row") as HTMLButtonElement).click();
     await page.settle();
     const input = moved.querySelector(".voting-list .add-own-input") as HTMLInputElement;
     type(page, "Tacos", input);
@@ -439,7 +439,6 @@ describe("filling the poll from the row", () => {
     await seed(voter, { choices: many(MAX_CHOICES - 1) });
     page = await openShared(voter.cookie);
     await flip(page);
-    ballot(page)[0]!.click();
     type(page, "Last one");
     await enter(page);
     expect(rowShown(page)).toBe(false);
@@ -452,6 +451,7 @@ describe("filling the poll from the row", () => {
     await seed(voter, { choices: many(MAX_CHOICES - 1) });
     page = await openShared(voter.cookie);
     await flip(page);
+    ballot(page).find((row) => row.classList.contains("is-selected"))!.click();
     type(page, "Last one");
     await enter(page);
     expect(rowShown(page)).toBe(false);
@@ -541,6 +541,6 @@ describe("the add-your-own row on the results face", () => {
     type(page, "Last one", resultsField(page));
     await enter(page, resultsField(page));
     expect(resultsRow(page)!.hidden).toBe(true);
-    expect(page.document.activeElement).toBe(card(page).querySelector(".vote-btn"));
+    expect(page.document.activeElement).toBe(card(page).querySelector(".card-front .maximize-btn"));
   });
 });

@@ -17,7 +17,7 @@ export interface HomeOptions {
   beforeScripts?: (window: BrowserPage["window"]) => void;
 }
 
-const HOME_SCRIPTS = ["app.js", "sharePoll.js", "pollCard.js", "voteClient.js", "deltaClient.js", "whoVoted.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
+const HOME_SCRIPTS = ["app.js", "sharePoll.js", "discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "whoVoted.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
 
 /** The home page against the app under test, with the phone query, `scrollTo` and `scrollY` stubbed. */
 export async function openHome(ctx: TestContext, options: HomeOptions): Promise<BrowserPage> {
@@ -67,7 +67,7 @@ export const isOpen = (page: BrowserPage) => page.document.querySelector(".maxim
 
 export function cardByTitle(page: BrowserPage, title: string): HTMLElement {
   const card = Array.from(page.document.querySelectorAll(".card-viewport")).find(
-    (viewport) => viewport.querySelector(".card-front .question")!.textContent === title
+    (viewport) => viewport.querySelector(".card-front .poll-title")!.textContent === title
   );
   if (!card) throw new Error(`No card titled ${title}`);
   return card as HTMLElement;

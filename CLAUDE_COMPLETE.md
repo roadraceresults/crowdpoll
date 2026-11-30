@@ -40,7 +40,7 @@ What was built:
   `.actions--top` (no divider) (`.top-submit-btn`, `.top-back-btn`) under the title, kept in step with the bottom row by `syncTopRow`;
   the names differ because `tabs.js` and the suites find `.submit-vote-btn` / `.back-btn` by `querySelector`. A
   multiple-choice ballot shows "You may select more than one choice." (`.multi-help`) under each shown action row.
-- **Follow** (R15, R16): the maximized back face's `.question-row` has a `.bookmark-btn` between Share and Maximize
+- **Follow** (R15, R16): the maximized back face's `.poll-title-row` has a `.bookmark-btn` between Share and Maximize
   (hidden on a compact card by `pollCard-m3.css`); `bookmarkBtns` keeps both faces in step. Watch reads "Follow" /
   "Following" everywhere users see it; the tab name `watching`, `#watching-eye`, `bookmark` routes and
   `mayWatch`/`canWatch` keep their names.

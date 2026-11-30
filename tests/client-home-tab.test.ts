@@ -14,7 +14,7 @@ let ctx: TestContext;
 let page: BrowserPage | null = null;
 let visitors = 0;
 
-const SCRIPTS = ["app.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js", "tabBarScroll.js"];
+const SCRIPTS = ["app.js", "discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js", "tabBarScroll.js"];
 
 beforeAll(async () => {
   ctx = await startTestContext({ ENV_MIN_MANUAL_REFRESH_INTERVAL: "1" });
@@ -54,7 +54,7 @@ const lastHomeBody = (p: BrowserPage) => homeRequests(p).at(-1)!.body as { keepO
 
 function homeCard(p: BrowserPage, title: string): Element {
   return Array.from(p.document.querySelectorAll('.tab-panel[data-panel="home"] .card-viewport')).find(
-    (el) => el.querySelector(".card-front .question")!.textContent === title
+    (el) => el.querySelector(".card-front .poll-title")!.textContent === title
   )!;
 }
 const reasonOf = (card: Element) => {
@@ -258,7 +258,7 @@ describe("keeping Home's order while the user acts on it", () => {
     tabsOf(page!).applyVote("trending", pid, { voteCount: 1, choiceCounts: { c1: 1 }, countsVersion: 9, myChoiceIds: ["c1"] });
     expect(due).toBe(1);
     const trendingCard = Array.from(page!.document.querySelectorAll('.tab-panel[data-panel="trending"] .card-viewport')).find(
-      (el) => el.querySelector(".card-front .question")!.textContent === "Another"
+      (el) => el.querySelector(".card-front .poll-title")!.textContent === "Another"
     )!;
     (trendingCard.querySelector(".card-front .bookmark-btn") as HTMLButtonElement).click();
     await page!.settle(50);

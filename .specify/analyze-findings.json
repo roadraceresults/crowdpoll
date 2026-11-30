@@ -281,6 +281,11 @@
         "specs/20261120-175903-COLOR-CONTRAST/quickstart.md": "34c6a2eca99a43ec5d61a4d1fe68e928480628ffe8623bde3e21da935723720c",
         "specs/20261120-175903-COLOR-CONTRAST/contracts/colors.md": "3ac53cbd221363b4003cd55d935e02db06684fa5f934aa0646aa88ceedab4c4a",
         "specs/20261120-175903-COLOR-CONTRAST/plan.md": "372c991997c03b8829cf43678ac554c679a1e6be83b40e547cad35fac7c91bf8",
-        "requirements/20261120-175903-color-contrast/requirements.md": "f3ee30216ef5b4104ef715546dd7cf9aa07541c0fb5a3af4d4a7cd5db401a2ce"
+        "requirements/20261120-175903-color-contrast/requirements.md": "f3ee30216ef5b4104ef715546dd7cf9aa07541c0fb5a3af4d4a7cd5db401a2ce",
+        "specs/20261129-003702-VOTING-FACE-INSTRUCTIONS/analyze-findings.md": "0898fb93ecc5e75156bd9e3ba2bce04cecef0ea771b4ffd93ca193fe23e18ba1",
+        "specs/20261129-003702-VOTING-FACE-INSTRUCTIONS/tasks.md": "e1d788e133fb17d3b965704eb7de2e6724821edc1234f5ec5fe5407564554b17",
+        "specs/20261129-003702-VOTING-FACE-INSTRUCTIONS/research.md": "d63fb1cb3de1530cbdb0f4592b384bd5d1d4e1c1364e7ea6ad84a2f34519b702",
+        "specs/20261129-003702-VOTING-FACE-INSTRUCTIONS/contracts/ui.md": "c5b096dea4d155c90e2b3dad9809e3dd759333c032e0d5ec686890f6970ed81c",
+        "specs/20261129-003702-VOTING-FACE-INSTRUCTIONS/spec.md": "4283f5f57459765409d66d26d5e7a43d388674af5f48dd879c859eaa598022d8"
     }
 }

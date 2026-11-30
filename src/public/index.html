@@ -29,6 +29,7 @@
   <link rel="stylesheet" href="/add-own-m3.css">
   <link rel="stylesheet" href="/live-idle-prompt-m3.css">
   <link rel="stylesheet" href="/empty-tab-line-m3.css">
+  <link rel="stylesheet" href="/discard-dialog-m3.css">
   <link rel="stylesheet" href="/pollCard-m3.css">
   <link rel="stylesheet" href="/single-column-m3.css">
   <link rel="stylesheet" href="/tab-bar-scroll-arrows-m3.css">
@@ -187,10 +188,12 @@
           Who<br>Voted
         </button>
       </div>
-      <section class="maximized-notes" aria-label="Notes" hidden></section>
+      <section class="maximized-instruction" aria-label="Voting Instructions" hidden></section>
       <section class="maximized-voters" aria-labelledby="maximizedVotersHeading" hidden></section>
       <div class="maximized-graph"></div>
+      <section class="maximized-notes" aria-label="Notes" hidden></section>
     </div>
+    <div class="maximized-space-below"></div>
   </div>
 </template>
 
@@ -208,6 +211,7 @@
 <script src="/headerFit.js" defer></script>
 <script src="/fixedChrome.js" defer></script>
 <script src="/sharePoll.js" defer></script>
+<script src="/discardDialog.js" defer></script>
 <script src="/pollCard.js" defer></script>
 <script src="/deviceEvidence.js" defer></script>
 <script src="/voteClient.js" defer></script>

@@ -51,8 +51,8 @@ interface PageAssets {
 const PAGES: Record<string, PageAssets> = {
   "index.html": {
     sheets: ["tabs.css", "pollCard.css", "site.css"],
-    scripts: ["app.js", "headerFit.js", "fixedChrome.js", "sharePoll.js", "pollCard.js", "deviceEvidence.js", "voteClient.js", "deltaClient.js", "lineGraph.js", "whoVoted.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
-    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "tabs-modal-m3.css", "add-own-m3.css", "live-idle-prompt-m3.css", "empty-tab-line-m3.css", "pollCard-m3.css", "single-column-m3.css", "tab-bar-scroll-arrows-m3.css", "snackbar-m3.css", "footer-m3.css", "line-graph-m3.css", "who-voted-m3.css", "phone-m3.css", "phone-card-m3.css"]
+    scripts: ["app.js", "headerFit.js", "fixedChrome.js", "sharePoll.js", "discardDialog.js", "pollCard.js", "deviceEvidence.js", "voteClient.js", "deltaClient.js", "lineGraph.js", "whoVoted.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
+    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "tabs-modal-m3.css", "add-own-m3.css", "live-idle-prompt-m3.css", "empty-tab-line-m3.css", "discard-dialog-m3.css", "pollCard-m3.css", "single-column-m3.css", "tab-bar-scroll-arrows-m3.css", "snackbar-m3.css", "footer-m3.css", "line-graph-m3.css", "who-voted-m3.css", "phone-m3.css", "phone-card-m3.css"]
   },
   "profile.html": {
     sheets: ["tabs.css", "pollCard.css", "site.css"],
@@ -116,7 +116,7 @@ const PAGES: Record<string, PageAssets> = {
   },
   "admin.html": {
     sheets: ["styles.css", "tabs.css", "pollCard.css", "admin.css", "site.css"],
-    scripts: ["app.js", "pageTabBar.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "notesEditor.js", "deviceEvidence.js", "sharePoll.js", "adminCard.js", "adminList.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
+    scripts: ["app.js", "pageTabBar.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "notesEditor.js", "deviceEvidence.js", "sharePoll.js", "discardDialog.js", "adminCard.js", "adminList.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
     layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "tabs-modal-m3.css", "discard-dialog-m3.css", "admin-card-m3.css", "admin-search-m3.css", "single-column-m3.css", "tab-bar-scroll-arrows-m3.css", "snackbar-m3.css", "footer-m3.css", "phone-m3.css", "phone-admin-m3.css"]
   }
 };
@@ -456,8 +456,8 @@ describe("Material 3 page assets", () => {
     expect(tokens).toMatch(/--crowdpoll-card-subtitle-tracking:-?[\d.]+em;/);
     expect(tokens).toMatch(/--crowdpoll-card-title-tracking:-?[\d.]+em;/);
     const card = read("pollCard-m3.css");
-    expect(card).toMatch(/\.card-viewport:not\(\.card-shell-viewport\) \.card-face \.question\{\s*font-family:var\(--crowdpoll-card-title-font\);\s*font-weight:var\(--crowdpoll-card-title-weight\);\s*letter-spacing:var\(--crowdpoll-card-title-tracking\);\s*\}/);
-    expect(card).toMatch(/\.card-viewport:not\(\.card-shell-viewport\) \.card-face \.subtitle\{\s*font-family:var\(--crowdpoll-card-subtitle-font\);\s*font-weight:var\(--crowdpoll-card-subtitle-weight\);\s*letter-spacing:var\(--crowdpoll-card-subtitle-tracking\);\s*color:var\(--md-sys-color-on-surface\);\s*\}/);
+    expect(card).toMatch(/\.card-viewport:not\(\.card-shell-viewport\) \.card-face \.poll-title\{\s*font-family:var\(--crowdpoll-card-title-font\);\s*font-weight:var\(--crowdpoll-card-title-weight\);\s*letter-spacing:var\(--crowdpoll-card-title-tracking\);\s*\}/);
+    expect(card).toMatch(/\.card-viewport:not\(\.card-shell-viewport\) \.card-face \.poll-subtitle\{\s*font-family:var\(--crowdpoll-card-subtitle-font\);\s*font-weight:var\(--crowdpoll-card-subtitle-weight\);\s*letter-spacing:var\(--crowdpoll-card-subtitle-tracking\);\s*color:var\(--md-sys-color-on-surface\);\s*\}/);
     const fonts = read("fonts/fonts.css");
     expect(fonts).toContain('src: url("/fonts/oswald-latin.woff2")');
     expect(fonts).toContain('src: url("/fonts/oswald-latin-ext.woff2")');
@@ -531,8 +531,8 @@ describe("Material 3 page assets", () => {
     const tokens = read("m3-tokens.css");
     expect(tokens.match(/--card-head-background:var\(--crowdpoll-tan-light\);/g)).toHaveLength(2);
     const flatSheet = (name: string) => read(name).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
-    expect(flatSheet("pollCard-m3.css")).toContain(".card-viewport:not(.card-shell-viewport) .card-face .question-wrap{ margin:-18px -20px 12px; padding:12px 20px 8px; border-bottom:2px solid var(--line); border-radius:19px 19px 0 0; background:var(--card-head-background); }");
-    expect(flatSheet("phone-card-m3.css")).toContain(".card-viewport:not(.card-shell-viewport) .card-face .question-wrap{ margin:-20px -18px 12px; padding:12px 18px 8px; }");
+    expect(flatSheet("pollCard-m3.css")).toContain(".card-viewport:not(.card-shell-viewport) .card-face .poll-title-wrap{ margin:-18px -20px 10px; padding:12px 20px 8px; border-bottom:2px solid var(--line); border-radius:19px 19px 0 0; background:var(--card-head-background); }");
+    expect(flatSheet("phone-card-m3.css")).toContain(".card-viewport:not(.card-shell-viewport) .card-face .poll-title-wrap{ margin:-20px -18px 12px; padding:12px 18px 8px; }");
     expect(read("pollCard.css")).not.toContain("--card-head-background");
     // Its own text and icon colours: as the card's in Light, black and green 100 % in Dark; a Follow that is on keeps the control green.
     const light = tokens.slice(0, tokens.indexOf(':root[data-theme="dark"]'));
@@ -542,11 +542,11 @@ describe("Material 3 page assets", () => {
     expect(dark).toContain("--card-head-text:#000000;");
     expect(dark).toContain("--card-head-icon:var(--crowdpoll-green-100-percent);");
     const card = read("pollCard-m3.css");
-    expect(card).toContain(".card-viewport:not(.card-shell-viewport) .card-face .question-wrap :is(.question, .subtitle){ color:var(--card-head-text); }");
-    expect(card).toContain('.card-viewport:not(.card-shell-viewport) .card-face .question-wrap :is(.share-btn, .maximize-btn, .bookmark-btn:not([aria-pressed="true"])){ color:var(--card-head-icon); }');
+    expect(card).toContain(".card-viewport:not(.card-shell-viewport) .card-face .poll-title-wrap :is(.poll-title, .poll-subtitle){ color:var(--card-head-text); }");
+    expect(card).toContain('.card-viewport:not(.card-shell-viewport) .card-face .poll-title-wrap :is(.share-btn, .maximize-btn, .bookmark-btn:not([aria-pressed="true"])){ color:var(--card-head-icon); }');
     // Above phones the title's lines are as tall as its type, whatever size the clamp gives it.
-    expect(card.match(/\.card-face \.question\{[^}]*\}/)![0]).toContain("line-height:1.0;");
-    expect(card).toMatch(/@media not all and \(max-width: 640px\)\{\s*\.card-face \.question-row \.question::before\{ height:max\(1lh, calc\(var\(--title-icon-size\) - 5px\)\); \}/);
+    expect(card.match(/\.card-face \.poll-title\{[^}]*\}/)![0]).toContain("line-height:1.0;");
+    expect(card).toMatch(/@media not all and \(max-width: 640px\)\{\s*\.card-face \.poll-title-row \.poll-title::before\{ height:max\(1lh, calc\(var\(--title-icon-size\) - 5px\)\); \}/);
   });
 
   it("holds the menu font tokens on Roboto, a committed font", () => {
@@ -569,7 +569,7 @@ describe("Material 3 page assets", () => {
     for (const sheet of ["site.css", "pollCard.css", "tabs.css", "m3-tokens.css", "fonts/fonts.css"]) {
       expect(read(sheet), sheet).not.toMatch(/Fraunces/);
     }
-    expect(read("pollCard.css")).toMatch(/\.question\{\s*font-family:var\(--crowdpoll-branding-title-font\);/);
+    expect(read("pollCard.css")).toMatch(/\.poll-title\{\s*font-family:var\(--crowdpoll-branding-title-font\);/);
     expect(read("pollCard.css")).toMatch(/\.live-results-title\{\s*font-family:var\(--crowdpoll-branding-labels-font\);/);
   });
 
@@ -591,6 +591,15 @@ describe("Material 3 page assets", () => {
     expect(card.match(/\.card-face \.poll-notes\{[^}]*\}/)![0]).toContain("font-size:var(--crowdpoll-notes-size);");
     expect(card.match(/\.maximized-notes\{[^}]*\}/)![0]).toContain("font-size:var(--crowdpoll-notes-large-size);");
     expect(card.match(/\.card-face \.poll-notes-more\{[^}]*\}/)![0]).toContain("font-family:var(--crowdpoll-branding-labels-font);");
+    // The notes and Voting Instruction boxes space their lines by two card tokens, the poll grid's and the maximized card's.
+    expect(tokens).toMatch(/--crowdpoll-notes-poll-grid-line-height:[\d.]+;/);
+    expect(tokens).toMatch(/--crowdpoll-notes-maximized-line-height:[\d.]+;/);
+    expect(card).toContain(".card-face :is(.poll-notes, .voting-instruction){ --notes-line:calc(var(--crowdpoll-notes-poll-grid-line-height) * 1em); }");
+    expect(card).toContain(".maximized-card-viewport .card-face :is(.poll-notes, .voting-instruction){ --notes-line:calc(var(--crowdpoll-notes-maximized-line-height) * 1em); }");
+    for (const box of ["poll-notes", "voting-instruction"]) {
+      expect(card.match(new RegExp("\\.card-face \\." + box + "\\{[^}]*\\}"))![0]).toContain("line-height:var(--notes-line);");
+      expect(card.match(new RegExp("\\." + box + "-text\\.is-clipped::before\\{[^}]*\\}"))![0]).toContain("height:calc(100% - var(--notes-line));");
+    }
     const fonts = read("fonts/fonts.css");
     expect(fonts).toContain('src: url("/fonts/source-serif-4-latin.woff2")');
     expect(fonts).toContain('src: url("/fonts/source-serif-4-latin-ext.woff2")');
@@ -672,10 +681,17 @@ describe("Material 3 page assets", () => {
     expect(read("pollCard-m3.css")).toContain(".maximized-card-flip{ min-height:0; }");
   });
 
-  it("stretches the blank panel beside a maximized card to the card's height", () => {
-    const rule = read("pollCard-m3.css").match(/\.maximized-space-right\{[^}]*\}/)![0];
-    expect(rule).toContain("border:1px solid var(--md-sys-color-outline-variant);");
+  it("stacks the right column beside a maximized card as bordered panels, one per item, outside the phone layout", () => {
+    const css = read("pollCard-m3.css");
+    const rule = css.match(/\.maximized-space-right, \.maximized-space-below\{[^}]*\}/)![0];
+    expect(rule).not.toContain("border:");
+    expect(rule).toContain("gap:16px;");
     expect(rule).toContain("align-self:stretch;");
+    const wide = css.slice(css.indexOf("@media not all and (max-width:640px){"));
+    const panel = wide.match(/:is\(\.maximized-space-right, \.maximized-space-below\) > :is\(\.maximized-instruction, \.maximized-voters, \.maximized-graph, \.maximized-notes\)\{[^}]*\}/)![0];
+    expect(panel).toContain("border:1px solid var(--md-sys-color-outline-variant);");
+    expect(panel).toContain("background:var(--paper-raised);");
+    expect(wide).toContain(":is(.maximized-space-right, .maximized-space-below) > .maximized-graph:empty{ display:none; }");
   });
 
   it("pulses the Maximize button and shows its label while a pointer is over a grid card", () => {
@@ -704,23 +720,23 @@ describe("Material 3 page assets", () => {
 
   it("keeps Maximize beside the card title's first line, and sets Share and Follow at the end of the subtitle's line", () => {
     const css = read("pollCard-m3.css").replace(/\s+/g, " ");
-    expect(css).toContain(".card-face .question-row{ --title-icon-size:32px; display:block; position:relative; }");
-    expect(css).toContain(".card-face .question-row .bookmark-btn, .card-face .question-row .share-btn, .card-face .question-row .maximize-btn{ position:absolute; top:0;");
-    expect(css).toContain(".card-face .question-row .maximize-btn{ right:0; }");
+    expect(css).toContain(".card-face .poll-title-row{ --title-icon-size:32px; display:block; position:relative; }");
+    expect(css).toContain(".card-face .poll-title-row .bookmark-btn, .card-face .poll-title-row .share-btn, .card-face .poll-title-row .maximize-btn{ position:absolute; top:0;");
+    expect(css).toContain(".card-face .poll-title-row .maximize-btn{ right:0; }");
     // Share and Follow hang below the title row, centred on the subtitle's line, Follow outermost.
     // Set on the section, so the subtitle beside the row reads it too.
-    expect(css).toContain(".card-face .question-wrap{ --subtitle-line:var(--md-sys-typescale-body-medium-line-height); }");
-    expect(css).toContain(".card-face .question-row .bookmark-btn, .card-face .question-row .share-btn{ top:calc(100% + 4px + (var(--subtitle-line) - var(--title-icon-size)) / 2 + 6px); right:0; }");
+    expect(css).toContain(".card-face .poll-title-wrap{ --subtitle-line:var(--md-sys-typescale-body-medium-line-height); }");
+    expect(css).toContain(".card-face .poll-title-row .bookmark-btn, .card-face .poll-title-row .share-btn{ top:calc(100% + 4px + (var(--subtitle-line) - var(--title-icon-size)) / 2 + 6px); right:0; }");
     // A one-line title is shorter than Maximize: the row keeps Maximize's height, so Follow never meets it.
-    expect(css).toContain(".card-face .question-row:is(.has-share, .has-bookmark){ min-height:var(--title-icon-size); }");
-    expect(css).toContain(".card-face .question-row.has-bookmark .share-btn{ right:calc(var(--title-icon-size) - 4px); }");
+    expect(css).toContain(".card-face .poll-title-row:is(.has-share, .has-bookmark){ min-height:var(--title-icon-size); }");
+    expect(css).toContain(".card-face .poll-title-row.has-bookmark .share-btn{ right:calc(var(--title-icon-size) - 4px); }");
     // The subtitle keeps their width clear, and its line even when empty; the class is the card's, not :has() (Chromium 105).
-    expect(css).toContain(".card-face .question-row:is(.has-share, .has-bookmark) + .subtitle{ min-height:var(--subtitle-line); padding-right:calc(var(--title-icon-size) + 2px); }");
-    expect(css).toContain(".card-face .question-row.has-share.has-bookmark + .subtitle{ padding-right:calc(2 * var(--title-icon-size) + 4px); }");
+    expect(css).toContain(".card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle{ min-height:var(--subtitle-line); padding-right:calc(var(--title-icon-size) + 2px); }");
+    expect(css).toContain(".card-face .poll-title-row.has-share.has-bookmark + .poll-subtitle{ padding-right:calc(2 * var(--title-icon-size) + 4px); }");
     // The title's first line keeps room for Maximize alone; 1lh (Chromium 109) follows a fallback of one title line.
-    expect(css).toContain(".card-face .question-row .question::before{ content:''; float:right; width:calc(var(--title-icon-size) + 2px); height:1.27em;");
+    expect(css).toContain(".card-face .poll-title-row .poll-title::before{ content:''; float:right; width:calc(var(--title-icon-size) + 2px); height:1.27em;");
     expect(css).toContain("height:1lh; }");
-    expect(css).not.toMatch(/\.has-(bookmark|share)[^{]*\.question::before/);
+    expect(css).not.toMatch(/\.has-(bookmark|share)[^{]*\.poll-title::before/);
   });
 
   it("sizes the Poll Bars' labels about 25 % larger than they were (13 to 16 px, 7 to 9 px, phones Label Large × 1.25)", () => {
@@ -781,15 +797,15 @@ describe("Material 3 page assets", () => {
 
   it("draws titles and subtitles in the title font black in Light and white in Dark", () => {
     const shell = read("card-shell-m3.css");
-    expect(shell).toContain(".card-viewport.card-shell-viewport .card-shell-face :is(.question, .subtitle){ color:var(--md-sys-color-on-surface); }");
+    expect(shell).toContain(".card-viewport.card-shell-viewport .card-shell-face :is(.poll-title, .poll-subtitle){ color:var(--md-sys-color-on-surface); }");
     expect(shell).toContain("#card-root:is(.profile-page, .settings-page) .card-shell-body :is(.card-shell-group > label, .settings-group-label){ color:var(--md-sys-color-on-surface); }");
-    expect(read("pollCard-m3.css")).toMatch(/\n\.card-face \.subtitle\{[^}]*color:var\(--md-sys-color-on-surface\);/);
-    expect(read("admin-card-m3.css")).toMatch(/\.poll-admin-card \.wizard-summary \.subtitle\{[^}]*color:var\(--md-sys-color-on-surface\);/);
+    expect(read("pollCard-m3.css")).toMatch(/\n\.card-face \.poll-subtitle\{[^}]*color:var\(--md-sys-color-on-surface\);/);
+    expect(read("admin-card-m3.css")).toMatch(/\.poll-admin-card \.wizard-summary \.poll-subtitle\{[^}]*color:var\(--md-sys-color-on-surface\);/);
   });
 
   it("sets the Profile and Site Settings cards' title a size up, their labels in the title font, and their icon centred in the title row", () => {
     const shell = read("card-shell-m3.css").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
-    expect(shell).toContain(":is(.profile-page, .settings-page) .card-shell-face .question{ font-size:var(--md-sys-typescale-headline-small-size); line-height:var(--md-sys-typescale-headline-small-line-height); }");
+    expect(shell).toContain(":is(.profile-page, .settings-page) .card-shell-face .poll-title{ font-size:var(--md-sys-typescale-headline-small-size); line-height:var(--md-sys-typescale-headline-small-line-height); }");
     expect(shell).toContain(":is(.profile-page, .settings-page) .card-shell-body :is(.card-shell-group > label, .settings-group-label){ font-family:var(--crowdpoll-branding-title-font); }");
     // The 48px icon is centred on the title row (32px, 48px on phones), and lets clicks through to the close control.
     expect(shell).toContain(":is(.profile-page, .settings-page) .card-shell-subtitle{ --card-shell-title-row-height:32px; margin-top:calc((var(--card-shell-title-row-height) - 48px) / 2 - var(--card-shell-title-row-height)); pointer-events:none; }");
@@ -810,20 +826,20 @@ describe("Material 3 page assets", () => {
     expect(dark).toContain("--crowdpoll-color-on-control-on-card:#00391E;");
     const card = read("pollCard-m3.css");
     expect(card).toContain(".card-face{ --crowdpoll-color-control:var(--crowdpoll-color-control-on-card); --crowdpoll-color-on-control:var(--crowdpoll-color-on-control-on-card); }");
-    expect(card).toContain(".card-viewport:not(.card-shell-viewport) .card-face .question-wrap{ --crowdpoll-color-control:var(--card-head-icon); }");
+    expect(card).toContain(".card-viewport:not(.card-shell-viewport) .card-face .poll-title-wrap{ --crowdpoll-color-control:var(--card-head-icon); }");
   });
 
   it("closes the card's title section with a 2px rule from edge to edge, matching the face's side padding", () => {
     const css = read("pollCard-m3.css").replace(/\s+/g, " ");
-    expect(css).toContain(".card-viewport:not(.card-shell-viewport) .card-face .question-wrap{ margin:-18px -20px 12px; padding:12px 20px 8px; border-bottom:2px solid var(--line);");
+    expect(css).toContain(".card-viewport:not(.card-shell-viewport) .card-face .poll-title-wrap{ margin:-18px -20px 10px; padding:12px 20px 8px; border-bottom:2px solid var(--line);");
     const face = /\.card-face\s*\{([^}]*)\}/.exec(read("pollCard.css"))![1]!;
     expect(face).toMatch(/padding:\s*18px 22px 16px;/);
-    expect(read("phone-card-m3.css").replace(/\s+/g, " ")).toContain(".card-viewport:not(.card-shell-viewport) .card-face .question-wrap{ margin:-20px -18px 12px; padding:12px 18px 8px; }");
+    expect(read("phone-card-m3.css").replace(/\s+/g, " ")).toContain(".card-viewport:not(.card-shell-viewport) .card-face .poll-title-wrap{ margin:-20px -18px 12px; padding:12px 18px 8px; }");
   });
 
   it("narrows a poll card face's side padding by 2px and its title section's top padding by 6px, at every width", () => {
     const card = read("pollCard-m3.css").replace(/\s+/g, " ");
-    expect(card).toContain(".card-viewport:not(.card-shell-viewport) .card-face{ padding-left:20px; padding-right:20px; }");
+    expect(card).toContain(".card-viewport:not(.card-shell-viewport) .card-face{ padding-left:20px; padding-right:20px; padding-bottom:12px; }");
     const phone = read("phone-card-m3.css").replace(/\s+/g, " ");
     expect(phone).toContain(".card-viewport:not(.card-shell-viewport) .card-face{ padding-left:18px; padding-right:18px; padding-bottom:18px; }");
     // The phone rule outranks phone-m3.css's shared 20px for every card-like surface.
@@ -832,7 +848,7 @@ describe("Material 3 page assets", () => {
 
   it("shows the descenders of a phone poll card's clamped title without changing its line height", () => {
     const phone = read("phone-card-m3.css").replace(/\s+/g, " ");
-    expect(phone).toContain(".card-flip .card-face .question{ font-size:var(--md-sys-typescale-title-large-size); line-height:1.0; }");
+    expect(phone).toContain(".card-flip .card-face .poll-title{ font-size:var(--md-sys-typescale-title-large-size); line-height:1.0; }");
     // The clip reaches 0.14em lower (Oswald's g, j, p, q, y), and the negative margin keeps the layout as it was.
     expect(phone).toContain("line-clamp:3; overflow:hidden; padding-bottom:0.14em; margin-bottom:-0.14em; }");
   });

@@ -56,7 +56,7 @@ function poll(count: number, overrides: Partial<Detail> = {}): Detail {
 }
 
 async function mount(detail: Detail, options: { phoneLayout?: boolean; signedIn?: boolean } = {}) {
-  home = await openStubbedHome({ scripts: ["pollCard.js"], phone: false, phoneLayout: options.phoneLayout ?? true });
+  home = await openStubbedHome({ scripts: ["discardDialog.js", "pollCard.js"], phone: false, phoneLayout: options.phoneLayout ?? true });
   const maximizeCalls: MaximizeCall[] = [];
   const faces: string[] = [];
   const selections: number[] = [];
@@ -132,8 +132,8 @@ describe("the compact card in the phone layout", () => {
   });
 
   for (const [what, selector] of [
-    ["the title", ".card-front .question"],
-    ["the subtitle", ".card-front .subtitle"],
+    ["the title", ".card-front .poll-title"],
+    ["the subtitle", ".card-front .poll-subtitle"],
     ["Maximize", ".card-front .maximize-btn"]
   ] as const) {
     it(`opens the maximized view from ${what}`, async () => {
@@ -143,24 +143,25 @@ describe("the compact card in the phone layout", () => {
     });
   }
 
-  it("opens the maximized view on its results from a bar, the card not turned, when every choice shows", async () => {
+  it("turns to the ballot in place from a bar, the clicked choice selected, when every choice shows", async () => {
     const view = await mount(poll(4));
-    await view.click(".results-list > .result-row");
-    expect(view.isFlipped()).toBe(false);
-    expect(view.maximizeCalls).toEqual([["pid-1"]]);
+    await view.click(".results-list > .result-row:nth-child(2)");
+    expect(view.isFlipped()).toBe(true);
+    expect(view.maximizeCalls).toEqual([]);
+    expect(view.el.querySelector(".voting-list > .vote-row.is-selected")!.textContent!.trim()).toBe("Choice 2");
   });
 
-  it("opens the maximized view on its results from a bar when choices are left out", async () => {
+  it("opens the maximized view on its voting side from a bar when choices are left out, naming the choice", async () => {
     const view = await mount(poll(12));
     await view.click(".results-list > .result-row");
-    expect(view.maximizeCalls).toEqual([["pid-1"]]);
+    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c1" }]]);
   });
 
-  it("opens the maximized view on its results from a bar for a guest", async () => {
+  it("opens nothing from a bar for a guest", async () => {
     const view = await mount(poll(4), { signedIn: false });
     await view.click(".results-list > .result-row");
-    expect(view.maximizeCalls).toEqual([["pid-1"]]);
-    expect(home!.window.location.pathname).not.toBe("/login");
+    expect(view.maximizeCalls).toEqual([]);
+    expect(view.isFlipped()).toBe(false);
   });
 
   it("opens the maximized view from a bar when there is no Vote, as on a closed poll", async () => {
@@ -191,7 +192,7 @@ describe("the compact card in the phone layout", () => {
 
   it("stays on its voting side when a sixth choice arrives", async () => {
     const view = await mount(poll(5));
-    await view.click(".vote-btn");
+    await view.click(".result-row");
     expect(view.isFlipped()).toBe(true);
     view.card.applyPoll(poll(6, { contentVersion: 2 }));
     await home!.settle();
@@ -219,22 +220,22 @@ describe("the compact card in the phone layout", () => {
 });
 
 describe("voting in the phone layout", () => {
-  it("flips a card that shows every choice, with 52px rows on its back", async () => {
+  it("flips a card that shows every choice, with 48px rows on its back", async () => {
     const view = await mount(poll(4));
-    await view.click(".vote-btn");
+    await view.click(".result-row");
     expect(view.isFlipped()).toBe(true);
     expect(view.maximizeCalls).toEqual([]);
     expect(view.voteRows()).toHaveLength(4);
-    for (const row of view.voteRows()) expect(row.style.height).toBe("52px");
+    for (const row of view.voteRows()) expect(row.style.height).toBe("48px");
     expect(view.el.querySelector<HTMLElement>(".voting-list")!.style.rowGap).toBe("0px");
     expect(view.faces).toEqual(["vote"]);
   });
 
   it("opens the maximized view on its voting side when choices are left out", async () => {
     const view = await mount(poll(12));
-    await view.click(".vote-btn");
+    await view.click(".result-row");
     expect(view.isFlipped()).toBe(false);
-    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote" }]]);
+    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c1" }]]);
   });
 
   it("builds no ballot behind a card that will not flip", async () => {
@@ -279,7 +280,8 @@ describe("voting in the phone layout", () => {
 
   it("leaves no ballot behind when Back is pressed on a card that came to hide choices", async () => {
     const view = await mount(poll(4));
-    await view.click(".vote-btn");
+    await view.click(".result-row");
+    await view.click(".voting-list > .vote-row");
     view.card.applyPoll(poll(12));
     await view.click(".back-btn");
     expect(view.isFlipped()).toBe(false);
@@ -288,21 +290,30 @@ describe("voting in the phone layout", () => {
 
   it("reports the number selected, and the face when Back is pressed", async () => {
     const view = await mount(poll(4, { choiceMode: "Multiple-Choice Poll" }));
-    await view.click(".vote-btn");
-    await view.click(".voting-list > .vote-row");
+    await view.click(".result-row");
     expect(view.selections[view.selections.length - 1]).toBe(1);
     await view.click(".voting-list > .vote-row:nth-child(2)");
     expect(view.selections[view.selections.length - 1]).toBe(2);
+    await view.click(".voting-list > .vote-row");
+    await view.click(".voting-list > .vote-row:nth-child(2)");
+    expect(view.selections[view.selections.length - 1]).toBe(0);
     await view.click(".back-btn");
     expect(view.faces).toEqual(["vote", "results"]);
   });
 
-  it("flips a twelve-choice card in place outside the phone layout", async () => {
-    const view = await mount(poll(12), { phoneLayout: false });
-    await view.click(".vote-btn");
+  it("flips a ten-choice card in place outside the phone layout", async () => {
+    const view = await mount(poll(10), { phoneLayout: false });
+    await view.click(".result-row");
     expect(view.isFlipped()).toBe(true);
     expect(view.maximizeCalls).toEqual([]);
-    expect(view.voteRows()).toHaveLength(12);
+    expect(view.voteRows()).toHaveLength(10);
+  });
+
+  it("opens an eleven-choice ballot maximized outside the phone layout", async () => {
+    const view = await mount(poll(11), { phoneLayout: false });
+    await view.click(".result-row");
+    expect(view.isFlipped()).toBe(false);
+    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c1" }]]);
   });
 });
 
@@ -372,7 +383,7 @@ describe("the maximized card in the phone layout", () => {
 
   it("marks the title row while the Watch button shows, so the title leaves room for two icons", async () => {
     const view = await mount(poll(4));
-    const row = view.el.querySelector<HTMLElement>(".card-front .question-row")!;
+    const row = view.el.querySelector<HTMLElement>(".card-front .poll-title-row")!;
     const watch = row.querySelector<HTMLElement>(".bookmark-btn")!;
     expect(watch.hidden).toBe(false);
     expect(row.classList.contains("has-bookmark")).toBe(true);

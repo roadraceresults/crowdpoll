@@ -111,9 +111,9 @@ describe("site.css poll card rules (008 FR-001/FR-002)", () => {
     expect(m3.text).toMatch(/\.card-face \.poll-listed-because,\s*\.card-face \.poll-ballot-rules\{ color:var\(--md-sys-color-outline\); \}/);
     expect(m3.text).not.toMatch(/font-style:normal/);
   });
-  it("sets the ballot's hint at the left in italics, and both faces' feet in the card's text colour in both schemes", async () => {
+  it("has no ballot hint line, and sets both faces' feet in the card's text colour in both schemes", async () => {
     const m3 = (await request(ctx.app).get("/pollCard-m3.css")).text;
-    expect(m3).toMatch(/\.card-face \.multi-help\{[^}]*text-align:start;[^}]*font-style:italic;/);
+    expect(m3).not.toContain("multi-help");
     expect(m3).toContain(".card-back .card-foot .poll-totals{ font-style:italic; }");
     const foot = ["poll-totals", "poll-voted", "poll-vote-notice", "poll-listed-because", "poll-anonymous", "poll-ballot-rules"]
       .map((name) => ".card-face .card-foot ." + name).join(",\n");
@@ -135,47 +135,55 @@ describe("pollCard.js card template (008 FR-004)", () => {
     expect(res.text.match(/class="poll-totals"/g)).toHaveLength(2);
   });
 
-  it("carries the width sizers: the front's on the labels before Cast, the ballot's on its own Cast labels", async () => {
+  it("carries the ballot's width sizers on its own Cast labels", async () => {
     const res = await request(ctx.app).get("/pollCard.js");
     expect(res.text).toContain("btn-vote-sizer");
-    for (const label of ["'Submit votes'", "'Submit vote'", "'Remove vote'"]) expect(res.text).toContain(label);
-    expect(res.text).toContain("BALLOT_WIDTH_LABELS = { single: 'Cast this vote', multiple: 'Cast these votes', removal: 'Remove vote' }");
+    expect(res.text).not.toContain("WIDTH_SETTING_LABELS");
+    expect(res.text).toContain("BALLOT_WIDTH_LABELS = { single: 'Cast this vote', multiple: 'Cast these votes', removal: 'Remove these votes' }");
   });
 
-  it("gives the back button a label span and two sizers, like the front", async () => {
+  it("gives the ballot's Cast button a label span and two sizers, and the front no Cast Your Vote", async () => {
     const res = await request(ctx.app).get("/pollCard.js");
     const sizer = '<span class="btn-vote-sizer" aria-hidden="true"></span>';
     expect(res.text).toContain(`submit-vote-btn" type="button" disabled><span class="btn-vote-label">Cast this vote</span>${sizer}${sizer}</button>`);
-    expect(res.text).toContain(`vote-btn" type="button"><span class="btn-vote-label">Cast Your Vote</span>${sizer}${sizer}</button>`);
+    expect(res.text).not.toContain("Cast Your Vote");
+    expect(res.text).not.toMatch(/[" ]vote-btn[" ]/);
   });
 
-  it("puts Cast Your Vote first in the front action row and the flip-back button last in the back one", async () => {
+  it("starts the front action row with Live Results and ends the back one with the flip-back button", async () => {
     const res = await request(ctx.app).get("/pollCard.js");
     const [front, back] = Array.from(res.text.matchAll(/<div class="actions">([\s\S]*?)\n\s*<\/div>/g)).map((m) => m[1]!.replace(/<!--[\s\S]*?-->/g, ""));
-    expect(front!.trim()).toMatch(/^<button class="btn-primary btn-vote vote-btn"/);
+    expect(front!.trim()).toMatch(/^<a class="live-link"/);
     const buttons = Array.from(back!.matchAll(/<button class="([^"]*)"/g)).map((m) => m[1]);
     expect(buttons[buttons.length - 1]).toBe("icon-btn back-btn");
+  });
+
+  it("rounds the add-your-own field like the bars beside it: 8px, and 10px in the phone layout", async () => {
+    const addOwn = (await request(ctx.app).get("/add-own-m3.css")).text;
+    expect(addOwn).toMatch(/\.add-own-item\{[^}]*border-radius:var\(--md-sys-shape-corner-small\);/);
+    const phone = (await request(ctx.app).get("/phone-card-m3.css")).text;
+    expect(phone).toContain(".card-face .add-own-item{ border-radius:10px; }");
   });
 });
 
 describe("site.css button sizing", () => {
-  it("stacks the Cast Your Vote label and its sizers in one grid cell", async () => {
+  it("stacks the Cast label and its sizers in one grid cell", async () => {
     const res = await request(ctx.app).get("/site.css");
     expect(res.text).toContain(".btn-vote-sizer");
     // .btn-primary sets display:flex, and a row flex container sizes to the SUM of its items: a sizer
     // laid out beside the label would make the button about twice as wide as the sizers ask.
-    expect(res.text).toContain(".vote-btn > *");
+    expect(res.text).toContain(".submit-vote-btn > *");
+    expect(res.text).not.toContain(".vote-btn");
   });
 
   it("leaves the width to the sizers: the visible label of each primary button takes none of its own", async () => {
     const res = await request(ctx.app).get("/site.css");
-    expect(res.text).toContain(".vote-btn > .btn-vote-label, .submit-vote-btn > .btn-vote-label, .top-submit-btn > .btn-vote-label{ width:0; min-width:100%; }");
+    expect(res.text).toContain(".submit-vote-btn > .btn-vote-label, .top-submit-btn > .btn-vote-label{ width:0; min-width:100%; }");
   });
 
   it("keeps Live Results at the right of the front action row", async () => {
     const res = await request(ctx.app).get("/site.css");
     expect(res.text).toContain(".card-front .actions .live-link{ margin-left:auto; }");
-    expect(res.text).not.toContain(".card-front .actions .vote-btn{ margin-left:auto; }");
   });
 
   it("styles the vote notice as the foot's status text, beside the count", async () => {
@@ -186,8 +194,8 @@ describe("site.css button sizing", () => {
 
   it("stacks the back and top Cast buttons' labels and sizers the same way", async () => {
     const res = await request(ctx.app).get("/site.css");
-    expect(res.text).toContain(".vote-btn, .submit-vote-btn, .top-submit-btn{ display:grid;");
-    expect(res.text).toContain(".vote-btn > *, .submit-vote-btn > *, .top-submit-btn > *{ grid-area:1 / 1; }");
+    expect(res.text).toContain(".submit-vote-btn, .top-submit-btn{ display:grid;");
+    expect(res.text).toContain(".submit-vote-btn > *, .top-submit-btn > *{ grid-area:1 / 1; }");
   });
 });
 
@@ -400,10 +408,11 @@ describe("The card withdraws voting from a blocked viewer (012 FR-057/FR-058)", 
     expect(js).toContain("voteBlockedReason");
   });
 
-  it("hides both controls that lead to a vote", () => {
+  it("withdraws the ballot and stops the bars opening it", () => {
     const fn = js.match(/function updateBlockedState\(\)[\s\S]*?\n  \}/)?.[0] ?? "";
-    expect(fn).toMatch(/voteBtn\.hidden = true/);
     expect(fn).toMatch(/submitBtn\.hidden = true/);
+    const may = js.match(/function mayOpenBallot\(\)[\s\S]*?\n  \}/)?.[0] ?? "";
+    expect(may).toContain("viewerBlockedReason()");
   });
 
   it("disables Submit for a blocked viewer even if the back face is reached", () => {
@@ -415,7 +424,7 @@ describe("The card withdraws voting from a blocked viewer (012 FR-057/FR-058)", 
     // The original fell straight through to fetchPoll(), which re-rendered and quietly
     // re-enabled the button — a vote that did not happen and said nothing.
     expect(js).toContain("function showVoteError");
-    const submit = js.match(/submitBtn\?\.addEventListener\([\s\S]*?\n  \}\);/)?.[0] ?? "";
+    const submit = js.match(/async function castSelection\(\)[\s\S]*?\n  \}/)?.[0] ?? "";
     expect(submit).toContain("showVoteError(result.error");
     // The network failure is caught by the vote client, which answers with a message
     // the card shows rather than swallowing.
@@ -692,8 +701,8 @@ describe("pollCard.css title wrapping (032 FIX05)", () => {
       expect(start).toBeGreaterThan(-1);
       return res.text.slice(start, res.text.indexOf("}", start));
     };
-    expect(rule(".question")).toContain("overflow-wrap:anywhere;");
-    expect(rule(".subtitle")).toContain("overflow-wrap:anywhere;");
+    expect(rule(".poll-title")).toContain("overflow-wrap:anywhere;");
+    expect(rule(".poll-subtitle")).toContain("overflow-wrap:anywhere;");
   });
 });
 

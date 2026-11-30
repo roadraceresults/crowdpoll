@@ -150,7 +150,7 @@
 
 /* ---------- 3. Settings Summary ----------
    A tonal container. Its title and subtitle are the M3 Poll Card's
-   (pollCard-m3.css, .card-face .question / .subtitle), restated because
+   (pollCard-m3.css, .card-face .poll-title / .poll-subtitle), restated because
    admin.html does not load that sheet. The tappable parts are inline text
    with a primary underline. */
 .poll-admin-card .wizard-summary{
@@ -158,7 +158,7 @@
   background:var(--crowdpoll-color-light-control);
   color:var(--crowdpoll-color-on-light-control);
 }
-.poll-admin-card .wizard-summary .question{
+.poll-admin-card .wizard-summary .poll-title{
   font-family:var(--crowdpoll-branding-labels-font);
   font-weight:var(--md-sys-typescale-title-large-weight);
   font-size:clamp(18px, 1.8vw, var(--md-sys-typescale-title-large-size));
@@ -166,7 +166,7 @@
   letter-spacing:var(--md-sys-typescale-title-large-tracking);
   color:var(--md-sys-color-on-surface);
 }
-.poll-admin-card .wizard-summary .subtitle{
+.poll-admin-card .wizard-summary .poll-subtitle{
   font-family:var(--crowdpoll-branding-title-font);
   font-weight:var(--md-sys-typescale-body-medium-weight);
   font-size:var(--md-sys-typescale-body-medium-size);

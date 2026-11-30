@@ -108,7 +108,7 @@ describe("the cards", () => {
   });
 
   it("shrink the room the title leaves for its icons to the 24 px buttons", () => {
-    expect(inside).toContain(".card-flip:not(.maximized-card-flip) .card-face .question-row{ --title-icon-size:24px; }");
+    expect(inside).toContain(".card-flip:not(.maximized-card-flip) .card-face .poll-title-row{ --title-icon-size:24px; }");
   });
 
   it("shrink the line graph's title from 900 px down, but not the card's", () => {
@@ -119,8 +119,8 @@ describe("the cards", () => {
     }
     const rule = ".line-graph .line-graph-title{ font-size:calc(clamp(18px, 1.8vw, var(--md-sys-typescale-title-large-size)) * 0.75); line-height:1.27; }";
     expect(blocks.filter((body) => body.includes(rule))).toHaveLength(1);
-    expect(blocks.join("")).not.toContain(".question");
-    expect(inside).not.toContain(".card-face .question{");
+    expect(blocks.join("")).not.toContain(".poll-title");
+    expect(inside).not.toContain(".card-face .poll-title{");
   });
 
   it("leave the maximized card at its own size", () => {

@@ -161,7 +161,7 @@ describe("the placeholder for a poll not published yet", () => {
     await page.settle(200);
     const card = cardText(page);
     expect(card.classList.contains("is-placeholder")).toBe(true);
-    expect(card.querySelector(".card-front .question")!.textContent).toBe("Shared by Dana Draft");
+    expect(card.querySelector(".card-front .poll-title")!.textContent).toBe("Shared by Dana Draft");
     expect(card.textContent).not.toContain("Hidden until published");
     expect(card.querySelectorAll(".results-list li").length).toBe(0);
 
@@ -180,7 +180,7 @@ describe("the placeholder for a poll not published yet", () => {
     await page.click('.tab[data-tab="shared-with-you"]');
     await page.settle(200);
     const card = cardText(page);
-    expect(card.querySelector(".card-front .question")!.textContent).toBe("Shared with you");
+    expect(card.querySelector(".card-front .poll-title")!.textContent).toBe("Shared with you");
     expect(card.textContent).not.toMatch(/@/);
   });
 
@@ -203,7 +203,7 @@ describe("Your Polls cards", () => {
 
   const cardOf = (p: BrowserPage, title: string) =>
     Array.from(p.document.querySelectorAll('.tab-panel[data-panel="your-polls"] .card-viewport')).find(
-      (card) => card.querySelector(".card-front .question")!.textContent === title
+      (card) => card.querySelector(".card-front .poll-title")!.textContent === title
     ) as HTMLElement;
 
   it("show the state of a poll that has not launched, and the reason it was rejected, and offer no voting", async () => {
@@ -221,7 +221,7 @@ describe("Your Polls cards", () => {
     expect(waiting.querySelector(".poll-state-message")!.textContent).toBe("Awaiting Approval");
     expect(rejected.querySelector(".poll-state-message")!.textContent).toBe("Rejected — Not acceptable");
     for (const card of [waiting, rejected]) {
-      expect((card.querySelector(".vote-btn") as HTMLElement).hidden).toBe(true);
+      expect(card.querySelector(".result-row.is-votable")).toBeNull();
       expect((card.querySelector(".live-link") as HTMLElement).hidden).toBe(true);
       expect((card.querySelector(".bookmark-btn") as HTMLElement).hidden).toBe(true);
     }
@@ -246,7 +246,7 @@ describe("Your Polls cards", () => {
 describe("the Watch control", () => {
   const cardOf = (p: BrowserPage, tab: string, title: string) =>
     Array.from(p.document.querySelectorAll(`.tab-panel[data-panel="${tab}"] .card-viewport`)).find(
-      (card) => card.querySelector(".card-front .question")!.textContent === title
+      (card) => card.querySelector(".card-front .poll-title")!.textContent === title
     ) as HTMLElement;
   const button = (card: HTMLElement) => card.querySelector(".bookmark-btn") as HTMLButtonElement;
 

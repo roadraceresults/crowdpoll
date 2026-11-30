@@ -37,7 +37,7 @@ async function open(): Promise<BrowserPage> {
   const p = await openPage(ctx, "admin.html", {
     cookie,
     url: "http://localhost/admin",
-    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "adminCard.js", "adminList.js"],
+    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"],
     beforeScripts: (window) => {
       Object.defineProperty(window.navigator, "clipboard", {
         configurable: true,

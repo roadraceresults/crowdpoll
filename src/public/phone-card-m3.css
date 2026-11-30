@@ -1,13 +1,13 @@
 @media (max-width: 640px){
   .card-viewport:not(.card-shell-viewport) .card-face{ padding-left:18px; padding-right:18px; padding-bottom:18px; }
-  .card-viewport:not(.card-shell-viewport) .card-face .question-wrap{ margin:-20px -18px 12px; padding:12px 18px 8px; }
+  .card-viewport:not(.card-shell-viewport) .card-face .poll-title-wrap{ margin:-20px -18px 12px; padding:12px 18px 8px; }
   .card-grid{ grid-template-columns:minmax(0, 1fr); gap:16px; }
   .card-flip{ min-height:0; }
-  .card-flip .card-face .question{
+  .card-flip .card-face .poll-title{
     font-size:var(--md-sys-typescale-title-large-size);
     line-height:1.0;
   }
-  .card-flip:not(.maximized-card-flip) .card-face .question{
+  .card-flip:not(.maximized-card-flip) .card-face .poll-title{
     display:-webkit-box;
     -webkit-box-orient:vertical;
     -webkit-line-clamp:3;
@@ -16,7 +16,7 @@
     padding-bottom:0.14em;
     margin-bottom:-0.14em;
   }
-  .card-flip:not(.maximized-card-flip) .card-face .subtitle{
+  .card-flip:not(.maximized-card-flip) .card-face .poll-subtitle{
     margin-top:2px;
     font-size:var(--md-sys-typescale-body-medium-size);
     line-height:var(--md-sys-typescale-body-medium-line-height);
@@ -24,13 +24,13 @@
     overflow:hidden;
     text-overflow:ellipsis;
   }
-  .card-face .subtitle:empty{ display:none; }
+  .card-face .poll-subtitle:empty{ display:none; }
 
-  .card-face .question-row,
-  .card-flip:not(.maximized-card-flip) .card-face .question-row{ --title-icon-size:48px; }
-  .card-face .question-row .bookmark-btn,
-  .card-face .question-row .share-btn,
-  .card-face .question-row .maximize-btn,
+  .card-face .poll-title-row,
+  .card-flip:not(.maximized-card-flip) .card-face .poll-title-row{ --title-icon-size:48px; }
+  .card-face .poll-title-row .bookmark-btn,
+  .card-face .poll-title-row .share-btn,
+  .card-face .poll-title-row .maximize-btn,
   .card-flip:not(.maximized-card-flip) .card-face .bookmark-btn,
   .card-flip:not(.maximized-card-flip) .card-face .share-btn,
   .card-flip:not(.maximized-card-flip) .card-face .maximize-btn{
@@ -40,15 +40,15 @@
     margin:0;
     overflow:visible;
   }
-  .card-face .question-row .maximize-btn{ right:-8px; }
-  .card-face .question-wrap .question-row .bookmark-btn,
-  .card-face .question-wrap .question-row .share-btn{ top:calc(100% + 2px + (var(--subtitle-line) - 48px) / 2); right:-8px; }
-  .card-face .question-row.has-bookmark .share-btn{ right:56px; }
-  .card-face .question-row .question::before{ width:48px; }
-  .card-face .question-row:is(.has-share, .has-bookmark){ min-height:40px; }
-  .card-face .question-row:is(.has-share, .has-bookmark) + .subtitle{ padding-right:48px; }
-  .card-face .question-row.has-share.has-bookmark + .subtitle{ padding-right:112px; }
-  .card-face .question-row:is(.has-share, .has-bookmark) + .subtitle:empty{ display:block; }
+  .card-face .poll-title-row .maximize-btn{ right:-8px; }
+  .card-face .poll-title-wrap .poll-title-row .bookmark-btn,
+  .card-face .poll-title-wrap .poll-title-row .share-btn{ top:calc(100% + 2px + (var(--subtitle-line) - 48px) / 2); right:-8px; }
+  .card-face .poll-title-row.has-bookmark .share-btn{ right:56px; }
+  .card-face .poll-title-row .poll-title::before{ width:48px; }
+  .card-face .poll-title-row:is(.has-share, .has-bookmark){ min-height:40px; }
+  .card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle{ padding-right:48px; }
+  .card-face .poll-title-row.has-share.has-bookmark + .poll-subtitle{ padding-right:112px; }
+  .card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle:empty{ display:block; }
   .card-face .bookmark-btn svg,
   .card-face .share-btn svg,
   .card-face .maximize-btn svg,
@@ -61,13 +61,19 @@
     padding:6px 0 6px 16px;
     cursor:pointer;
   }
-  .card-face .poll-notes-text{
-    -webkit-line-clamp:2;
-    line-clamp:2;
+  .card-face .voting-instruction:not([hidden]){ padding:6px 0 6px 16px; }
+  /* Read more and read less are 4px shorter than a line. */
+  .card-face .voting-instruction-more{
+    min-height:calc(var(--md-sys-typescale-body-medium-line-height) - 4px);
+    margin:0;
+    padding:0 12px;
+    font-size:var(--md-sys-typescale-body-medium-size);
+    right:8px;
+    bottom:6px;
   }
   .card-face .poll-notes-body > *{ margin:0; }
   .card-face .poll-notes-more{
-    min-height:var(--md-sys-typescale-body-medium-line-height);
+    min-height:calc(var(--md-sys-typescale-body-medium-line-height) - 4px);
     margin:0;
     padding:0 12px;
     font-size:var(--md-sys-typescale-body-medium-size);
@@ -76,6 +82,8 @@
   .card-face .bar-scroll-wrap{ margin-bottom:12px; }
   .card-face .result-row.is-phone{ border-radius:10px; cursor:pointer; }
   .maximized-card-flip .card-face .result-row.is-phone{ cursor:default; }
+  .maximized-card-flip .card-face .result-row.is-phone.is-votable{ cursor:pointer; }
+  .card-face .add-own-item{ border-radius:10px; }
   .card-face .result-row.is-phone .result-fill{ border-radius:10px; }
   .card-face .result-row.is-phone > .result-label,
   .card-face .result-row.is-phone > .result-pct,
@@ -153,10 +161,11 @@
   .card-face .btn-vote::after,
   .card-face .live-link::after,
   .card-face .icon-btn::after,
-  .card-face .question-row .bookmark-btn::after,
-  .card-face .question-row .share-btn::after,
-  .card-face .question-row .maximize-btn::after,
+  .card-face .poll-title-row .bookmark-btn::after,
+  .card-face .poll-title-row .share-btn::after,
+  .card-face .poll-title-row .maximize-btn::after,
   .card-face .poll-notes-more::after,
+  .card-face .voting-instruction-more::after,
   .vote-bar .icon-btn::after,
   .vote-bar .vote-bar-submit::after{ content:''; position:absolute; inset:-8px; }
   .card-face .poll-notes-more{ right:8px; bottom:6px; }
@@ -187,6 +196,7 @@
   .maximized-space-right{
     display:flex;
     flex-direction:column;
+    gap:0;
     min-width:0;
     margin-top:16px;
     padding:0;
@@ -245,7 +255,8 @@
   .maximized-space-right > :not(.extras-tabs){ margin:16px 0; }
   .maximized-space-right:not([data-shown="notes"]) > .maximized-notes,
   .maximized-space-right:not([data-shown="voters"]) > .maximized-voters,
-  .maximized-space-right:not([data-shown="graph"]) > .maximized-graph{ display:none; }
+  .maximized-space-right:not([data-shown="graph"]) > .maximized-graph,
+  .maximized-space-right > .maximized-instruction{ display:none; }
   .maximized-voters .who-voted-heading,
   .maximized-graph .line-graph-title,
   .maximized-graph .line-graph-subtitle{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }

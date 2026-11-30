@@ -130,7 +130,7 @@
   .card-flip:not(.maximized-card-flip) .results-list,
   .card-flip:not(.maximized-card-flip) .voting-list{ flex:0 0 auto; overflow:visible; }
 
-  .card-flip:not(.maximized-card-flip) .card-face .subtitle{
+  .card-flip:not(.maximized-card-flip) .card-face .poll-subtitle{
     font-size:calc(var(--md-sys-typescale-body-medium-size) * 0.75);
   }
   .card-flip:not(.maximized-card-flip) .card-face .poll-totals,
@@ -146,7 +146,7 @@
   .card-flip:not(.maximized-card-flip) .card-face .icon-btn,
   .card-flip:not(.maximized-card-flip) .card-face .bookmark-btn,
   .card-flip:not(.maximized-card-flip) .card-face .maximize-btn{ width:24px; height:24px; }
-  .card-flip:not(.maximized-card-flip) .card-face .question-row{ --title-icon-size:24px; }
+  .card-flip:not(.maximized-card-flip) .card-face .poll-title-row{ --title-icon-size:24px; }
   .card-flip:not(.maximized-card-flip) .card-face .icon-btn svg,
   .card-flip:not(.maximized-card-flip) .card-face .bookmark-btn svg,
   .card-flip:not(.maximized-card-flip) .card-face .maximize-btn svg{ width:15px; height:15px; }

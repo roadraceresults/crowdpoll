@@ -167,17 +167,16 @@
   .card-shell-viewport{ margin-top:8px; }
   .profile-page .card-shell-face{ min-height:0; }
   :is(.profile-page, .settings-page) .card-shell-subtitle{ --card-shell-title-row-height:48px; }
-  .card-shell-face .question{
+  .card-shell-face .poll-title{
     font-size:var(--md-sys-typescale-title-large-size);
     line-height:var(--md-sys-typescale-title-large-line-height);
   }
-  .card-shell-face .subtitle,
+  .card-shell-face .poll-subtitle,
   .card-shell-face .card-shell-subtitle-line,
   .card-shell-face .card-shell-subtitle-note{
     font-size:var(--md-sys-typescale-body-medium-size);
     line-height:var(--md-sys-typescale-body-medium-line-height);
   }
-  .card-shell-top-row{ min-height:48px; }
   .card-shell-badge{ width:48px; height:48px; }
   .card-shell-badge svg{ width:24px; height:24px; }
   .card-shell-face .card-shell-close{ width:48px; height:48px; overflow:visible; }

@@ -242,7 +242,7 @@
 
 /* FR-022: total participants who voted (and, for invitation-only polls,
    not yet voted) shown alongside each poll's results. The reference
-   design has no equivalent element; typography mirrors .subtitle. */
+   design has no equivalent element; typography mirrors .poll-subtitle. */
 .poll-totals{
   font-family:var(--crowdpoll-branding-title-font);
   font-weight:500;
@@ -284,8 +284,8 @@
 .poll-ballot-rules[hidden]{ display:none; }
 
 /* 007-closed-state: pollCard.css's reference rules for these elements
-   (.live-link, and .btn-primary which .vote-btn/.submit-vote-btn both
-   carry) set display:flex unconditionally, which would otherwise defeat
+   (.live-link, and .btn-primary, which .submit-vote-btn carries) set
+   display:flex unconditionally, which would otherwise defeat
    the plain `hidden` attribute -- an author-origin rule always wins over
    the `[hidden]{ display:none }` UA-stylesheet rule regardless of
    specificity. .voting-scroll-wrap has no such override and needs none.
@@ -299,19 +299,18 @@
    region and the empty band above the footer. One selector, because
    the back variant carries this class too. */
 .live-link[hidden],
-.vote-btn[hidden],
 .submit-vote-btn[hidden],
 .poll-closed-message[hidden]{ display:none; }
 
 /* The width comes from the hidden sizer labels, stacked in one grid cell with the visible label, which takes
    no width of its own. A grid, not .btn-primary's flex: a row flex container is as wide as the SUM of its
-   items. site.css loads after pollCard.css, so display:grid wins at equal specificity, and .vote-btn[hidden]
+   items. site.css loads after pollCard.css, so display:grid wins at equal specificity, and .submit-vote-btn[hidden]
    above still outranks it. */
-.vote-btn, .submit-vote-btn, .top-submit-btn{ display:grid; justify-content:center; align-content:center; }
+.submit-vote-btn, .top-submit-btn{ display:grid; justify-content:center; align-content:center; }
 
 .card-front .actions .live-link{ margin-left:auto; }
-.vote-btn > *, .submit-vote-btn > *, .top-submit-btn > *{ grid-area:1 / 1; }
-.vote-btn > .btn-vote-label, .submit-vote-btn > .btn-vote-label, .top-submit-btn > .btn-vote-label{ width:0; min-width:100%; }
+.submit-vote-btn > *, .top-submit-btn > *{ grid-area:1 / 1; }
+.submit-vote-btn > .btn-vote-label, .top-submit-btn > .btn-vote-label{ width:0; min-width:100%; }
 .btn-vote-sizer{ visibility:hidden; height:0; overflow:hidden; }
 
 /* FR-001: replaces "Live Results" (front) in place.
@@ -478,7 +477,7 @@
    013-UI-UX-revisions — card shell (contract C1)
    Login, Create Account, Profile and Not Authorized render through
    cardShell.js. The shell reuses pollCard.css's .card-viewport,
-   .card-face, .question, .subtitle, .btn-primary.btn-vote and
+   .card-face, .poll-title, .poll-subtitle, .btn-primary.btn-vote and
    .icon-btn without redefining them; only the wrapper, the regions
    and their spacing live here.
    =================================================================== */
@@ -721,15 +720,15 @@
    grey outline (lighter than --muted, so it reads as available rather than as text).
    Watching: the same eye in ink with a filled iris. aria-pressed, set by the card,
    chooses between them. There is no red: a red eye reads as an alarm. */
-.card-front .question-row,
-.card-back .question-row{
+.card-front .poll-title-row,
+.card-back .poll-title-row{
   display:flex;
   align-items:flex-start;
   justify-content:space-between;
   gap:8px;
 }
-.card-front .question-row .question,
-.card-back .question-row .question{ flex:1 1 auto; min-width:0; }
+.card-front .poll-title-row .poll-title,
+.card-back .poll-title-row .poll-title{ flex:1 1 auto; min-width:0; }
 .bookmark-btn{
   flex:0 0 auto;
   width:28px;
@@ -773,10 +772,10 @@
 .maximize-btn:active{ background:rgba(0,0,0,0.12); }
 .maximize-btn svg{ width:24px; height:24px; display:block; }
 .maximize-btn svg[hidden]{ display:none; }
-.card-viewport:not(.maximized-card-viewport):not(.card-shell-viewport) .question,
-.card-viewport:not(.maximized-card-viewport):not(.card-shell-viewport) .subtitle{ cursor:pointer; }
-.card-viewport:not(.maximized-card-viewport):not(.card-shell-viewport) .question:hover,
-.card-viewport:not(.maximized-card-viewport):not(.card-shell-viewport) .subtitle:hover{ text-decoration:underline; }
+.card-viewport:not(.maximized-card-viewport):not(.card-shell-viewport) .poll-title,
+.card-viewport:not(.maximized-card-viewport):not(.card-shell-viewport) .poll-subtitle{ cursor:pointer; }
+.card-viewport:not(.maximized-card-viewport):not(.card-shell-viewport) .poll-title:hover,
+.card-viewport:not(.maximized-card-viewport):not(.card-shell-viewport) .poll-subtitle:hover{ text-decoration:underline; }
 
 /* 017: a vote accepted while the writers lag, or a vote removed, says so on the
    count's line, where "You voted" sits, until the next render of the card. */

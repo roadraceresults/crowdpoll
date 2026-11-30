@@ -88,7 +88,8 @@ describe("single active session (FR-007a)", () => {
 
     const second = await signIn(email);
     const afterFirst = await request(ctx.app).get("/api/me").set("Cookie", first.cookie);
-    expect(afterFirst.status).toBe(401);
+    expect(afterFirst.status).toBe(200);
+    expect(afterFirst.body).toBeNull();
     const afterSecond = await request(ctx.app).get("/api/me").set("Cookie", second.cookie);
     expect(afterSecond.status).toBe(200);
   });
@@ -102,7 +103,8 @@ describe("POST /api/auth/logout (FR-007)", () => {
     recordCookies(res);
 
     const after = await request(ctx.app).get("/api/me").set("Cookie", cookie);
-    expect(after.status).toBe(401);
+    expect(after.status).toBe(200);
+    expect(after.body).toBeNull();
   });
 
   it("refuses guests", async () => {
@@ -125,9 +127,10 @@ describe("US2 — profile access & guest guard (FR-014)", () => {
     expect(res.body.clientSecret).toBeUndefined();
   });
 
-  it("GET /api/me refuses guests with 401", async () => {
+  it("GET /api/me answers a guest with 200 and null, so the browser logs no failed request", async () => {
     const res = await request(ctx.app).get("/api/me");
-    expect(res.status).toBe(401);
+    expect(res.status).toBe(200);
+    expect(res.body).toBeNull();
   });
 
   it("the /profile page redirects guests to /login", async () => {

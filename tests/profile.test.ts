@@ -280,9 +280,9 @@ describe("GET /api/me exposes isAdmin (012 US7)", () => {
     expect(res.body.isAdmin).toBe(false);
   });
 
-  it("is simply absent for a guest, because /api/me refuses them first", async () => {
+  it("is simply absent for a guest, because /api/me answers null", async () => {
     const res = await request(adminCtx.app).get("/api/me");
-    expect(res.status).toBe(401);
-    expect(res.body.isAdmin).toBeUndefined();
+    expect(res.status).toBe(200);
+    expect(res.body).toBeNull();
   });
 });

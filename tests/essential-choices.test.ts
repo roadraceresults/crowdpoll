@@ -27,7 +27,7 @@ let home: StubbedHome;
 let card: PollCardApi;
 
 beforeAll(async () => {
-  home = await openStubbedHome({ scripts: ["pollCard.js"] });
+  home = await openStubbedHome({ scripts: ["discardDialog.js", "pollCard.js"] });
   card = (home.window as unknown as { PollCard: PollCardApi }).PollCard;
 });
 

@@ -28,7 +28,7 @@ const arrive = (search: string, cookie: string) => openPage(ctx, "index.html", {
 const activeTab = (p: BrowserPage) => p.document.querySelector("#tabBar .tab.is-active")!.getAttribute("data-tab");
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const maximizeButtonOf = (p: BrowserPage, title: string) =>
-  Array.from(p.document.querySelectorAll(".card-viewport")).find((card) => card.querySelector(".card-front .question")?.textContent === title)!
+  Array.from(p.document.querySelectorAll(".card-viewport")).find((card) => card.querySelector(".card-front .poll-title")?.textContent === title)!
     .querySelector(".card-front .maximize-btn");
 const maximized = (p: BrowserPage, tab: string) => p.document.querySelector(`.tab-panel[data-panel="${tab}"] .maximized-card-grid`) as HTMLElement | null;
 

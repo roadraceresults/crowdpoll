@@ -53,7 +53,7 @@ async function open(sessionCookie = cookie): Promise<BrowserPage> {
   const p = await openPage(ctx, "admin.html", {
     cookie: sessionCookie,
     url: "http://localhost/admin",
-    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "sharePoll.js", "adminCard.js", "adminList.js"],
+    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "sharePoll.js", "discardDialog.js", "adminCard.js", "adminList.js"],
     beforeScripts: (window) => {
       if (phoneLayout) {
         window.matchMedia = ((query: string) => ({

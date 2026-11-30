@@ -91,7 +91,7 @@ const api = () => (home!.window as unknown as { PollCard: PollCardApi }).PollCar
 async function mount(detail: Detail, options: { heights?: Heights; signedIn?: boolean; observers?: Array<() => void> } = {}) {
   const observers = options.observers;
   home = await openStubbedHome({
-    scripts: ["pollCard.js"],
+    scripts: ["discardDialog.js", "pollCard.js"],
     phone: false,
     phoneLayout: false,
     // Records each ResizeObserver's callback, so a test can fire it as a layout change would.
@@ -153,7 +153,7 @@ describe("fittingChoices", () => {
   const sorted = poll(12).choices;
   const ids = (fitting: Fitting) => fitting.shown.map((choice) => choice.id);
   const fitting = async (ownIds: string[], places: number) => {
-    home = await openStubbedHome({ scripts: ["pollCard.js"], phone: false, phoneLayout: false });
+    home = await openStubbedHome({ scripts: ["discardDialog.js", "pollCard.js"], phone: false, phoneLayout: false });
     return api().fittingChoices(sorted, ownIds, places);
   };
 
@@ -262,14 +262,14 @@ describe("the wide card", () => {
     expect(view.maximizeCalls).toEqual([["pid-1", { open: "notes" }]]);
   });
 
-  it("opens the maximized view on its results from a bar, whether or not the ballot fits", async () => {
+  it("opens the ballot from a bar: maximized when it does not fit, in place when it does", async () => {
     const view = await mount(poll(37), { heights: fits });
     await view.click(".results-list > .result-row");
-    expect(view.maximizeCalls).toEqual([["pid-1"]]);
+    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c1" }]]);
     const small = await mount(poll(3), { heights: fits });
     await small.click(".results-list > .result-row");
-    expect(small.isFlipped()).toBe(false);
-    expect(small.maximizeCalls).toEqual([["pid-1"]]);
+    expect(small.isFlipped()).toBe(true);
+    expect(small.maximizeCalls).toEqual([]);
   });
 
   it("opens nothing from a bar when there is no Vote, as on a closed poll", async () => {
@@ -317,7 +317,7 @@ describe("the wide card", () => {
 describe("voting from the wide card", () => {
   it("flips a card whose ballot fits", async () => {
     const view = await mount(poll(10), { heights: fits });
-    await view.click(".vote-btn");
+    await view.click(".result-row");
     expect(view.isFlipped()).toBe(true);
     expect(view.voteRows()).toHaveLength(10);
     expect(view.maximizeCalls).toEqual([]);
@@ -326,41 +326,47 @@ describe("voting from the wide card", () => {
   it("opens the maximized view on its voting side when the ballot does not fit, and builds no ballot behind the card", async () => {
     const view = await mount(poll(37), { heights: fits });
     expect(view.voteRows()).toHaveLength(0);
-    await view.click(".vote-btn");
+    await view.click(".result-row");
     expect(view.isFlipped()).toBe(false);
     expect(view.voteRows()).toHaveLength(0);
-    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote" }]]);
+    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c1" }]]);
   });
 
   it("flips in place when only the bars do not fit", async () => {
-    const view = await mount(poll(37), { heights: { results: TEN_BARS, voting: 1000 } });
+    const view = await mount(poll(10), { heights: { results: 129, voting: 1000 } });
     expect(view.moreRow()).not.toBeNull();
-    await view.click(".vote-btn");
+    await view.click(".result-row");
     expect(view.isFlipped()).toBe(true);
-    expect(view.voteRows()).toHaveLength(37);
+    expect(view.voteRows()).toHaveLength(10);
     expect(view.maximizeCalls).toEqual([]);
   });
 
-  it("opens the maximized view when only the ballot does not fit", async () => {
-    const view = await mount(poll(37), { heights: { results: 1000, voting: TEN_BARS } });
-    expect(view.resultRows()).toHaveLength(37);
-    expect(view.moreRow()).toBeNull();
-    await view.click(".vote-btn");
+  it("opens the maximized view when the ballot has more than ten rows, even where it would fit", async () => {
+    const view = await mount(poll(11), { heights: { results: 1000, voting: 1000 } });
+    await view.click(".result-row");
     expect(view.isFlipped()).toBe(false);
-    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote" }]]);
+    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c1" }]]);
+  });
+
+  it("opens the maximized view when only the ballot does not fit", async () => {
+    const view = await mount(poll(10), { heights: { results: 1000, voting: 129 } });
+    expect(view.resultRows()).toHaveLength(10);
+    expect(view.moreRow()).toBeNull();
+    await view.click(".result-row");
+    expect(view.isFlipped()).toBe(false);
+    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c1" }]]);
   });
 
   it("opens nothing for a guest", async () => {
     const view = await mount(poll(37), { heights: fits, signedIn: false });
-    await view.click(".vote-btn");
+    await view.click(".result-row");
     expect(view.isFlipped()).toBe(false);
     expect(view.maximizeCalls).toEqual([]);
   });
 
   it("returns to the results side when the ballot stops fitting, and keeps the selection for the maximized view", async () => {
     const view = await mount(poll(10), { heights: fits });
-    await view.click(".vote-btn");
-    await view.click(".voting-list > .vote-row:nth-child(3)");
+    await view.click(".results-list > .result-row:nth-child(3)");
     view.card.applyPoll(poll(11, { contentVersion: 2 }));
     await home!.settle();
     expect(view.isFlipped()).toBe(false);
@@ -380,129 +386,113 @@ describe("a selected choice on the voting side", () => {
     const view = await mount(poll(10), { heights: fits });
     const barOf = (label: string) => view.resultRows().find((row) => row.querySelector(".result-label")?.textContent === label) as HTMLElement;
     const bar = barOf("Choice 3");
-    await view.click(".vote-btn");
-    await view.click(".voting-list > .vote-row:nth-child(3)");
+    await view.click(".results-list > .result-row:nth-child(3)");
     const selected = view.el.querySelector(".voting-list > .vote-row.is-selected") as HTMLElement;
     expect(selected.querySelector(".vote-label")!.textContent).toBe("Choice 3");
     for (const property of ["--bar-fill", "--bar-ink-on-fill", "--bar-fill-dark", "--bar-ink-on-fill-dark"]) {
       expect(selected.style.getPropertyValue(property), property).not.toBe("");
       expect(selected.style.getPropertyValue(property), property).toBe(bar.style.getPropertyValue(property));
     }
+    for (const property of ["--bar-fill-selected", "--bar-fill-selected-dark"]) {
+      expect(selected.style.getPropertyValue(property), property).not.toBe("");
+    }
     const sheet = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8");
     expect(sheet).toContain(".card-face .vote-row.is-selected{ background:var(--vote-selected-fill); color:var(--vote-selected-ink); }");
-    expect(sheet).toContain("--vote-selected-fill:var(--bar-fill-dark);");
+    expect(sheet).toContain("--vote-selected-fill:var(--bar-fill-selected-dark);");
+    expect(sheet).toContain("--vote-selected-ink:var(--crowdpoll-on-selected-choice);");
     expect(sheet).not.toContain("--choice-selected");
     expect(readFileSync(path.resolve("src/public/m3-tokens.css"), "utf8")).not.toMatch(/--(on-)?choice-selected/);
     expect(readFileSync(path.resolve("src/public/pollCard.css"), "utf8")).not.toContain("--choice-selected");
   });
 });
 
+describe("the voting instruction on a grid card with a More choices row", () => {
+  const frontLines = (el: HTMLElement) => Array.from(el.querySelectorAll(".card-front .voting-instruction-line")).map((line) => line.textContent);
+
+  it("says to click a bar, then to select one or more of the choices, on a multiple-choice poll", async () => {
+    const view = await mount(poll(37, { choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll" }), { heights: fits });
+    expect(view.moreRow()).not.toBeNull();
+    expect(frontLines(view.el)[0]).toBe(
+      'Click one of the bars below. Then select one or more of the 37 choices. Followed by "Cast this vote". ' +
+        "This is a multiple-choice poll. You may change your vote any number of times until voting closes."
+    );
+  });
+
+  it("says to click a bar, then to select one of the choices, on a single-choice poll, with its change sentence", async () => {
+    let view = await mount(poll(37, { voteMutability: "Dynamic-Vote Poll" }), { heights: fits });
+    expect(frontLines(view.el)[0]).toBe(
+      'Click one of the bars below. Then select one of the 37 choices. Followed by "Cast this vote". You may change your vote any number of times until voting closes.'
+    );
+    home?.close();
+    view = await mount(poll(37), { heights: fits });
+    expect(frontLines(view.el)[0]).toBe(
+      'Click one of the bars below. Then select one of the 37 choices. Followed by "Cast this vote". After voting you may not change your vote.'
+    );
+  });
+
+  it("keeps the usual wording when every bar fits, and after a vote", async () => {
+    let view = await mount(poll(5, { voteMutability: "Dynamic-Vote Poll" }), { heights: fits });
+    expect(view.moreRow()).toBeNull();
+    expect(frontLines(view.el)[0]).toBe('Select one of the 5 choices below. Then click "Cast this vote".');
+    home?.close();
+    view = await mount(poll(37, { voteMutability: "Dynamic-Vote Poll", myChoiceIds: ["c1"] }), { heights: fits });
+    expect(frontLines(view.el)[0]).toBe('You have voted for "Choice 1". Select a choice below to change your vote.');
+  });
+});
+
 describe("the maximized view at wide widths", () => {
-  it("shows every bar of a twelve-choice poll and no show-all row", async () => {
-    const view = await mount(poll(12), { heights: fits });
+  it("lists every choice on its front, as on its voting side, with no Show all, Show fewer or More choices row", async () => {
+    for (const count of [2, 5, 6, 12, 37, 50]) {
+      home?.close();
+      const view = await mount(poll(count), { heights: fits });
+      view.card.setMaximized(true);
+      expect(view.resultRows(), String(count)).toHaveLength(count);
+      expect(view.showAllRow()).toBeNull();
+      expect(view.moreRow()).toBeNull();
+    }
+  });
+
+  it("lists the choices at 0% too, and a multiple-choice poll's", async () => {
+    const detail = poll(12);
+    detail.choices.forEach((choice, i) => {
+      choice.pct = [70, 29, 1][i] ?? 0;
+    });
+    let view = await mount(detail, { heights: fits });
     view.card.setMaximized(true);
     expect(view.resultRows()).toHaveLength(12);
-    expect(view.showAllRow()).toBeNull();
-    expect(view.moreRow()).toBeNull();
-  });
-
-  it("shows ten bars of a 37-choice poll, all of them on request, and ten again", async () => {
-    const view = await mount(poll(37), { heights: fits });
+    home?.close();
+    view = await mount(poll(37, { choiceMode: "Multiple-Choice Poll" }), { heights: fits });
     view.card.setMaximized(true);
-    expect(view.resultRows()).toHaveLength(10);
-    expect(view.showAllRow()!.textContent).toBe("Show all 37 choices · 30%");
-    expect(view.showAllRow()!.getAttribute("aria-expanded")).toBe("false");
-    await view.click(".results-list .show-all-row");
     expect(view.resultRows()).toHaveLength(37);
-    expect(view.showAllRow()!.textContent).toBe("Show fewer choices");
-    expect(view.showAllRow()!.getAttribute("aria-expanded")).toBe("true");
-    expect(home!.document.activeElement).toBe(view.showAllRow());
-    await view.click(".results-list .show-all-row");
-    expect(view.resultRows()).toHaveLength(10);
-    expect(view.maximizeCalls).toEqual([]);
+    expect(view.showAllRow()).toBeNull();
   });
 
-  it("sizes the show-all row as one more bar", async () => {
-    const view = await mount(poll(37), { heights: fits });
-    view.card.setMaximized(true);
-    const bar = view.resultRows()[0]!;
-    expect(view.showAllRow()!.parentElement!.style.height).toBe(bar.style.height);
-    expect(view.showAllRow()!.style.fontSize).toBe(bar.querySelector<HTMLElement>(".result-label")!.style.fontSize);
+  it("lists every choice when opened from the card's More choices row", async () => {
+    const view = await mount(poll(37, { myChoiceIds: ["c27"] }), { heights: fits });
+    view.card.setMaximized(true, { choices: "voted" });
+    expect(view.resultRows()).toHaveLength(37);
+    expect(view.showAllRow()).toBeNull();
   });
 
-  it("keeps every bar and the row when the shares change while all are shown", async () => {
+  it("keeps every bar when the shares change", async () => {
     const view = await mount(poll(37), { heights: fits });
     view.card.setMaximized(true);
-    await view.click(".results-list .show-all-row");
     const next = poll(37, { countsVersion: 2 });
     next.choices[36]!.pct = 90;
     view.card.applyPoll(next);
     await home!.settle();
     expect(view.resultRows()).toHaveLength(37);
     expect(view.resultLabels()[0]).toBe("Choice 37");
-    expect(view.showAllRow()!.textContent).toBe("Show fewer choices");
   });
 
-  it("leaves out a twelve-choice poll's choices at 0% until asked for all", async () => {
-    const detail = poll(12);
-    detail.choices.forEach((choice, i) => {
-      choice.pct = [70, 29, 1][i] ?? 0;
-    });
-    const view = await mount(detail, { heights: fits });
-    view.card.setMaximized(true);
-    expect(view.resultLabels()).toEqual(["Choice 1", "Choice 2", "Choice 3"]);
-    expect(view.showAllRow()!.textContent).toBe("Show all 12 choices · 0%");
-    await view.click(".results-list .show-all-row");
-    expect(view.resultRows()).toHaveLength(12);
-  });
-
-  it("leaves out the leaders that read 2% or less", async () => {
-    const detail = poll(37);
-    detail.choices.forEach((choice, i) => {
-      choice.pct = [60, 30, 4, 3, 2, 1][i] ?? 0;
-    });
-    const view = await mount(detail, { heights: fits });
-    view.card.setMaximized(true);
-    expect(view.resultLabels()).toEqual(["Choice 1", "Choice 2", "Choice 3", "Choice 4"]);
-    expect(view.showAllRow()!.textContent).toBe("Show all 37 choices · 3%");
-  });
-
-  it("gives no share on a multiple-choice poll's show-all row", async () => {
-    const view = await mount(poll(37, { choiceMode: "Multiple-Choice Poll" }), { heights: fits });
-    view.card.setMaximized(true);
-    expect(view.showAllRow()!.textContent).toBe("Show all 37 choices");
-  });
-
-  it("opened from the more-choices row, shows every choice at 1% or more, then the rest, then the default again", async () => {
-    const view = await mount(poll(37, { myChoiceIds: ["c27"] }), { heights: fits });
-    view.card.setMaximized(true, { choices: "voted" });
-    expect(view.resultRows()).toHaveLength(16);
-    expect(view.resultLabels()[15]).toBe("Choice 27");
-    expect(view.showAllRow()!.textContent).toBe("Show all 37 choices · 0%");
-    await view.click(".results-list .show-all-row");
-    expect(view.resultRows()).toHaveLength(37);
-    expect(view.showAllRow()!.textContent).toBe("Show fewer choices");
-    await view.click(".results-list .show-all-row");
-    expect(view.resultRows()).toHaveLength(11);
-    expect(view.showAllRow()!.textContent).toBe("Show all 37 choices · 30%");
-  });
-
-  it("adds the viewer's own choice to the ten", async () => {
-    const view = await mount(poll(37, { myChoiceIds: ["c27"] }), { heights: fits });
-    view.card.setMaximized(true);
-    expect(view.resultRows()).toHaveLength(11);
-    expect(view.resultLabels()[10]).toBe("Choice 27");
-  });
-
-  it("starts at ten again when the view is reopened, and the card returns to what fits", async () => {
+  it("returns to what fits when minimized, and lists every choice again when maximized", async () => {
     const view = await mount(poll(37), { heights: fits });
     view.card.setMaximized(true);
-    await view.click(".results-list .show-all-row");
     view.card.setMaximized(false);
     expect(view.resultRows()).toHaveLength(9);
     expect(view.moreRow()).not.toBeNull();
     view.card.setMaximized(true);
-    expect(view.resultRows()).toHaveLength(10);
+    expect(view.resultRows()).toHaveLength(37);
   });
 
   it("lists every choice on its voting side", async () => {

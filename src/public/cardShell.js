@@ -4,7 +4,7 @@
  * A sibling of PollCard, not a reuse of it: one face, no rear face, no flip,
  * no polling timer. Login, Create Account, Profile and Not Authorized mount
  * their contents into it. It shares pollCard.css's tokens and its
- * .card-viewport / .card-face / .question / .subtitle / .btn-primary.btn-vote
+ * .card-viewport / .card-face / .poll-title / .poll-subtitle / .btn-primary.btn-vote
  * / .icon-btn rules; the shell's own rules live in site.css.
  */
 (function () {
@@ -55,19 +55,16 @@
     /* FR-030: the title is the page's heading. A poll card is one of many in a
        grid and titles nothing, so it uses a <p>; each of these pages is a
        single card and its title is the page's heading. */
-    var heading = el("h1", "question");
+    var heading = el("h1", "poll-title");
     heading.textContent = opts.title || "";
     var close = closeControl(opts.closeHref || "/");
-    /* The login cards carry a lock badge on a row of its own, with the close
-       control beside it, above the title. */
+    /* The login cards carry a lock badge before the title, in the same row as
+       the close control. */
     if (opts.signin) {
       face.classList.add("card-shell-signin");
-      var topRow = el("div", "card-shell-top-row");
       var badge = el("div", "card-shell-badge");
       badge.innerHTML = LOCK_ICON;
-      topRow.append(badge, close);
-      face.appendChild(topRow);
-      titleRow.appendChild(heading);
+      titleRow.append(badge, heading, close);
     } else {
       titleRow.append(heading, close);
     }
@@ -75,14 +72,14 @@
 
     var subtitle = null;
     if (Array.isArray(opts.subtitle) || opts.note) {
-      subtitle = el("div", "subtitle card-shell-subtitle");
+      subtitle = el("div", "poll-subtitle card-shell-subtitle");
       (opts.subtitle || []).forEach(function (line) {
         subtitle.appendChild(el("span", "card-shell-subtitle-line")).textContent = line;
       });
       if (opts.note) subtitle.appendChild(el("span", "card-shell-subtitle-note")).textContent = opts.note;
       face.appendChild(subtitle);
     } else if (opts.subtitle !== undefined && opts.subtitle !== null && opts.subtitle !== "") {
-      subtitle = el("div", "subtitle card-shell-subtitle");
+      subtitle = el("div", "poll-subtitle card-shell-subtitle");
       if (typeof opts.subtitle === "string") subtitle.textContent = opts.subtitle;
       else subtitle.appendChild(opts.subtitle);
       face.appendChild(subtitle);

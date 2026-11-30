@@ -224,7 +224,14 @@
     }
     const pid = history.state && history.state.maximizedPid;
     if (!pid) {
-      if (maximized) maximized.grid.restore({ viaHistory: true });
+      if (!maximized) return;
+      const card = maximizedCard();
+      if (card && card.hasUnsavedChoices()) {
+        setMaximizedStep(maximized.pid);
+        card.confirmLeave().then((leave) => { if (leave) closeMaximized(); });
+        return;
+      }
+      maximized.grid.restore({ viaHistory: true });
       return;
     }
     if (maximized && maximized.pid === pid) return;
@@ -237,6 +244,12 @@
     if (!maximized) return;
     if (hasMaximizedStep() && !options.quiet && !droppingStep) history.back();
     else maximized.grid.restore(options);
+  }
+
+  async function leaveMaximized() {
+    const card = maximizedCard();
+    if (card && !(await card.confirmLeave())) return;
+    closeMaximized();
   }
 
   // ---- The Submit bar: Back and Submit kept on screen while voting in a maximized card in the phone layout ----
@@ -389,8 +402,60 @@
           tab.addEventListener("click", () => showExtra(tab.dataset.extra));
         });
         gridEl.after(maximizedEl);
+        if (typeof ResizeObserver === "function") {
+          panelWatcher = new ResizeObserver(() => schedulePanels());
+          panelWatcher.observe(maximizedEl);
+          panelsInOrder().forEach((panel) => panelWatcher.observe(panel));
+        }
       }
       return maximizedEl;
+    }
+
+    /* The maximized view's panels, in their order: Voting Instructions, Who voted, the line graph, the notes. */
+    const PANEL_ORDER = [".maximized-instruction", ".maximized-voters", ".maximized-graph", ".maximized-notes"];
+    let panelsFrame = 0;
+    let panelWatcher = null;
+    function panelsInOrder() {
+      return PANEL_ORDER.map((selector) => maximizedEl.querySelector(selector)).filter(Boolean);
+    }
+
+    function schedulePanels() {
+      if (panelsFrame || typeof requestAnimationFrame !== "function") return;
+      panelsFrame = requestAnimationFrame(() => {
+        panelsFrame = 0;
+        arrangePanels();
+      });
+    }
+
+    /* Outside the phone layout a panel moves below the card, across both columns, once 25% or less of the card's height
+       would sit beside it (the panel starts in the card's bottom quarter, or below the card); the panels after it follow, in order. Each pass puts every panel back in the right column and measures
+       it there, so the result depends only on the card and the panels' heights in that column, never on where they were. */
+    function arrangePanels() {
+      if (!maximizedEl) return;
+      const right = maximizedEl.querySelector(".maximized-space-right");
+      const below = maximizedEl.querySelector(".maximized-space-below");
+      if (!right || !below) return;
+      const panels = panelsInOrder();
+      const card = maximizedPid !== null ? mounted.get(maximizedPid) : null;
+      const held = document.activeElement;
+      panels.forEach((panel) => right.appendChild(panel));
+      let split = panels.length;
+      if (card && !maximizedEl.hidden && !window.PollCard.isPhoneLayout()) {
+        const cardBox = card.element.getBoundingClientRect();
+        const cardBottom = cardBox.bottom;
+        // A right column already wrapped under the card has nothing beside it.
+        if (right.getBoundingClientRect().top < cardBottom - 1) {
+          split = panels.findIndex((panel) => {
+            const box = panel.getBoundingClientRect();
+            if (box.height <= 0) return false;
+            const cardBeside = Math.min(Math.max(cardBottom - box.top, 0), cardBox.height);
+            return cardBeside <= cardBox.height / 4;
+          });
+          if (split === -1) split = panels.length;
+        }
+      }
+      panels.slice(split).forEach((panel) => below.appendChild(panel));
+      if (held && held !== document.activeElement && held.isConnected && typeof held.focus === "function") held.focus({ preventScroll: true });
     }
 
     function maximize(pid, how = {}) {
@@ -426,12 +491,14 @@
       if (top < fixedChromeHeight) window.scrollTo(0, window.scrollY + top - fixedChromeHeight);
       maximized = { grid: api, pid: pid };
       const detail = card.detail();
-      if (how.face === "vote") card.showVoteFace();
+      if (how.face === "vote") card.showVoteFace(how.choice);
       syncExtras(pid, detail);
       syncLineGraph(pid, card, detail);
       syncNotes(pid, detail);
       syncVoters(pid, detail);
       syncVoteBar();
+      panelWatcher?.observe(card.element);
+      arrangePanels();
       shownMaximizeButton(card.element).focus();
       revealNotes();
     }
@@ -442,7 +509,13 @@
       if (!notesAsked || !card) return;
       const chrome = window.FixedChrome ? window.FixedChrome.height() : 0;
       const extras = maximizedEl.querySelector(window.PollCard.isPhoneLayout() ? ".extras-tabs" : ".maximized-notes");
-      if (extras.getBoundingClientRect().top <= chrome + (window.innerHeight - chrome) / 2) return;
+      const extrasTop = extras.getBoundingClientRect().top;
+      if (extrasTop <= chrome + (window.innerHeight - chrome) / 2) return;
+      // The notes are the last panel on the right: they are brought up to just under the fixed header.
+      if (!window.PollCard.isPhoneLayout()) {
+        window.scrollTo(0, window.scrollY + extrasTop - chrome - 16);
+        return;
+      }
       const actionsTop = card.element.querySelector(".card-front .actions").getBoundingClientRect().top;
       window.scrollTo(0, window.scrollY + actionsTop - chrome - 16);
     }
@@ -554,8 +627,14 @@
       graphPid = null;
       clearNotes();
       clearVoters();
+      const panel = maximizedEl && maximizedEl.querySelector(".maximized-instruction");
+      if (panel) { panel.replaceChildren(); panel.hidden = true; }
       const pid = maximizedPid;
+      maximizedPid = null;
+      arrangePanels();
+      maximizedPid = pid;
       const card = mounted.get(pid);
+      if (card) panelWatcher?.unobserve(card.element);
       notesAsked = false;
       const leftTheTab = Boolean(options.left);
       const linked = pid === linkedPid && !leftTheTab;
@@ -1532,13 +1611,13 @@
     window.addEventListener("popstate", onHistoryStep);
     document.querySelector("#voteBar .vote-bar-back")?.addEventListener("click", () => clickInMaximizedCard(".back-btn"));
     document.querySelector("#voteBar .vote-bar-submit")?.addEventListener("click", () => clickInMaximizedCard(".submit-vote-btn"));
-    document.querySelector("#maximizedBack .maximized-back")?.addEventListener("click", () => closeMaximized());
+    document.querySelector("#maximizedBack .maximized-back")?.addEventListener("click", () => leaveMaximized());
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape" || !maximized) return;
       if (document.querySelector('[aria-modal="true"]')) return;
       const target = event.target;
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
-      closeMaximized();
+      leaveMaximized();
     });
     openChannel();
     window.addEventListener("focus", onReturnToWindow);

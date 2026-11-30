@@ -398,16 +398,17 @@ describe("structure", () => {
     expect(page.section.style.overflow).toBe("");
   });
 
-  it("sits between Notes and the line graph in the maximized view's right column", () => {
+  it("sits second in the maximized view's right column, after the Voting Instructions and before the line graph and the notes", () => {
     const dom = new JSDOM(readFileSync(path.join(publicDir, "index.html"), "utf8"));
     const template = dom.window.document.getElementById("maximizedCardGrid") as HTMLTemplateElement;
     const view = template.content.firstElementChild!.cloneNode(true) as Element;
     const right = view.querySelector(".maximized-space-right")!;
     expect(Array.from(right.children).map((child) => child.className)).toEqual([
       "extras-tabs",
-      "maximized-notes",
+      "maximized-instruction",
       "maximized-voters",
-      "maximized-graph"
+      "maximized-graph",
+      "maximized-notes"
     ]);
     expect(Array.from(right.querySelectorAll<HTMLElement>(".extras-tab")).map((tab) => tab.dataset.extra)).toEqual(["notes", "graph", "voters"]);
   });

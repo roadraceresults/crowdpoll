@@ -54,7 +54,7 @@ describe("Vote on a long poll in the phone layout", () => {
     const card = cardByTitle(page, "Long");
     expect(voteBar(page).hidden).toBe(true);
 
-    await clickIn(page, card.querySelector(".vote-btn"));
+    await clickIn(page, card.querySelector(".result-row"));
     expect(isOpen(page)).toBe(true);
     expect(flipOf(card).classList.contains("maximized-card-flip")).toBe(true);
     expect(flipOf(card).classList.contains("is-flipped")).toBe(true);
@@ -64,14 +64,16 @@ describe("Vote on a long poll in the phone layout", () => {
     expect(barSubmit(page).textContent).toBe("Cast this vote");
     expect(barSubmit(page).textContent).toBe(card.querySelector(".submit-vote-btn .btn-vote-label")!.textContent);
     expect(Array.from(voteBar(page).children).map((el) => el.classList[el.classList.length - 1])).toEqual(["vote-bar-submit", "vote-bar-count", "vote-bar-back"]);
-    expect(barSubmit(page).disabled).toBe(true);
-    expect(barCount(page)).toBe("0 selected");
+    expect(barSubmit(page).disabled).toBe(false);
+    expect(barCount(page)).toBe("1 selected");
 
     await clickIn(page, card.querySelector(".voting-list > .vote-row:nth-child(12)"));
     expect(barCount(page)).toBe("1 selected");
     expect(barSubmit(page).disabled).toBe(false);
 
     await clickIn(page, voteBar(page).querySelector(".vote-bar-back"));
+    expect(flipOf(card).classList.contains("is-flipped")).toBe(true);
+    await clickIn(page, Array.from(page.document.querySelectorAll(".modal .modal-action")).find((b) => b.textContent === "Discard vote")!);
     expect(flipOf(card).classList.contains("is-flipped")).toBe(false);
     expect(voteBar(page).hidden).toBe(true);
     expect(rootHas(page, "vote-bar-shown")).toBe(false);
@@ -84,7 +86,7 @@ describe("Vote on a long poll in the phone layout", () => {
     await sweeps();
     page = await openHome(ctx, { phoneLayout: true, cookie });
     const card = cardByTitle(page, "Submitted");
-    await clickIn(page, card.querySelector(".vote-btn"));
+    await clickIn(page, card.querySelector(".result-row"));
     await clickIn(page, card.querySelector(".voting-list > .vote-row:nth-child(12)"));
     await clickIn(page, barSubmit(page));
     await page.settle(50);
@@ -99,9 +101,12 @@ describe("Vote on a long poll in the phone layout", () => {
     await seedPoll(ctx, "Closing", 12);
     await sweeps();
     page = await openHome(ctx, { phoneLayout: true, cookie });
-    await clickIn(page, cardByTitle(page, "Closing").querySelector(".vote-btn"));
+    await clickIn(page, cardByTitle(page, "Closing").querySelector(".result-row"));
     expect(voteBar(page).hidden).toBe(false);
     page.window.history.back();
+    await page.settle(30);
+    expect(isOpen(page)).toBe(true);
+    await clickIn(page, Array.from(page.document.querySelectorAll(".modal .modal-action")).find((b) => b.textContent === "Discard vote")!);
     await page.settle(30);
     expect(isOpen(page)).toBe(false);
     expect(voteBar(page).hidden).toBe(true);
@@ -112,18 +117,18 @@ describe("Vote on a long poll in the phone layout", () => {
     await seedPoll(ctx, "Guest", 12);
     await sweeps();
     page = await openHome(ctx, { phoneLayout: true });
-    await clickIn(page, cardByTitle(page, "Guest").querySelector(".vote-btn"));
+    await clickIn(page, cardByTitle(page, "Guest").querySelector(".result-row"));
     expect(page.navigations).toHaveLength(1);
     expect(isOpen(page)).toBe(false);
   });
 
   it("flips in place and shows no bar outside the phone layout", async () => {
     const { cookie } = await forgeSession(ctx, "wide-voter@example.com");
-    await seedPoll(ctx, "Wide", 12);
+    await seedPoll(ctx, "Wide", 10);
     await sweeps();
     page = await openHome(ctx, { phoneLayout: false, cookie });
     const card = cardByTitle(page, "Wide");
-    await clickIn(page, card.querySelector(".vote-btn"));
+    await clickIn(page, card.querySelector(".result-row"));
     expect(isOpen(page)).toBe(false);
     expect(flipOf(card).classList.contains("is-flipped")).toBe(true);
     expect(voteBar(page).hidden).toBe(true);

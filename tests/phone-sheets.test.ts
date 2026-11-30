@@ -114,8 +114,8 @@ describe("touch targets in the phone layout (contract P3)", () => {
       ".card-face .btn-vote",
       ".card-face .live-link",
       ".card-face .icon-btn",
-      ".card-face .question-row .bookmark-btn",
-      ".card-face .question-row .maximize-btn",
+      ".card-face .poll-title-row .bookmark-btn",
+      ".card-face .poll-title-row .maximize-btn",
       ".vote-bar .icon-btn",
       ".vote-bar .vote-bar-submit"
     ]
@@ -256,8 +256,8 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(read("phone-m3.css")).toMatch(/\.card-shell-body input:is\(\[type="text"\], \[type="email"\]\)[^{]*\{[^}]*min-height:64px/);
   });
 
-  it("draws vote rows 52px tall from the script", () => {
-    expect(read("pollCard.js")).toContain("const PHONE_VOTE_ROW_HEIGHT = 52;");
+  it("draws vote rows 48px tall from the script", () => {
+    expect(read("pollCard.js")).toContain("const PHONE_VOTE_ROW_HEIGHT = 48;");
   });
 
   it("gives the admin sheet halos and 64px rows", () => {
@@ -345,7 +345,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
       "margin-top:4px;font-size:var(--md-sys-typescale-body-small-size);line-height:24px;",
     );
     expect(declarationsOf(phone, ".poll-admin-card .wizard-summary-link")).toBe("padding-block:3px;");
-    expect(declarationsOf(phone, ".poll-admin-card .wizard-summary .subtitle")).toBe("");
+    expect(declarationsOf(phone, ".poll-admin-card .wizard-summary .poll-subtitle")).toBe("");
   });
 
   it("leaves the Banned Voter Count line off the admin card", () => {
@@ -619,7 +619,7 @@ describe("the card shell's close link", () => {
     const phone = read("phone-m3.css");
     expect(phone).toContain(".card-shell-face .card-shell-close::after{ content:''; position:absolute; inset:-8px; }");
     expect(phone).toContain(".card-shell-title-row .card-shell-close{ position:relative; }");
-    expect(read("card-shell-m3.css")).toContain(".card-shell-top-row .card-shell-close{ position:absolute;");
+    expect(read("card-shell-m3.css")).not.toContain(".card-shell-top-row");
   });
 });
 
@@ -694,21 +694,21 @@ describe("the flip-back button and the Submit bar", () => {
 
 describe("the card title beside the icons in the phone layout", () => {
   it("keeps the icons' corner clear for one title line only, so lines 2 and 3 run under the icons", () => {
-    const phone = declarationsOf(read("phone-card-m3.css"), ".card-face .question-row .question::before");
+    const phone = declarationsOf(read("phone-card-m3.css"), ".card-face .poll-title-row .poll-title::before");
     expect(phone).toContain("width:48px");
     expect(phone).not.toMatch(/(^|;)height:/);
-    const shared = declarationsOf(read("pollCard-m3.css"), ".card-face .question-row .question::before");
+    const shared = declarationsOf(read("pollCard-m3.css"), ".card-face .poll-title-row .poll-title::before");
     expect(shared).toContain("height:1lh");
   });
 
   it("keeps Maximize in the title's corner and sets Share and Follow, 48px targets, at the end of the subtitle's line", () => {
     const css = read("phone-card-m3.css").replace(/\s+/g, " ");
-    expect(css).toContain(".card-face .question-wrap .question-row .bookmark-btn, .card-face .question-wrap .question-row .share-btn{ top:calc(100% + 2px + (var(--subtitle-line) - 48px) / 2); right:-8px; }");
-    expect(css).toContain(".card-face .question-row:is(.has-share, .has-bookmark){ min-height:40px; }");
-    expect(css).toContain(".card-face .question-row.has-bookmark .share-btn{ right:56px; }");
-    expect(css).toContain(".card-face .question-row:is(.has-share, .has-bookmark) + .subtitle{ padding-right:48px; }");
-    expect(css).toContain(".card-face .question-row.has-share.has-bookmark + .subtitle{ padding-right:112px; }");
-    expect(css).toContain(".card-face .question-row:is(.has-share, .has-bookmark) + .subtitle:empty{ display:block; }");
-    expect(css).not.toMatch(/\.has-(bookmark|share)[^{]*\.question::before/);
+    expect(css).toContain(".card-face .poll-title-wrap .poll-title-row .bookmark-btn, .card-face .poll-title-wrap .poll-title-row .share-btn{ top:calc(100% + 2px + (var(--subtitle-line) - 48px) / 2); right:-8px; }");
+    expect(css).toContain(".card-face .poll-title-row:is(.has-share, .has-bookmark){ min-height:40px; }");
+    expect(css).toContain(".card-face .poll-title-row.has-bookmark .share-btn{ right:56px; }");
+    expect(css).toContain(".card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle{ padding-right:48px; }");
+    expect(css).toContain(".card-face .poll-title-row.has-share.has-bookmark + .poll-subtitle{ padding-right:112px; }");
+    expect(css).toContain(".card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle:empty{ display:block; }");
+    expect(css).not.toMatch(/\.has-(bookmark|share)[^{]*\.poll-title::before/);
   });
 });

@@ -264,7 +264,7 @@ describe("refused choices", () => {
   });
 
   it("refuses unacceptable language, and says so when screening cannot answer", async () => {
-    expect((await refusedWith("shit")).body).toEqual({ error: "This choice uses language that isn't allowed.", code: "UNACCEPTABLE_LANGUAGE" });
+    expect((await refusedWith("shit")).body).toEqual({ error: "The added choice uses language that is not permitted.", code: "UNACCEPTABLE_LANGUAGE" });
     screening.fail = true;
     expect((await refusedWith("Tacos")).body).toEqual({ error: "Couldn't check this choice. Try again.", code: "SCREENING_UNAVAILABLE" });
   });

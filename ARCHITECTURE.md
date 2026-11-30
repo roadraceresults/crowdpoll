@@ -90,7 +90,7 @@ flowchart TB
     Live["liveResults.js<br/>LRU, timer, hidden pause, idle prompt"]
     Delta["deltaClient.js<br/>version map, merge, card detail"]
     Vote["voteClient.js<br/>submit, floor, retry once"]
-    Card["pollCard.js<br/>render only: Vote, Live Results (add | remove), Bookmark, Share, Maximize; bar colours"]
+    Card["pollCard.js<br/>render only: bars that open the ballot, Live Results (add | remove), Bookmark, Share, Maximize; bar colours"]
     Share["sharePoll.js<br/>the poll link: share sheet or clipboard, snackbar"]
     Graph["lineGraph.js<br/>maximized view's vote-history graph: SVG, scales, crosshair, refresh timer"]
     Voters["whoVoted.js<br/>maximized view's Who voted panel: two sorts, one retry"]
@@ -469,6 +469,9 @@ browser empties its bucket for that long.
 
 ### What the browser does
 
+- **Who is signed in**: each page load and each refresh asks `GET /api/me`. A guest, or a session that has ended,
+  is answered `200` with `null`, not `401`, so the browser logs no failed request for an expected answer;
+  `PATCH` and `DELETE /api/me` still answer a guest `401`.
 - **Refresh button**: `#refreshBtn` is never `disabled`; while a refresh is not allowed it has
   `aria-disabled="true"`, a click does nothing, and its title (the tooltip) reads
   `Refresh available in N s`, counted down every second. The wait is the larger of the tab's
@@ -617,8 +620,12 @@ never steals the focus.
 Any card can be shown on its own, in the tab it belongs to: a click on its title, its subtitle,
 its notes' **Show more ⌄** or the maximize button at the right of its title row, on either face. The tab's grid (`createGrid` in `tabs.js`) moves **the same
 card instance** out of its `.card-grid` into a `.maximized-card-grid` cloned from the page's
-`<template id="maximizedCardGrid">`, beside the hidden grid, with the poll's notes, the Who voted
-panel and the vote-history line graph (below), in that order, in the column beside it. While the card is maximized, its maximize buttons show a minimize
+`<template id="maximizedCardGrid">`, beside the hidden grid, with the Voting Instructions, the Who voted
+panel, the vote-history line graph (below) and the poll's notes, in that order, in the column beside it; outside the
+phone layout each is a bordered panel of its own (an empty graph shows none). A panel with 25% or less of the card's height
+beside it (starting in the card's bottom quarter, or below the card) moves, with every panel after it, to `.maximized-space-below`, under the card across both columns
+(`arrangePanels` in `tabs.js`, run on maximizing and, through a `ResizeObserver` on the view, the card and the
+panels, whenever their sizes change; each pass measures every panel back in the right column). While the card is maximized, its maximize buttons show a minimize
 icon and close the view. Nothing is copied or fetched: the card stays in the grid's mounted
 map, so refreshes, votes and bookmarks keep reaching it, and its face and unsubmitted selection go
 with it. The card's `setMaximized(true)` adds `maximized-card-viewport` / `maximized-card-flip`
@@ -634,8 +641,9 @@ has no height because its grid is hidden. A poll with more choices than that sho
 share order, never more than the places — and a last row, `button.more-row` ("More choices · 18%", the
 share on single-choice polls only), sized as one more bar. The row opens the view with
 `onMaximize(pid, { choices: "voted" })`; a click on a bar opens nothing. `resultsView()` chooses the
-bars: `fittingChoices` for a wide card, `essentialChoices` for a phone card and, at every width, for the
-maximized view (`MAXIMIZED_LIMITS`, "Show all N choices", "Show fewer choices";
+bars: `fittingChoices` for a wide card, `essentialChoices` for a phone card and for the phone's
+maximized view (`MAXIMIZED_LIMITS`, "Show all N choices", "Show fewer choices"); the maximized view outside the
+phone layout lists every choice on its front, as its voting side does, with no last row (`rankedView`;
 the table is under "The compact card" below). The last row counts as a bar when the bars are sized, and
 above 640 px its item takes the bars' height and its text their label size; its look there is one
 `@media not all and (max-width: 640px)` block in `pollCard-m3.css`.
@@ -967,7 +975,7 @@ flowchart TB
   layers["area layers (last)<br/>tooltip · header-tab-bar · header-fixed · back-to-top · back-arrow · tabs-modal · live-idle-prompt ·<br/>empty-tab-line · discard-dialog · pollCard · card-shell · profile-editor ·<br/>admin-card"]
   ripple["m3-ripple.js (first script)<br/>window.M3Ripple.add(selector)"]
   tooltip["tooltip-m3.js<br/>title → data-tooltip"]
-  scripts["app.js · tabs.js · liveResults.js · pollCard.js · adminCard.js"]
+  scripts["app.js · tabs.js · liveResults.js · discardDialog.js · pollCard.js · adminCard.js"]
   tokens --> prod --> layers
   scripts -- "register their controls" --> ripple
   scripts -- "keep writing title" --> tooltip
@@ -998,9 +1006,12 @@ flowchart TB
   the browser's own tooltip never shows. One `position:fixed` tooltip on `<body>` shows the text
   on hover (500 ms), on keyboard focus, and on a 500 ms touch press, which does not click. Result
   and vote rows show theirs only while the label is cut off.
-- **Dialogs.** `Tabs.modal` is named by its message and keeps Tab on OK. The admin page's
-  Not Saved dialog (`confirmDiscard()` in `adminCard.js`) returns a `Promise<boolean>`; Cancel and
-  the back link await it.
+- **Dialogs.** `Tabs.modal` is named by its message and keeps Tab on OK. `discardDialog.js`
+  (`window.DiscardDialog.ask`, loaded on the home and admin pages) builds one alert dialog from a
+  headline, a text and its actions, and resolves the action chosen. The admin page's Not Saved
+  dialog (`confirmDiscard()` in `adminCard.js`) and a poll card's changed ballot
+  (`confirmLeave()` in `pollCard.js`, awaited by every way off the voting side and off the
+  maximized view in `tabs.js`) both use it.
 - **Fixed chrome.** `fixedChrome.js` measures `#site-header` and, on the home page,
   `.tab-bar-wrap`, and writes their height to two custom properties (`--fixed-chrome-height-header`,
   `--fixed-chrome-height`) that `header-fixed-m3.css` uses to pin both to the top of the viewport

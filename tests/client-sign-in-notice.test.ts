@@ -152,7 +152,7 @@ describe("the line on Accept Terms (C3)", () => {
     const { cookie, userId, email } = await account();
     await withoutAgreement(ctx, userId);
     const p = await openAcceptTerms("/", cookie);
-    expect(p.document.querySelector("h1, h2, .question")?.textContent).toContain("Welcome");
+    expect(p.document.querySelector("h1, h2, .poll-title")?.textContent).toContain("Welcome");
     expect(line(p)!.textContent).toBe(`Logged in as ${email}`);
     const box = p.document.getElementById("terms")!;
     expect(line(p)!.compareDocumentPosition(box) & p.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -162,7 +162,7 @@ describe("the line on Accept Terms (C3)", () => {
     const { cookie, userId, email } = await account();
     await ctx.db.updateTable("user").set({ terms_version: "2000-01-01" }).where("id", "=", userId).execute();
     const p = await openAcceptTerms("/", cookie);
-    expect(p.document.querySelector("h1, h2, .question")?.textContent).toContain("Updated");
+    expect(p.document.querySelector("h1, h2, .poll-title")?.textContent).toContain("Updated");
     expect(line(p)!.textContent).toBe(`Logged in as ${email}`);
   });
 

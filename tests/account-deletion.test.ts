@@ -90,7 +90,9 @@ describe("DELETE /api/me (A8, R8)", () => {
     expect(after.vote_count).toEqual(before.vote_count);
     expect(Number(after.content_version)).toBeGreaterThan(Number(before.content_version));
 
-    expect((await request(ctx.app).get("/api/me").set("Cookie", cookie)).status).toBe(401);
+    const gone = await request(ctx.app).get("/api/me").set("Cookie", cookie);
+    expect(gone.status).toBe(200);
+    expect(gone.body).toBeNull();
     const mail = ctx.sent.at(-1)!;
     expect(mail.to).toBe(leaver);
     expect(mail.subject).toBe("Your CrowdPoll account was deleted");

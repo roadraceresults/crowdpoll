@@ -86,7 +86,7 @@ function rising(count: number): Choice[] {
   return Array.from({ length: count }, (_, i) => ({ id: `c${i + 1}`, label: `Choice ${i + 1}`, position: i, pct: i, count: i }));
 }
 
-async function mount(poll: Detail, layout: Layout, scripts: string[] = ["pollCard.js"]) {
+async function mount(poll: Detail, layout: Layout, scripts: string[] = ["discardDialog.js", "pollCard.js"]) {
   home = await openStubbedHome({ scripts, phone: false, phoneLayout: layout.phoneLayout });
   const grid = home.document.querySelector('.tab-panel[data-panel="trending"] .card-grid')!;
   const card = (home.window as unknown as { PollCard: { mount(el: Element, pid: string, opts: object): Card } }).PollCard.mount(grid, "pid-1", {
@@ -186,6 +186,16 @@ describe("a poll too long to draw whole", () => {
       await off.settle();
       const offLabels = off.results();
       const offLast = off.last();
+      // Outside the phone layout the maximized front lists every choice, with no last row.
+      if (!layout.phoneLayout) {
+        expect(offLast).toBeNull();
+        const on = await mount(detail(choices, { choicesInEnteredOrder: true }), layout);
+        on.card.setMaximized(true);
+        await on.settle();
+        expect(on.results()).toEqual(choices.map((choice) => choice.label));
+        expect(on.last()).toBeNull();
+        return;
+      }
 
       const on = await mount(detail(choices, { choicesInEnteredOrder: true }), layout);
       on.card.setMaximized(true);
@@ -230,7 +240,7 @@ describe("the bar colors", () => {
 
 describe("a delta that turns the setting on", () => {
   it("redraws the bars in position order", async () => {
-    const view = await mount(detail(ABC()), LAYOUTS[0]!, ["deltaClient.js", "pollCard.js"]);
+    const view = await mount(detail(ABC()), LAYOUTS[0]!, ["deltaClient.js", "discardDialog.js", "pollCard.js"]);
     expect(view.results()).toEqual(["C", "B", "A"]);
     const delta = (home!.window as unknown as {
       DeltaClient: { createTabState(): unknown; apply(state: unknown, body: object): void; toPollDetail(state: unknown, pid: string): Detail };

@@ -130,7 +130,7 @@ const inkOnFillOf = (row: HTMLElement) => barProperty(row, "--bar-ink-on-fill");
 const textsOf = (row: HTMLElement) => Array.from(row.querySelectorAll(":scope > .result-label, :scope > .result-pct")) as HTMLElement[];
 const cardTitled = (p: BrowserPage, title: string) =>
   Array.from(p.document.querySelectorAll(".tab-panel[data-panel=\"trending\"] .card-viewport"))
-    .find((card) => card.querySelector(".question")?.textContent === title) as HTMLElement;
+    .find((card) => card.querySelector(".poll-title")?.textContent === title) as HTMLElement;
 const fillsOf = (card: HTMLElement) => (Array.from(card.querySelectorAll(".results-list > .result-row")) as HTMLElement[]).map(fillOf);
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

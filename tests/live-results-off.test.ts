@@ -15,7 +15,7 @@ let ctx: TestContext;
 let page: BrowserPage | null = null;
 let visitors = 0;
 
-const SCRIPTS = ["app.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js", "tabBarScroll.js"];
+const SCRIPTS = ["app.js", "discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js", "tabBarScroll.js"];
 
 beforeAll(async () => {
   ctx = await startTestContext({ ENV_LIVE_RESULTS: "0", ENV_MIN_MANUAL_REFRESH_INTERVAL: "1" });

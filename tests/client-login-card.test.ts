@@ -45,11 +45,10 @@ const newHint = (p: BrowserPage) => p.document.querySelector("#login-form .login
 function expectBadge(p: BrowserPage): void {
   const face = p.document.querySelector(".card-shell-face") as HTMLElement;
   expect(face.classList.contains("card-shell-signin")).toBe(true);
-  const top = face.querySelector(".card-shell-top-row") as HTMLElement;
-  expect(top).not.toBeNull();
-  expect(top.querySelector(".card-shell-badge svg")?.getAttribute("aria-hidden")).toBe("true");
-  expect(top.querySelector(".card-shell-close")).not.toBeNull();
-  expect(top.nextElementSibling?.querySelector("h1")).not.toBeNull();
+  expect(face.querySelector(".card-shell-top-row")).toBeNull();
+  const row = face.querySelector(".card-shell-title-row") as HTMLElement;
+  expect([...row.children].map((n) => n.tagName === "H1" ? "h1" : n.classList[n.classList.length - 1])).toEqual(["card-shell-badge", "h1", "card-shell-close"]);
+  expect(row.querySelector(".card-shell-badge svg")?.getAttribute("aria-hidden")).toBe("true");
 }
 
 describe("native mode", () => {

@@ -16,7 +16,7 @@ afterAll(async () => {
   await ctx.stop();
 });
 
-const SCRIPTS = ["app.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js", "tooltip-m3.js"];
+const SCRIPTS = ["app.js", "discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js", "tooltip-m3.js"];
 const requestsTo = (p: BrowserPage, path: string) => p.requests.filter((r) => r.url === path);
 
 describe("the Refresh button while it waits (R8)", () => {

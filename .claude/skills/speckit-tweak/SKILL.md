@@ -1,6 +1,6 @@
 ---
 name: "speckit-tweak"  
-description: "Methodically request tweaks to the implementation resulting from the most recent speckit-implement run. Reads <feature_directory>/tweaks.md (or a tweak file named on the command line), creating it if absent, then walks the TWEAK### items one at a time: 'Next' shows the next open tweak and a recommendation, 'Accept' implements it (code, tests, feature artifacts) and checks it off, 'I resolved it' records a tweak the developer made by hand."  
+description: "Methodically request tweaks to the implementation resulting from the most recent speckit-implement run. Reads <feature_directory>/tweaks.md (or a tweak file named on the command line), creating it if absent, then walks the TWEAK### items one at a time: 'Next' shows the next open tweak and a recommendation and, when it is the only one, implements it at once, 'Accept' (or 'Tweak') implements it (code, tests, feature artifacts) and checks it off, 'I resolved it' records a tweak the developer made by hand."  
 argument-hint: "[<tweaks-file.md> | <path/to/tweaks-file.md>] [Next | Accept [option] | I resolved it | TWEAK###]"  
 compatibility: "Requires spec-kit project structure with .specify/ directory and a feature_directory recorded in .specify/feature.json"  
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch, WebSearch, Skill
@@ -60,7 +60,7 @@ order:
    |---|---|
    | *(empty)* | **Status mode** — locate or create the tweak file and print the status summary; when the file already existed, go on to *Next* (see *Creating the tweak file*). |
    | `Next` | **Question 1** — show the next open tweak. |
-   | `Accept` — optionally followed by an option label, e.g. `Accept B` | **Question 2** — accept the resolution to the next open tweak. |
+   | `Accept` or `Tweak` — optionally followed by an option label, e.g. `Accept B` | **Question 2** — accept the resolution to the next open tweak. |
    | `I resolved it`, `We resolved it` | **Question 3** — the developer resolved the next open tweak by hand. |
    | `Accept as-is` | **Question 3 variant** — the developer consciously leaves the implementation alone (see Question 3). |
    | `TWEAK###` (e.g. `TWEAK007`, `tweak7`) | **Jump** — act on that tweak instead of the first open one, for whichever question follows it or, alone, as *Next* for that tweak. |
@@ -138,11 +138,7 @@ replace. A freshly created file has no real tweak to act on: answer any question
 with the *All tweaks resolved* message below.
 
 **If `TWEAKS_FILE` already exists — never overwrite it.** On the skill's first run in a conversation, log to the
--console `<tweaks_file_name> already exists in <tweaks_file_directory> — it will not be overwritten.`, print the
-status summary, and then, when no question was given with the command, run *Next* (Question 1)
-automatically, exactly as if the developer had typed it, so the first open tweak is shown. It is the
-developer's working record. The only permitted changes are:
-
+console `<tweaks_file_name> already exists in <tweaks_file_directory> — it will not be overwritten.`, print the
 status summary, and then, when no question was given with the command, run *Next* (Question 1)
 automatically, exactly as if the developer had typed it, so the first open tweak is shown. It is the
 developer's working record. The only permitted changes are:
@@ -222,8 +218,7 @@ Rules for reading it:
   just `tweak requirements...` — is not an open tweak: it is skipped, not counted in the status summary, and its
   heading is never completed. Once the developer writes a requirement into it, it is a tweak like any other.
 
-.claude/skills/speckit-tweak/SKILL.md:218
-  bottom, whose **resolution** checkbox is `[ ] Resolved`; the `Run Tests` box never decides whether a tweak is open.
+- **Appending the next tweak's template.** When a tweak's `### ACCEPTED RECOMMENDATION` (or resolution line) is
   appended — by *Accept*, *I resolved it* or *Accept as-is* — and when that tweak is the last tweak in the
   file and no untouched template already follows it, append a blank line and this template at the end of
   the file, under the file lock, each line ending with two spaces:
@@ -272,7 +267,6 @@ Status mode on an existing file takes its own.
 ### Writing text into the tweak file
 
 Everything this skill writes into `TWEAKS_FILE` — `### CLARIFICATIONS` questions, `### RECOMMENDATION`
-and `### RECOMMENDATION`
 and `### ACCEPTED RECOMMENDATION` subsections — is laid out for reading in the raw file as well as rendered:
 - **Break the line after each sentence-ending period (`.`) and after each semicolon (`;`)**, and end every
   such line with **two spaces**, the Markdown line break, so each renders on its own line. A period that does
@@ -287,15 +281,17 @@ and `### ACCEPTED RECOMMENDATION` subsections — is laid out for reading in the
 
 ### Status summary
 
-After locating or creating the file — and at the end of every question — print:
+After locating or creating the file — and at the end of every question — print it. A *Next* that goes on to apply
+its single recommendation is not finished until that *Accept* (and any *Next* it chains to) is, so the summary is
+printed once, when the run stops, never between a recommendation and its implementation:
 
 ```
 <tweaks_file_name> — <tweaks_file_directory>
   Open [ ]: 3   Applied [X]: 5   Manual [-]: 1
 Next open tweak: TWEAK009 — <title, or the first line of the requirement>   [tests postponed]
 Type or Say: "I resolved it" if you made the tweak yourself
-Type or Say: "Next" to generate a recommendation for the tweak
-Type or Say: "Tweak" to have it implemented
+Type or Say: "Next" to see the recommendation; a single recommendation is implemented at once
+Type or Say: "Tweak" to have it implemented without seeing the recommendation first
 ```
 
 **Prompt lines.** Every line that asks the developer to type or say something next — the last line of the
@@ -306,9 +302,9 @@ so the console's syntax highlighting shows them in green:
 
 ````
 ```diff
- Type or Say: "I resolved it" if you made the tweak yourself
- Type or Say: "Next" to generate a recommendation for the tweak
-+ Type or Say: "Tweak" to have it implemented
++ Type or Say: "I resolved it" if you made the tweak yourself
++ Type or Say: "Next" to see the recommendation; a single recommendation is implemented at once
++ Type or Say: "Tweak" to have it implemented without seeing the recommendation first
 ```
 ````
 
@@ -321,10 +317,7 @@ The tweak to show is **the first `## TWEAK###` section in `TWEAKS_FILE` whose ch
 with a `TWEAK###` jump).
 
 - If there is no such tweak, respond with exactly:
-  **All tweaks resolved.**  
-  **Add TWEAK### to `tweaks_file_directory`/`tweaks_file_name` if there are more tweaks.**  
-  **`CLAUDE.md` has grown as this feature has been implemented.**  
-  **Execute `/speckit-trim-claudemd` to trim it and transfer important details to `CLAUDE_COMPLETE.md`.**  
+  **All tweaks resolved. Add TWEAK### to `tweaks_file_directory`/`tweaks_file_name` if there are more tweaks.**
 - Otherwise, first **complete the tweak's heading** if its number or title is missing (see *Completing a tweak's
   heading*); then, before recommending anything, **ground the recommendation**: read the tweak's requirement in full,
   the code it points at (search the repository for the files, selectors, routes or strings it names), the
@@ -365,8 +358,10 @@ or update, whatever the `Run Tests` box says.
   them to the console, and stop. The developer answers in the file or in chat; the next *Next* reads
   the answers and recommends.
 - **When there is just one recommendation** — a single `Recommendation:`, no options to choose and no
-  clarification questions — release the lock and run *Accept* (Question 2) on that tweak automatically, as if
-  the developer had typed it. When there are options or questions, stop and wait for the developer.
+  clarification questions — implement it at once: record it, release the lock and run *Accept* (Question 2) on
+  that tweak in the same turn, as if the developer had typed "Tweak". Do not stop, print the status summary or a
+  prompt line, or ask for confirmation in between; the developer never has to type "Tweak" or "Accept" for a
+  single recommendation. When there are options or questions, stop and wait for the developer.
 - Questions 1 and 3 never change the code or the artifacts; only *Accept* does (including the one that
   follows a single recommendation). Question 1 never changes the tweak file except to add clarification
   questions or a recommendation.
@@ -465,17 +460,15 @@ Remaining open tweaks: 1 — Type or Say "Next" to continue.   (a prompt line)
 ```
 
 When the last open tweak is closed by either question, add:
-`All tweaks resolved.`  
-`Add TWEAK### to <tweaks_file_directory>/<tweaks_file_name> if there are more tweaks.`  
-`` `CLAUDE.md` has grown as this feature has been implemented. ``  
-`` Execute `/speckit-trim-claudemd` to trim it and transfer important details to `CLAUDE_COMPLETE.md`. ``  
+`All tweaks resolved. Add TWEAK### to <tweaks_file_directory>/<tweaks_file_name> if there are more tweaks.`
 
 ### Operating Constraints
 
 - **Never overwrite an existing tweak file.** Its only mutable parts are the Record timestamps, the checkbox
   states, an added `### CLARIFICATIONS` subsection, and the `### RECOMMENDATION` and
-  `### RECOMMENDATION` and
-  `### ACCEPTED RECOMMENDATION` subsections this skill appends, and a tweak heading's missing number or title.
+  `### ACCEPTED RECOMMENDATION` subsections this skill appends, the next tweak's template, and a tweak heading's
+  missing number or title.
+- **Lock while writing.** Hold `<tweaks_file_name>.lock` while a question changes the tweak file, make only targeted
   edits, and always release the lock — on success or on error.
 - **One tweak at a time.** The three questions always act on the first open tweak, and each tweak is recommended,
   recorded, applied and checked off before the next is read; do not skip ahead unless the developer names a
@@ -510,4 +503,4 @@ When the last open tweak is closed by either question, add:
 | `I resolved it` | Detects the developer's change from the working tree, runs the tests, appends `### ACCEPTED RECOMMENDATION`, marks `[-] Resolved (manually)`. |
 | `Accept as-is` | Marks the next open tweak `[-] Resolved (accepted as-is)` with an "accepted as-is" resolution line. |
 | `TWEAK007` then `Accept` | Acts on TWEAK007 regardless of its position. |
-| `Next` (nothing open) | `All tweaks resolved.`<br>`Add TWEAK### to specs/018-TAB-BAR/tweaks.md if there are more tweaks.`<br>`` `CLAUDE.md` has grown as this feature has been implemented. ``<br>`` Execute `/speckit-trim-claudemd` to trim it and transfer important details to `CLAUDE_COMPLETE.md`. `` |
+| `Next` (nothing open) | `All tweaks resolved. Add TWEAK### to specs/018-TAB-BAR/tweaks.md if there are more tweaks.` |

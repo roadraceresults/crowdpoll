@@ -44,7 +44,7 @@ async function seedPoll(title: string, choiceCount: number, overrides: Partial<P
   return poll;
 }
 
-const DEFAULT_SCRIPTS = ["app.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
+const DEFAULT_SCRIPTS = ["app.js", "discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
 const WITH_FIXED_CHROME = ["app.js", "fixedChrome.js", ...DEFAULT_SCRIPTS.slice(1)];
 
 /** Opens the home page with window.scrollTo and scrollY stubbed; jsdom implements neither. */
@@ -76,11 +76,13 @@ const scrollCalls = (p: BrowserPage) => (p.window as unknown as ScrollWindow).sc
 const panel = (p: BrowserPage, tab: string) => p.document.querySelector(`.tab-panel[data-panel="${tab}"]`)!;
 const cardGrid = (p: BrowserPage, tab: string) => panel(p, tab).querySelector(".card-grid") as HTMLElement;
 const maximizedGrid = (p: BrowserPage, tab: string) => panel(p, tab).querySelector(".maximized-card-grid") as HTMLElement | null;
+const dialogAction = (p: BrowserPage, label: string) =>
+  Array.from(p.document.querySelectorAll(".modal .modal-action")).find((button) => button.textContent === label) ?? null;
 
 function cardByTitle(p: BrowserPage, title: string, tab?: string): HTMLElement {
   const scope = tab ? panel(p, tab) : p.document;
   const card = Array.from(scope.querySelectorAll(".card-viewport")).find(
-    (viewport) => viewport.querySelector(".card-front .question")!.textContent === title
+    (viewport) => viewport.querySelector(".card-front .poll-title")!.textContent === title
   );
   if (!card) throw new Error(`No card titled ${title}`);
   return card as HTMLElement;
@@ -111,11 +113,11 @@ describe("maximizing and restoring", () => {
     await sweeps();
   };
   const gridOrder = (p: BrowserPage) =>
-    Array.from(cardGrid(p, "trending").querySelectorAll(":scope > .card-viewport .card-front .question")).map((q) => q.textContent);
+    Array.from(cardGrid(p, "trending").querySelectorAll(":scope > .card-viewport .card-front .poll-title")).map((q) => q.textContent);
 
   for (const [how, selector] of [
-    ["its title", ".card-front .question"],
-    ["its subtitle", ".card-front .subtitle"],
+    ["its title", ".card-front .poll-title"],
+    ["its subtitle", ".card-front .poll-subtitle"],
     ["its Maximize icon", ".maximize-btn"]
   ] as const) {
     it(`opens a card in place by ${how}, with the tab bar still there`, async () => {
@@ -139,7 +141,7 @@ describe("maximizing and restoring", () => {
       expect(side.querySelector(".maximized-graph")!.childElementCount).toBe(0);
       const tabs = Array.from(side.querySelectorAll<HTMLElement>(".extras-tab"));
       expect(tabs.map((tab) => tab.getAttribute("aria-disabled"))).toEqual(["true", "true", "true"]);
-      expect(Array.from(side.children).filter((child) => !child.classList.contains("extras-tabs")).map((child) => child.textContent!.trim())).toEqual(["", "", ""]);
+      expect(Array.from(side.children).filter((child) => !child.matches(".extras-tabs, .maximized-instruction")).map((child) => child.textContent!.trim())).toEqual(["", "", ""]);
       expect(page.document.getElementById("tabBar")).not.toBeNull();
 
       await clickIn(page, card.querySelector(".maximize-btn"));
@@ -153,9 +155,9 @@ describe("maximizing and restoring", () => {
   it("puts the Maximize icon last in the title row, after the Share icon and the Watch eye", async () => {
     await seedThree();
     page = await open();
-    const row = cardByTitle(page, "Alpha").querySelector(".question-row")!;
+    const row = cardByTitle(page, "Alpha").querySelector(".poll-title-row")!;
     const buttons = Array.from(row.children).map((el) => el.className);
-    expect(buttons).toEqual(["question", "share-btn", "bookmark-btn", "maximize-btn", "maximize-hint"]);
+    expect(buttons).toEqual(["poll-title", "share-btn", "bookmark-btn", "maximize-btn", "maximize-hint"]);
     const icon = row.querySelector(".maximize-btn")!;
     expect(icon.tagName).toBe("BUTTON");
     expect(icon.getAttribute("aria-label")).toBe("Maximize Poll Card");
@@ -260,9 +262,9 @@ describe("maximizing and restoring", () => {
     page = await open();
     expect(page.document.body.classList.contains("is-guest")).toBe(true);
     const card = cardByTitle(page, "Alpha");
-    await clickIn(page, card.querySelector(".card-front .question"));
+    await clickIn(page, card.querySelector(".card-front .poll-title"));
     expect(maximizedGrid(page, "trending")!.hidden).toBe(false);
-    await clickIn(page, card.querySelector(".vote-btn"));
+    await clickIn(page, card.querySelector(".result-row"));
     expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(false);
   });
 });
@@ -280,28 +282,25 @@ describe("a bar opens the maximized view, and votes there as Vote does", () => {
     expect(card.classList.contains("maximized-card-viewport")).toBe(true);
   });
 
-  it("opens the card in the grid maximized on its results from a bar, then a bar turns it to its voting side", async () => {
+  it("turns a card in the grid to its voting side from a bar when the ballot fits", async () => {
     await seedPoll("Grid bars", 3);
     await sweeps();
     page = await open(await forgeSession(ctx, "grid-bars@example.com").then((s) => s.cookie));
     const card = cardByTitle(page, "Grid bars");
     await clickIn(page, card.querySelector(".results-list > .result-row"));
-    expect(card.classList.contains("maximized-card-viewport")).toBe(true);
-    expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(false);
-    await clickIn(page, card.querySelector(".results-list > .result-row"));
+    expect(card.classList.contains("maximized-card-viewport")).toBe(false);
     expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(true);
   });
 
-  it("opens a guest's card maximized from a bar, and there a bar sends the guest to log in", async () => {
+  it("sends a guest to log in from a bar, the card left as it was", async () => {
     await seedPoll("Guest bars", 3);
     await sweeps();
     page = await open();
     const card = cardByTitle(page, "Guest bars");
-    await clickIn(page, card.querySelector(".results-list > .result-row"));
-    expect(card.classList.contains("maximized-card-viewport")).toBe(true);
     // jsdom does not navigate; it reports the attempt, which is how a page "goes" to /login here.
     const before = page.navigations.length;
     await clickIn(page, card.querySelector(".results-list > .result-row"));
+    expect(card.classList.contains("maximized-card-viewport")).toBe(false);
     expect(page.navigations.length).toBe(before + 1);
     expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(false);
   });
@@ -331,7 +330,7 @@ describe("every choice at once", () => {
     });
   }
 
-  it("shows the ten leaders of 50 choices and a show-all row sized as an eleventh bar, and all 50 on the voting side at 25 px", async () => {
+  it("shows all 50 choices on both sides of the maximized card at 25 px, with no show-all row", async () => {
     await seedPoll("Many", 50);
     await sweeps();
     page = await open();
@@ -340,15 +339,10 @@ describe("every choice at once", () => {
 
     const results = card.querySelectorAll(".results-list > .result-row");
     const votes = card.querySelectorAll(".voting-list > .vote-row");
-    expect(results.length).toBe(10);
+    expect(results.length).toBe(50);
     expect(votes.length).toBe(50);
-    const row = card.querySelector<HTMLElement>(".results-list .show-all-row")!;
-    expect(row.textContent).toBe("Show all 50 choices · 0%");
-    for (const height of [...heights(results), parseFloat(row.parentElement!.style.height)]) expect(height).toBeCloseTo(50 - (9 / 48) * 25, 2);
-    for (const height of heights(votes)) expect(height).toBeCloseTo(25, 2);
-
-    await clickIn(page, row);
-    expect(card.querySelectorAll(".results-list > .result-row").length).toBe(50);
+    expect(card.querySelector(".results-list .show-all-row, .results-list .more-row")).toBeNull();
+    for (const height of [...heights(results), ...heights(votes)]) expect(height).toBeCloseTo(25, 2);
   });
 
   it("writes a 50 px bar's label, percentage and voting label at 13 px", async () => {
@@ -419,22 +413,25 @@ describe("the maximized card stays in step", () => {
     expect(page.document.querySelectorAll(".card-viewport").length).toBe(1);
   });
 
-  it("carries the voting face and an unsubmitted selection in and out", async () => {
+  it("carries the voting face and an unsubmitted selection in, and asks before Minimize drops it", async () => {
     await seedPoll("Pick two", 4, { choiceMode: "Multiple-Choice Poll" });
     await sweeps();
     page = await open(await member("pick-two@example.com"));
     const card = cardByTitle(page, "Pick two");
-    await clickIn(page, card.querySelector(".vote-btn"));
+    await clickIn(page, card.querySelector(".result-row"));
     const rows = () => Array.from(card.querySelectorAll(".voting-list > .vote-row")) as HTMLElement[];
-    await clickIn(page, rows()[0]!);
     await clickIn(page, rows()[2]!);
-    await clickIn(page, card.querySelector(".card-back .question"));
+    await clickIn(page, card.querySelector(".card-back .poll-title"));
     expect(isOpen(page, "trending")).toBe(true);
     expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(true);
     expect(card.querySelectorAll(".vote-row.is-selected").length).toBe(2);
     await clickIn(page, maximizedGrid(page, "trending")!.querySelector(".maximize-btn"));
-    expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(true);
-    expect(card.querySelectorAll(".vote-row.is-selected").length).toBe(2);
+    expect(isOpen(page, "trending")).toBe(true);
+    expect(page.document.querySelector(".modal [role], .modal")!.textContent).toContain("Discard votes?");
+    await clickIn(page, dialogAction(page, "Discard votes"));
+    await page.settle(30);
+    expect(isOpen(page, "trending")).toBe(false);
+    expect(card.querySelectorAll(".vote-row.is-selected").length).toBe(0);
   });
 
   it("records a vote made in the maximized card, and the grid shows it after closing", async () => {
@@ -444,8 +441,7 @@ describe("the maximized card stays in step", () => {
     const card = cardByTitle(page, "Vote here");
     await clickIn(page, card.querySelector(".maximize-btn"));
     expect(totals(card)).toContain("0 votes");
-    await clickIn(page, card.querySelector(".vote-btn"));
-    await clickIn(page, card.querySelector(".voting-list > .vote-row"));
+    await clickIn(page, card.querySelector(".result-row"));
     await clickIn(page, card.querySelector(".submit-vote-btn"));
     await page.settle(50);
     expect(totals(card)).toContain("1 vote");
@@ -508,8 +504,7 @@ describe("the maximized card stays in step", () => {
 
     expect(isOpen(page, "trending")).toBe(true);
     expect(maximizedGrid(page, "trending")!.contains(card)).toBe(true);
-    await clickIn(page, card.querySelector(".vote-btn"));
-    await clickIn(page, card.querySelector(".voting-list > .vote-row"));
+    await clickIn(page, card.querySelector(".result-row"));
     await clickIn(page, card.querySelector(".submit-vote-btn"));
     await page.settle(50);
     expect(totals(card)).toContain("1 vote");
@@ -567,12 +562,13 @@ describe("the maximized card stays in step", () => {
     await sweeps();
     page = await open(await member("both-faces@example.com"));
     const card = cardByTitle(page, "Both faces");
-    const back = card.querySelector(".card-back .question-row .maximize-btn") as HTMLElement;
+    const back = card.querySelector(".card-back .poll-title-row .maximize-btn") as HTMLElement;
     expect(back).not.toBeNull();
     expect(back.getAttribute("aria-label")).toBe("Maximize Poll Card");
-    expect(card.querySelector(".card-back .question-row .bookmark-btn")!.nextElementSibling).toBe(back);
+    expect(card.querySelector(".card-back .poll-title-row .bookmark-btn")!.nextElementSibling).toBe(back);
 
-    await clickIn(page, card.querySelector(".vote-btn"));
+    await clickIn(page, card.querySelector(".result-row"));
+    await clickIn(page, card.querySelector(".voting-list > .vote-row.is-selected"));
     await clickIn(page, back);
     expect(isOpen(page, "trending")).toBe(true);
     expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(true);
@@ -603,7 +599,7 @@ describe("the maximized card stays in step", () => {
     expect(button.querySelector(".maximize-icon")!.hasAttribute("hidden")).toBe(true);
     expect(button.querySelector(".minimize-icon")!.hasAttribute("hidden")).toBe(false);
 
-    await clickIn(page, card.querySelector(".card-front .question"));
+    await clickIn(page, card.querySelector(".card-front .poll-title"));
     expect(isOpen(page, "trending")).toBe(true);
     expect(maximizedGrid(page, "trending")!.contains(card)).toBe(true);
 
@@ -645,14 +641,14 @@ describe("the maximized card stays in step", () => {
     await sweeps();
     page = await open();
     const card = cardByTitle(page, "Hinted", "trending");
-    const hint = card.querySelector(".card-front .question-row .maximize-hint")!;
+    const hint = card.querySelector(".card-front .poll-title-row .maximize-hint")!;
     expect(hint.textContent).toBe("Maximize Poll");
     expect(hint.getAttribute("aria-hidden")).toBe("true");
     expect(hint.previousElementSibling!.classList.contains("maximize-btn")).toBe(true);
     expect(card.querySelector(".card-back .maximize-hint")).toBeNull();
     expect(page.document.documentElement.classList.contains("maximize-hint-dismissed")).toBe(false);
 
-    await clickIn(page, card.querySelector(".card-front .question"));
+    await clickIn(page, card.querySelector(".card-front .poll-title"));
     expect(page.document.documentElement.classList.contains("maximize-hint-dismissed")).toBe(true);
     expect(isOpen(page, "trending")).toBe(true);
     expect(page.document.querySelectorAll(".maximize-hint").length).toBe(0);
@@ -678,7 +674,7 @@ describe("the maximized card stays in step", () => {
     const card = cardByTitle(page, "Findable", "search");
     await clickIn(page, card.querySelector(".maximize-btn"));
     expect(isOpen(page, "search")).toBe(true);
-    expect((card.querySelector(".vote-btn") as HTMLElement).hidden).toBe(false);
+    expect(card.querySelector(".result-row.is-votable")).not.toBeNull();
   });
 });
 
@@ -695,7 +691,7 @@ describe("keyboard and focus", () => {
     page = await open();
     const card = cardByTitle(page, "Keys");
     expect(card.querySelector(".maximize-btn")!.tagName).toBe("BUTTON");
-    for (const text of card.querySelectorAll(".question, .subtitle")) expect(text.hasAttribute("tabindex")).toBe(false);
+    for (const text of card.querySelectorAll(".poll-title, .poll-subtitle")) expect(text.hasAttribute("tabindex")).toBe(false);
   });
 
   it("focuses the card's Minimize icon on opening, and leaves focus on it after Minimize, Escape or the active tab closes the view", async () => {
@@ -731,12 +727,13 @@ describe("keyboard and focus", () => {
       await page!.settle();
     };
 
-    await clickIn(page, card.querySelector(".vote-btn"));
-    await clickIn(page, card.querySelector(".card-back .question"));
+    await clickIn(page, card.querySelector(".result-row"));
+    await clickIn(page, card.querySelector(".voting-list > .vote-row.is-selected"));
+    await clickIn(page, card.querySelector(".card-back .poll-title"));
     await escape();
     expect(page.document.activeElement).toBe(card.querySelector(".card-back .maximize-btn"));
 
-    await clickIn(page, card.querySelector(".card-back .question"));
+    await clickIn(page, card.querySelector(".card-back .poll-title"));
     await clickIn(page, card.querySelector(".back-btn"));
     await clickIn(page, card.querySelector(".maximize-btn"));
     expect(page.document.activeElement).toBe(card.querySelector(".maximize-btn"));
@@ -837,8 +834,7 @@ describe("the Who voted panel follows the maximized poll", () => {
     page = await open((await forgeSession(ctx, "own-vote@example.com")).cookie, DEFAULT_SCRIPTS, spyOn(calls));
     const card = cardByTitle(page, "Own vote");
     await clickIn(page, card.querySelector(".maximize-btn"));
-    await clickIn(page, card.querySelector(".vote-btn"));
-    await clickIn(page, card.querySelector(".voting-list > .vote-row"));
+    await clickIn(page, card.querySelector(".result-row"));
     await clickIn(page, card.querySelector(".submit-vote-btn"));
     await page.settle(50);
     expect(shows(calls)).toHaveLength(2);
@@ -864,8 +860,7 @@ describe("the Who voted panel follows the maximized poll", () => {
     await page.settle(50);
     expect(shows(calls)).toHaveLength(1);
 
-    await clickIn(page, card.querySelector(".vote-btn"));
-    await clickIn(page, card.querySelector(".voting-list > .vote-row"));
+    await clickIn(page, card.querySelector(".result-row"));
     await clickIn(page, card.querySelector(".submit-vote-btn"));
     await page.settle(50);
     expect(shows(calls)).toHaveLength(2);
@@ -876,7 +871,7 @@ describe("a long maximized ballot repeats its actions under the title", () => {
   const topRow = (card: Element) => card.querySelector(".card-back .actions--top") as HTMLElement;
   const topCast = (card: Element) => card.querySelector(".top-submit-btn") as HTMLButtonElement;
   const bottomCast = (card: Element) => card.querySelector(".submit-vote-btn") as HTMLButtonElement;
-  const helps = (card: Element) => Array.from(card.querySelectorAll(".card-back .multi-help")) as HTMLElement[];
+  const instruction = (card: Element) => card.querySelector(".card-back .voting-instruction") as HTMLElement;
   const phoneWidth = (window: BrowserPage["window"]) => {
     window.matchMedia = ((query: string) => ({
       matches: query === "(max-width: 640px)",
@@ -893,7 +888,7 @@ describe("a long maximized ballot repeats its actions under the title", () => {
     page = await open(cookie, DEFAULT_SCRIPTS, beforeScripts);
     const card = cardByTitle(page, title);
     if (maximized) await clickIn(page, card.querySelector(".card-front .maximize-btn"));
-    await clickIn(page, card.querySelector(".vote-btn"));
+    await clickIn(page, card.querySelector(".result-row"));
     expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(true);
     return card;
   }
@@ -903,7 +898,8 @@ describe("a long maximized ballot repeats its actions under the title", () => {
     expect(topRow(card).hidden).toBe(false);
     const face = Array.from(card.querySelector(".card-back")!.children);
     expect(face.indexOf(topRow(card))).toBeLessThan(face.indexOf(card.querySelector(".voting-scroll-wrap")!));
-    expect(face.indexOf(topRow(card))).toBe(face.indexOf(card.querySelector(".card-back .question-wrap")!) + 1);
+    expect(face.indexOf(card.querySelector(".card-back .voting-instruction")!)).toBe(face.indexOf(card.querySelector(".card-back .poll-title-wrap")!) + 1);
+    expect(face.indexOf(topRow(card))).toBe(face.indexOf(card.querySelector(".card-back .poll-title-wrap")!) + 2);
     expect(card.querySelector("hr")).toBeNull();
     page!.close();
 
@@ -913,10 +909,18 @@ describe("a long maximized ballot repeats its actions under the title", () => {
 
   it("centres the top row's Cast button between the title's rule and the first bar", () => {
     const css = readFileSync(path.join(process.cwd(), "src/public/pollCard-m3.css"), "utf8");
-    // 12px under the title section, 12px over the first bar; the 40px row holds the 32px button centred.
-    expect(css).toContain(".card-face .actions--top{ margin:0 0 12px; }");
-    expect(css).toMatch(/\.question-wrap\{\s*margin:-18px -20px 12px;/);
+    // 10px under the title section, 10px over the first bar; the 40px row holds the 32px button centred.
+    expect(css).toContain(".card-face .actions--top{ margin:0 0 10px; }");
+    expect(css).toMatch(/\.poll-title-wrap\{\s*margin:-18px -20px 10px;/);
     expect(css).not.toContain("top-divider");
+  });
+
+  it("keeps the front's spacing tight: 6px under the notes and the instructions, 8px over the foot, 12px below it", () => {
+    const css = readFileSync(path.join(process.cwd(), "src/public/pollCard-m3.css"), "utf8");
+    expect(css).toMatch(/\.card-face \.poll-notes\{\s*position:relative;\s*margin:0 0 6px;/);
+    expect(css).toMatch(/\.card-face \.voting-instruction\{\s*position:relative;\s*margin:0 0 6px;/);
+    expect(css).toContain(".card-front .bar-scroll-wrap{ margin-bottom:8px; }");
+    expect(css).toContain(".card-viewport:not(.card-shell-viewport) .card-face{ padding-left:20px; padding-right:20px; padding-bottom:12px; }");
   });
 
   it("is not shown on a compact card or at phone width", async () => {
@@ -931,31 +935,70 @@ describe("a long maximized ballot repeats its actions under the title", () => {
   it("mirrors the bottom Cast button and casts, and its flip-back button turns the card", async () => {
     const card = await openBallot("Mirror", 10, { choiceMode: "Multiple-Choice Poll" });
     expect(topCast(card).querySelector(".btn-vote-label")!.textContent).toBe(bottomCast(card).querySelector(".btn-vote-label")!.textContent);
-    expect(topCast(card).disabled).toBe(true);
-    await clickIn(page!, card.querySelectorAll(".voting-list > .vote-row")[0]!);
+    expect(topCast(card).disabled).toBe(false);
     await clickIn(page!, card.querySelectorAll(".voting-list > .vote-row")[1]!);
     expect(topCast(card).querySelector(".btn-vote-label")!.textContent).toBe("Cast these votes");
     expect(topCast(card).disabled).toBe(false);
     expect(topCast(card).hidden).toBe(bottomCast(card).hidden);
 
     await clickIn(page!, card.querySelector(".top-back-btn"));
+    await clickIn(page!, dialogAction(page!, "Discard votes"));
     expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(false);
-    await clickIn(page!, card.querySelector(".vote-btn"));
-    await clickIn(page!, card.querySelectorAll(".voting-list > .vote-row")[0]!);
+    await clickIn(page!, card.querySelector(".result-row"));
     await clickIn(page!, topCast(card));
     await page!.settle(100);
     expect(page!.requests.some((r) => r.method === "POST" && r.url.endsWith("/vote"))).toBe(true);
     expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(false);
   });
 
-  it("says a multiple-choice ballot takes more than one choice, and says nothing on a single-choice one", async () => {
+  it("tells the voter under the title how many choices the ballot takes, and keeps no separate hint line", async () => {
     const multi = await openBallot("Many", 10, { choiceMode: "Multiple-Choice Poll" });
-    expect(helps(multi).length).toBe(2);
-    expect(helps(multi).every((help) => !help.hidden && help.textContent === "You may select more than one choice.")).toBe(true);
+    expect(multi.querySelector(".multi-help")).toBeNull();
+    expect(instruction(multi).hidden).toBe(false);
+    expect(instruction(multi).textContent).toContain("Select one or more of the 10 choices below.");
     page!.close();
 
     const single = await openBallot("One", 10);
-    expect(helps(single).every((help) => help.hidden)).toBe(true);
+    expect(instruction(single).textContent).toContain("Select one of the 10 choices below.");
+  });
+
+  it("returns to the grid once a ballot that a grid bar opened maximized is cast", async () => {
+    const card = await openBallot("From the grid", 11, {}, false);
+    expect(card.classList.contains("maximized-card-viewport")).toBe(true);
+    await clickIn(page!, bottomCast(card));
+    await page!.settle(100);
+    expect(page!.requests.some((r) => r.method === "POST" && r.url.endsWith("/vote"))).toBe(true);
+    expect(card.classList.contains("maximized-card-viewport")).toBe(false);
+    expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(false);
+  });
+
+  it("returns to the grid when a ballot that a grid bar opened maximized is turned back", async () => {
+    const card = await openBallot("Back to the grid", 11, {}, false);
+    expect(card.classList.contains("maximized-card-viewport")).toBe(true);
+    await clickIn(page!, card.querySelector(".back-btn"));
+    const discard = dialogAction(page!, "Discard vote");
+    if (discard) await clickIn(page!, discard);
+    await page!.settle(100);
+    expect(card.classList.contains("maximized-card-viewport")).toBe(false);
+    expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(false);
+  });
+
+  it("stays maximized on its results when turned back after the voter maximized the card first", async () => {
+    const card = await openBallot("Turned back", 11);
+    await clickIn(page!, card.querySelector(".back-btn"));
+    const discard = dialogAction(page!, "Discard vote");
+    if (discard) await clickIn(page!, discard);
+    await page!.settle(100);
+    expect(card.classList.contains("maximized-card-viewport")).toBe(true);
+    expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(false);
+  });
+
+  it("stays maximized after Cast when the voter maximized the card first", async () => {
+    const card = await openBallot("Maximized first", 11);
+    await clickIn(page!, bottomCast(card));
+    await page!.settle(100);
+    expect(page!.requests.some((r) => r.method === "POST" && r.url.endsWith("/vote"))).toBe(true);
+    expect(card.classList.contains("maximized-card-viewport")).toBe(true);
   });
 });
 
@@ -968,8 +1011,8 @@ describe("Follow on the maximized Voting Center", () => {
     await page.settle(1250);
     const card = cardByTitle(page, "Followed");
     await clickIn(page, card.querySelector(".card-front .maximize-btn"));
-    await clickIn(page, card.querySelector(".vote-btn"));
-    const order = Array.from(card.querySelectorAll(".card-back .question-row > button")).map((el) => el.classList[0]);
+    await clickIn(page, card.querySelector(".result-row"));
+    const order = Array.from(card.querySelectorAll(".card-back .poll-title-row > button")).map((el) => el.classList[0]);
     expect(order).toEqual(["share-btn", "bookmark-btn", "maximize-btn"]);
     const back = card.querySelector(".card-back .bookmark-btn") as HTMLButtonElement;
     expect(back.getAttribute("aria-label")).toBe("Follow");
@@ -1005,6 +1048,22 @@ describe("a grid card lifts while pointed at or pressed", () => {
     expect(card.classList.contains("is-lifted")).toBe(true);
     point(page, card, "pointerleave", "mouse");
     expect(card.classList.contains("is-lifted")).toBe(false);
+  });
+
+  it("holds the edge while a mouse is over it, and lets it settle when the mouse leaves", async () => {
+    await seedPoll("Lift", 3);
+    await sweeps();
+    page = await open();
+    const card = cardByTitle(page, "Lift");
+    point(page, card, "pointerenter", "mouse");
+    expect(card.classList.contains("is-held")).toBe(true);
+    expect(card.classList.contains("is-settling")).toBe(false);
+    point(page, card, "pointerleave", "mouse");
+    expect(card.classList.contains("is-held")).toBe(false);
+    expect(card.classList.contains("is-settling")).toBe(true);
+    point(page, card, "pointerdown", "touch");
+    expect(card.classList.contains("is-settling")).toBe(false);
+    expect(card.classList.contains("is-held")).toBe(false);
   });
 
   it("lifts while a finger presses it and drops on release or when the press becomes a scroll", async () => {
@@ -1129,7 +1188,165 @@ describe("a lifted card's edge grows with a glow", () => {
     expect(frames).toMatch(/100%\{[^}]*opacity:0;/);
   });
 
+  it("under a mouse, rises to 4px and holds, then steps down through 3, 2 and 1px and goes when it leaves", () => {
+    expect(css()).toContain(".card-viewport.is-lifted.is-held:not(.maximized-card-viewport) .card-face::after{ animation:cardEdgeRise 0.375s ease-in-out 1 forwards; }");
+    expect(css()).toContain(".card-viewport.is-settling:not(.is-lifted):not(.maximized-card-viewport) .card-face::after{ animation:cardEdgeFall 0.375s ease-in-out 1 forwards; }");
+    const rise = css().match(/@keyframes cardEdgeRise\{([\s\S]*?)\n\}/)![1];
+    expect(rise).toMatch(/0%\{ border-width:1px;/);
+    expect(rise).toMatch(/\n  80%\{ border-width:4px;/);
+    expect(rise).toMatch(/\n  100%\{ border-width:4px;[^}]*opacity:1;/);
+    const fall = css().match(/@keyframes cardEdgeFall\{([\s\S]*?)\n\}/)![1];
+    expect(fall).toMatch(/\n  0%\{ border-width:4px;/);
+    expect(fall).toMatch(/10\.01%\{ border-width:3px;/);
+    expect(fall).toMatch(/38\.01%\{ border-width:2px;/);
+    expect(fall).toMatch(/66\.01%\{ border-width:1px;/);
+    expect(fall).toMatch(/100%\{[^}]*opacity:0;/);
+  });
+
   it("holds a steady 4px edge, without animating, under reduced motion", () => {
     expect(css()).toMatch(/prefers-reduced-motion: reduce\)\{\s*\.card-viewport\.is-lifted:not\(\.maximized-card-viewport\) \.card-face::after\{\s*animation:none;\s*opacity:1;\s*border-width:4px;/);
+  });
+});
+
+describe("the Voting Instructions panel of the maximized card", () => {
+  const rightColumn = (p: BrowserPage) => p.document.querySelector(".maximized-space-right") as HTMLElement;
+  const instructionPanel = (p: BrowserPage) => p.document.querySelector(".maximized-instruction") as HTMLElement;
+  const panelLines = (p: BrowserPage) =>
+    Array.from(instructionPanel(p).querySelectorAll(".maximized-instruction-line")).map((line) => line.textContent);
+
+  async function maximized(title: string, overrides: Partial<Poll> = {}) {
+    await seedPoll(title, 3, overrides);
+    await sweeps();
+    const { cookie } = await forgeSession(ctx, `${title.toLowerCase().replace(/\W+/g, "-")}@example.com`);
+    page = await open(cookie);
+    const card = cardByTitle(page, title);
+    await clickIn(page, card.querySelector(".card-front .maximize-btn"));
+    return card;
+  }
+
+  it("is the right column's first panel: its title on a line of its own, then one sentence a line, without 'below'", async () => {
+    const card = await maximized("Panel first");
+    const shown = Array.from(rightColumn(page!).children).filter((el) => !el.classList.contains("extras-tabs"));
+    expect(shown[0]).toBe(instructionPanel(page!));
+    expect(instructionPanel(page!).hidden).toBe(false);
+    expect(instructionPanel(page!).querySelector(".maximized-instruction-title")!.textContent).toBe("Voting Instructions:");
+    expect(instructionPanel(page!).querySelector(".maximized-instruction-title .voting-instruction-icon")).not.toBeNull();
+    const lines = panelLines(page!);
+    expect(lines.slice(0, 2)).toEqual(["Select one of the 3 choices.", 'Then click "Cast this vote".']);
+    expect(lines.join(" ")).not.toContain("below");
+    // Lines break only after a sentence's period, so every line is a whole sentence ("this poll" stays whole).
+    for (const line of lines) expect(line).toMatch(/\.$/);
+    // The card's own box gives way to the panel, on both faces.
+    expect((card.querySelector(".card-front .voting-instruction") as HTMLElement).hidden).toBe(true);
+    expect((card.querySelector(".card-back .voting-instruction") as HTMLElement).hidden).toBe(true);
+  });
+
+  it("reads the same on both faces, before a vote: one or more choices, then Cast this vote", async () => {
+    const card = await maximized("Panel follows", { choiceMode: "Multiple-Choice Poll" });
+    const expected = [
+      "Select one or more of the 3 choices.",
+      'Then click "Cast this vote".',
+      "This is a multiple-choice poll.",
+      "You may change your vote any number of times until voting closes."
+    ];
+    expect(panelLines(page!).slice(0, 4)).toEqual(expected);
+    await clickIn(page!, card.querySelector(".result-row"));
+    await page!.settle(50);
+    expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(true);
+    expect(panelLines(page!).slice(0, 4)).toEqual(expected);
+  });
+
+  it("is emptied and hidden on minimizing, and the card's box returns", async () => {
+    const card = await maximized("Panel leaves");
+    await clickIn(page!, card.querySelector(".card-front .maximize-btn"));
+    expect(instructionPanel(page!).hidden).toBe(true);
+    expect(instructionPanel(page!).childElementCount).toBe(0);
+    expect((card.querySelector(".card-front .voting-instruction") as HTMLElement).hidden).toBe(false);
+  });
+
+  it("never shows in the phone layout, and shows every sentence in full elsewhere", () => {
+    const phone = readFileSync(path.join(process.cwd(), "src/public/phone-card-m3.css"), "utf8");
+    expect(phone).toContain(".maximized-space-right > .maximized-instruction{ display:none; }");
+    const css = readFileSync(path.join(process.cwd(), "src/public/pollCard-m3.css"), "utf8");
+    const rule = css.match(/\.maximized-instruction\{[^}]*\}/)![0];
+    expect(rule).not.toContain("line-clamp");
+    expect(rule).toContain("line-height:calc(var(--crowdpoll-notes-maximized-line-height) * 1em);");
+  });
+});
+
+describe("panels that move under the maximized card", () => {
+  const rect = (top: number, height: number) => ({ top, bottom: top + height, left: 0, right: 0, x: 0, y: top, width: 0, height, toJSON: () => ({}) }) as DOMRect;
+
+  /** Lays the view out by class: the card ends at cardBottom, the right column starts at 0, and each panel has a fixed box. */
+  function layOut(p: BrowserPage, cardBottom: number, boxes: Record<string, [number, number]>) {
+    const original = p.window.HTMLElement.prototype.getBoundingClientRect;
+    p.window.HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      if (this.classList.contains("maximized-card-viewport")) return rect(0, cardBottom);
+      if (this.classList.contains("maximized-space-right")) return rect(0, 2000);
+      for (const [name, [top, height]] of Object.entries(boxes)) if (this.classList.contains(name)) return rect(top, height);
+      return original.call(this);
+    };
+  }
+
+  const placeOf = (p: BrowserPage) => {
+    const of = (selector: string) => Array.from(p.document.querySelectorAll(`.maximized-card-grid:not([hidden]) ${selector} > section, .maximized-card-grid:not([hidden]) ${selector} > .maximized-graph`)).map((el) => el.className.split(" ")[0]);
+    return { right: of(".maximized-space-right"), below: of(".maximized-space-below") };
+  };
+
+  async function maximizedWith(title: string, cardBottom: number, boxes: Record<string, [number, number]>) {
+    await seedPoll(title, 3);
+    await sweeps();
+    page = await open();
+    layOut(page, cardBottom, boxes);
+    await clickIn(page, cardByTitle(page, title).querySelector(".card-front .maximize-btn"));
+    return cardByTitle(page, title);
+  }
+
+  it("moves a panel with a quarter or less of the card beside it, and every panel after it, under the card in order", async () => {
+    await maximizedWith("Moves under", 500, {
+      "maximized-instruction": [0, 100],
+      "maximized-voters": [116, 200],
+      "maximized-graph": [332, 400],
+      "maximized-notes": [748, 300]
+    });
+    // 168px of the 500px card is beside the graph (34%), so it stays; none is beside the notes.
+    expect(placeOf(page!)).toEqual({ right: ["maximized-instruction", "maximized-voters", "maximized-graph"], below: ["maximized-notes"] });
+  });
+
+  it("moves the graph and the notes when the graph starts in the card's bottom quarter", async () => {
+    // 100px of the 400px card is beside the graph: exactly 25%.
+    await maximizedWith("Quarter beside", 400, {
+      "maximized-instruction": [0, 100],
+      "maximized-voters": [116, 200],
+      "maximized-graph": [300, 400],
+      "maximized-notes": [716, 300]
+    });
+    expect(placeOf(page!)).toEqual({ right: ["maximized-instruction", "maximized-voters"], below: ["maximized-graph", "maximized-notes"] });
+  });
+
+  it("keeps a tall panel beside the card while more than a quarter of the card is beside it, however little of the panel is", async () => {
+    // 200px of the 500px card (40%) is beside the notes, only 10% of their 2000px.
+    await maximizedWith("Tall notes", 500, {
+      "maximized-instruction": [0, 100],
+      "maximized-voters": [116, 168],
+      "maximized-notes": [300, 2000]
+    });
+    expect(placeOf(page!).below).toEqual([]);
+  });
+
+  it("puts every panel back in the right column on minimizing", async () => {
+    const card = await maximizedWith("Back right", 500, { "maximized-notes": [748, 300] });
+    expect(placeOf(page!).below).toEqual(["maximized-notes"]);
+    await clickIn(page!, card.querySelector(".card-front .maximize-btn"));
+    const below = page!.document.querySelector(".maximized-space-below")!;
+    expect(below.childElementCount).toBe(0);
+  });
+
+  it("styles the space under the card as the right column, full width, and hides it while empty", () => {
+    const tabs = readFileSync(path.join(process.cwd(), "src/public/tabs.css"), "utf8");
+    expect(tabs).toContain(".maximized-space-below{ flex:1 1 100%; min-width:0; }");
+    expect(tabs).toContain(".maximized-space-below:empty{ display:none; }");
+    const css = readFileSync(path.join(process.cwd(), "src/public/pollCard-m3.css"), "utf8");
+    expect(css).toContain(".maximized-space-right, .maximized-space-below{");
   });
 });

@@ -35,7 +35,7 @@ describe("the first tab render's session wait (TWEAK05)", () => {
     const errors: string[] = [];
     let unsubscribed = 0;
     page = await openPage(ctx, "index.html", {
-      scripts: ["pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js"],
+      scripts: ["discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js"],
       beforeScripts: (window) => {
         window.console.error = (...args: unknown[]) => { errors.push(args.map(String).join(" ")); };
         (window as unknown as { Session: unknown }).Session = {
@@ -328,7 +328,7 @@ describe("a bar's percentage", () => {
     expect(totals).toContain("2 voters");
   });
 
-  it("labels Cast for one vote until two are ticked; the front keeps the Submit width, the ballot takes its Cast labels' width", async () => {
+  it("labels Cast for one vote until two are ticked, the ballot taking its Cast labels' width", async () => {
     await polls(ctx).insertMany([
       makePoll({ title: "Pick any", choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll" }),
       makePoll({ title: "Pick one", voteMutability: "Final-Vote Poll" }),
@@ -337,12 +337,12 @@ describe("a bar's percentage", () => {
     page = await openPage(ctx, "index.html");
     const labelsOf = (title: string) => {
       const card = Array.from(page!.document.querySelectorAll('.tab-panel[data-panel="trending"] .card-viewport'))
-        .find((el) => el.querySelector(".card-back .question")!.textContent === title)!;
+        .find((el) => el.querySelector(".card-back .poll-title")!.textContent === title)!;
       const sizers = (button: string) => Array.from(card.querySelectorAll(`${button} .btn-vote-sizer`)).map((el) => el.textContent);
-      return { label: card.querySelector(".submit-vote-btn .btn-vote-label")!.textContent, front: sizers(".vote-btn"), back: sizers(".submit-vote-btn") };
+      return { label: card.querySelector(".submit-vote-btn .btn-vote-label")!.textContent, back: sizers(".submit-vote-btn") };
     };
-    expect(labelsOf("Pick any")).toEqual({ label: "Cast this vote", front: ["Submit votes", "Remove vote"], back: ["Cast these votes", "Remove vote"] });
-    expect(labelsOf("Pick one")).toEqual({ label: "Cast this vote", front: ["Submit vote", ""], back: ["Cast this vote", ""] });
+    expect(labelsOf("Pick any")).toEqual({ label: "Cast this vote", back: ["Cast these votes", "Remove these votes"] });
+    expect(labelsOf("Pick one")).toEqual({ label: "Cast this vote", back: ["Cast this vote", ""] });
   });
 });
 
@@ -358,7 +358,7 @@ describe("the voting side says how its ballot works", () => {
     page = await openPage(ctx, "index.html");
     const rulesOf = (title: string) =>
       Array.from(page!.document.querySelectorAll('.tab-panel[data-panel="trending"] .card-viewport'))
-        .find((el) => el.querySelector(".card-back .question")!.textContent === title)!
+        .find((el) => el.querySelector(".card-back .poll-title")!.textContent === title)!
         .querySelector(".card-back .card-foot .poll-ballot-rules") as HTMLElement;
     expect(rulesOf("Both").textContent).toBe("Multiple-choice poll · You may change your vote");
     expect(rulesOf("Both").hidden).toBe(false);
@@ -540,14 +540,13 @@ describe("the Newest tab in a browser", () => {
     await page.click('.tab[data-tab="trending"]');
     expect(page.cardTitles("trending")[0]).toBe("Second");
     const card = '.tab-panel[data-panel="trending"] .card-grid > .card-viewport:first-child';
-    await page.click(`${card} .vote-btn`);
-    await page.click(`${card} .vote-row`);
+    await page.click(`${card} .result-row`);
     await page.click(`${card} .submit-vote-btn`);
     expect(requestsTo(page, `/api/polls/${ids[1]}/vote`).length).toBe(1);
 
     await page.click('.tab[data-tab="newest"]');
     const newestCard = newestPanel().querySelector(".card-grid > .card-viewport:first-child")!;
-    expect(newestCard.querySelector(".question")!.textContent).toBe("Second");
+    expect(newestCard.querySelector(".poll-title")!.textContent).toBe("Second");
     expect(newestCard.querySelector(".poll-totals")!.textContent).toContain("1 vote");
     expect(newestCard.querySelectorAll(".vote-row.is-selected").length).toBe(1);
   });
@@ -571,8 +570,8 @@ describe("the Search tab in a browser", () => {
     expect(clear.title).toBe("Clear Search Terms");
     expect(page.cardTitles("search").sort()).toEqual(["Ordinary kettle", "Quantum kettle"]);
     expect(requestsTo(page, "/api/search").filter((r) => r.url === "/api/search").length).toBe(1);
-    const voteButtons = page.document.querySelectorAll('.tab-panel[data-panel="search"] .vote-btn:not([hidden])');
-    expect(voteButtons.length).toBe(2);
+    const votableCards = page.document.querySelectorAll('.tab-panel[data-panel="search"] .results-list > .result-row.is-votable:first-child');
+    expect(votableCards.length).toBe(2);
     const liveLinks = page.document.querySelectorAll('.tab-panel[data-panel="search"] .live-link:not([hidden])');
     expect(liveLinks.length).toBe(2);
 
@@ -612,15 +611,14 @@ describe("voting from a card in a browser", () => {
     page = await openPage(ctx, "index.html", { cookie, url: ON_TRENDING });
     expect(page.cardTitles("trending")).toEqual(["Vote here"]);
 
-    await page.click('.tab-panel[data-panel="trending"] .vote-btn');
+    await page.click('.tab-panel[data-panel="trending"] .result-row');
     expect(page.document.querySelector('.tab-panel[data-panel="trending"] .card-flip')!.classList.contains("is-flipped")).toBe(true);
-    await page.click('.tab-panel[data-panel="trending"] .vote-row');
     await page.click('.tab-panel[data-panel="trending"] .submit-vote-btn');
     expect(requestsTo(page, `/api/polls/${poll._id}/vote`).length).toBe(1);
     expect(page.document.querySelector('.tab-panel[data-panel="trending"] .card-flip')!.classList.contains("is-flipped")).toBe(false);
     expect(page.document.querySelector('.tab-panel[data-panel="trending"] .poll-totals')!.textContent).toContain("1 vote");
-    const voteBtn = page.document.querySelector('.tab-panel[data-panel="trending"] .vote-btn') as HTMLButtonElement;
-    expect(voteBtn.disabled).toBe(true);
+    await page.click('.tab-panel[data-panel="trending"] .result-row');
+    expect(page.document.querySelector('.tab-panel[data-panel="trending"] .card-flip')!.classList.contains("is-flipped")).toBe(false);
     expect(page.window.VoteClient.canVote()).toBe(false);
     expect(page.document.querySelector(".poll-vote-notice")!.hasAttribute("hidden")).toBe(true);
   });
@@ -632,8 +630,7 @@ describe("voting from a card in a browser", () => {
     await trendingSweep(ctx, ctx.config, ctx.trendingPublisher);
     await ctx.cache.set("queue:lag", "9000", 60_000);
     page = await openPage(ctx, "index.html", { cookie, url: ON_TRENDING });
-    await page.click('.tab-panel[data-panel="trending"] .vote-btn');
-    await page.click('.tab-panel[data-panel="trending"] .vote-row');
+    await page.click('.tab-panel[data-panel="trending"] .result-row');
     await page.click('.tab-panel[data-panel="trending"] .submit-vote-btn');
     expect(page.document.querySelector(".poll-vote-notice")!.textContent).toMatch(/queued/);
     await ctx.cache.del("queue:lag");
@@ -651,9 +648,8 @@ describe("voting from a Search result in a browser", () => {
     expect(page.cardTitles("search")).toEqual(["Searchable samovar"]);
 
     const search = '.tab-panel[data-panel="search"]';
-    await page.click(`${search} .vote-btn`);
+    await page.click(`${search} .result-row`);
     expect(page.document.querySelector(`${search} .card-flip`)!.classList.contains("is-flipped")).toBe(true);
-    await page.click(`${search} .vote-row`);
     await page.click(`${search} .submit-vote-btn`);
     expect(requestsTo(page, `/api/polls/${poll._id}/vote`).length).toBe(1);
     expect(page.document.querySelector(`${search} .card-flip`)!.classList.contains("is-flipped")).toBe(false);
@@ -736,7 +732,7 @@ describe("the Live Results tab in a browser", () => {
       expect(livePage.cardTitles("live")).toEqual(["Stop watching", "Keep watching"]);
       const linkOf = (title: string) => {
         const card = Array.from(livePage!.document.querySelectorAll('.tab-panel[data-panel="live"] .card-viewport')).find(
-          (c) => c.querySelector(".card-front .question")!.textContent === title
+          (c) => c.querySelector(".card-front .poll-title")!.textContent === title
         )!;
         return card.querySelector(".live-link") as HTMLAnchorElement;
       };
@@ -803,7 +799,7 @@ describe("the Live Results tab in a browser", () => {
 
       const card = livePage.document.querySelector('.tab-panel[data-panel="live"] .card-viewport')!;
       expect((card.querySelector(".card-front .poll-closed-message") as HTMLElement).hidden).toBe(false);
-      expect((card.querySelector(".card-front .vote-btn") as HTMLElement).hidden).toBe(true);
+      expect(card.querySelector(".card-front .result-row.is-votable")).toBeNull();
       const link = card.querySelector(".live-link") as HTMLAnchorElement;
       expect(link.hasAttribute("hidden")).toBe(false);
       expect((link.querySelector(".live-x") as HTMLElement).hidden).toBe(false);
@@ -833,7 +829,7 @@ describe("the Live Results tab in a browser", () => {
       expect(livePage.cardTitles("search").sort()).toEqual(["Closed kettle", "Open kettle"]);
       const linkOfSearch = (title: string) => {
         const card = Array.from(livePage!.document.querySelectorAll('.tab-panel[data-panel="search"] .card-viewport')).find(
-          (c) => c.querySelector(".card-front .question")!.textContent === title
+          (c) => c.querySelector(".card-front .poll-title")!.textContent === title
         )!;
         return card.querySelector(".live-link") as HTMLAnchorElement;
       };
@@ -1003,7 +999,7 @@ describe("the date fields on an admin card", () => {
         makePoll({ title: "Finished", pollState: "CLOSED", endAt: new Date() }),
         makePoll({ title: "Waiting", pollState: "WAITING TO OPEN", startAt: scheduled })
       ]);
-      adminPage = await openPage(admin, "admin.html", { cookie, scripts: ["app.js", "notesEditor.js", "adminCard.js", "adminList.js"] });
+      adminPage = await openPage(admin, "admin.html", { cookie, scripts: ["app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"] });
       // Every admin list is rows: a poll's card is in its row's panel once the row is open.
       const cardOf = async (title: string) => {
         const result = Array.from(adminPage!.document.querySelectorAll<HTMLElement>("#pollList .admin-result")).find((el) =>
@@ -1043,7 +1039,7 @@ describe("the admin search form in a browser", () => {
     try {
       const { cookie } = await forgeSession(admin, "admin-search@example.com");
       await polls(admin).insertMany([makePoll({ title: "Kettle poll", pollState: "OPEN" }), makePoll({ title: "Teapot poll", pollState: "CLOSED" })]);
-      adminPage = await openPage(admin, "admin.html", { cookie, scripts: ["app.js", "notesEditor.js", "adminCard.js", "adminList.js"] });
+      adminPage = await openPage(admin, "admin.html", { cookie, scripts: ["app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"] });
       const rows = () => adminPage!.document.querySelectorAll("#pollList .admin-result").length;
       const titles = () => Array.from(adminPage!.document.querySelectorAll("#pollList .admin-result-row")).map((el) => el.textContent ?? "");
       expect(rows()).toBe(2);
@@ -1081,7 +1077,7 @@ describe("the admin search form in a browser", () => {
         makePoll({ title: "Rejected one", pollState: "REJECTED", pollRejectionReason: "no" })
       ];
       await polls(admin).insertMany(seeded);
-      adminPage = await openPage(admin, "admin.html", { cookie, scripts: ["app.js", "notesEditor.js", "adminCard.js", "adminList.js"] });
+      adminPage = await openPage(admin, "admin.html", { cookie, scripts: ["app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"] });
       adminPage.window.HTMLElement.prototype.scrollIntoView = () => {};
       const cards = () => adminPage!.document.querySelectorAll("#pollList .admin-result").length;
       const active = () => (adminPage!.document.querySelector("#adminTabBar .tab.is-active") as HTMLElement).dataset.tab;
@@ -1165,7 +1161,7 @@ describe("the watch cap in a browser (FIX027)", () => {
       cappedPage = await openPage(capped, "index.html", { cookie, url: ON_TRENDING });
       await cappedPage.settle(50);
       const card = Array.from(cappedPage.document.querySelectorAll('.tab-panel[data-panel="trending"] .card-viewport')).find(
-        (c) => c.querySelector(".card-front .question")!.textContent === "One too many"
+        (c) => c.querySelector(".card-front .poll-title")!.textContent === "One too many"
       )!;
       (card.querySelector(".bookmark-btn") as HTMLButtonElement).click();
       await cappedPage.settle(50);
@@ -1321,7 +1317,7 @@ describe("a bookmark seen from another window (FIX04)", () => {
     await page.settle(2600);
 
     const card = Array.from(page.document.querySelectorAll('.tab-panel[data-panel="trending"] .card-front')).find(
-      (el) => el.querySelector(".question")!.textContent === "Dogs markets"
+      (el) => el.querySelector(".poll-title")!.textContent === "Dogs markets"
     )!;
     (card.querySelector(".bookmark-btn") as HTMLButtonElement).click();
     await page.settle(100);
@@ -1330,7 +1326,7 @@ describe("a bookmark seen from another window (FIX04)", () => {
     // The other window, still inside the floor, already lists it and has sent nothing new.
     expect(other.cardTitles("watching")).toEqual(["Dogs markets", "Voted one"]);
     const otherTrending = Array.from(other.document.querySelectorAll('.tab-panel[data-panel="trending"] .card-front')).find(
-      (el) => el.querySelector(".question")!.textContent === "Dogs markets"
+      (el) => el.querySelector(".poll-title")!.textContent === "Dogs markets"
     )!;
     expect(otherTrending.querySelector(".bookmark-btn")!.getAttribute("aria-pressed")).toBe("true");
     const favouritesRefreshes = () => requestsTo(other!, "/api/tabs/watching/refresh").length;
@@ -1383,7 +1379,7 @@ describe("the logged-in overlay on a page load (FIX06)", () => {
     await trendingSweep(ctx, ctx.config, ctx.trendingPublisher);
     const marked = (p: BrowserPage) =>
       Array.from(p.document.querySelectorAll('.tab-panel[data-panel="trending"] .card-front'))
-        .find((el) => el.querySelector(".question")!.textContent === "Dogs markets")!
+        .find((el) => el.querySelector(".poll-title")!.textContent === "Dogs markets")!
         .querySelector(".bookmark-btn")!
         .getAttribute("aria-pressed");
 
@@ -1430,7 +1426,7 @@ describe("the burst allowance in a browser (FIX008)", () => {
     // Bookmark straight away, inside what used to be the floor: sent and served.
     await bp.click('.tab[data-tab="trending"]');
     const card = Array.from(bp.document.querySelectorAll('.tab-panel[data-panel="trending"] .card-front')).find(
-      (el) => el.querySelector(".question")!.textContent === "Quick mark"
+      (el) => el.querySelector(".poll-title")!.textContent === "Quick mark"
     )!;
     (card.querySelector(".bookmark-btn") as HTMLButtonElement).click();
     await bp.settle(100);
@@ -1656,7 +1652,7 @@ describe("the voting side says when a vote will be anonymous", () => {
     await page.settle(500);
     const noteOf = (title: string) =>
       Array.from(page!.document.querySelectorAll('.tab-panel[data-panel="watching"] .card-viewport'))
-        .find((el) => el.querySelector(".card-back .question")!.textContent === title)!
+        .find((el) => el.querySelector(".card-back .poll-title")!.textContent === title)!
         .querySelector(".card-back .poll-anonymous") as HTMLElement;
     expect(noteOf("Anonymous one").textContent).toBe("Votes are anonymous.");
     expect(noteOf("Anonymous one").hidden).toBe(false);
@@ -1680,7 +1676,7 @@ describe("why a poll is listed in a personal tab (FIX020)", () => {
     await page.click('.tab[data-tab="watching"]');
     const cardOf = (title: string) =>
       Array.from(page!.document.querySelectorAll('.tab-panel[data-panel="watching"] .card-front')).find(
-        (el) => el.querySelector(".question")!.textContent === title
+        (el) => el.querySelector(".poll-title")!.textContent === title
       )!;
     const votedOf = (title: string) => cardOf(title).querySelector(".poll-voted") as HTMLElement;
     const lineOf = (title: string) => cardOf(title).querySelector(".poll-listed-because") as HTMLElement;
@@ -1715,7 +1711,7 @@ describe("why a poll is listed in a personal tab (FIX020)", () => {
     await page.click('.tab[data-tab="watching"]');
     const votedOf = (title: string) =>
       Array.from(page!.document.querySelectorAll('.tab-panel[data-panel="watching"] .card-front'))
-        .find((el) => el.querySelector(".question")!.textContent === title)!
+        .find((el) => el.querySelector(".poll-title")!.textContent === title)!
         .querySelector(".poll-voted") as HTMLElement;
     expect(votedOf("Private voted").textContent).toBe("You voted · Private");
     expect(votedOf("Private voted").hidden).toBe(false);
@@ -1801,7 +1797,7 @@ describe("the header's Create Poll link and the vote grant (025)", () => {
     const message = card.querySelector(".card-front .poll-blocked-message") as HTMLElement;
     expect(message.hidden).toBe(false);
     expect(message.textContent).toBe("You do not have permission to vote.");
-    expect((card.querySelector(".vote-btn") as HTMLElement).hidden).toBe(true);
+    expect(card.querySelector(".result-row.is-votable")).toBeNull();
   });
 });
 

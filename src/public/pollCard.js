@@ -249,13 +249,16 @@ function measuredBarLayout(count, wrap){
 const PHONE_LAYOUT_QUERY = '(max-width: 640px)';
 const PHONE_BAR_HEIGHT = 30;
 const PHONE_BAR_GAP = 8;
-const PHONE_VOTE_ROW_HEIGHT = 52;
+const PHONE_VOTE_ROW_HEIGHT = 48;
+const BALLOT_MAXIMIZED_ABOVE_ROWS = 10;
 const PHONE_BAR_PAD = 14;
 const PHONE_VOTE_RADIO = 24;
 const PHONE_LABEL_GAP = 12;
 const COMPACT_LIMITS = { lead: 4, allUpTo: 5 };
 const CARD_TOP_GAP = 16;
 const MAXIMIZED_LIMITS = { lead: 10, allUpTo: 12, abovePct: 2, allAbovePct: 0 };
+// A maximized card lists every choice of a poll this small, with no Show all row.
+const SMALL_POLL_CHOICES = 5;
 
 function isPhoneLayout(){
   return Boolean(window.matchMedia) && window.matchMedia(PHONE_LAYOUT_QUERY).matches;
@@ -449,6 +452,18 @@ const TEXT_ON_FILL_OVERRIDES = new Map(Object.entries({
 
 const RESULTS_TEXT_ON_FILL_CONTRAST = 4.5;
 
+// A selected ballot row always has white text: its fill is the bar's, darkened until white reaches 4.5:1 on it.
+function whiteTextFillOf(fill){
+  const [h, s, start] = hexToHsl(fill);
+  let l = start;
+  let shade = fill;
+  while (contrastRatio('#FFFFFF', shade) < RESULTS_TEXT_ON_FILL_CONTRAST && l > 0){
+    l = Math.max(0, Math.round((l - 0.01) * 100) / 100);
+    shade = hslToHex(h, s, l);
+  }
+  return shade;
+}
+
 function inkOnFillFor(fill, stored = fill){
   const listed = TEXT_ON_FILL_OVERRIDES.get(stored.toUpperCase());
   if (listed && contrastRatio(listed, fill) >= RESULTS_TEXT_ON_FILL_CONTRAST) return listed;
@@ -551,7 +566,7 @@ function darkTwinOf(hex){
 function barColorsFor(stored){
   const fill = lineColorOn(stored, RESULTS_LIGHT_SURFACE);
   const track = trackOn(fill, RESULTS_LIGHT_SURFACE, BAR_TRACK_TINT, BAR_TRACK_CONTRAST);
-  return { fill, track, inkOnTrack: darkShadeOf(track), inkOnFill: inkOnFillFor(fill, stored) };
+  return { fill, track, inkOnTrack: darkShadeOf(track), inkOnFill: inkOnFillFor(fill, stored), selectedFill: whiteTextFillOf(fill) };
 }
 
 function darkBarColorsFor(stored){
@@ -565,7 +580,7 @@ function darkBarColorsFor(stored){
     track = mixWith(track, '#000000', RESULTS_TRACK_TINT_STEP);
     inkOnTrack = lightShadeFor(track);
   }
-  return { fill, track, inkOnTrack, inkOnFill: inkOnFillFor(fill, twin) };
+  return { fill, track, inkOnTrack, inkOnFill: inkOnFillFor(fill, twin), selectedFill: whiteTextFillOf(fill) };
 }
 
 const BAR_COLORS = new Map();
@@ -718,6 +733,7 @@ function renderPollResults(wrap, list, allData, layoutFor, paletteOffset, palett
       const color = colors[i];
 
       row.title = item.label + ' — ' + item.pct + '%';
+      row.dataset.choiceId = item.id;
       if (label){
         label.textContent = item.label;
       }
@@ -743,6 +759,7 @@ function renderPollResults(wrap, list, allData, layoutFor, paletteOffset, palett
     row.className = 'result-row' + (compact ? ' is-compact' : '') + (phone ? ' is-phone' : '');
     row.style.height = barHeight + 'px';
     row.title = item.label + ' — ' + item.pct + '%';
+    row.dataset.choiceId = item.id;
 
     const fill = document.createElement('span');
     fill.className = 'result-fill';
@@ -841,9 +858,8 @@ function scaleRadioSize(barHeight){
   return Math.max(VOTE_RADIO_MIN, Math.min(VOTE_RADIO_MAX, barHeight - 2, barHeight * 0.55));
 }
 
-const WIDTH_SETTING_LABELS = { single: 'Submit vote', multiple: 'Submit votes', removal: 'Remove vote' };
 // The ballot's buttons are as wide as their own longest label, so "Cast these votes" keeps the button's font size.
-const BALLOT_WIDTH_LABELS = { single: 'Cast this vote', multiple: 'Cast these votes', removal: 'Remove vote' };
+const BALLOT_WIDTH_LABELS = { single: 'Cast this vote', multiple: 'Cast these votes', removal: 'Remove these votes' };
 const LABEL_FONT_FLOOR = 9;
 const fittedLabels = new WeakMap();
 
@@ -871,9 +887,138 @@ const keyOf = (label) => String(label).trim().replace(/\s+/g, ' ').toLowerCase()
 
 let addOwnRowsBuilt = 0;
 
+function isTouchOnly(){
+  return Boolean(window.matchMedia) && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
+}
+
+const VOTING_DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+function votingDate(iso){
+  return VOTING_DATE_FORMAT.format(new Date(iso));
+}
+
+function votingDatesLine(poll){
+  const start = poll.startAt ? votingDate(poll.startAt) : '';
+  const end = poll.endAt ? votingDate(poll.endAt) : '';
+  if (poll.pollState === 'CLOSED') return 'Voting has closed.';
+  if (poll.pollState === 'WAITING TO OPEN'){
+    return end ? 'Voting opens on ' + start + ', and closes on ' + end + '.' : 'Voting opens on ' + start + '.';
+  }
+  // An open poll with no end date needs no sentence: the card already reads as open.
+  if (!end) return '';
+  return start ? 'Voting opened on ' + start + ', and closes on ' + end + '.' : 'Voting closes on ' + end + '.';
+}
+
+function votingWhoLine(poll){
+  if (poll.pollVisibility !== 'Private Poll') return 'Anybody may vote in this poll.';
+  if (poll.pollSharingMode === 'Invitation Only'){
+    return poll.ownPoll === true ? 'Only the people you invite may vote in this poll.' : 'You have been invited to vote in this poll.';
+  }
+  return 'Anyone with the link may vote in this poll.';
+}
+
+// The front face votes by clicking a row, which opens the ballot with that one choice; the voting face ticks choices.
+// Beside the card (the maximized view's panel) the choices are not below the text, so it does not say so.
+// The maximized view ('panel', or 'maximized' for the card's own box there) words both faces alike.
+// A grid front that leaves choices out ('hidden', under a More choices row) says to pick a bar first.
+function votingHowLine(poll, viewer, face, place){
+  const n = (poll.choices || []).length;
+  const below = place === 'panel' ? '' : ' below';
+  if (poll.pollState !== 'OPEN') return '';
+  if (!viewer.signedIn) return 'Log in to vote.';
+  if (!viewer.mayVote) return '';
+  const finalVote = poll.voteMutability === 'Final-Vote Poll';
+  const voted = (poll.myChoiceIds || []).length > 0;
+  const front = face === 'front';
+  if (finalVote && voted){
+    // Maximized, both faces list every choice, so the count is left out there.
+    const counted = !front && place !== 'panel' && place !== 'maximized';
+    const rest = '. This poll does not allow a vote to be changed.' + (counted ? ' There are ' + n + ' choices.' : '');
+    return ['You have already voted'].concat(votedForParts(poll), rest);
+  }
+  const verb = viewer.touchOnly ? 'press' : 'click';
+  const change = finalVote ? 'After voting you may not change your vote.' : 'You may change your vote any number of times until voting closes.';
+  if (place === 'panel' || place === 'maximized'){
+    const multiple = poll.choiceMode === 'Multiple-Choice Poll';
+    const select = 'Select one' + (multiple ? ' or more' : '') + ' of the ' + n + ' choices';
+    const cast = ' Then ' + verb + ' "Cast this vote".';
+    const tail = multiple ? ' This is a multiple-choice poll. ' + change : '';
+    if (!voted) return select + '.' + cast + tail;
+    const remove = poll.voteMutability === 'Dynamic-Vote Poll' ? ' Or "Remove this vote" if you are removing your vote.' : '';
+    return ['You have voted'].concat(votedForParts(poll), '. ' + select + ' to change your vote.' + cast + remove + tail);
+  }
+  if (place === 'hidden' && front && !voted){
+    const multiple = poll.choiceMode === 'Multiple-Choice Poll';
+    const Verb = verb.charAt(0).toUpperCase() + verb.slice(1);
+    return Verb + ' one of the bars below. Then select one' + (multiple ? ' or more' : '') + ' of the ' + n + ' choices. ' +
+      'Followed by "Cast this vote". ' + (multiple ? 'This is a multiple-choice poll. ' : '') + change;
+  }
+  // After a vote, a bar on the front opens the ballot with the recorded vote selected.
+  if (voted && front) return ['You have voted'].concat(votedForParts(poll), '. Select a choice' + below + ' to change your vote.');
+  if (poll.choiceMode === 'Single-Choice Poll'){
+    return 'Select one of the ' + n + ' choices' + below + '. Then ' + verb + ' "Cast this vote".';
+  }
+  const pick = front
+    ? 'Select one of the ' + n + ' choices' + below + '. Then ' + verb + ' "Cast this vote".'
+    : 'Select one or more of the ' + n + ' choices' + below + '. Then ' + verb + ' "Cast these votes".';
+  return pick + ' This is a multiple-choice poll. ' + change;
+}
+
+// " for "A"", " for "A" and "B"" or " for "A", "B" and "C"", in the poll's order; each { label } part is a quoted
+// choice label, drawn in italics. Empty when none of the recorded choices is still in the poll.
+function votedForParts(poll){
+  const ownIds = poll.myChoiceIds || [];
+  const labels = (poll.choices || []).filter((choice) => ownIds.indexOf(choice.id) !== -1).map((choice) => ({ label: '"' + choice.label + '"' }));
+  if (labels.length === 0) return [];
+  const parts = [' for '];
+  labels.forEach((label, i) => {
+    if (i > 0) parts.push(i === labels.length - 1 ? ' and ' : ', ');
+    parts.push(label);
+  });
+  return parts;
+}
+
+// Whether clamped text hides a line. With tight line spacing the glyphs and the icon reach a few pixels past the last
+// line, which scrollHeight counts; only overflow of at least half a line is text the clamp hides.
+function clampHidesText(text){
+  const line = parseFloat(getComputedStyle(text).lineHeight) || 0;
+  return text.scrollHeight - text.clientHeight > line / 2;
+}
+
+// A sentence is a string, or an array of strings and { label } parts.
+function sentenceText(sentence){
+  return Array.isArray(sentence) ? sentence.map((part) => typeof part === 'string' ? part : part.label).join('') : sentence;
+}
+
+function votingInstructionSentences(poll, viewer, face, place){
+  // Once a poll has closed, that is all there is to say.
+  if (poll.pollState === 'CLOSED') return [votingDatesLine(poll)];
+  return [votingHowLine(poll, viewer, face, place), votingDatesLine(poll), votingWhoLine(poll)].filter((sentence) => sentenceText(sentence) !== '');
+}
+
+// The panel's lines: one per sentence, split after a period that ends one, never inside a choice label.
+function panelInstructionLines(sentences){
+  const lines = [];
+  let line = [];
+  sentences.forEach((sentence) => {
+    (Array.isArray(sentence) ? sentence : [sentence]).forEach((part) => {
+      if (typeof part !== 'string'){ line.push(part); return; }
+      part.split(/(?<=\.)\s+/).forEach((piece, i, pieces) => {
+        if (piece) line.push(piece);
+        if (i < pieces.length - 1 && line.length){ lines.push(line); line = []; }
+      });
+    });
+    if (line.length){ lines.push(line); line = []; }
+  });
+  return lines;
+}
+
+function votingInstructionLines(poll, viewer, face){
+  return votingInstructionSentences(poll, viewer, face).map(sentenceText);
+}
+
 function addOwnPlaceholder(){
-  const touchOnly = Boolean(window.matchMedia) && window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
-  return 'Enter your own choice, then press ' + (touchOnly ? '↵' : 'Enter') + '.';
+  return 'You may enter your own choice, then press ' + (isTouchOnly() ? '↵' : 'Enter') + '.';
 }
 
 function createAddOwnRow(wrap, maxLength){
@@ -942,6 +1087,8 @@ function renderVotingOptions(wrap, list, data, layoutFor, addOwn, colorOf){
       row.style.setProperty('--bar-ink-on-fill', light.inkOnFill);
       row.style.setProperty('--bar-fill-dark', dark.fill);
       row.style.setProperty('--bar-ink-on-fill-dark', dark.inkOnFill);
+      row.style.setProperty('--bar-fill-selected', light.selectedFill);
+      row.style.setProperty('--bar-fill-selected-dark', dark.selectedFill);
     }
     const labelText = item.label;
     row.title = labelText;
@@ -1026,7 +1173,6 @@ function initPollCard(viewport, opts){
   const liveBars = viewport.querySelector('.live-bars');
   const liveX = viewport.querySelector('.live-x');
   const removeMode = typeof opts.onClose === 'function';
-  const voteBtn = viewport.querySelector('.vote-btn');
   const bookmarkBtns = viewport.querySelectorAll('.bookmark-btn');
   const shareBtns = viewport.querySelectorAll('.share-btn');
   const voteNoticeFront = viewport.querySelector('.card-front .poll-vote-notice');
@@ -1040,6 +1186,8 @@ function initPollCard(viewport, opts){
   const notesText = notesBox?.querySelector('.poll-notes-text');
   const notesBody = notesBox?.querySelector('.poll-notes-body');
   const notesMore = notesBox?.querySelector('.poll-notes-more');
+  const instructionFront = viewport.querySelector('.card-front .voting-instruction');
+  const instructionBack = viewport.querySelector('.card-back .voting-instruction');
 
   // ---- This card's dataset ----
   // `poll` is the latest PollDetail from GET /api/polls/:pid; `data` is
@@ -1056,6 +1204,9 @@ function initPollCard(viewport, opts){
   const paletteOffset = paletteOffsetFor(opts.pid, palette.length);
   let isMaximized = false;
   let choiceView = 'essential';
+  let ballotHeldUntil = 0;
+  // Set while a ballot that a grid bar opened maximized is shown: casting it returns to the grid.
+  let castReturnsToGrid = false;
 
   function resultsLayoutFor(count, wrap){
     return isPhoneLayout() ? phoneBarLayout() : layoutFor(count, wrap);
@@ -1073,9 +1224,14 @@ function initPollCard(viewport, opts){
     return wrap.clientHeight === 0 ? Infinity : computeMaxBarsAtFloor(wrap.clientHeight);
   }
 
+  function ballotRows(){
+    return data.length + (showsAddOwnRow() ? 1 : 0);
+  }
+
   function ballotOpensMaximized(){
     if (!data || isMaximized) return false;
-    return isPhoneLayout() ? essential().hiddenCount > 0 : data.length + (showsAddOwnRow() ? 1 : 0) > capacity(votingWrap);
+    if (ballotRows() > BALLOT_MAXIMIZED_ABOVE_ROWS) return true;
+    return isPhoneLayout() ? essential().hiddenCount > 0 : ballotRows() > capacity(votingWrap);
   }
 
   function votedChoices(){
@@ -1097,6 +1253,9 @@ function initPollCard(viewport, opts){
     if (!isMaximized){
       return { shown, lastRow: hiddenCount === 0 ? null : { className: 'more-row', text: 'More choices' + share } };
     }
+    // Maximized outside the phone layout, the front lists every choice, as the voting face does.
+    if (!isPhoneLayout()) return { shown: data, lastRow: null };
+    if (data.length <= SMALL_POLL_CHOICES) return { shown: data, lastRow: null };
     // Opened from More choices: the same "Show all" row, with the share of the choices left out.
     if (choiceView === 'voted'){
       const voted = votedChoices();
@@ -1149,16 +1308,23 @@ function initPollCard(viewport, opts){
     return data ? data.filter((d) => d.selected).map((d) => d.id) : [];
   }
 
+  function recordedChoiceIds(){
+    return (poll && poll.myChoiceIds) || [];
+  }
+
+  function selectionChanged(){
+    const recorded = recordedChoiceIds();
+    const selected = selectedIds();
+    return selected.length !== recorded.length || selected.some((id) => recorded.indexOf(id) === -1);
+  }
+
   // A vote the viewer may still change; an empty selection then removes it.
   function holdsVote(){
     return Boolean(poll) && poll.voteMutability === 'Dynamic-Vote Poll' && (poll.myChoiceIds || []).length > 0;
   }
 
-  // FR-023: submission disabled until at least one choice is selected, unless the
-  // empty selection removes the vote the viewer holds.
   const topRow = viewport.querySelector('.actions--top');
   const topSubmitBtn = viewport.querySelector('.top-submit-btn');
-  const multiHelps = viewport.querySelectorAll('.multi-help');
 
   function syncTopRow(){
     if (!topRow || !submitBtn) return;
@@ -1170,22 +1336,20 @@ function initPollCard(viewport, opts){
     topSubmitBtn.disabled = submitBtn.disabled;
     topSubmitBtn.hidden = submitBtn.hidden;
     if (shown) fitLabel(topSubmitBtn);
-    const multiple = Boolean(poll) && poll.choiceMode === 'Multiple-Choice Poll';
-    multiHelps.forEach((help) => {
-      help.hidden = !multiple || submitBtn.hidden || (help.previousElementSibling === topRow && !shown);
-    });
   }
 
   function updateSubmitState(){
     if (!submitBtn) return;
     const empty = selectedIds().length === 0;
     const removal = empty && holdsVote();
-    submitBtn.disabled = (empty && !removal) || Boolean(viewerBlockedReason());
+    submitBtn.disabled = !selectionChanged() || (empty && !removal) || Boolean(viewerBlockedReason());
     const label = submitBtn.querySelector('.btn-vote-label');
-    if (label) label.textContent = removal ? 'Remove vote' : (selectedIds().length >= 2 ? 'Cast these votes' : 'Cast this vote');
+    const removing = recordedChoiceIds().length >= 2 ? 'Remove these votes' : 'Remove this vote';
+    if (label) label.textContent = removal ? removing : (selectedIds().length >= 2 ? 'Cast these votes' : 'Cast this vote');
     fitLabel(submitBtn);
     syncTopRow();
     if (opts.onSelection) opts.onSelection(opts.pid, selectedIds().length);
+    syncLeavePrompt();
   }
 
   /** 012 FR-058: a refused vote must say why, on the face the voter is looking at. */
@@ -1217,7 +1381,7 @@ function initPollCard(viewport, opts){
   function decideNotesMore(){
     if (!notesBox || notesBox.hidden) return;
     notesText.classList.remove('is-clipped');
-    const overflows = notesText.scrollHeight > notesText.clientHeight;
+    const overflows = clampHidesText(notesText);
     const showMore = Boolean(poll && poll.hasMoreNotes) || overflows;
     notesText.classList.toggle('is-clipped', showMore);
     notesMore.hidden = !showMore;
@@ -1239,18 +1403,15 @@ function initPollCard(viewport, opts){
   }
 
   function setText(){
-    viewport.querySelectorAll('.question').forEach((el) => { el.textContent = poll.title; });
-    viewport.querySelectorAll('.subtitle').forEach((el) => { el.textContent = poll.subtitle || ''; });
+    viewport.querySelectorAll('.poll-title').forEach((el) => { el.textContent = poll.title; });
+    viewport.querySelectorAll('.poll-subtitle').forEach((el) => { el.textContent = poll.subtitle || ''; });
     setNotes(poll.notesPreviewHtml || '');
-    // The front button keeps the width these labels gave it before Cast; the ballot's buttons take their own
-    // labels' width. fitLabel shrinks a longer label into what is left.
-    const widthsFrom = (labels) => [
-      poll.choiceMode === 'Multiple-Choice Poll' ? labels.multiple : labels.single,
-      poll.voteMutability === 'Dynamic-Vote Poll' ? labels.removal : ''
+    // The ballot's buttons take their own labels' width; fitLabel shrinks a longer label into what is left.
+    const widths = [
+      poll.choiceMode === 'Multiple-Choice Poll' ? BALLOT_WIDTH_LABELS.multiple : BALLOT_WIDTH_LABELS.single,
+      poll.voteMutability === 'Dynamic-Vote Poll' ? BALLOT_WIDTH_LABELS.removal : ''
     ];
-    [[voteBtn, widthsFrom(WIDTH_SETTING_LABELS)], [submitBtn, widthsFrom(BALLOT_WIDTH_LABELS)]].forEach(([btn, widths]) => {
-      if (btn) btn.querySelectorAll('.btn-vote-sizer').forEach((el, i) => { el.textContent = widths[i] || ''; });
-    });
+    if (submitBtn) submitBtn.querySelectorAll('.btn-vote-sizer').forEach((el, i) => { el.textContent = widths[i] || ''; });
     // FR-022: totals alongside the results (app addition; see site.css).
     // 008 FR-004/FR-005: written to both faces' copies from one composition
     // in one call, so they can never show different values.
@@ -1346,9 +1507,7 @@ function initPollCard(viewport, opts){
       blockedMessageFront.textContent = reason;
     }
     if (!reason) return;
-    // Results stay visible — a public poll is still readable. Only the two controls
-    // that lead to a vote are withdrawn.
-    if (voteBtn) voteBtn.hidden = true;
+    // Results stay visible — a public poll is still readable. Only the ballot is withdrawn.
     if (submitBtn) submitBtn.hidden = true;
     if (cardFlip.classList.contains('is-flipped')) cardFlip.classList.remove('is-flipped');
   }
@@ -1362,7 +1521,6 @@ function initPollCard(viewport, opts){
     if (!editing) return;
     // Precedence: whatever the underlying state, nothing else claims the slot.
     if (liveLink && !removeMode) liveLink.hidden = true;
-    if (voteBtn) voteBtn.hidden = true;
     if (closedMessageFront) closedMessageFront.hidden = true;
     // W1/W3: the card ends on the front face. The selection is not discarded —
     // it lives in pendingSelection and is restored when the poll reopens (W5).
@@ -1377,7 +1535,6 @@ function initPollCard(viewport, opts){
     const dateText = closed ? formatClosedDate(poll.endAt) : '';
 
     if (liveLink && !removeMode) liveLink.hidden = closed;
-    if (voteBtn) voteBtn.hidden = closed;
     if (closedMessageFront){
       closedMessageFront.hidden = !closed;
       closedMessageFront.textContent = closed ? 'Poll closed on ' + dateText : '';
@@ -1419,7 +1576,6 @@ function initPollCard(viewport, opts){
       stateMessageFront.textContent = shown ? title + reason : '';
     }
     if (NOT_VOTABLE_STATES.indexOf(state) === -1) return;
-    if (voteBtn) voteBtn.hidden = true;
     if (submitBtn) submitBtn.hidden = true;
     if (liveLink && !removeMode) liveLink.hidden = true;
     bookmarkBtns.forEach((btn) => { btn.hidden = true; });
@@ -1431,7 +1587,7 @@ function initPollCard(viewport, opts){
      (Opera 83) has no :has(). */
   function syncTitleIcons(){
     bookmarkBtns.forEach((btn) => {
-      const row = btn.closest('.question-row');
+      const row = btn.closest('.poll-title-row');
       if (row) row.classList.toggle('has-bookmark', !btn.hidden && getComputedStyle(btn).display !== 'none');
     });
   }
@@ -1443,7 +1599,7 @@ function initPollCard(viewport, opts){
     shareBtns.forEach((btn) => {
       btn.hidden = !shown;
       if (shown) btn.setAttribute('aria-label', 'Share poll: ' + poll.title);
-      btn.closest('.question-row').classList.toggle('has-share', shown);
+      btn.closest('.poll-title-row').classList.toggle('has-share', shown);
     });
   }
 
@@ -1483,7 +1639,7 @@ function initPollCard(viewport, opts){
   }
 
   function focusAfterFilling(face){
-    const primary = face === 'vote' ? submitBtn : voteBtn;
+    const primary = face === 'vote' ? submitBtn : null;
     const target = primary && !primary.hidden && !primary.disabled
       ? primary
       : viewport.querySelector((face === 'vote' ? '.card-back' : '.card-front') + ' .maximize-btn');
@@ -1598,10 +1754,152 @@ function initPollCard(viewport, opts){
     updateClosedState();
     updateActionButtons();
     updateStateMessage();
-    fitLabel(voteBtn);
+    syncVotableBars();
+    syncVotingInstruction();
+    syncLeavePrompt();
     fitLabel(submitBtn);
     syncTopRow();
   }
+
+  function mayOpenBallot(){
+    if (!poll || poll.notPublished || opts.showVote === false) return false;
+    if (poll.pollState === 'CLOSED' || NOT_VOTABLE_STATES.indexOf(poll.pollState) !== -1) return false;
+    return !isEditing() && !viewerBlockedReason();
+  }
+
+  function syncVotableBars(){
+    if (!resultsList) return;
+    const votable = mayOpenBallot();
+    resultsList.querySelectorAll(':scope > .result-row').forEach((row) => {
+      row.classList.toggle('is-votable', votable);
+      if (votable){
+        const item = data.find((choice) => choice.id === row.dataset.choiceId);
+        row.setAttribute('role', 'button');
+        row.tabIndex = 0;
+        row.setAttribute('aria-label', 'Vote: ' + (item ? item.label : ''));
+      } else {
+        row.removeAttribute('role');
+        row.removeAttribute('tabindex');
+        row.removeAttribute('aria-label');
+      }
+    });
+  }
+
+  function instructionViewer(){
+    const signedIn = !opts.isSignedIn || opts.isSignedIn();
+    return { signedIn, mayVote: signedIn && !viewerBlockedReason(), touchOnly: isTouchOnly() };
+  }
+
+  function writeInstruction(block, lines, shown){
+    if (!block) return;
+    block.hidden = !shown;
+    if (!shown) return;
+    const text = block.querySelector('.voting-instruction-text');
+    const spans = text.querySelectorAll('.voting-instruction-line');
+    lines.forEach((line, i) => {
+      let span = spans[i];
+      if (!span){
+        span = document.createElement('span');
+        span.className = 'voting-instruction-line';
+        text.appendChild(span);
+      }
+      const parts = Array.isArray(line) ? line : [line];
+      const labels = parts.filter((part) => typeof part !== 'string').length;
+      if (span.textContent === sentenceText(line) && span.querySelectorAll('em').length === labels) return;
+      span.replaceChildren(...parts.map((part) => {
+        if (typeof part === 'string') return document.createTextNode(part);
+        const em = document.createElement('em');
+        em.className = 'voting-instruction-choice';
+        em.textContent = part.label;
+        return em;
+      }));
+    });
+    for (let i = lines.length; i < spans.length; i++) spans[i].remove();
+    decideInstructionMore(block);
+  }
+
+  // The maximized view's right column, in the wide layout: its first panel holds the Voting Instruction in place of the card's box.
+  let instructionPanel = null;
+  function panelSlot(){
+    if (!isMaximized || isPhoneLayout() || !viewport.parentElement) return null;
+    return viewport.parentElement.querySelector(':scope > :is(.maximized-space-right, .maximized-space-below) > .maximized-instruction');
+  }
+
+  function writeInstructionPanel(panel, sentences){
+    if (instructionPanel && instructionPanel !== panel){
+      instructionPanel.replaceChildren();
+      instructionPanel.hidden = true;
+    }
+    instructionPanel = panel;
+    if (!panel) return;
+    const title = document.createElement('div');
+    title.className = 'maximized-instruction-title';
+    const icon = instructionFront && instructionFront.querySelector('.voting-instruction-icon');
+    if (icon) title.appendChild(icon.cloneNode(true));
+    const label = document.createElement('strong');
+    label.textContent = 'Voting Instructions:';
+    title.appendChild(label);
+    const lines = panelInstructionLines(sentences).map((parts) => {
+      const line = document.createElement('div');
+      line.className = 'maximized-instruction-line';
+      line.replaceChildren(...parts.map((part) => {
+        if (typeof part === 'string') return document.createTextNode(part);
+        const em = document.createElement('em');
+        em.className = 'voting-instruction-choice';
+        em.textContent = part.label;
+        return em;
+      }));
+      return line;
+    });
+    panel.replaceChildren(title, ...lines);
+    panel.hidden = false;
+  }
+
+  function syncVotingInstruction(){
+    const placeholder = !poll || poll.notPublished;
+    const viewer = placeholder ? null : instructionViewer();
+    const linesFor = (face, place) => placeholder ? [] : votingInstructionSentences(poll, viewer, face, place);
+    const panel = placeholder ? null : panelSlot();
+    const boxPlace = isMaximized ? 'maximized' : undefined;
+    writeInstruction(instructionBack, linesFor('voting', boxPlace), !placeholder && !panel);
+    const frontPlace = boxPlace || (resultsHideChoices() ? 'hidden' : undefined);
+    writeInstruction(instructionFront, linesFor('front', frontPlace), !placeholder && !panel);
+    writeInstructionPanel(panel, panel ? linesFor(cardFlip.classList.contains('is-flipped') ? 'voting' : 'front', 'panel') : []);
+  }
+
+  // The panel follows the face shown.
+  if (typeof MutationObserver === 'function'){
+    new MutationObserver(() => { if (instructionPanel) syncVotingInstruction(); })
+      .observe(cardFlip, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  // As with the notes: while read more shows, the last line is cut to half its width and read more sits beside it.
+  function decideInstructionMore(block){
+    if (!block || block.hidden) return;
+    const text = block.querySelector('.voting-instruction-text');
+    const more = block.querySelector('.voting-instruction-more');
+    text.classList.remove('is-clipped');
+    if (block.classList.contains('is-expanded')){
+      more.hidden = false;
+      return;
+    }
+    const overflows = clampHidesText(text);
+    text.classList.toggle('is-clipped', overflows);
+    more.hidden = !overflows;
+  }
+
+  [instructionFront, instructionBack].forEach((block) => {
+    if (!block) return;
+    const text = block.querySelector('.voting-instruction-text');
+    const more = block.querySelector('.voting-instruction-more');
+    more.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const expanded = block.classList.toggle('is-expanded');
+      more.textContent = expanded ? 'read less' : 'read more...';
+      decideInstructionMore(block);
+    });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => decideInstructionMore(block)).observe(text);
+  });
 
   /*
     A card is fed from data rather than fetching its own: the tab that owns it
@@ -1617,8 +1915,8 @@ function initPollCard(viewport, opts){
     viewport.classList.toggle('is-placeholder', Boolean(next.notPublished));
     if (next.notPublished){
       const line = next.createdByName ? 'Shared by ' + next.createdByName : 'Shared with you';
-      viewport.querySelectorAll('.question').forEach((el) => { el.textContent = line; });
-      viewport.querySelectorAll('.subtitle').forEach((el) => { el.textContent = ''; });
+      viewport.querySelectorAll('.poll-title').forEach((el) => { el.textContent = line; });
+      viewport.querySelectorAll('.poll-subtitle').forEach((el) => { el.textContent = ''; });
       setNotes('');
       syncShare();
       return;
@@ -1639,11 +1937,10 @@ function initPollCard(viewport, opts){
     return true;
   }
 
-  /* The card actions: Vote on every tab, Live Results
-     everywhere but the Live Results tab, Follow everywhere a tab sets showBookmark, and
-     the X that removes the poll on the Live Results tab alone. Guests are sent to log in by the first three. */
+  /* The card actions: Live Results everywhere but the Live Results tab, Follow everywhere a tab sets
+     showBookmark, and the X that removes the poll on the Live Results tab alone. Guests are sent to log in by
+     the first two. */
   function updateActionButtons(){
-    if (voteBtn && opts.showVote === false) voteBtn.hidden = true;
     if (opts.showBookmark === false) bookmarkBtns.forEach((btn) => { btn.hidden = true; });
     syncTitleIcons();
     if (liveLink){
@@ -1718,7 +2015,7 @@ function initPollCard(viewport, opts){
 
   if (maximizeHintDismissed) viewport.querySelector('.maximize-hint')?.remove();
 
-  viewport.querySelectorAll('.question, .subtitle').forEach((el) => {
+  viewport.querySelectorAll('.poll-title, .poll-subtitle').forEach((el) => {
     el.addEventListener('click', () => requestMaximize());
   });
   notesMore?.addEventListener('click', (event) => {
@@ -1750,13 +2047,21 @@ function initPollCard(viewport, opts){
       requestMaximize({ choices: 'voted' });
       return;
     }
-    // Where Vote is offered, a bar opens the maximized view on its results (for a guest too), and in the
-    // maximized view does what Vote does (a guest is sent to log in, an edited or barred poll says why).
-    // Without Vote (closed, the Search tab), a bar in the phone layout still opens the maximized view.
-    if (!event.target.closest('.result-row')) return;
-    const voteOffered = Boolean(voteBtn && !voteBtn.hidden && !voteBtn.disabled);
-    if (isMaximized && voteOffered) voteBtn.click();
-    else if (voteOffered || isPhoneLayout()) requestMaximize();
+    // Where a vote can be cast, a bar opens the ballot on its choice (a guest is sent to log in). Elsewhere
+    // (closed, the Search tab), a bar in the phone layout still opens the maximized view.
+    const row = event.target.closest('.result-row');
+    if (!row) return;
+    if (mayOpenBallot()) openBallot(row.dataset.choiceId);
+    else if (isPhoneLayout()) requestMaximize();
+  });
+
+  // https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction
+  resultsList?.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') return;
+    const row = event.target.closest('.result-row.is-votable');
+    if (!row || event.target !== row) return;
+    event.preventDefault();
+    openBallot(row.dataset.choiceId);
   });
 
   if (opts.onFace && typeof MutationObserver === 'function'){
@@ -1770,8 +2075,9 @@ function initPollCard(viewport, opts){
   }
 
   viewport.querySelectorAll('.maximize-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       if (isMaximized){
+        if (!(await confirmLeave())) return;
         if (opts.onMinimize) opts.onMinimize(opts.pid);
       } else {
         requestMaximize();
@@ -1781,6 +2087,7 @@ function initPollCard(viewport, opts){
 
   function setMaximized(on, how){
     clearAddOwnRows();
+    if (!on) castReturnsToGrid = false;
     isMaximized = on;
     choiceView = on && how && how.choices === 'voted' ? 'voted' : 'essential';
     layoutFor = on ? (count) => maximizedBarLayout(count, opts.choiceBounds) : measuredBarLayout;
@@ -1803,11 +2110,21 @@ function initPollCard(viewport, opts){
   // ---- Lift ----
   // A grid card rises while a mouse is over it, or while a finger or pen presses it; a press
   // that turns into a scroll is cancelled, so the card drops back at once.
-  const lift = (on) => viewport.classList.toggle('is-lifted', on && !isMaximized);
+  const lift = (on) => {
+    // Any other lift plays the full edge, so a mouse's earlier leave must not replay its fall afterwards.
+    if (on) viewport.classList.remove('is-settling');
+    viewport.classList.toggle('is-lifted', on && !isMaximized);
+  };
   let mouseOver = false;
   let replayTimer = null;
-  viewport.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse'){ mouseOver = true; lift(true); } });
-  viewport.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse'){ mouseOver = false; lift(false); } });
+  // Under a mouse the edge rises and holds (.is-held); on leaving it finishes stepping down (.is-settling),
+  // whose end state is the card's normal look, so that class stays until the mouse comes back.
+  const hold = (on) => {
+    viewport.classList.toggle('is-held', on);
+    viewport.classList.toggle('is-settling', !on);
+  };
+  viewport.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse'){ mouseOver = true; hold(true); lift(true); } });
+  viewport.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse'){ mouseOver = false; hold(false); lift(false); } });
   viewport.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') lift(true); });
   viewport.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') lift(false); });
   viewport.addEventListener('pointercancel', () => lift(false));
@@ -1828,44 +2145,116 @@ function initPollCard(viewport, opts){
   }
 
   // ---- Flip wiring ----
-  // Vote requires login (FR-016); guests are sent to the login page.
-  viewport.querySelector('.vote-btn')?.addEventListener('click', () => {
+  // A guest is sent to log in. A click in the moment before the grid refreshes into editing, or before a
+  // blocked viewer's bars stop being buttons, shows the message and leaves the card on its front face.
+  // The results list leaves choices out while it ends in More choices or a collapsed Show all row.
+  function resultsHideChoices(){
+    return Boolean(resultsList && resultsList.querySelector('.more-row, .show-all-row[aria-expanded="false"]'));
+  }
+
+  // A bar click selects its choice only when every choice is in view; otherwise the ballot opens unchanged.
+  function openBallot(barChoiceId){
+    const choiceId = resultsHideChoices() ? null : barChoiceId;
     if (!requireSignIn()) return;
-    // 012 W2: the click landed in the split second before the grid refreshed. The
-    // card must not turn over — it shows the message and stays on the front face.
     if (isEditing()){
       updateEditingState();
       return;
     }
-    // 012 FR-057: belt and braces — the button is hidden for a blocked viewer, but a
-    // refresh could race a click.
     if (viewerBlockedReason()){
       updateBlockedState();
       return;
     }
+    if (Date.now() < ballotHeldUntil) return;
     if (ballotOpensMaximized() && opts.onMaximize){
-      requestMaximize({ face: 'vote' });
+      castReturnsToGrid = true;
+      requestMaximize({ face: 'vote', choice: choiceId });
       return;
     }
-    showVoteFace();
-  });
-
-  // The ballot always starts at the card's top: Vote sits at the bottom of the results, which can be far below it.
-  function showVoteFace(){
-    clearAddOwnRows();
-    rebuildData(pendingSelection !== null ? pendingSelection : (poll ? poll.myChoiceIds || [] : []));
-    cardFlip.classList.add('is-flipped');
-    render();
-    scrollToCardTop();
+    showVoteFace(choiceId);
   }
 
-  // Left-arrow button — always just flips back without submitting.
+  // A clicked choice is selected whether or not the viewer has voted: alone on a single-choice poll, added to the
+  // selection (the recorded vote, or one not yet cast) on a multiple-choice poll.
+  function selectionFor(choiceId){
+    const kept = pendingSelection !== null ? pendingSelection : recordedChoiceIds();
+    if (!choiceId || !poll.choices.some((c) => c.id === choiceId)) return kept;
+    if (poll.choiceMode === 'Single-Choice Poll') return [choiceId];
+    return kept.indexOf(choiceId) === -1 ? kept.concat(choiceId) : kept;
+  }
+
+  // A clicked choice is selected, brought into view below the fixed header and focused;
+  // without one the ballot starts at the card's top.
+  function showVoteFace(choiceId){
+    clearAddOwnRows();
+    if (!poll) return;
+    rebuildData(selectionFor(choiceId));
+    cardFlip.classList.add('is-flipped');
+    render();
+    const row = choiceId
+      ? Array.from(votingList ? votingList.querySelectorAll(':scope > .vote-row') : []).find((r) => r.dataset.choiceId === choiceId)
+      : null;
+    if (!row){
+      scrollToCardTop();
+      return;
+    }
+    const chrome = window.FixedChrome ? window.FixedChrome.height() : 0;
+    const box = row.getBoundingClientRect();
+    if (box.top < chrome || box.bottom > window.innerHeight){
+      window.scrollTo(0, window.scrollY + box.top - chrome - CARD_TOP_GAP);
+    }
+    row.tabIndex = -1;
+    row.focus({ preventScroll: true });
+  }
+
+  function hasUnsavedChoices(){
+    return cardFlip.classList.contains('is-flipped') && Boolean(submitBtn) && !submitBtn.hidden && !submitBtn.disabled;
+  }
+
+  function leaveDialogWording(){
+    const count = selectedIds().length;
+    const castLabel = submitBtn ? submitBtn.querySelector('.btn-vote-label').textContent : 'Cast this vote';
+    if (count === 0){
+      return {
+        headline: 'Discard change?',
+        text: 'Your vote has not been removed yet. Do you want to remove it?',
+        actions: [{ label: 'Keep my vote', value: 'discard' }, { label: castLabel, value: 'cast', primary: true }]
+      };
+    }
+    const many = count > 1;
+    return {
+      headline: many ? 'Discard votes?' : 'Discard vote?',
+      text: many ? 'Your new votes have not been cast yet. Do you want to cast these votes?' : 'Your new vote has not been cast yet. Do you want to cast this vote?',
+      actions: [{ label: many ? 'Discard votes' : 'Discard vote', value: 'discard' }, { label: castLabel, value: 'cast', primary: true }]
+    };
+  }
+
+  // Resolves true when the voter may go on leaving the ballot.
+  async function confirmLeave(){
+    if (!hasUnsavedChoices() || !window.DiscardDialog) return true;
+    const answer = await window.DiscardDialog.ask(Object.assign(leaveDialogWording(), { escapeValue: 'stay' }));
+    if (answer === 'discard'){
+      pendingSelection = null;
+      rebuildData(recordedChoiceIds());
+      renderBallot();
+      updateSubmitState();
+      return true;
+    }
+    if (answer === 'cast') return castSelection();
+    return false;
+  }
+
+  // Back flips the card without submitting, once any unsaved choice is settled.
   // Flipping back from a long maximized ballot shortens the page under the reader: back to the card's top.
-  viewport.querySelector('.back-btn')?.addEventListener('click', () => {
+  viewport.querySelector('.back-btn')?.addEventListener('click', async () => {
+    if (!(await confirmLeave())) return;
+    const backToGrid = castReturnsToGrid && isMaximized;
+    castReturnsToGrid = false;
     clearAddOwnRows();
     cardFlip.classList.remove('is-flipped');
     renderBallot();
-    if (isMaximized) scrollToCardTop();
+    // A ballot that a grid bar opened maximized goes back to the grid, as Minimize does.
+    if (backToGrid && opts.onMinimize) opts.onMinimize(opts.pid);
+    else if (isMaximized) scrollToCardTop();
   });
 
   topSubmitBtn?.addEventListener('click', () => submitBtn.click());
@@ -1874,13 +2263,14 @@ function initPollCard(viewport, opts){
   // Submit posts the current selection through the vote client; the response
   // carries the poll's live counts and the voter's choices, which the owning tab
   // applies to this card at once.
-  submitBtn?.addEventListener('click', async () => {
+  // Resolves true once the vote is recorded.
+  async function castSelection(){
     const ids = selectedIds();
-    if (!poll || (ids.length === 0 && !holdsVote())) return;
+    if (!poll || (ids.length === 0 && !holdsVote())) return false;
     clearVoteError();
     if (!window.VoteClient || !window.VoteClient.canVote()){
       showVoteError('Please wait a moment before voting again.');
-      return;
+      return false;
     }
     submitBtn.disabled = true;
     const result = await window.VoteClient.submit(opts.pid, ids);
@@ -1889,11 +2279,12 @@ function initPollCard(viewport, opts){
       clearAddOwnRows();
       cardFlip.classList.remove('is-flipped');
       if (opts.onVoted) opts.onVoted(opts.pid, result.outcome);
-      holdVoteButton(result.outcome.nextRefreshMs || 0);
+      holdBallot(result.outcome.nextRefreshMs || 0);
       showVoteNotice(result.outcome.status === 'queued' ? window.VoteClient.QUEUED_NOTICE : (ids.length === 0 ? 'Your vote was removed.' : ''));
       // The results side is shorter than a long ballot: start it at the card's top.
       scrollToCardTop();
-      return;
+      syncLeavePrompt();
+      return true;
     }
     // 012 W3/W4: the poll entered EDITING; nothing was recorded, the selection
     // is kept, and the card ends on the front face showing the message.
@@ -1903,10 +2294,19 @@ function initPollCard(viewport, opts){
       cardFlip.classList.remove('is-flipped');
       render();
       submitBtn.disabled = false;
-      return;
+      return false;
     }
     showVoteError(result.error || 'Your vote could not be recorded. Please try again.');
     render();
+    return false;
+  }
+
+  // Every Cast copy clicks this button. A ballot that a grid bar opened maximized goes back to the grid once cast.
+  submitBtn?.addEventListener('click', async () => {
+    if (!(await castSelection())) return;
+    const backToGrid = castReturnsToGrid && isMaximized;
+    castReturnsToGrid = false;
+    if (backToGrid && opts.onMinimize) opts.onMinimize(opts.pid);
   });
 
   function applyAddedChoices(answer){
@@ -1941,10 +2341,8 @@ function initPollCard(viewport, opts){
     return { status: res.status, error: known ? body.error : '' };
   }
 
-  function holdVoteButton(ms){
-    if (!voteBtn) return;
-    voteBtn.disabled = true;
-    setTimeout(() => { voteBtn.disabled = false; }, ms);
+  function holdBallot(ms){
+    ballotHeldUntil = Date.now() + ms;
   }
 
   function showVoteNotice(text){
@@ -2001,6 +2399,8 @@ function initPollCard(viewport, opts){
     setMaximized,
     replayLift,
     showVoteFace,
+    hasUnsavedChoices,
+    confirmLeave,
     resultColors,
     detail: () => poll,
     get isMaximized(){ return isMaximized; },
@@ -2011,6 +2411,21 @@ function initPollCard(viewport, opts){
 }
 
 const pollCardInstances = [];
+
+function preventUnload(event){
+  event.preventDefault();
+}
+
+let leavePromptOn = false;
+
+// https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event
+function syncLeavePrompt(){
+  const unsaved = pollCardInstances.some((instance) => instance.hasUnsavedChoices());
+  if (unsaved === leavePromptOn) return;
+  leavePromptOn = unsaved;
+  if (unsaved) window.addEventListener('beforeunload', preventUnload);
+  else window.removeEventListener('beforeunload', preventUnload);
+}
 
 // Global re-render entry point (all mounted cards) — driven by the
 // shared resize handler below, same as the reference component.
@@ -2033,15 +2448,20 @@ function renderCard(){
   the Live Results link/Vote button (front) and the choice bars/Submit
   vote button (back) once a poll closes (contracts/ui-contracts.md).
 */
+// The avatar menu's FAQ question mark, before the Voting Instructions label.
+const VOTING_INSTRUCTION_ICON = '<svg class="voting-instruction-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="currentColor"/><path d="M24.5 25.5a7.5 7.5 0 1 1 11 6.6c-2.2 1.2-3.5 2.9-3.5 5.4v1.5" fill="none" stroke="var(--paper)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="46.5" r="3.2" fill="var(--paper)"/></svg>';
+const VOTING_INSTRUCTION_MARKUP = '<div class="voting-instruction" hidden><div class="voting-instruction-frame"><div class="voting-instruction-text"><span class="voting-instruction-cut" aria-hidden="true"></span>' +
+  VOTING_INSTRUCTION_ICON + '<strong>Voting Instructions:</strong> </div></div><button type="button" class="voting-instruction-more" hidden>read more...</button></div>';
+
 const POLL_CARD_TEMPLATE = `
     <div class="card-viewport">
       <div class="card-flip">
 
         <!-- FRONT — Results-mode -->
         <div class="card-face card-front">
-          <div class="question-wrap">
-            <div class="question-row">
-              <p class="question"></p>
+          <div class="poll-title-wrap">
+            <div class="poll-title-row">
+              <p class="poll-title"></p>
               <button class="share-btn" type="button" title="Share poll" aria-label="Share poll" hidden>
                 <svg class="share-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
               </button>
@@ -2057,13 +2477,14 @@ const POLL_CARD_TEMPLATE = `
               </button>
               <span class="maximize-hint" aria-hidden="true">Maximize Poll</span>
             </div>
-            <p class="subtitle"></p>
+            <p class="poll-subtitle"></p>
           </div>
 
           <div class="poll-notes" hidden>
             <div class="poll-notes-frame"><div class="poll-notes-text"><span class="poll-notes-cut" aria-hidden="true"></span><div class="poll-notes-body"></div></div></div>
             <button type="button" class="poll-notes-more" hidden>read more...</button>
           </div>
+          ${VOTING_INSTRUCTION_MARKUP}
 
           <div class="bar-scroll-wrap results-scroll-wrap">
             <div class="bar-scroll-inner">
@@ -2072,8 +2493,6 @@ const POLL_CARD_TEMPLATE = `
           </div>
 
           <div class="actions">
-            <!-- The sizer spans hold the widest labels these buttons showed before Cast; the visible label fits the width they set. -->
-            <button class="btn-primary btn-vote vote-btn" type="button"><span class="btn-vote-label">Cast Your Vote</span><span class="btn-vote-sizer" aria-hidden="true"></span><span class="btn-vote-sizer" aria-hidden="true"></span></button>
             <a class="live-link" href="#" role="button" title="Add to Live Results">
               <span class="live-bars" aria-hidden="true"><i></i><i></i><i></i></span>
               <span class="live-x" aria-hidden="true" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg></span>
@@ -2102,9 +2521,9 @@ const POLL_CARD_TEMPLATE = `
 
         <!-- BACK — Vote-mode -->
         <div class="card-face card-back">
-          <div class="question-wrap">
-            <div class="question-row">
-              <p class="question"></p>
+          <div class="poll-title-wrap">
+            <div class="poll-title-row">
+              <p class="poll-title"></p>
               <button class="share-btn" type="button" title="Share poll" aria-label="Share poll" hidden>
                 <svg class="share-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
               </button>
@@ -2117,8 +2536,9 @@ const POLL_CARD_TEMPLATE = `
                 <svg class="minimize-icon" viewBox="-2 -2 28 28" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" hidden><rect x="1.125" y="1.125" width="21.75" height="21.75" rx="4.125"/><path d="M19.5 4.5L14 10M18 10H14V6M4.5 19.5L10 14M6 14H10V18"/></svg>
               </button>
             </div>
-            <p class="subtitle"></p>
+            <p class="poll-subtitle"></p>
           </div>
+          ${VOTING_INSTRUCTION_MARKUP}
 
           <div class="actions actions--top" hidden>
             <button class="btn-primary btn-vote top-submit-btn" type="button" disabled><span class="btn-vote-label">Cast this vote</span><span class="btn-vote-sizer" aria-hidden="true"></span><span class="btn-vote-sizer" aria-hidden="true"></span></button>
@@ -2126,7 +2546,6 @@ const POLL_CARD_TEMPLATE = `
               <svg viewBox="-234.5 -218 1193 1193" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M12 11H712V528H12Z M73 70V466H648V70Z"/><path d="M125 130h470v65H125zM125 243h385v65H125zM124 351h332v65H124z"/><g transform="matrix(-1 0 0 1 900 0)" style="fill:var(--crowdpoll-color-control);stroke:var(--crowdpoll-color-control)" stroke-linejoin="round"><path d="M163 169C81 187 6 245 6 335C7 553 293 623 468 628V531C339 526 118 484 77 331C76 283 123 252 163 236Z" stroke-width="80"/><path d="M468 431L695 579L468 746Z" stroke-width="56"/><path d="M468 431L695 579L720 541L493 393Z" stroke="none"/><circle cx="468" cy="431" r="42" stroke="none"/></g><path d="M648 11h64v289h-64z"/><g transform="matrix(-1 0 0 1 900 0)"><path d="M163 169C81 187 6 245 6 335C7 553 293 623 468 628V531C339 526 118 484 77 331C76 283 123 252 163 236Z"/><path d="M468 431L695 579L468 746Z"/></g></svg>
             </button>
           </div>
-          <p class="multi-help" hidden>You may select more than one choice.</p>
 
           <div class="bar-scroll-wrap voting-scroll-wrap">
             <div class="bar-scroll-inner">
@@ -2146,7 +2565,6 @@ const POLL_CARD_TEMPLATE = `
               <svg viewBox="-234.5 -218 1193 1193" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M12 11H712V528H12Z M73 70V466H648V70Z"/><path d="M125 130h470v65H125zM125 243h385v65H125zM124 351h332v65H124z"/><g transform="matrix(-1 0 0 1 900 0)" style="fill:var(--crowdpoll-color-control);stroke:var(--crowdpoll-color-control)" stroke-linejoin="round"><path d="M163 169C81 187 6 245 6 335C7 553 293 623 468 628V531C339 526 118 484 77 331C76 283 123 252 163 236Z" stroke-width="80"/><path d="M468 431L695 579L468 746Z" stroke-width="56"/><path d="M468 431L695 579L720 541L493 393Z" stroke="none"/><circle cx="468" cy="431" r="42" stroke="none"/></g><path d="M648 11h64v289h-64z"/><g transform="matrix(-1 0 0 1 900 0)"><path d="M163 169C81 187 6 245 6 335C7 553 293 623 468 628V531C339 526 118 484 77 331C76 283 123 252 163 236Z"/><path d="M468 431L695 579L468 746Z"/></g></svg>
             </button>
           </div>
-          <p class="multi-help" hidden>You may select more than one choice.</p>
           <div class="card-foot">
             <!-- The anonymity note shares the count's line, as "You voted" does on the front;
                  how this ballot works takes a line of its own, like the front's
@@ -2167,7 +2585,7 @@ const POLL_CARD_TEMPLATE = `
 window.M3Ripple?.add(
   '.card-face .btn-vote, .card-face .icon-btn, .card-face .bookmark-btn, .card-face .share-btn, .card-face .maximize-btn, ' +
   '.card-face .live-link, .card-face .vote-row, .maximized-card-close, .card-face .top-back-btn, ' +
-  '.card-face .poll-notes-more'
+  '.card-face .poll-notes-more, .card-face .voting-instruction-more'
 );
 
 window.PollCard = {
@@ -2180,6 +2598,7 @@ window.PollCard = {
     return instance;
   },
   lineColorOn: lineColorOn,
+  votingInstructionLines: votingInstructionLines,
   darkTwinOf: darkTwinOf,
   isPhoneLayout: isPhoneLayout,
   essentialChoices: essentialChoices,

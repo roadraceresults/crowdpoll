@@ -42,7 +42,7 @@ type CardWindow = BrowserPage["window"] & {
 describe("notes on the poll card", () => {
   async function openCardPage(): Promise<BrowserPage> {
     const opened = await openPage(ctx, "index.html", {
-      scripts: ["pollCard.js"],
+      scripts: ["discardDialog.js", "pollCard.js"],
       beforeScripts: (window) => {
         const observed: Observed[] = [];
         (window as unknown as CardWindow).observed = observed;
@@ -89,7 +89,7 @@ describe("notes on the poll card", () => {
     expect(viewport.querySelectorAll(".poll-notes")).toHaveLength(1);
     expect(viewport.querySelector(".card-back .poll-notes")).toBeNull();
     const box = notes(viewport);
-    const row = viewport.querySelector(".card-front .question-row")!;
+    const row = viewport.querySelector(".card-front .poll-title-row")!;
     const choices = viewport.querySelector(".card-front .results-scroll-wrap")!;
     expect(row.compareDocumentPosition(box) & p.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(box.compareDocumentPosition(choices) & p.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -154,16 +154,19 @@ describe("notes on the poll card", () => {
     expect(text.classList.contains("is-clipped")).toBe(false);
   });
 
-  it("shows up to two and a half lines on a wide card: three lines, the last cut to half its width when clipped", () => {
+  it("shows up to one and a half lines on every card: two lines, the last cut to half its width when clipped", () => {
     const sheet = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8");
     const rule = (selector: string) => sheet.slice(sheet.indexOf(selector + "{")).split("}")[0]!;
-    expect(rule(".card-face .poll-notes-text")).toContain("-webkit-line-clamp:3;");
+    expect(rule(".card-face .poll-notes-text")).toContain("-webkit-line-clamp:2;");
+    expect(rule(".card-face .poll-notes-text")).toContain("line-clamp:2;");
     expect(rule(".card-face .poll-notes-frame")).toContain("display:flex;");
     expect(rule(".card-face .poll-notes-text.is-clipped::before")).toContain("float:right;");
     expect(rule(".card-face .poll-notes-text.is-clipped .poll-notes-cut")).toContain("width:50%;");
-    // Read more sits in the cut half of the last line: the third on wide cards, the second on a phone.
+    // Read more sits in the cut half of the last line, the second, on wide cards and phones.
     expect(rule(".card-face .poll-notes")).toContain("position:relative;");
-    expect(rule(".card-face .poll-notes")).toContain("padding:4px 0 6px 14px;");
+    expect(rule(".card-face .poll-notes")).toContain("padding:5px 0 5px 14px;");
+    // Equal space above and below the text, in the same height as before (4px + 6px).
+    expect(rule(".card-face .voting-instruction")).toContain("padding:5px 0 5px 14px;");
     expect(rule(".card-face .poll-notes-more")).toMatch(/position:absolute;\s*right:8px;\s*bottom:2px;/);
     // The button's text is the notes' size, on wide cards and phones.
     expect(rule(".card-face .poll-notes")).toContain("font-size:var(--crowdpoll-notes-size);");
@@ -171,7 +174,8 @@ describe("notes on the poll card", () => {
     const phone = readFileSync(path.resolve("src/public/phone-card-m3.css"), "utf8");
     expect(phone.slice(phone.indexOf(".card-face .poll-notes-more{")).split("}")[0]).toContain("font-size:var(--md-sys-typescale-body-medium-size);");
     expect(phone).not.toContain(".poll-notes-cut{ display:none; }");
-    expect(phone).toMatch(/\.card-face \.poll-notes-text\{\s*-webkit-line-clamp:2;\s*line-clamp:2;\s*\}/);
+    // The phone sheet needs no clamp of its own: the shared rule is already two lines.
+    expect(phone).not.toContain(".card-face .poll-notes-text{");
     expect(phone).toContain(".card-face .poll-notes-more{ right:8px; bottom:6px; }");
     expect(phone).not.toContain("line-clamp:1;");
   });
@@ -192,7 +196,7 @@ describe("notes on the poll card", () => {
 });
 
 describe("notes in the Maximized view", () => {
-  const SCRIPTS = ["app.js", "pollCard.js", "voteClient.js", "deltaClient.js", "lineGraph.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
+  const SCRIPTS = ["app.js", "discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "lineGraph.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
   const long = "**Bring** " + Array.from({ length: 80 }, (_, i) => `word${i}`).join(" ");
 
   async function seed(title: string, overrides: Partial<Poll> = {}) {
@@ -222,7 +226,7 @@ describe("notes in the Maximized view", () => {
 
   function cardOf(p: BrowserPage, title: string): HTMLElement {
     return Array.from(p.document.querySelectorAll<HTMLElement>(".card-viewport"))
-      .find((v) => v.querySelector(".card-front .question")!.textContent === title)!;
+      .find((v) => v.querySelector(".card-front .poll-title")!.textContent === title)!;
   }
 
   async function maximize(p: BrowserPage, title: string) {
@@ -233,7 +237,7 @@ describe("notes in the Maximized view", () => {
 
   const cardFetches = (p: BrowserPage, pid: string) => p.requests.filter((r) => r.url === `/api/polls/${pid}/card`).length;
 
-  it("fetches the card once and shows the whole notes above the graph, from Show more as from Maximize", async () => {
+  it("fetches the card once and shows the whole notes in the last panel, from Show more as from Maximize", async () => {
     const poll = await seed("Noted", { notes: long });
     const p = await open();
     (cardOf(p, "Noted").querySelector(".poll-notes-more") as HTMLElement).click();
@@ -244,8 +248,22 @@ describe("notes in the Maximized view", () => {
     expect(area.hidden).toBe(false);
     expect(area.innerHTML).toBe(renderNotesHtml(long));
     const sections = Array.from(side.children).filter((child) => !child.classList.contains("extras-tabs"));
-    expect(sections.map((section) => section.className)).toEqual(["maximized-notes", "maximized-voters", "maximized-graph"]);
+    expect(sections.map((section) => section.className)).toEqual(["maximized-instruction", "maximized-voters", "maximized-graph", "maximized-notes"]);
     expect(cardOf(p, "Noted").querySelector(".poll-notes-body")!.innerHTML).toBe(renderNotesPreview(long).html);
+  });
+
+  it("brings the notes, now the last panel, up to just under the header when opened from the notes line", async () => {
+    await seed("Scrolled", { notes: long });
+    const p = await open();
+    const calls: number[] = [];
+    p.window.scrollTo = ((_x: number, y: number) => { calls.push(y); }) as typeof p.window.scrollTo;
+    const box = p.window.HTMLElement.prototype.getBoundingClientRect;
+    p.window.HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      return this.classList.contains("maximized-notes") ? ({ top: 2000, bottom: 2400, left: 0, right: 0, width: 0, height: 400 } as DOMRect) : box.call(this);
+    };
+    (cardOf(p, "Scrolled").querySelector(".poll-notes-more") as HTMLElement).click();
+    await p.settle(50);
+    expect(calls).toContain(2000 - 16);
   });
 
   it("makes no fetch for a poll without notes", async () => {

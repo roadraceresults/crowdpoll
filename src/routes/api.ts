@@ -724,8 +724,9 @@ export function createApiRouter(deps: ApiDeps): Router {
     pageLoads,
     wrap(async (req, res) => {
       const session = await sessions.getSession(req);
+      // A guest is an expected answer, not an error: 200 and null, so the browser logs no failed request.
       if (!session) {
-        res.status(401).json({ error: "Not logged in" });
+        res.status(200).json(null);
         return;
       }
       const user = session.user as typeof session.user & {

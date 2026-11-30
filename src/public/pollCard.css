@@ -152,7 +152,7 @@ html,body{
      ZERO to intrinsic sizing, so the card's
      height is determined only by the question, actions, and the
      420px minimum — never by bar count — while in-flow siblings like
-     .question-wrap can still legitimately grow the card when their
+     .poll-title-wrap can still legitimately grow the card when their
      text wraps at narrow widths. The bars then get exactly the
      leftover space. */
   .bar-scroll-wrap{
@@ -258,9 +258,9 @@ html,body{
     border-radius:2px;
   }
 
-  .question-wrap{ margin-bottom:8px; }
+  .poll-title-wrap{ margin-bottom:8px; }
 
-  .question{
+  .poll-title{
     font-family:var(--crowdpoll-branding-title-font);
     font-weight:600;
     font-size:clamp(18px, 1.8vw, 21px);
@@ -271,7 +271,7 @@ html,body{
     overflow-wrap:anywhere;
   }
 
-  .subtitle{
+  .poll-subtitle{
     font-family:var(--crowdpoll-branding-title-font);
     font-weight:500;
     font-size:clamp(11px, 1vw, 12.5px);

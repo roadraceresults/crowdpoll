@@ -178,7 +178,7 @@ describe("COLOR-CONTRAST.md: required pairs", () => {
 
 // ---------- Result colours: the bars pollCard.js draws on the card ----------
 
-interface BarColors { fill: string; track: string; inkOnTrack: string; inkOnFill: string }
+interface BarColors { fill: string; track: string; inkOnTrack: string; inkOnFill: string; selectedFill: string }
 type BarColorsOf = (hex: string) => Record<Scheme, BarColors>;
 
 // The track tints m3-tokens.css sets, which pollCard.js reads once on load.
@@ -246,6 +246,19 @@ function deltaE(a: string, b: string): number {
 
 const MIN_PALETTE_DELTA_E = 13;
 
+// Hue in degrees and saturation, 0 to 1: https://www.w3.org/TR/css-color-4/#rgb-to-hsl
+function hslOf(hex: string): [number, number] {
+  const [r, g, b] = [0, 1, 2].map((i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255) as [number, number, number];
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  const l = (max + min) / 2;
+  if (d === 0) return [0, 0];
+  const saturation = d / (1 - Math.abs(2 * l - 1));
+  const hue = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [hue * 60, saturation];
+}
+
 describe("COLOR-CONTRAST.md: result colours", () => {
   const barColorsOf = loadBarColors();
 
@@ -310,6 +323,20 @@ describe("COLOR-CONTRAST.md: result colours", () => {
         expect(contrast(inkOnFill, fill), `ink ${inkOnFill} on fill ${fill}`).toBeGreaterThanOrEqual(4.5);
       });
     }
+
+    for (const hex of resultColors) {
+      it(`${scheme}: ${hex} draws a selected ballot row of its own hue with white text at 4.5 or more`, () => {
+        const { fill, selectedFill } = barColorsOf(hex)[scheme];
+        expect(contrast("#FFFFFF", selectedFill), `white on ${selectedFill}`).toBeGreaterThanOrEqual(4.5);
+        if (contrast("#FFFFFF", fill) >= 4.5) expect(selectedFill.toUpperCase()).toBe(fill.toUpperCase());
+        const [hue, saturation] = hslOf(fill);
+        if (saturation > 0.05) expect(Math.abs(hslOf(selectedFill)[0] - hue), `${fill} → ${selectedFill}`).toBeLessThanOrEqual(3);
+      });
+    }
+
+    it(`${scheme}: a selected ballot row's label and mark are white`, () => {
+      expect(resolve("--crowdpoll-on-selected-choice", scheme)).toBe("#FFFFFF");
+    });
 
     it(`${scheme}: no two base palette colours, as drawn, are closer than ΔE ${MIN_PALETTE_DELTA_E}`, () => {
       const drawn = basePalette.map((hex) => ({ hex, fill: barColorsOf(hex)[scheme].fill }));

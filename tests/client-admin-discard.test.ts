@@ -29,7 +29,7 @@ async function openAdmin(options: { referrer?: string; earlierEntry?: boolean } 
     cookie,
     url: "http://localhost/admin",
     referrer: options.referrer,
-    scripts: ["m3-ripple.js", "app.js", "backArrow.js", "notesEditor.js", "adminCard.js", "adminList.js"],
+    scripts: ["m3-ripple.js", "app.js", "backArrow.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"],
     beforeScripts: (window) => {
       if (options.earlierEntry) window.history.pushState(null, "", "/admin");
       const w = window as Recorded;

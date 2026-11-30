@@ -47,3 +47,10 @@
   outline:3px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
+
+/* ---------- 4. The filled action ---------- */
+.modal .modal-action.modal-primary{
+  padding:0 24px;
+  background:var(--crowdpoll-filled-button);
+  color:var(--crowdpoll-on-filled-button);
+}

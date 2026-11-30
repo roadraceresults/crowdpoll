@@ -77,56 +77,18 @@
     return svg;
   }
 
-  // The Not Saved page dialog. It reuses Tabs.modal's markup, so tabs-modal-m3.css
-  // and discard-dialog-m3.css dress it. Keep editing, Escape and the scrim answer
-  // false; focus starts on Keep editing, Tab stays on the two actions, and focus
-  // returns to the opener.
-  let pendingDiscardAnswer = null;
-
+  // The Not Saved page dialog: Keep editing, Escape and the scrim answer false.
   function askToDiscard() {
-    if (pendingDiscardAnswer) return pendingDiscardAnswer;
-    pendingDiscardAnswer = new Promise((resolve) => {
-      const backdrop = el("div", "modal-backdrop");
-      const box = el("div", "modal");
-      box.setAttribute("role", "alertdialog");
-      box.setAttribute("aria-modal", "true");
-      box.setAttribute("aria-labelledby", "discard-headline");
-      box.setAttribute("aria-describedby", "discard-text");
-      const headline = el("h2", "modal-headline", DISCARD_HEADLINE);
-      headline.id = "discard-headline";
-      const text = el("p", "modal-text", DISCARD_TEXT);
-      text.id = "discard-text";
-      const keep = el("button", "tab-refresh modal-action modal-keep", "Keep editing");
-      const discard = el("button", "tab-refresh modal-action modal-discard", "Discard");
-      keep.type = discard.type = "button";
-      const actions = el("div", "modal-actions");
-      actions.append(keep, discard);
-      box.append(headline, text, actions);
-      backdrop.appendChild(box);
-      const opener = document.activeElement;
-
-      function close(answer) {
-        document.removeEventListener("keydown", onKey);
-        backdrop.remove();
-        pendingDiscardAnswer = null;
-        if (opener && opener !== document.body && opener.isConnected && opener.focus) opener.focus();
-        resolve(answer);
-      }
-      function onKey(event) {
-        if (event.key === "Escape") close(false);
-        if (event.key === "Tab") {
-          event.preventDefault();
-          (document.activeElement === keep ? discard : keep).focus();
-        }
-      }
-      keep.addEventListener("click", () => close(false));
-      discard.addEventListener("click", () => close(true));
-      backdrop.addEventListener("click", (event) => { if (event.target === backdrop) close(false); });
-      document.addEventListener("keydown", onKey);
-      document.body.appendChild(backdrop);
-      keep.focus();
+    return window.DiscardDialog.ask({
+      headline: DISCARD_HEADLINE,
+      text: DISCARD_TEXT,
+      actions: [
+        { label: "Keep editing", value: false, className: "modal-keep" },
+        { label: "Discard", value: true, className: "modal-discard" },
+      ],
+      escapeValue: false,
+      backdropValue: false,
     });
-    return pendingDiscardAnswer;
   }
 
   // The deletion confirmation. Same dialog pattern as askToDiscard, with one line
@@ -509,7 +471,7 @@
       if (!viewerLookup) {
         viewerLookup = fetch("/api/me")
           .then((res) => (res.ok ? res.json() : {}))
-          .then((body) => { viewerIsAdmin = body.isAdmin === true; })
+          .then((body) => { viewerIsAdmin = body?.isAdmin === true; })
           .catch(() => { viewerIsAdmin = false; });
       }
       return viewerLookup;
@@ -1006,7 +968,7 @@
     }
 
     // The Summary Text: the title and subtitle as the heading, drawn with the Poll
-    // Card's own .question / .subtitle classes, then one line per aspect of the
+    // Card's own .poll-title / .poll-subtitle classes, then one line per aspect of the
     // poll. The heading is plain until Step 2 is answered.
     function buildSummary(s = wizard, part = summaryPart) {
       // An existing poll's summary in the wizard is worded for its state.
@@ -1021,12 +983,12 @@
       // plain text: the steps below it say the rest (TWEAK43).
       const brief = part === summaryPart && isPhoneLayout();
       if (title) {
-        const heading = el("p", "question wizard-summary-title");
+        const heading = el("p", "poll-title wizard-summary-title");
         heading.appendChild(brief ? plainPart(title) : part(title, 2, "title"));
         section.appendChild(heading);
       }
       if (subtitle) {
-        const sub = el("p", "subtitle wizard-summary-subtitle");
+        const sub = el("p", "poll-subtitle wizard-summary-subtitle");
         sub.appendChild(brief ? plainPart(subtitle) : part(subtitle, 2, "subtitle"));
         section.appendChild(sub);
       }

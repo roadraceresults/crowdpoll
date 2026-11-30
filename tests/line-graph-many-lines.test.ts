@@ -12,7 +12,7 @@ import { openPage, type BrowserPage } from "./helpers/browser.js";
 import { newestSweep, trendingSweep } from "../src/polls/sweeps.js";
 import type { Poll } from "../src/polls/store.js";
 
-const SCRIPTS = ["app.js", "pollCard.js", "voteClient.js", "deltaClient.js", "lineGraph.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
+const SCRIPTS = ["app.js", "discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "lineGraph.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
 
 const HOUR = 3_600_000;
 const INTERVAL = 40;
@@ -78,7 +78,7 @@ async function open(): Promise<BrowserPage> {
 
 function cardByTitle(p: BrowserPage, title: string): HTMLElement {
   const card = Array.from(p.document.querySelectorAll(".card-viewport")).find(
-    (viewport) => viewport.querySelector(".card-front .question")!.textContent === title
+    (viewport) => viewport.querySelector(".card-front .poll-title")!.textContent === title
   );
   if (!card) throw new Error(`No card titled ${title}`);
   return card as HTMLElement;

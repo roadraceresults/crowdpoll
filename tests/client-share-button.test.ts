@@ -47,7 +47,7 @@ async function mount(poll: object, browser: Browser = {}, signedIn = true) {
   const copied: string[] = [];
   const maximizeCalls: string[] = [];
   home = await openStubbedHome({
-    scripts: ["sharePoll.js", "pollCard.js"],
+    scripts: ["sharePoll.js", "discardDialog.js", "pollCard.js"],
     phone: false,
     phoneLayout: false,
     beforeScripts: (window) => {
@@ -91,8 +91,8 @@ describe("the Share button", () => {
   it("is on both faces, before Follow and Maximize, named for the poll, for a guest too", async () => {
     const { card, buttons } = await mount(detail(), {}, false);
     expect(buttons()).toHaveLength(2);
-    const front = card.element.querySelector(".card-front .question-row")!;
-    const back = card.element.querySelector(".card-back .question-row")!;
+    const front = card.element.querySelector(".card-front .poll-title-row")!;
+    const back = card.element.querySelector(".card-back .poll-title-row")!;
     expect(front.querySelector(".share-btn")!.nextElementSibling!.classList.contains("bookmark-btn")).toBe(true);
     expect(back.querySelector(".share-btn")!.nextElementSibling!.classList.contains("bookmark-btn")).toBe(true);
     for (const button of buttons()) {
@@ -113,7 +113,7 @@ describe("the Share button", () => {
     for (const pollState of ["INITIALIZED", "AWAITING APPROVAL", "REJECTED", "ARCHIVED", "EDITING"]) {
       const { card, buttons } = await mount(detail({ pollState }));
       expect(buttons().every((b) => b.hidden), pollState).toBe(true);
-      expect(card.element.querySelector(".card-front .question-row")!.classList.contains("has-share"), pollState).toBe(false);
+      expect(card.element.querySelector(".card-front .poll-title-row")!.classList.contains("has-share"), pollState).toBe(false);
       home!.close();
     }
     const { buttons } = await mount(detail({ notPublished: true }));

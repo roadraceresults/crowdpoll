@@ -59,20 +59,32 @@ delivery network.
   poll's live card on Trending, maximized; a logged-in visitor goes to the poll as before.
 - **Search** — type words in the box and press Enter: titles match first, then subtitles, then
   choices, then keywords and notes; a misspelt title is still found. At most 200 results are shown.
-- **Voting Center** — press **Cast Your Vote** (the first button on a card) to turn the card to its voting
-  side, pick your choice(s) and press **Cast this vote** (**Cast these votes** once two or more are
-  ticked); the button that turns the card back without voting sits at the right. The card shows
+- **Voting Center** — click or tap a choice's bar to turn the card to its voting side. Before your
+  first vote that choice is already selected; pick more on a multiple-choice poll, or another, and
+  press **Cast this vote** (**Cast these votes** once two or more are ticked); the button that turns
+  the card back without voting sits at the right. **Cast** is offered only once the selection differs
+  from the vote you hold. Leaving a changed ballot (turning back, Minimize, the page's back arrow,
+  Escape or the browser's back) asks first: discard the change, or cast it. The card shows
   the new counts at once. On a very busy site the card may say your vote is *queued*; it has
   been counted and will be stored within moments. Under the count, the voting side says
   *Multiple-choice poll* and *You may change your vote* when they apply. On a poll that says
-  *You may change your vote*, un-set every choice and the button reads **Remove vote**: pressing
+  *You may change your vote*, un-set every choice and the button reads **Remove this vote** (**Remove these votes** for a
+  vote of two or more choices): pressing
   it withdraws your vote, and you may vote again later.
+- **Voting Instructions** — under the notes on the front (after a vote, saying whether and how you may change it), and under the title on the voting side,
+  a short paragraph in a box like the notes', after a question mark, says how to vote (on a multiple-choice
+  poll, also whether the vote can be changed), when voting opens or closes, and who may vote. It shows up to two lines, with
+  **read more...** beside the last line when there is more, and **read less** once opened. On a maximized poll on a
+  wide screen they move out of the card, in full, to the first panel on the right, one sentence a line. While a poll
+  is maximized both sides read alike: how to vote (or, once you have voted, how to change or remove your vote).
+  On a card in the grid with a **More choices** row, the front says to click one of the bars first, then to select
+  your choice or choices on the ballot it opens, and then "Cast this vote".
 - **Add your own choice** — on a Private poll whose creator lets voters add choices, both sides of
-  the card end with a row reading "Enter your own choice, then press Enter." while the poll is open
+  the card end with a row reading "You may enter your own choice, then press Enter." (↵ on a touch screen) while the poll is open
   and below its maximum number of choices. Type a choice of up to 35 characters and press Enter: it
   appears last on the card at once, unticked, for every voter, your ticks stay as they were, and
   **Choice added** shows briefly. A choice the poll already has (ignoring capitals and spaces) is
-  named under the row as you type, and a refusal (language that isn't allowed, adding too soon) is
+  named under the row as you type, and a refusal (language that is not permitted, adding too soon) is
   shown there with your text kept. Escape empties the row; live updates never disturb what you are
   typing. The row takes the place of one bar. On a Final-Vote poll you can add choices only until
   you have voted.
@@ -90,17 +102,20 @@ delivery network.
   poll.
 - **Notes** — a poll may have notes under its title: the card shows their first two lines, with
   **Show more ⌄** when there is more. **Show more ⌄** opens the poll maximized, with the whole notes
-  above its line graph; where the notes sit under the card, the page opens at them, with the card's
-  **Cast Your Vote** button just above.
+  in the last panel beside it (a panel that starts in the bottom quarter of the card, or below it, spans the full width
+  under the card, and the panels after it follow); on a wide screen the page scrolls to them, and where the notes sit under
+  the card (a phone), the page opens at them, with the card's bars just above.
 - **Long polls** — nothing scrolls inside a card. A card shows as many choices as it has room for.
   When a poll has more, the card shows its leading choices and any choice you voted for, then a row
   such as **More choices · 18%**; the percentage is the share those choices hold together, and is
-  shown on single-choice polls only. The row opens the poll maximized. **Cast Your Vote** on a poll whose
-  ballot does not fit in the card opens the poll maximized on its voting side, which lists every
-  choice.
+  shown on single-choice polls only. The row opens the poll maximized. A bar of a poll whose ballot
+  has more than ten rows, or does not fit in the card, opens the poll maximized on its voting side,
+  which lists every choice; once you cast, or turn back, the poll goes back to its place in the tab.
 - **Maximize** — click a card's title or subtitle, **Show more ⌄**, or the maximize icon at the right
   of its title (on either side of the card), to show that poll on its own, in the tab you are on, with
-  no scrolling inside the card. Of twelve choices or fewer, those with votes are shown (all of them
+  no scrolling inside the card. On a wide screen both sides list every choice, with no **Show all** row.
+  On a phone, a poll of five choices or fewer shows every choice, with no **Show all**
+  row. Of twelve choices or fewer, those with votes are shown (all of them
   when none has); a longer poll shows those of its ten leading choices that have more than 2% (all
   ten when none has) and any choice you voted for, with **Show all 37 choices · 30%** under them
   (then **Show fewer choices**). Opened from a card's **More choices** row, it shows every choice
@@ -126,7 +141,7 @@ delivery network.
   shows first in the tab after you close it, even when the tab's list holds it further down, until
   the tab's next list from the server.
 - **Who voted** — on a private poll whose **Users can see who voted for what** switch is on, the
-  maximized view shows who voted for what, below the notes and above the line graph, to everyone who
+  maximized view shows who voted for what, below the Voting Instructions and above the line graph, to everyone who
   may see the poll's results (and to administrators). It lists current votes only, by name (never an
   address), each with its **Vote Cast Date**; hover over a date for the time. **Sort by Voter** (the default) groups
   each voter's choices; **Sort by Choice** groups each choice's voters, in the order of the bars, and
@@ -185,18 +200,18 @@ delivery network.
   voted for, then a row such as **More choices · 18%**; the percentage is the share those choices hold
   together, and is shown on single-choice polls only. The title takes up to three lines, and the subtitle
   and the notes one line each. Tap the title, the **more choices** row or the notes line to open
-  the poll maximized; the notes line opens it with the notes showing. A bar opens it maximized too.
-- **A bar opens the poll, then votes** — where a card offers **Cast Your Vote**, clicking or tapping a bar opens the
-  poll maximized, on its results, for a guest too; in the maximized view a bar does what **Cast Your Vote** does (a
-  guest is sent to log in). On a poll with no **Cast Your Vote**, such as a closed one, a bar opens the poll maximized
-  in the phone layout and does nothing at wider widths.
+  the poll maximized; the notes line opens it with the notes showing.
+- **A bar opens the ballot** — where a vote can be cast, clicking or tapping a bar (or Enter or Space on it)
+  opens the voting side on that choice, even after you have voted (a different choice is then a changed vote; on a
+  multiple-choice poll it is added to your votes). On a card with **More choices** (or **Show all**) a bar opens the
+  voting side without choosing for you. A guest is sent to log in. Where it cannot, such as on a closed poll,
+  a bar opens the poll maximized in the phone layout and does nothing at wider widths.
 - **Voting on a phone** — the voting side always lists every choice. On a card that shows all its choices,
-  **Cast Your Vote** turns the card over where it is. On a longer poll, **Cast Your Vote** opens the poll maximized on its
+  a bar turns the card over where it is. On a longer poll, a bar opens the poll maximized on its
   voting side: the full ballot scrolls with the page, and **Back**, the number of choices you have
   selected and **Cast this vote** stay fixed at the bottom of the screen, above the cookie notice.
 - **Long ballots** — on a wide screen, a maximized voting side with ten or more choices repeats
-  **Cast** and the turn-back button under the title, above a divider. A multiple-choice ballot says
-  "You may select more than one choice." under its Cast buttons.
+  **Cast** and the turn-back button under the title and its Voting Instruction.
 - **A maximized poll on a phone** — the poll fills the column and shows its choices by the same rule as
   on a wide screen (see **Maximize** above). Under the card a tab bar reads **Read More** (the poll's
   notes), **Polling History** (the vote history graph) and **Who Voted**. One of them shows at a time:

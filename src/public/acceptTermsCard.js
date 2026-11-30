@@ -9,6 +9,7 @@
     if (!main) return;
     fetch("/api/me")
       .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (me) { return me || {}; })
       .catch(function () { return {}; })
       .then(render);
   }

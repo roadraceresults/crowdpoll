@@ -11,15 +11,15 @@
 }
 
 /* ---------- 3. Title ---------- */
-.card-viewport.card-shell-viewport .card-shell-face .question,
-.card-viewport.card-shell-viewport .card-shell-face .question:hover,
-.card-viewport.card-shell-viewport .card-shell-face .subtitle,
-.card-viewport.card-shell-viewport .card-shell-face .subtitle:hover{
+.card-viewport.card-shell-viewport .card-shell-face .poll-title,
+.card-viewport.card-shell-viewport .card-shell-face .poll-title:hover,
+.card-viewport.card-shell-viewport .card-shell-face .poll-subtitle,
+.card-viewport.card-shell-viewport .card-shell-face .poll-subtitle:hover{
   cursor:default;
   text-decoration:none;
 }
 /* Titles and subtitles in the title font: black in Light, white in Dark. */
-.card-viewport.card-shell-viewport .card-shell-face :is(.question, .subtitle){ color:var(--md-sys-color-on-surface); }
+.card-viewport.card-shell-viewport .card-shell-face :is(.poll-title, .poll-subtitle){ color:var(--md-sys-color-on-surface); }
 
 /* ---------- 4. Underlined fields ---------- */
 .card-shell-body .card-shell-group{
@@ -312,14 +312,10 @@
 }
 
 /* ---------- 13. Login cards: lock badge, subtitle lines, 14 px text, foot line ---------- */
-.card-shell-top-row{
-  position:relative;
-  display:flex;
-  justify-content:center;
-  min-height:40px;
-}
-.card-shell-top-row .card-shell-close{ position:absolute; top:0; right:0; }
+.card-shell-signin .card-shell-title-row{ align-items:center; }
+.card-shell-signin .card-shell-title-row .poll-title{ flex:1 1 auto; min-width:0; }
 .card-shell-badge{
+  flex:0 0 auto;
   display:flex;
   align-items:center;
   justify-content:center;
@@ -330,7 +326,6 @@
   color:var(--crowdpoll-color-on-control);
 }
 .card-shell-badge svg{ width:20px; height:20px; }
-.card-shell-signin .card-shell-title-row{ margin-top:4px; }
 .card-shell-subtitle-line,
 .card-shell-subtitle-note{ display:block; }
 .card-shell-subtitle-note{
@@ -364,7 +359,7 @@
    title font; the avatar (Profile) or gear (Site Settings) centred in the title row, over neither the title nor
    the close control, which stays clickable through it. The row is 32px tall (the title's line and the close
    control): the 48px icon sits 8px above and below it. */
-:is(.profile-page, .settings-page) .card-shell-face .question{
+:is(.profile-page, .settings-page) .card-shell-face .poll-title{
   font-size:var(--md-sys-typescale-headline-small-size);
   line-height:var(--md-sys-typescale-headline-small-line-height);
 }

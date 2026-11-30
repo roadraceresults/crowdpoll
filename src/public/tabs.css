@@ -223,6 +223,9 @@
     min-width:min(375px, 100%);
     align-self:flex-start;
   }
+  /* Panels moved under the card: the full width, below both columns. */
+  .maximized-space-below{ flex:1 1 100%; min-width:0; }
+  .maximized-space-below:empty{ display:none; }
   .extras-tabs,
   .vote-bar{ display:none; }
 

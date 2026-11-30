@@ -39,7 +39,7 @@ async function step(n: number, overrides: Partial<Poll>): Promise<BrowserPage> {
   const p = await openPage(ctx, "admin.html", {
     cookie,
     url: "http://localhost/admin",
-    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "adminCard.js", "adminList.js"]
+    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"]
   });
   page = p;
   p.window.HTMLElement.prototype.scrollIntoView = () => {};

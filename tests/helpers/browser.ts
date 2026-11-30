@@ -96,7 +96,7 @@ export async function openPage(
   }
 
   if (options.beforeScripts) options.beforeScripts(window);
-  const scripts = options.scripts ?? ["app.js", "sharePoll.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
+  const scripts = options.scripts ?? ["app.js", "sharePoll.js", "discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
   for (const name of scripts) {
     window.eval(readFileSync(path.join(publicDir, name), "utf8"));
   }
@@ -142,7 +142,7 @@ export async function openPage(
     },
     cardTitles(panel) {
       return Array.from(
-        window.document.querySelectorAll(`.tab-panel[data-panel="${panel}"] .card-front .question`)
+        window.document.querySelectorAll(`.tab-panel[data-panel="${panel}"] .card-front .poll-title`)
       ).map((el) => el.textContent ?? "");
     },
     close() {
