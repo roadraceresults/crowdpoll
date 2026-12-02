@@ -27,9 +27,13 @@ body:not(.has-tab-bar) #site-header::after{ display:none; }
 .tab-bar-wrap::after{ top:0; bottom:calc(-1 * var(--tab-bar-bevel-height)); height:auto; z-index:-1; pointer-events:none; background:var(--tab-bar-bevel) bottom / 100% var(--tab-bar-bevel-height) no-repeat, var(--tab-bar-section-background); }
 
 .container{ padding-top:calc(32px + var(--fixed-chrome-height,0px)); }
+@media not all and (max-width: 640px){
+  body.has-tab-bar .tab-bar-wrap{ margin-bottom:0; }
+  body.has-tab-bar .container{ padding-top:calc(14px + var(--tab-bar-bevel-height) + var(--fixed-chrome-height,0px)); }
+}
 
 @media (max-width: 640px){
-  .container{ padding-top:calc(20px + var(--fixed-chrome-height,0px)); }
+  .container{ padding-top:calc(18px + var(--fixed-chrome-height,0px)); }
 }
 
 @media (max-width: 900px){

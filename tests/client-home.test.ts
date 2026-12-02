@@ -346,25 +346,20 @@ describe("a bar's percentage", () => {
   });
 });
 
-describe("the voting side says how its ballot works", () => {
-  it("names a multiple-choice poll and a changeable vote, on one line under the count", async () => {
+describe("the voting side has no foot (TWEAK70)", () => {
+  it("shows no count, ballot rules or anonymity note under the Cast row; the front keeps its count", async () => {
     await polls(ctx).insertMany([
       makePoll({ title: "Both", choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll" }),
-      makePoll({ title: "Multi only", choiceMode: "Multiple-Choice Poll", voteMutability: "Final-Vote Poll" }),
-      makePoll({ title: "Change only", choiceMode: "Single-Choice Poll", voteMutability: "Dynamic-Vote Poll" }),
-      makePoll({ title: "Neither", choiceMode: "Single-Choice Poll", voteMutability: "Final-Vote Poll" }),
     ]);
     await trendingSweep(ctx, ctx.config, ctx.trendingPublisher);
     page = await openPage(ctx, "index.html");
-    const rulesOf = (title: string) =>
-      Array.from(page!.document.querySelectorAll('.tab-panel[data-panel="trending"] .card-viewport'))
-        .find((el) => el.querySelector(".card-back .poll-title")!.textContent === title)!
-        .querySelector(".card-back .card-foot .poll-ballot-rules") as HTMLElement;
-    expect(rulesOf("Both").textContent).toBe("Multiple-choice poll · You may change your vote");
-    expect(rulesOf("Both").hidden).toBe(false);
-    expect(rulesOf("Multi only").textContent).toBe("Multiple-choice poll");
-    expect(rulesOf("Change only").textContent).toBe("You may change your vote");
-    expect(rulesOf("Neither").hidden).toBe(true);
+    const card = Array.from(page.document.querySelectorAll('.tab-panel[data-panel="trending"] .card-viewport'))
+      .find((el) => el.querySelector(".card-back .poll-title")!.textContent === "Both")!;
+    expect(card.querySelector(".card-back .card-foot")).toBeNull();
+    expect(card.querySelector(".card-back .poll-totals")).toBeNull();
+    expect(card.querySelector(".poll-ballot-rules")).toBeNull();
+    expect(card.querySelector(".poll-anonymous")).toBeNull();
+    expect(card.querySelector(".card-front .card-foot .poll-totals")!.textContent).not.toBe("");
   });
 });
 
@@ -1633,34 +1628,6 @@ describe("two visible windows on Live Results (FIX019)", () => {
   });
 });
 
-describe("the voting side says when a vote will be anonymous", () => {
-  it("shows the note only on a private poll with Anonymous Votes", async () => {
-    const me = "anon-note@example.com";
-    const { cookie } = await forgeSession(ctx, me);
-    const link = { pollVisibility: "Private Poll" as const, pollSharingMode: "Anyone With The Link" as const };
-    const anonymous = makePoll({ title: "Anonymous one", ...link, voteAnonymity: "Yes" });
-    const named = makePoll({ title: "Named one", ...link, voteAnonymity: "No" });
-    const open = makePoll({ title: "Public one", voteAnonymity: "Yes" });
-    await polls(ctx).insertMany([anonymous, named, open]);
-    for (const poll of [anonymous, named, open]) {
-      await upsertRelation(ctx.db, me, poll._id, "linked");
-      await addBookmark(ctx, me, poll._id, 200);
-    }
-    page = await openPage(ctx, "index.html", { cookie, url: ON_TRENDING });
-    await page.settle(1250);
-    await page.click('.tab[data-tab="watching"]');
-    await page.settle(500);
-    const noteOf = (title: string) =>
-      Array.from(page!.document.querySelectorAll('.tab-panel[data-panel="watching"] .card-viewport'))
-        .find((el) => el.querySelector(".card-back .poll-title")!.textContent === title)!
-        .querySelector(".card-back .poll-anonymous") as HTMLElement;
-    expect(noteOf("Anonymous one").textContent).toBe("Votes are anonymous.");
-    expect(noteOf("Anonymous one").hidden).toBe(false);
-    expect(noteOf("Named one").hidden).toBe(true);
-    expect(noteOf("Public one").hidden).toBe(true);
-  });
-});
-
 describe("why a poll is listed in a personal tab (FIX020)", () => {
   it("Watching cards say You are following, and You voted when they did", async () => {
     const me = "why-listed@example.com";
@@ -1697,7 +1664,7 @@ describe("why a poll is listed in a personal tab (FIX020)", () => {
     expect(page.cardTitles("watching")).toEqual(["Marked one"]);
   });
 
-  it("a private poll says Private on the voted line, after You voted", async () => {
+  it("a private poll no longer says Private on the voted line, and each foot item is its own span (TWEAK109)", async () => {
     const me = "why-private@example.com";
     const { cookie } = await forgeSession(ctx, me);
     const invited = { pollVisibility: "Private Poll", pollSharingMode: "Invitation Only", invitedVoterList: [me] } as const;
@@ -1713,10 +1680,15 @@ describe("why a poll is listed in a personal tab (FIX020)", () => {
       Array.from(page!.document.querySelectorAll('.tab-panel[data-panel="watching"] .card-front'))
         .find((el) => el.querySelector(".poll-title")!.textContent === title)!
         .querySelector(".poll-voted") as HTMLElement;
-    expect(votedOf("Private voted").textContent).toBe("You voted · Private");
+    expect(votedOf("Private voted").textContent).toBe("You voted");
     expect(votedOf("Private voted").hidden).toBe(false);
-    expect(votedOf("Private unvoted").textContent).toBe("Private");
-    expect(votedOf("Private unvoted").hidden).toBe(false);
+    expect(votedOf("Private unvoted").textContent).toBe("");
+    expect(votedOf("Private unvoted").hidden).toBe(true);
+    const because = votedOf("Private voted").parentElement!.parentElement!.querySelector(".poll-listed-because")!;
+    const items = Array.from(because.querySelectorAll(".card-foot-item")).map((el) => el.textContent);
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.join("")).toBe(because.textContent);
+    expect(because.textContent).not.toContain("·");
   });
 });
 
@@ -1794,9 +1766,9 @@ describe("the header's Create Poll link and the vote grant (025)", () => {
     await trendingSweep(ctx, ctx.config, ctx.trendingPublisher);
     page = await signedInWith("no-vote-card@example.com", ["View Polls", "Create Poll"]);
     const card = page.document.querySelector('.tab-panel[data-panel="trending"] .card-viewport')!;
-    const message = card.querySelector(".card-front .poll-blocked-message") as HTMLElement;
-    expect(message.hidden).toBe(false);
-    expect(message.textContent).toBe("You do not have permission to vote.");
+    expect(card.querySelector(".poll-blocked-message")).toBeNull();
+    const lines = Array.from(card.querySelectorAll(".card-front .voting-instruction-line"), (line) => line.textContent);
+    expect(lines).toEqual(["You do not have permission to vote."]);
     expect(card.querySelector(".result-row.is-votable")).toBeNull();
   });
 });

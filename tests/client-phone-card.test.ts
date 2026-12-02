@@ -98,11 +98,11 @@ describe("the compact card in the phone layout", () => {
     expect(view.moreRow()).toBeNull();
   });
 
-  it("shows four bars of a twelve-choice single-choice poll, then the share left out", async () => {
+  it("shows six bars of a twelve-choice single-choice poll, then the share left out", async () => {
     const detail = poll(12);
     const view = await mount(detail);
-    expect(view.resultLabels()).toEqual(["Choice 1", "Choice 2", "Choice 3", "Choice 4"]);
-    const hiddenShare = detail.choices.slice(4).reduce((sum, choice) => sum + choice.pct, 0);
+    expect(view.resultLabels()).toEqual(["Choice 1", "Choice 2", "Choice 3", "Choice 4", "Choice 5", "Choice 6"]);
+    const hiddenShare = detail.choices.slice(6).reduce((sum, choice) => sum + choice.pct, 0);
     expect(view.moreRow()!.textContent).toBe(`More choices · ${hiddenShare}%`);
     expect(view.moreRow()!.tagName).toBe("BUTTON");
     expect(view.moreRow()!.parentElement!.parentElement).toBe(view.el.querySelector(".results-list"));
@@ -114,17 +114,17 @@ describe("the compact card in the phone layout", () => {
   });
 
   it("adds the viewer's own choice after the leaders and counts it out of the rest", async () => {
-    const view = await mount(poll(12, { myChoiceIds: ["c7"] }));
-    expect(view.resultLabels()).toEqual(["Choice 1", "Choice 2", "Choice 3", "Choice 4", "Choice 7"]);
-    expect(view.moreRow()!.textContent).toBe("More choices · 102%");
+    const view = await mount(poll(12, { myChoiceIds: ["c9"] }));
+    expect(view.resultLabels()).toEqual(["Choice 1", "Choice 2", "Choice 3", "Choice 4", "Choice 5", "Choice 6", "Choice 9"]);
+    expect(view.moreRow()!.textContent).toBe("More choices · 64%");
   });
 
-  it("draws 30px bars 8px apart, with the label and percentage in the label-large size", async () => {
+  it("draws 28px bars 4px apart, with the label and percentage in the label-large size", async () => {
     const view = await mount(poll(12));
     const list = view.el.querySelector<HTMLElement>(".results-list")!;
-    expect(list.style.rowGap).toBe("8px");
+    expect(list.style.rowGap).toBe("4px");
     for (const row of view.resultRows()) {
-      expect(row.style.height).toBe("30px");
+      expect(row.style.height).toBe("28px");
       expect(row.classList.contains("is-phone")).toBe(true);
       expect(row.querySelector<HTMLElement>(".result-label")!.style.fontSize).toBe("");
       expect(row.querySelector<HTMLElement>(".result-pct")!.style.fontSize).toBe("");
@@ -190,24 +190,24 @@ describe("the compact card in the phone layout", () => {
     expect(view.resultRows()[0]!.title).toContain("A label of exactly thirty-five char");
   });
 
-  it("stays on its voting side when a sixth choice arrives", async () => {
-    const view = await mount(poll(5));
+  it("stays on its voting side when a seventh choice arrives", async () => {
+    const view = await mount(poll(6));
     await view.click(".result-row");
     expect(view.isFlipped()).toBe(true);
-    view.card.applyPoll(poll(6, { contentVersion: 2 }));
+    view.card.applyPoll(poll(7, { contentVersion: 2 }));
     await home!.settle();
     expect(view.isFlipped()).toBe(true);
-    expect(view.voteRows()).toHaveLength(6);
+    expect(view.voteRows()).toHaveLength(7);
     expect(view.maximizeCalls).toEqual([]);
   });
 
   it("follows the leaders as the shares change", async () => {
-    const view = await mount(poll(6));
-    const next = poll(6, { countsVersion: 2 });
-    next.choices[5]!.pct = 90;
+    const view = await mount(poll(7));
+    const next = poll(7, { countsVersion: 2 });
+    next.choices[6]!.pct = 90;
     view.card.applyPoll(next);
     await home!.settle();
-    expect(view.resultLabels()).toEqual(["Choice 6", "Choice 1", "Choice 2", "Choice 3"]);
+    expect(view.resultLabels()).toEqual(["Choice 7", "Choice 1", "Choice 2", "Choice 3", "Choice 4", "Choice 5"]);
     expect(view.moreRow()!.textContent).toMatch(/^More choices · /);
   });
 
@@ -522,11 +522,12 @@ describe("the maximized card in the phone layout", () => {
     expect(view.resultRows()).toHaveLength(10);
   });
 
-  it("draws 30px bars 8px apart", async () => {
+  it("draws a maximized card's bars 26px tall, 2px shorter than the grid's 28px, 4px apart (TWEAK133)", async () => {
     const view = await mount(poll(37));
+    expect(view.resultRows()[0]!.style.height).toBe("28px");
     view.card.setMaximized(true);
-    expect(view.el.querySelector<HTMLElement>(".results-list")!.style.rowGap).toBe("8px");
-    expect(view.resultRows()[0]!.style.height).toBe("30px");
+    expect(view.el.querySelector<HTMLElement>(".results-list")!.style.rowGap).toBe("4px");
+    expect(view.resultRows()[0]!.style.height).toBe("26px");
   });
 
   it("shows the same ten bars and show-all row outside the phone layout", async () => {

@@ -114,7 +114,9 @@
 .tab .live-bars i:nth-child(n){ background:currentColor; }
 
 /* ---------- 5. Refresh: filled tonal icon button, 40px in the 48px row ---------- */
+/* The Tab Bar's Refresh is not shown: the kebab menu's Refresh presses it. It stays in the page for that. */
 .tab-bar-wrap .tab-refresh--icon{
+  display:none;
   position:relative;
   overflow:hidden;
   align-self:center;
@@ -264,8 +266,9 @@
   height:30px;
   flex:0 0 auto;
 }
-/* On phones a menu icon (three lines) stands in for the chevron. */
-.header-user .avatar-btn-menu-icon{ display:none; }
+/* A menu icon (three lines) stands in for the chevron at every width: 24px here, 20px in the phone header. */
+.header-user .avatar-btn-chevron{ display:none; }
+.header-user .avatar-btn-menu-icon{ display:block; width:24px; height:24px; color:var(--header-text); }
 /* A guest has no avatar: the menu icon alone opens the menu, at every width. */
 .header-user--guest .avatar-btn-chevron{ display:none; }
 .header-user--guest .avatar-btn-menu-icon{ display:block; width:24px; height:24px; color:var(--header-text); }

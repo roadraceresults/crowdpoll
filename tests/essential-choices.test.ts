@@ -44,19 +44,19 @@ const ids = (list: Choice[]) => list.map((choice) => choice.id).join(" ");
 
 describe("essentialChoices", () => {
   it("has the two limits of the phone layout", () => {
-    expect(card.COMPACT_LIMITS).toEqual({ lead: 4, allUpTo: 5 });
+    expect(card.COMPACT_LIMITS).toEqual({ lead: 6, allUpTo: 6 });
     expect(card.MAXIMIZED_LIMITS).toEqual({ lead: 10, allUpTo: 12, abovePct: 2, allAbovePct: 0 });
   });
 
   const compact: Array<[number, string[], string, number]> = [
     [3, [], "A B C", 0],
-    [5, [], "A B C D E", 0],
-    [6, [], "A B C D", 2],
-    [12, [], "A B C D", 8],
-    [12, ["B"], "A B C D", 8],
-    [12, ["G"], "A B C D G", 7],
-    [12, ["K", "G"], "A B C D G K", 6],
-    [50, [], "A B C D", 46]
+    [6, [], "A B C D E F", 0],
+    [7, [], "A B C D E F", 1],
+    [12, [], "A B C D E F", 6],
+    [12, ["B"], "A B C D E F", 6],
+    [12, ["H"], "A B C D E F H", 5],
+    [12, ["K", "H"], "A B C D E F H K", 4],
+    [50, [], "A B C D E F", 44]
   ];
   for (const [count, own, shown, hidden] of compact) {
     it(`compact card, ${count} choices, own ${own.join(", ") || "none"}: shows ${shown}, hides ${hidden}`, () => {
@@ -132,22 +132,22 @@ describe("essentialChoices", () => {
     expect(result.hiddenCount).toBe(40);
   });
 
-  it("compact card: keeps its four leaders whatever their share", () => {
+  it("compact card: keeps its six leaders whatever their share", () => {
     const result = card.essentialChoices(fifty(98, 1, 1), [], card.COMPACT_LIMITS);
-    expect(ids(result.shown)).toBe("A B C D");
+    expect(ids(result.shown)).toBe("A B C D E F");
   });
 
   it("keeps the poll's own order when there are no votes yet", () => {
-    const result = card.essentialChoices(choices(6, 0), [], card.COMPACT_LIMITS);
-    expect(ids(result.shown)).toBe("A B C D");
+    const result = card.essentialChoices(choices(8, 0), [], card.COMPACT_LIMITS);
+    expect(ids(result.shown)).toBe("A B C D E F");
     expect(result.hiddenCount).toBe(2);
     expect(result.hiddenShare).toBe(0);
   });
 
   it("gives the hidden choices' combined share", () => {
-    const sorted = [40, 20, 10, 9, 8, 7, 6].map((pct, i) => ({ id: LETTERS[i]!, pct }));
-    expect(card.essentialChoices(sorted, [], card.COMPACT_LIMITS).hiddenShare).toBe(21);
-    expect(card.essentialChoices(sorted, ["F"], card.COMPACT_LIMITS).hiddenShare).toBe(14);
+    const sorted = [40, 20, 10, 9, 8, 7, 6, 5].map((pct, i) => ({ id: LETTERS[i]!, pct }));
+    expect(card.essentialChoices(sorted, [], card.COMPACT_LIMITS).hiddenShare).toBe(11);
+    expect(card.essentialChoices(sorted, ["G"], card.COMPACT_LIMITS).hiddenShare).toBe(5);
   });
 
   it("changes neither the list nor its items", () => {
@@ -155,6 +155,6 @@ describe("essentialChoices", () => {
     const copy = JSON.stringify(sorted);
     const result = card.essentialChoices(sorted, ["H"], card.COMPACT_LIMITS);
     expect(JSON.stringify(sorted)).toBe(copy);
-    expect(result.shown[4]).toBe(sorted[7]);
+    expect(result.shown[6]).toBe(sorted[7]);
   });
 });

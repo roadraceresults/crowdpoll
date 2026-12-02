@@ -130,7 +130,7 @@ describe("notes on the poll card", () => {
     expect(more(viewport).hidden).toBe(true);
     card.applyPoll(detail({ notesPreviewHtml: "Long…", hasMoreNotes: true }));
     expect(more(viewport).hidden).toBe(false);
-    // The last line is cut to half its width so read more sits beside it.
+    // The last line is cut by a quarter (TWEAK129) so read more sits beside it.
     expect(viewport.querySelector(".poll-notes-text")!.classList.contains("is-clipped")).toBe(true);
     more(viewport).click();
     expect(asked).toEqual(["p1"]);
@@ -154,20 +154,25 @@ describe("notes on the poll card", () => {
     expect(text.classList.contains("is-clipped")).toBe(false);
   });
 
-  it("shows up to one and a half lines on every card: two lines, the last cut to half its width when clipped", () => {
+  it("shows up to one and three quarter lines on every card: two lines, the last cut by a quarter when clipped (TWEAK129)", () => {
     const sheet = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8");
     const rule = (selector: string) => sheet.slice(sheet.indexOf(selector + "{")).split("}")[0]!;
     expect(rule(".card-face .poll-notes-text")).toContain("-webkit-line-clamp:2;");
     expect(rule(".card-face .poll-notes-text")).toContain("line-clamp:2;");
     expect(rule(".card-face .poll-notes-frame")).toContain("display:flex;");
     expect(rule(".card-face .poll-notes-text.is-clipped::before")).toContain("float:right;");
-    expect(rule(".card-face .poll-notes-text.is-clipped .poll-notes-cut")).toContain("width:50%;");
+    expect(rule(".card-face .poll-notes-text.is-clipped .poll-notes-cut")).toContain("width:max(25%, 92px);");
+    expect(rule(".card-face .voting-instruction-text.is-clipped .voting-instruction-cut")).toContain("width:max(25%, 92px);");
     // Read more sits in the cut half of the last line, the second, on wide cards and phones.
     expect(rule(".card-face .poll-notes")).toContain("position:relative;");
     expect(rule(".card-face .poll-notes")).toContain("padding:5px 0 5px 14px;");
     // Equal space above and below the text, in the same height as before (4px + 6px).
     expect(rule(".card-face .voting-instruction")).toContain("padding:5px 0 5px 14px;");
-    expect(rule(".card-face .poll-notes-more")).toMatch(/position:absolute;\s*right:8px;\s*bottom:2px;/);
+    // TWEAK127: read more at the box's right edge, its label 8px in, as the Voting Instruction's is.
+    expect(rule(".card-face .poll-notes-more")).toMatch(/position:absolute;\s*(\/\*[^*]*\*\/\s*)?right:0;\s*bottom:2px;/);
+    expect(rule(".card-face .poll-notes-more")).toContain("padding:0 8px;");
+    expect(rule(".card-face .voting-instruction-more")).toMatch(/position:absolute;\s*(\/\*[^*]*\*\/\s*)?right:0;\s*bottom:2px;/);
+    expect(rule(".card-face .voting-instruction-more")).toContain("padding:0 8px;");
     // The button's text is the notes' size, on wide cards and phones.
     expect(rule(".card-face .poll-notes")).toContain("font-size:var(--crowdpoll-notes-size);");
     expect(rule(".card-face .poll-notes-more")).toContain("font-size:var(--md-sys-typescale-body-medium-size);");
@@ -176,7 +181,13 @@ describe("notes on the poll card", () => {
     expect(phone).not.toContain(".poll-notes-cut{ display:none; }");
     // The phone sheet needs no clamp of its own: the shared rule is already two lines.
     expect(phone).not.toContain(".card-face .poll-notes-text{");
-    expect(phone).toContain(".card-face .poll-notes-more{ right:8px; bottom:6px; }");
+    // TWEAK83: on a phone, both boxes' read more / read less sit 4px above the box's bottom.
+    expect(phone).toContain(".card-face .poll-notes-more{ right:0; bottom:4px; }");
+    expect(phone.match(/\.card-face \.voting-instruction-more\{[^}]*\}/)![0]).toContain("bottom:4px;");
+    // TWEAK127: both phone read mores at the box's right edge, with 8px of hover pill each side.
+    expect(phone.match(/\.card-face \.voting-instruction-more\{[^}]*\}/)![0]).toContain("padding:0 8px;");
+    expect(phone.match(/\.card-face \.voting-instruction-more\{[^}]*\}/)![0]).toContain("right:0;");
+    expect(phone.match(/\.card-face \.poll-notes-more\{[^}]*\}/)![0]).toContain("padding:0 8px;");
     expect(phone).not.toContain("line-clamp:1;");
   });
 

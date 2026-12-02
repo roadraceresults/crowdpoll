@@ -103,19 +103,23 @@ describe("site.css poll card rules (008 FR-001/FR-002)", () => {
     // choices region loses half its space to an invisible sibling.
     expect(res.text).toContain(".poll-closed-message[hidden]");
   });
-  it("sets the voting side's notes in the front's italic note style", async () => {
+  it("sets the front's foot notes in italics; the voting face has none (TWEAK70)", async () => {
     const res = await request(ctx.app).get("/site.css");
-    expect(res.text).toMatch(/\.poll-voted,\s*\.poll-anonymous,\s*\.poll-vote-notice,\s*\.poll-listed-because,\s*\.poll-ballot-rules\{[^}]*font-style:italic;/);
-    expect(res.text).toContain(".poll-ballot-rules[hidden]{ display:none; }");
+    expect(res.text).toMatch(/\.poll-voted,\s*\.poll-vote-notice,\s*\.poll-listed-because\{[^}]*font-style:italic;/);
+    expect(res.text).toContain(".poll-listed-because[hidden]{ display:none; }");
     const m3 = await request(ctx.app).get("/pollCard-m3.css");
-    expect(m3.text).toMatch(/\.card-face \.poll-listed-because,\s*\.card-face \.poll-ballot-rules\{ color:var\(--md-sys-color-outline\); \}/);
+    expect(m3.text).toMatch(/\.card-face \.poll-vote-notice,\s*\.card-face \.poll-listed-because\{ color:var\(--md-sys-color-outline\); \}/);
     expect(m3.text).not.toMatch(/font-style:normal/);
+    for (const sheet of [res.text, m3.text]) {
+      expect(sheet).not.toContain("poll-anonymous");
+      expect(sheet).not.toContain("poll-ballot-rules");
+    }
   });
-  it("has no ballot hint line, and sets both faces' feet in the card's text colour in both schemes", async () => {
+  it("has no ballot hint line, and sets the front's foot in the card's text colour in both schemes", async () => {
     const m3 = (await request(ctx.app).get("/pollCard-m3.css")).text;
     expect(m3).not.toContain("multi-help");
-    expect(m3).toContain(".card-back .card-foot .poll-totals{ font-style:italic; }");
-    const foot = ["poll-totals", "poll-voted", "poll-vote-notice", "poll-listed-because", "poll-anonymous", "poll-ballot-rules"]
+    expect(m3).not.toContain(".card-back .card-foot");
+    const foot = ["poll-totals", "poll-voted", "poll-vote-notice", "poll-listed-because"]
       .map((name) => ".card-face .card-foot ." + name).join(",\n");
     expect(m3.replace(/\r\n/g, "\n")).toContain(foot + "{ color:var(--md-sys-color-on-surface); }");
     expect(m3).not.toContain(':root:not([data-theme="dark"]) .card-face .card-foot');
@@ -158,11 +162,12 @@ describe("pollCard.js card template (008 FR-004)", () => {
     expect(buttons[buttons.length - 1]).toBe("icon-btn back-btn");
   });
 
-  it("rounds the add-your-own field like the bars beside it: 8px, and 10px in the phone layout", async () => {
+  it("serves the add-your-own panel's sheet, with no field row left (TWEAK116)", async () => {
     const addOwn = (await request(ctx.app).get("/add-own-m3.css")).text;
-    expect(addOwn).toMatch(/\.add-own-item\{[^}]*border-radius:var\(--md-sys-shape-corner-small\);/);
+    expect(addOwn).toContain(".add-own-field{");
+    expect(addOwn).not.toContain("add-own-item");
     const phone = (await request(ctx.app).get("/phone-card-m3.css")).text;
-    expect(phone).toContain(".card-face .add-own-item{ border-radius:10px; }");
+    expect(phone).not.toContain("add-own-item");
   });
 });
 
@@ -188,7 +193,7 @@ describe("site.css button sizing", () => {
 
   it("styles the vote notice as the foot's status text, beside the count", async () => {
     const res = await request(ctx.app).get("/site.css");
-    expect(res.text).toMatch(/\.poll-voted,\n\.poll-anonymous,\n\.poll-vote-notice\{ flex:0 0 auto; margin-left:auto; \}/);
+    expect(res.text).toMatch(/\.poll-voted,\n\.poll-vote-notice\{ flex:0 0 auto; margin-left:auto; \}/);
     expect(res.text).not.toContain(".poll-vote-notice{\n  color:");
   });
 
@@ -247,9 +252,9 @@ describe("pollCard.js choice colours", () => {
     const block = res.text.slice(res.text.indexOf("RESULTS_PALETTE_ENTRIES = ["));
     const entries = Array.from(block.slice(0, block.indexOf("];")).matchAll(/name:\s*["']([a-z]+)["'],\s*hex:\s*["'](#[0-9A-Fa-f]{6})["']/g), (m) => `${m[2]} ${m[1]}`);
     expect(entries).toEqual([
-      "#880015 maroon", "#C8468B mediumvioletred", "#0808FD blue", "#1A539E darkslateblue", "#0695F5 dodgerblue",
-      "#399FA2 darkcyan", "#B045B0 mediumorchid", "#000000 black", "#404040 darkslategray", "#7D7D7D gray",
-      "#800080 purple", "#FF6601 orangered", "#007A7E teal", "#7B7924 olive", "#DB9044 peru"
+      "#880015 maroon", "#0808FD blue", "#1A539E darkslateblue", "#0579C7 cornflowerblue", "#399FA2 darkcyan",
+      "#B045B0 mediumorchid", "#000000 black", "#404040 darkslategray", "#757575 gray", "#007A7E teal",
+      "#7B7924 olive", "#C75000 chocolate", "#AB6621 peru", "#800080 purple", "#C74389 mediumvioletred"
     ]);
   });
 
@@ -432,9 +437,10 @@ describe("The card withdraws voting from a blocked viewer (012 FR-057/FR-058)", 
     expect(voteClient).toMatch(/catch\s*\{[\s\S]*could not be sent/);
   });
 
-  it("carries both message elements in the card template", () => {
-    expect(js).toContain('class="poll-blocked-message"');
+  it("carries the vote error in the card template, and says why a viewer may not vote in the Voting Instructions", () => {
+    expect(js).not.toContain('class="poll-blocked-message"');
     expect(js).toContain('class="poll-vote-error"');
+    expect(js).toContain("if (viewer.signedIn && !viewer.mayVote && viewer.blockedReason && poll.pollState !== 'CLOSED') return viewer.blockedReason;");
   });
 });
 
@@ -732,19 +738,57 @@ describe("the card without a scrolling list", () => {
     const block = blocks[1]!.slice(0, blocks[1]!.indexOf("\n}\n"));
     expect(m3.replace(block, "")).not.toMatch(/more-row|show-all-row|more-item/);
     for (const part of [
-      ".card-face .more-row,\n  .card-face .show-all-row{",
-      "border:1px solid var(--md-sys-color-outline-variant);",
-      "color:var(--crowdpoll-color-control);",
+      ".card-face .more-row,\n  .card-face .show-all-row,\n  .card-face .add-own-btn{",
+      // TWEAK110: filled in the control green.
+      "border:0;",
+      "background:var(--crowdpoll-color-control);",
+      "color:var(--crowdpoll-color-on-control);",
+      // TWEAK125: the inner ring at rest; TWEAK124: focus thickens it, inside the pill where the bar area cannot clip it.
+      "outline:2px solid var(--crowdpoll-color-on-control);",
+      "outline-offset:-5px;",
+      "outline:3px solid var(--crowdpoll-color-on-control);",
+      "outline-offset:-6px;",
       "cursor:pointer;",
       ".card-face .more-row:hover::before,",
       ".card-face .more-row:focus-visible::before,",
       ".card-face .more-row:active::before,",
-      "outline:3px solid var(--crowdpoll-color-control);",
-      ".card-face .results-list > .more-item{ flex:0 0 auto; }"
+      ".card-face :is(.results-list, .voting-list) > .more-item{ flex:0 0 auto; }",
+      // TWEAK108: shaped as Log In, as wide as its label, at the row's right.
+      ".card-face .more-item{ display:flex; align-items:center; justify-content:flex-end; }",
+      "width:auto;",
+      "height:min(32px, 100%);",
+      "padding:0 24px;",
+      "border-radius:var(--md-sys-shape-corner-full);",
+      // TWEAK126: on a maximized card Add your own choice sits above the first bar, at the right.
+      ".card-face .more-item.is-top-row > .add-own-btn{ margin-right:0; }",
+      // TWEAK112: 4px between the More choices button and the foot.
+      ".card-front .bar-scroll-wrap.has-more-row{ margin-bottom:-4px; }"
     ]) {
       expect(block).toContain(part);
     }
-    expect(block).not.toContain("font-size");
+    // TWEAK121: one size for More choices, Show all and Add your own choice.
+    expect(block).toContain("font-size:var(--md-sys-typescale-label-large-size);");
+    expect(block).not.toContain("is-compact");
+  });
+
+  it("gives every filled button on the card the inner ring, thicker on keyboard focus (TWEAK125)", async () => {
+    const m3 = (await request(ctx.app).get("/pollCard-m3.css")).text;
+    const flat = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    const rule = (css: string, selector: string) => {
+      const at = flat(css).indexOf(selector + "{");
+      expect(at).toBeGreaterThan(-1);
+      return flat(css).slice(at, flat(css).indexOf("}", at));
+    };
+    expect(rule(m3, ".card-face .btn-vote")).toContain("outline:2px solid currentColor; outline-offset:-5px;");
+    expect(rule(m3, ".card-face .btn-vote:focus-visible")).toContain("outline:3px solid currentColor; outline-offset:-6px;");
+    const phone = (await request(ctx.app).get("/phone-card-m3.css")).text;
+    expect(phone).toContain("box-shadow:inset 0 0 0 3px var(--crowdpoll-color-control), inset 0 0 0 5px var(--crowdpoll-color-on-control);");
+    expect(phone).toContain(".card-face .add-own-btn:focus-visible::before{ box-shadow:inset 0 0 0 2px var(--crowdpoll-color-control), inset 0 0 0 5px var(--crowdpoll-color-on-control); }");
+    const addOwn = (await request(ctx.app).get("/add-own-m3.css")).text;
+    expect(rule(addOwn, ".add-own-save")).toContain("outline:2px solid currentColor; outline-offset:-5px;");
+    expect(rule(addOwn, ".add-own-save:focus-visible")).toContain("outline:3px solid currentColor; outline-offset:-6px;");
+    // Cancel, outlined, keeps its outer focus ring and no inner ring.
+    expect(rule(addOwn, ".add-own-cancel:focus-visible")).toContain("outline:3px solid var(--crowdpoll-color-control); outline-offset:2px;");
   });
 });
 
@@ -760,5 +804,59 @@ describe("the Live link's three bars", () => {
     expect(css).toMatch(/\.live-bars i:nth-child\(1\)\{ background:#0000FF;/);
     expect(css).toMatch(/\.live-bars i:nth-child\(2\)\{ background:var\(--crowdpoll-red\);/);
     expect(css).toMatch(/\.live-bars i:nth-child\(3\)\{ background:var\(--crowdpoll-green\);/);
+  });
+});
+
+describe("the card grid's columns", () => {
+  it("never makes a card narrower than 350px, dropping a column instead", () => {
+    const tabs = readFileSync("src/public/tabs.css", "utf8");
+    expect(tabs).toContain("grid-template-columns:repeat(auto-fill, minmax(350px, 1fr));");
+  });
+
+  it("puts 14px between cards, across and down, above phones", () => {
+    const tabs = readFileSync("src/public/tabs.css", "utf8");
+    expect(tabs).toMatch(/\.card-grid\{[^}]*minmax\(350px, 1fr\)\);\s*gap:14px;/);
+  });
+
+  it("gives the home page's container no side padding above phones, and phones their own", () => {
+    const tabs = readFileSync("src/public/tabs.css", "utf8");
+    expect(tabs).toContain(".home-container{ padding-inline:0; }");
+    expect(tabs.indexOf(".home-container{ padding-inline:0; }")).toBeLessThan(tabs.indexOf(".container{ padding:20px 14px 40px; }"));
+    expect(readFileSync("src/public/phone-m3.css", "utf8")).toContain(".container{ padding-inline:14px; padding-bottom:40px; }");
+  });
+
+  it("drops a phone grid card's front action row when nothing in it is shown (TWEAK73)", () => {
+    const phone = readFileSync("src/public/phone-card-m3.css", "utf8");
+    expect(phone).toContain(".card-front .actions:not(:has(> :not([hidden]))){ display:none; }");
+    expect(phone.indexOf(".card-front .actions:not(:has(")).toBeGreaterThan(phone.indexOf(".card-face .actions{ gap:16px; min-height:48px; }"));
+  });
+});
+
+describe("a result bar's edge (TWEAK113)", () => {
+  it("draws a 1px edge from --result-edge over the bar, transparent where the scheme does not set it", () => {
+    const css = readFileSync("src/public/pollCard-m3.css", "utf8").replace(/\r\n/g, "\n");
+    const rule = css.slice(css.indexOf(".card-face .result-row::after{")).split("}")[0]!;
+    expect(rule).toContain("box-shadow:inset 0 0 0 1px var(--result-edge, transparent);");
+    expect(rule).toContain("z-index:4;");
+    expect(rule).toContain("pointer-events:none;");
+    const tokens = readFileSync("src/public/m3-tokens.css", "utf8");
+    expect(tokens.match(/--result-edge:/g)).toHaveLength(1);
+    expect(tokens.indexOf("--result-edge:#000000;")).toBeGreaterThan(tokens.indexOf(':root[data-theme="dark"]{'));
+  });
+});
+
+describe("Dark read more and the floating panel's border (TWEAK114)", () => {
+  it("colours read more as the box's text in Dark until hovered, leaving the hover alone", () => {
+    const css = readFileSync("src/public/pollCard-m3.css", "utf8");
+    expect(css).toContain(':root[data-theme="dark"] .card-face .poll-notes:not(:hover) .poll-notes-more,');
+    expect(css).toContain(':root[data-theme="dark"] .card-face .voting-instruction-more:not(:hover){ color:var(--md-sys-color-on-surface); }');
+    expect(css).toContain(".card-face .voting-instruction-more:hover{ background:var(--crowdpoll-green-100-percent); color:#FFFFFF; }");
+    expect(css).toContain(".card-face .poll-notes:hover .poll-notes-more{ background:var(--crowdpoll-green-100-percent); color:#FFFFFF; }");
+  });
+
+  it("borders the floating Voting Instructions in Dark with the text colour", () => {
+    // TWEAK115: the panel's rules moved to the every-device sheet.
+    const css = readFileSync("src/public/pollCard-m3.css", "utf8");
+    expect(css).toContain(':root[data-theme="dark"] .voting-instruction-float{ border:1px solid var(--md-sys-color-on-surface); }');
   });
 });

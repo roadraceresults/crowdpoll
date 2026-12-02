@@ -3,6 +3,8 @@
 
   const HEADER_PROPERTY = "--fixed-chrome-height-header";
   const TOTAL_PROPERTY = "--fixed-chrome-height";
+  // TWEAK133: the tab bar's bottom edge, whatever room it keeps under it (the maximized view's back arrow row).
+  const TABS_PROPERTY = "--fixed-chrome-height-tabs";
 
   const header = document.getElementById("site-header");
   if (!header) return;
@@ -21,6 +23,7 @@
     const wrap = tabBarWrap();
     const wrapHeight = wrap ? wrap.offsetHeight + (parseFloat(getComputedStyle(wrap).marginBottom) || 0) : 0;
     root.style.setProperty(HEADER_PROPERTY, headerHeight + "px");
+    root.style.setProperty(TABS_PROPERTY, headerHeight + (wrap ? wrap.offsetHeight : 0) + "px");
     root.style.setProperty(TOTAL_PROPERTY, headerHeight + wrapHeight + "px");
     window.dispatchEvent(new Event("fixedchromechange"));
   }

@@ -1,32 +1,55 @@
-/* Material 3 outlined text field: https://m3.material.io/components/text-fields/specs */
+/* TWEAK116: the add-your-own panel's contents. The panel itself is laid out with the floating Voting Instructions
+   (pollCard-m3.css), and its Add your own choice button with More choices. The field is underlined, as the Profile
+   page's fields are. */
 
-.add-own-item{
-  position:relative;
+.add-own-float{ cursor:grab; }
+/* TWEAK121: room on the left; outranks the padding it shares with the Voting Instructions panel. */
+.card-viewport > .add-own-float{ padding-left:20px; }
+/* TWEAK123: under the field, 4px below its line, and 16px above Cancel and Save. */
+.add-own-intro{
+  margin:0 0 16px;
+  font-size:var(--md-sys-typescale-body-medium-size);
+}
+
+.add-own-field{
   display:flex;
-  align-items:center;
-  box-sizing:border-box;
-  border:1px solid var(--md-sys-color-outline);
-  border-radius:var(--md-sys-shape-corner-small);
-  background:var(--crowdpoll-color-light-control);
-  color:var(--crowdpoll-color-on-light-control);
+  flex-wrap:wrap;
+  align-items:baseline;
+  column-gap:8px;
+  row-gap:6px;
+  margin:0 0 10px;
+  cursor:auto;
 }
-.add-own-item[hidden]{ display:none; }
-.add-own-item:focus-within{
-  border:2px solid var(--crowdpoll-color-control);
+.add-own-label{
+  flex:1 0 100%;
+  font-family:var(--crowdpoll-branding-title-font);
+  font-weight:500;
+  font-size:var(--md-sys-typescale-body-large-size);
+  line-height:var(--md-sys-typescale-body-large-line-height);
+  color:var(--md-sys-color-on-surface);
 }
-
 .add-own-input{
   flex:1 1 auto;
-  align-self:stretch;
   min-width:0;
   margin:0;
-  padding:0 8px;
+  padding:0 0 6px;
   border:0;
+  border-radius:0;
   outline:none;
   background:transparent;
+  box-shadow:inset 0 -1px 0 var(--md-sys-color-on-surface);
   color:var(--md-sys-color-on-surface);
   font-family:var(--crowdpoll-branding-labels-font);
-  font-size:var(--md-sys-typescale-body-medium-size);
+  font-size:var(--md-sys-typescale-body-large-size);
+  line-height:var(--md-sys-typescale-body-large-line-height);
+  user-select:text;
+  -webkit-user-select:text;
+  cursor:text;
+}
+.add-own-input:focus,
+.add-own-input:focus-visible{
+  box-shadow:inset 0 -2px 0 var(--crowdpoll-color-control);
+  outline:none;
 }
 .add-own-input::placeholder{
   color:var(--md-sys-color-on-surface-variant);
@@ -36,7 +59,6 @@
 
 .add-own-counter{
   flex:0 0 auto;
-  padding-right:8px;
   text-align:right;
   color:var(--md-sys-color-on-surface-variant);
   font-family:var(--crowdpoll-branding-labels-font);
@@ -44,10 +66,55 @@
 }
 
 .add-own-support{
-  margin:4px 0 0;
+  flex:1 0 100%;
+  margin:0;
   color:var(--md-sys-color-error);
   font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-body-small-size);
   line-height:var(--md-sys-typescale-body-small-line-height);
 }
 .add-own-support[hidden]{ display:none; }
+
+/* Cancel and Save: shaped as Log In and More choices, Save filled in the control green. */
+.add-own-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+}
+.add-own-cancel,
+.add-own-save{
+  height:32px;
+  margin:0;
+  padding:0 24px;
+  border-radius:var(--md-sys-shape-corner-full);
+  font-family:var(--crowdpoll-branding-labels-font);
+  font-weight:var(--md-sys-typescale-label-large-weight);
+  font-size:var(--md-sys-typescale-label-large-size);
+  letter-spacing:var(--md-sys-typescale-label-large-tracking);
+  cursor:pointer;
+}
+.add-own-cancel{
+  border:1px solid var(--md-sys-color-outline);
+  background:transparent;
+  color:var(--crowdpoll-color-control-on-card);
+}
+.add-own-save{
+  border:0;
+  background:var(--crowdpoll-color-control);
+  color:var(--crowdpoll-color-on-control);
+  /* TWEAK125: the card's filled button look, a ring in the label's colour inside the pill. */
+  outline:2px solid currentColor;
+  outline-offset:-5px;
+}
+.add-own-save:disabled{
+  opacity:0.38;
+  cursor:default;
+}
+.add-own-cancel:focus-visible{
+  outline:3px solid var(--crowdpoll-color-control);
+  outline-offset:2px;
+}
+.add-own-save:focus-visible{
+  outline:3px solid currentColor;
+  outline-offset:-6px;
+}

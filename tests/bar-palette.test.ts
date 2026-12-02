@@ -20,7 +20,7 @@ afterAll(async () => {
 
 describe("the bar palette", () => {
   it("holds the automatic colours, each name and hex unique and neither the Yes nor the No colour", () => {
-    // The colours themselves are chosen by hand; COLOR-CONTRAST.md and tests/color-contrast.test.ts judge them.
+    // The colours themselves are chosen by hand; devScripts/COLOR-CONTRAST.md and tests/color-contrast.test.ts judge them.
     expect(RESULTS_PALETTE.length).toBeGreaterThanOrEqual(8);
     expect(new Set(RESULTS_PALETTE.map((c) => c.name)).size).toBe(RESULTS_PALETTE.length);
     expect(new Set(RESULTS_PALETTE.map((c) => c.hex)).size).toBe(RESULTS_PALETTE.length);

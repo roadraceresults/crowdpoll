@@ -11,20 +11,20 @@ export interface BarPaletteColor {
  */
 export const RESULTS_PALETTE: readonly BarPaletteColor[] = [
   { name: "maroon", hex: "#880015" },
-  { name: "mediumvioletred", hex: "#C8468B" },
   { name: "blue", hex: "#0808FD" },
   { name: "darkslateblue", hex: "#1A539E" },
-  { name: "dodgerblue", hex: "#0695F5" },
+  { name: "cornflowerblue", hex: "#0579C7" },
   { name: "darkcyan", hex: "#399FA2" },
   { name: "mediumorchid", hex: "#B045B0" },
   { name: "black", hex: "#000000" },
   { name: "darkslategray", hex: "#404040" },
-  { name: "gray", hex: "#7D7D7D" },
-  { name: "purple", hex: "#800080" },
-  { name: "orangered", hex: "#FF6601" },
+  { name: "gray", hex: "#757575" },
   { name: "teal", hex: "#007A7E" },
   { name: "olive", hex: "#7B7924" },
-  { name: "peru", hex: "#DB9044" }
+  { name: "chocolate", hex: "#C75000" },
+  { name: "peru", hex: "#AB6621" },
+  { name: "purple", hex: "#800080" },
+  { name: "mediumvioletred", hex: "#C74389" }
 ];
 
 /** The Yes and No colours (SEMANTIC_AFFIRMATIVE_COLOR and SEMANTIC_NEGATIVE_COLOR in pollCard.js). */
@@ -38,7 +38,6 @@ export const NEGATIVE_COLOR: BarPaletteColor = { name: "red", hex: CROWDPOLL_RED
  */
 export const RESULTS_PALETTE_DARK: readonly BarPaletteColor[] = [
   { name: "mediumvioletred", hex: "#D900B6" },
-  { name: "hotpink", hex: "#FF82C8" },
   { name: "royalblue", hex: "#006EFE" },
   { name: "blueviolet", hex: "#5353FE" },
   { name: "deepskyblue", hex: "#00D4FF" },
@@ -47,11 +46,12 @@ export const RESULTS_PALETTE_DARK: readonly BarPaletteColor[] = [
   { name: "darkgray", hex: "#9E9E9E" },
   { name: "gainsboro", hex: "#E0E0E0" },
   { name: "yellow", hex: "#FFF500" },
-  { name: "plum", hex: "#C8A8FF" },
-  { name: "chocolate", hex: "#C84F00" },
   { name: "mediumspringgreen", hex: "#02F2A4" },
   { name: "olivedrab", hex: "#4F8400" },
-  { name: "gold", hex: "#FFD201" }
+  { name: "chocolate", hex: "#C84F00" },
+  { name: "gold", hex: "#FFD201" },
+  { name: "plum", hex: "#C8A8FF" },
+  { name: "hotpink", hex: "#FF82C8" }
 ];
 
 /** The Yes and No colours for DARK MODE (SEMANTIC_AFFIRMATIVE_COLOR_DARK and SEMANTIC_NEGATIVE_COLOR_DARK in pollCard.js). */

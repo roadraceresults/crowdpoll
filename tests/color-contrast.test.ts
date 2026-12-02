@@ -1,5 +1,5 @@
 /**
- * COLOR-CONTRAST.md is this test's data: every Frozen colours row keeps its values and every
+ * devScripts/COLOR-CONTRAST.md is this test's data: every Frozen colours row keeps its values and every
  * Required pairs row reaches its minimum, in each scheme, with the colours m3-tokens.css sets.
  */
 import { readdirSync, readFileSync } from "node:fs";
@@ -16,7 +16,7 @@ const read = (file: string) => readFileSync(file, "utf8");
 type Scheme = "light" | "dark";
 const SCHEMES: Scheme[] = ["light", "dark"];
 
-const guideline = read(path.join(root, "COLOR-CONTRAST.md"));
+const guideline = read(path.join(root, "devScripts", "COLOR-CONTRAST.md"));
 const tokens = read(path.join(publicDir, "m3-tokens.css"));
 const pollCardScript = read(path.join(publicDir, "pollCard.js"));
 
@@ -284,7 +284,7 @@ describe("COLOR-CONTRAST.md: result colours", () => {
     // listed for these, falls below 4.5:1 on them, so they take black.
     const blackInDark: Record<string, string> = {
       "#006120": "#00A335", "#EC0606": "#FA4C4C", "#880015": "#FF00D6", "#0808FD": "#338BFF",
-      "#B045B0": "#D35AD3", "#FF6601": "#F05F00", "#7B7924": "#5F9E00"
+      "#B045B0": "#D35AD3", "#C75000": "#F05F00", "#7B7924": "#5F9E00"
     };
     for (const [light, dark] of Object.entries(blackInDark)) {
       const drawn = barColorsOf(light).dark;
@@ -614,6 +614,13 @@ describe("CrowdPoll green shades", () => {
     const lightRole = (role: string) => resolve(`--md-sys-color-${role}`, "light");
     expect(resolve("--crowdpoll-color-alternate-control", "light")).toBe(brandColors.CROWDPOLL_TAN_LIGHT);
     expect(resolve("--crowdpoll-color-on-alternate-control", "light")).toBe("#000000");
+    // TWEAK106: the medium and dark tan controls, the same in both schemes.
+    for (const scheme of ["light", "dark"] as const) {
+      expect(resolve("--crowdpoll-color-alternate-control-medium", scheme)).toBe(brandColors.CROWDPOLL_TAN_MEDIUM);
+      expect(resolve("--crowdpoll-color-on-alternate-control-medium", scheme)).toBe("#000000");
+      expect(resolve("--crowdpoll-color-alternate-control-dark", scheme)).toBe(brandColors.CROWDPOLL_TAN_DARK);
+      expect(resolve("--crowdpoll-color-on-alternate-control-dark", scheme)).toBe("#FFFFFF");
+    }
     for (const role of ["on-surface-variant"]) {
       expect(lightRole(role), role).toBe(brandColors.CROWDPOLL_GREEN_100_PERCENT);
     }
@@ -627,6 +634,9 @@ describe("CrowdPoll green shades", () => {
     }
     expect(darkRole("--crowdpoll-color-alternate-control")).toBe(brandColors.CROWDPOLL_TAN_LIGHT);
     expect(darkRole("--crowdpoll-color-on-alternate-control")).toBe("#000000");
+    // TWEAK113: a result bar's edge is black in Dark and not set in Light.
+    expect(darkRole("--result-edge")).toBe("#000000");
+    expect(() => resolve("--result-edge", "light")).toThrow();
     expect(darkRole("--md-sys-color-outline-variant")).toBe(brandColors.CROWDPOLL_GREEN_90_PERCENT);
     expect(lightRole("inverse-surface")).toBe("#000000");
   });

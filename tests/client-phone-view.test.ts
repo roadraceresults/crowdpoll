@@ -42,6 +42,7 @@ const extraTab = (p: BrowserPage, extra: string) => maximizedGrid(p, activePanel
 const greyed = (p: BrowserPage, extra: string) => extraTab(p, extra).getAttribute("aria-disabled") === "true";
 const selected = (p: BrowserPage, extra: string) => extraTab(p, extra).getAttribute("aria-selected") === "true";
 const shownExtra = (p: BrowserPage) => maximizedGrid(p, activePanel(p))!.querySelector<HTMLElement>(".maximized-space-right")!.dataset.shown;
+const shownTab = (p: BrowserPage) => maximizedGrid(p, activePanel(p))!.dataset.shown;
 const activePanel = (p: BrowserPage) => p.document.querySelector(".tab.is-active")!.getAttribute("data-tab")!;
 const votersRequests = (p: BrowserPage) => p.requests.filter((r) => r.url.endsWith("/voters")).length;
 
@@ -168,58 +169,71 @@ describe("the extras tab bar of the maximized view", () => {
     }
     expect(shownExtra(page)).toBe("");
 
+    // TWEAK131: a bar opened the view, so the Poll Tab Menu is on Vote.
+    expect(selected(page, "vote")).toBe(true);
+    expect(shownTab(page)).toBe("vote");
     await clickIn(page, extraTab(page, "voters"));
-    expect(shownExtra(page)).toBe("");
+    expect(shownExtra(page)).toBe("vote");
     expect(votersRequests(page)).toBe(0);
   });
 
-  it("shows the leftmost available section, one at a time, and asks for the voters only when their tab is shown", async () => {
+  it("opens on Poll Results, shows one tab at a time in the card's place, and asks for the voters only when their tab is shown (TWEAK131)", async () => {
     await seedPrivate("Extras", "Bring your own notes.");
     page = await openShared(true, cookie);
-    await clickIn(page, cardByTitle(page, "Extras").querySelector(".maximize-btn"));
+    const card = cardByTitle(page, "Extras");
+    await clickIn(page, card.querySelector(".maximize-btn"));
     await page.settle(50);
 
     const view = maximizedGrid(page, "shared-with-you")!;
+    // TWEAK139: the Share and Follow row comes first; the menu sits in the head of the card's shown face.
+    expect(view.firstElementChild!.classList.contains("maximized-actions")).toBe(true);
+    expect(view.querySelector(".extras-tabs")!.parentElement).toBe(card.querySelector(".card-front .poll-title-wrap"));
     const tabs = Array.from(view.querySelectorAll<HTMLElement>(".extras-tab"));
-    expect(tabs.map((tab) => tab.dataset.extra)).toEqual(["notes", "graph", "voters"]);
-    expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual(["Read More", "Polling History", "Who Voted"]);
-    for (const tab of tabs) expect(view.querySelector("#" + tab.getAttribute("aria-controls"))!.className).toBe("maximized-" + tab.dataset.extra);
-    expect([greyed(page, "notes"), greyed(page, "graph"), greyed(page, "voters")]).toEqual([false, true, false]);
-    expect(selected(page, "notes")).toBe(true);
-    expect(extraTab(page, "notes").classList.contains("is-active")).toBe(true);
-    expect(selected(page, "voters")).toBe(false);
-    expect(shownExtra(page)).toBe("notes");
-    expect(view.querySelector(".maximized-notes")!.textContent).toContain("Bring your own notes.");
+    expect(tabs.map((tab) => tab.dataset.extra)).toEqual(["results", "vote", "graph", "voters", "notes"]);
+    expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual(["Poll Results", "Vote", "Voting Trend", "Who Voted", "Articles"]);
+    for (const tab of tabs.slice(2)) expect(view.querySelector("#" + tab.getAttribute("aria-controls"))!.className).toBe("maximized-" + tab.dataset.extra);
+    expect(["results", "vote", "graph", "voters", "notes"].map((extra) => greyed(page!, extra))).toEqual([false, false, true, false, false]);
+    expect(selected(page, "results")).toBe(true);
+    expect(shownTab(page)).toBe("results");
     expect(votersRequests(page)).toBe(0);
 
-    await clickIn(page, extraTab(page, "graph"));
-    expect(shownExtra(page)).toBe("notes");
+    // Vote turns the card to its ballot; the menu follows.
+    await clickIn(page, extraTab(page, "vote"));
+    await page.settle(50);
+    expect(flipOf(card).classList.contains("is-flipped")).toBe(true);
+    expect(selected(page, "vote")).toBe(true);
 
+    // A section from Vote turns the card back and shows the section alone.
     await clickIn(page, extraTab(page, "voters"));
     await page.settle(50);
+    expect(flipOf(card).classList.contains("is-flipped")).toBe(false);
     expect(selected(page, "voters")).toBe(true);
-    expect(selected(page, "notes")).toBe(false);
-    expect(extraTab(page, "notes").classList.contains("is-active")).toBe(false);
+    expect(shownTab(page)).toBe("voters");
     expect(shownExtra(page)).toBe("voters");
     expect(votersRequests(page)).toBe(1);
 
-    await clickIn(page, extraTab(page, "voters"));
-    expect(shownExtra(page)).toBe("voters");
+    await clickIn(page, extraTab(page, "graph"));
+    expect(shownTab(page)).toBe("voters");
+
     await clickIn(page, extraTab(page, "notes"));
-    expect(shownExtra(page)).toBe("notes");
-    expect(selected(page, "voters")).toBe(false);
+    expect(shownTab(page)).toBe("notes");
+    expect(view.querySelector(".maximized-notes")!.textContent).toContain("Bring your own notes.");
+
+    await clickIn(page, extraTab(page, "results"));
+    expect(shownTab(page)).toBe("results");
+    expect(flipOf(card).classList.contains("is-flipped")).toBe(false);
     expect(votersRequests(page)).toBe(1);
   });
 
-  it("shows Who Voted by default when it is the only section the poll has", async () => {
+  it("greys out the sections a poll lacks and opens on Poll Results (TWEAK131)", async () => {
     await seedPrivate("Voters only", "");
     page = await openShared(true, cookie);
     await clickIn(page, cardByTitle(page, "Voters only").querySelector(".maximize-btn"));
     await page.settle(50);
     expect([greyed(page, "notes"), greyed(page, "graph"), greyed(page, "voters")]).toEqual([true, true, false]);
-    expect(selected(page, "voters")).toBe(true);
-    expect(shownExtra(page)).toBe("voters");
-    expect(votersRequests(page)).toBe(1);
+    expect(selected(page, "results")).toBe(true);
+    expect(shownTab(page)).toBe("results");
+    expect(votersRequests(page)).toBe(0);
   });
 
   it("shows Notes when the view is opened from the card's notes line", async () => {
@@ -231,6 +245,48 @@ describe("the extras tab bar of the maximized view", () => {
     expect(selected(page, "notes")).toBe(true);
     expect(selected(page, "voters")).toBe(false);
     expect(shownExtra(page)).toBe("notes");
+    // TWEAK131: Articles is shown alone, in the card's place.
+    expect(shownTab(page)).toBe("notes");
+  });
+
+  it("puts Share and Follow on the back arrow's row, as copies of the card's own, and the menu back in the view on close (TWEAK139)", async () => {
+    await seedPrivate("Actions row", "Bring your own notes.");
+    page = await openShared(true, cookie);
+    const card = cardByTitle(page, "Actions row");
+    await clickIn(page, card.querySelector(".maximize-btn"));
+    await page.settle(50);
+
+    const view = maximizedGrid(page, "shared-with-you")!;
+    const follow = view.querySelector<HTMLElement>(".maximized-follow")!;
+    const share = view.querySelector<HTMLElement>(".maximized-share")!;
+    const ownFollow = card.querySelector<HTMLElement>(".card-front .bookmark-btn")!;
+    const ownShare = card.querySelector<HTMLElement>(".card-front .share-btn")!;
+    expect(follow.hidden).toBe(ownFollow.hidden);
+    expect(share.hidden).toBe(ownShare.hidden);
+    expect(follow.getAttribute("aria-pressed")).toBe(ownFollow.getAttribute("aria-pressed"));
+    expect(follow.getAttribute("aria-label")).toBe(ownFollow.getAttribute("aria-label"));
+
+    // The copy follows the card's own button, and presses it.
+    ownFollow.setAttribute("aria-pressed", "true");
+    ownFollow.setAttribute("aria-label", "Following");
+    await page.settle(10);
+    expect(follow.getAttribute("aria-pressed")).toBe("true");
+    expect(follow.getAttribute("aria-label")).toBe("Following");
+    let pressed = 0;
+    ownShare.addEventListener("click", (event) => { event.stopImmediatePropagation(); pressed++; }, { capture: true });
+    await clickIn(page, share);
+    expect(pressed).toBe(1);
+
+    // The menu is in the card's head while maximized, and back after the row once the card is minimized.
+    expect(view.querySelector(".extras-tabs")!.closest(".poll-title-wrap")).toBe(card.querySelector(".card-front .poll-title-wrap"));
+    // TWEAK140: the sections are in the card's body, under its head.
+    expect(card.querySelector(".card-front > .poll-title-wrap")!.nextElementSibling!.classList.contains("maximized-space-right")).toBe(true);
+    await clickIn(page, card.querySelector(".card-front .maximize-btn"));
+    await page.settle(50);
+    expect(card.querySelector(".extras-tabs")).toBeNull();
+    expect(card.querySelector(".maximized-space-right")).toBeNull();
+    expect(view.querySelector(".maximized-actions")!.nextElementSibling!.classList.contains("extras-tabs")).toBe(true);
+    expect(view.querySelector(":scope > .col-rule")!.nextElementSibling!.classList.contains("maximized-space-right")).toBe(true);
   });
 
   const placedAt = (opened: BrowserPage, extrasTop: number, actionsTop: number, extras = "extras-tabs") => {
@@ -243,12 +299,13 @@ describe("the extras tab bar of the maximized view", () => {
     return scrolls;
   };
 
-  it("scrolls a long card opened from its notes line until its action row is under the header", async () => {
+  it("does not scroll a card opened from its notes line: Articles shows alone under the menu (TWEAK131)", async () => {
     await seedPrivate("Long noted", "Read me first.");
     page = await openShared(true, cookie);
     const scrolls = placedAt(page, 900, 700);
     await clickIn(page, cardByTitle(page, "Long noted").querySelector(".card-front .poll-notes-text"));
-    expect(scrolls[0]).toBe(684);
+    await page.settle(50);
+    expect(scrolls).toEqual([]);
   });
 
   it("does not scroll a card whose extras already start in the upper half of the screen", async () => {

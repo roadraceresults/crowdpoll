@@ -285,7 +285,7 @@ describe("Material 3 page assets", () => {
 
   it("draws secondary text, the Tab Bar's other tabs and the More tab and its menu in on-surface", () => {
     const rules: Array<[string, string]> = [
-      ["pollCard-m3.css", ".card-face .poll-blocked-message{"],
+      ["pollCard-m3.css", ".card-face .poll-state-message{"],
       ["card-shell-m3.css", ".card-shell-face .card-shell-status{"],
       ["card-shell-m3.css", ".card-shell-body .oauth-sharing{"],
       ["card-shell-m3.css", ".card-shell-body .oauth-divider{"],
@@ -509,9 +509,12 @@ describe("Material 3 page assets", () => {
     expect(header).toContain(".site-header, .tab-bar-wrap, .tab-notice, .header-nav-link, .header-user{ " + title + " }");
     expect(header).toContain("#cookie-banner, .header-search input, .btn-header-ghost, .btn-header-primary, .search-kbd{ " + labels + " }");
     const card = flatSheet("pollCard-m3.css");
-    expect(card).toContain(".card-face .result-label, .card-face .result-pct, .card-face .vote-label{ " + pollLabels);
+    expect(card).toContain(".card-face .vote-label{ " + pollLabels);
+    // TWEAK138: a bar's label and percentage take their family from the bar tokens, which name the poll-labels font.
+    expect(card).toContain(".card-face .result-label{ font-family:var(--crowdpoll-bar-label-font);");
+    expect(card).toContain(".card-face .result-pct{ font-family:var(--crowdpoll-bar-pct-font);");
     expect(card).toContain(".card-face .vote-label{ " + title + " color:var(--md-sys-color-on-surface); }");
-    expect(card).toContain(".card-face .poll-blocked-message{ " + labels);
+    expect(card).toContain(".card-face .poll-state-message{ " + labels);
     expect(card).toContain(".card-face .poll-totals{ " + title + " }");
     // The page default is the title font; the footer and the legal pages take the labels font.
     expect(flatSheet("pollCard.css")).toContain("html,body{ margin:0; padding:0;");
@@ -594,8 +597,28 @@ describe("Material 3 page assets", () => {
     // The notes and Voting Instruction boxes space their lines by two card tokens, the poll grid's and the maximized card's.
     expect(tokens).toMatch(/--crowdpoll-notes-poll-grid-line-height:[\d.]+;/);
     expect(tokens).toMatch(/--crowdpoll-notes-maximized-line-height:[\d.]+;/);
-    expect(card).toContain(".card-face :is(.poll-notes, .voting-instruction){ --notes-line:calc(var(--crowdpoll-notes-poll-grid-line-height) * 1em); }");
-    expect(card).toContain(".maximized-card-viewport .card-face :is(.poll-notes, .voting-instruction){ --notes-line:calc(var(--crowdpoll-notes-maximized-line-height) * 1em); }");
+    expect(card.match(/\.card-face \.poll-notes\{[^}]*\}/)![0]).toContain("--notes-line:calc(var(--crowdpoll-notes-poll-grid-line-height) * 1em);");
+    // TWEAK118: the maximized card's notes are the .maximized-notes panel (its own notes box is hidden).
+    expect(card).toContain(".maximized-card-viewport .poll-notes{ display:none; }");
+    expect(card).not.toContain(".maximized-card-viewport .card-face .poll-notes{ --notes-line");
+    expect(card.match(/\.maximized-notes\{[^}]*\}/)![0]).toContain("line-height:calc(var(--crowdpoll-notes-maximized-line-height) * 1em);");
+    // TWEAK71: the Voting Instruction has its own two tokens, following the notes' by default.
+    expect(tokens).toContain("--crowdpoll-voting-instruction-poll-grid-line-height:var(--crowdpoll-notes-poll-grid-line-height);");
+    // TWEAK117: set apart on the maximized card, with no factor hidden in the rules.
+    expect(tokens).toContain("--crowdpoll-voting-instruction-maximized-line-height:1.5;");
+    const lineHeights = card.match(/line-height\)\s*\*\s*[\d.]+em/g) ?? [];
+    expect(lineHeights.length).toBeGreaterThan(0);
+    for (const use of lineHeights) expect(use, use).toMatch(/\* 1em$/);
+    expect(card.match(/\.card-face \.voting-instruction\{[^}]*\}/)![0]).toContain("--notes-line:calc(var(--crowdpoll-voting-instruction-poll-grid-line-height) * 1em);");
+    expect(card).toContain(".maximized-card-viewport .card-face .voting-instruction{ --notes-line:calc(var(--crowdpoll-voting-instruction-maximized-line-height) * 1em); }");
+    // TWEAK81/TWEAK82: the Voting Instruction is set in the labels' face, on the card and in the maximized panel alike.
+    expect(tokens).toContain("--crowdpoll-voting-instruction-font:var(--crowdpoll-branding-labels-font);");
+    for (const rule of [card.match(/\.card-face \.voting-instruction\{[^}]*\}/)![0], card.match(/\.maximized-instruction\{[^}]*\}/)![0]]) {
+      expect(rule).toContain("font-family:var(--crowdpoll-voting-instruction-font);");
+      expect(rule).toContain("font-weight:var(--crowdpoll-voting-instruction-weight);");
+      expect(rule).toContain("letter-spacing:var(--crowdpoll-voting-instruction-tracking);");
+      expect(rule).not.toContain("--crowdpoll-notes-font");
+    }
     for (const box of ["poll-notes", "voting-instruction"]) {
       expect(card.match(new RegExp("\\.card-face \\." + box + "\\{[^}]*\\}"))![0]).toContain("line-height:var(--notes-line);");
       expect(card.match(new RegExp("\\." + box + "-text\\.is-clipped::before\\{[^}]*\\}"))![0]).toContain("height:calc(100% - var(--notes-line));");
@@ -745,6 +768,30 @@ describe("Material 3 page assets", () => {
     expect(js).toContain("const RESULTS_FONT_MAX = 16;");
   });
 
+  // TWEAK138: the bar text's font, weight, spacing and size scale are tokens, set for Light and again for Dark.
+  it("draws a bar's label and percentage from their own tokens, set in both schemes", () => {
+    const tokens = read("m3-tokens.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const dark = tokens.slice(tokens.indexOf(':root[data-theme="dark"]{')).split("}")[0]!;
+    const light = tokens.slice(tokens.indexOf("--md-sys-typescale-label-large-tracking:0.1px;")).split("}")[0]!;
+    const values: [string, string][] = [["font", "var(--crowdpoll-branding-poll-labels-font)"], ["weight", "var(--md-sys-typescale-label-large-weight)"], ["tracking", "var(--md-sys-typescale-label-large-tracking)"], ["size-scale", "1"]];
+    for (const part of ["label", "pct"]) {
+      for (const [prop, value] of values) {
+        expect(light, `light ${part} ${prop}`).toContain(`--crowdpoll-bar-${part}-${prop}:${value};`);
+        expect(dark, `dark ${part} ${prop}`).toContain(`--crowdpoll-bar-${part}-${prop}:${value};`);
+      }
+    }
+    const card = read("pollCard-m3.css").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    for (const part of ["label", "pct"]) {
+      const rule = card.slice(card.indexOf(`.card-face .result-${part}{`)).split("}")[0]!;
+      expect(rule).toContain(`font-weight:var(--crowdpoll-bar-${part}-weight);`);
+      expect(rule).toContain(`letter-spacing:var(--crowdpoll-bar-${part}-tracking);`);
+      expect(rule).toContain(`font-size:calc(var(--bar-font-size, var(--md-sys-typescale-label-large-size)) * var(--crowdpoll-bar-${part}-size-scale));`);
+    }
+    const js = read("pollCard.js");
+    expect(js).toContain("row.style.setProperty('--bar-font-size', fontSize + 'px');");
+    expect(js).not.toContain("if (!phone) pct.style.fontSize = fontSize + 'px';");
+  });
+
   it("sets the poll editor's support and help text in the labels font and the text colour", () => {
     const css = read("admin-card-m3.css");
     expect(css).toContain(".poll-admin-card :is(.m3-field-below, .m3-radio-support, .m3-switch-support, .wizard-note, .wizard-tz, .wizard-copy-note, .wizard-added-by, .wizard-locked, .wizard-review-note){\n  font-family:var(--crowdpoll-branding-labels-font);\n  color:var(--md-sys-color-on-surface);\n}");
@@ -853,10 +900,13 @@ describe("Material 3 page assets", () => {
     expect(phone).toContain("line-clamp:3; overflow:hidden; padding-bottom:0.14em; margin-bottom:-0.14em; }");
   });
 
-  it("shows a three-line menu icon in place of the avatar button's chevron on phones only", () => {
+  it("shows a three-line menu icon in place of the avatar button's chevron at every width, 24px outside the phone layout", () => {
     const app = read("app.js");
     expect(app).toContain('<svg class="avatar-btn-menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>');
-    expect(read("header-tab-bar-m3.css")).toContain(".header-user .avatar-btn-menu-icon{ display:none; }");
+    const css = read("header-tab-bar-m3.css");
+    expect(css).toContain(".header-user .avatar-btn-chevron{ display:none; }");
+    expect(css).toContain(".header-user .avatar-btn-menu-icon{ display:block; width:24px; height:24px; color:var(--header-text); }");
+    expect(css).not.toContain(".header-user .avatar-btn-menu-icon{ display:none; }");
   });
 
   it("gives a guest the three-line menu icon alone at every width, and the menu lines between its groups", () => {
@@ -887,5 +937,17 @@ describe("the Tab Bar menu's icon row and lines", () => {
     expect(css).toContain("background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control);");
     expect(css).toContain(".tab-menu-action svg{ width:18px; height:18px; }");
     expect(css).toContain(".tab-menu-divider{ height:1px; margin:4px 16px; background:var(--line); }");
+  });
+});
+
+describe("the read more buttons' letter spacing", () => {
+  it("is three quarters of the label-medium tracking on the notes and the voting instruction", () => {
+    const css = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8");
+    for (const cls of ["poll-notes-more", "voting-instruction-more"]) {
+      const start = css.indexOf(`.card-face .${cls}{\n  position:absolute;`);
+      expect(start, cls).toBeGreaterThan(-1);
+      const rule = css.slice(start, css.indexOf("}", start));
+      expect(rule, cls).toContain("letter-spacing:calc(var(--md-sys-typescale-label-medium-tracking) * 0.75);");
+    }
   });
 });

@@ -135,12 +135,18 @@ describe("maximizing and restoring", () => {
       expect(card.classList.contains("maximized-card-viewport")).toBe(true);
       expect(card.querySelector(".card-flip")!.classList.contains("maximized-card-flip")).toBe(true);
       expect(view.querySelector(".maximized-card-close, .maximized-card-close-row")).toBeNull();
-      expect(view.firstElementChild).toBe(card);
+      // TWEAK139: the Share and Follow row first; the Poll Tab Menu in the card's head while maximized.
+      expect(view.firstElementChild!.classList.contains("maximized-actions")).toBe(true);
+      expect(view.firstElementChild!.nextElementSibling).toBe(card);
+      expect(view.querySelector(".extras-tabs")!.parentElement).toBe(card.querySelector(".card-front .poll-title-wrap"));
       const side = view.querySelector(".maximized-space-right")!;
       expect(side.querySelector<HTMLElement>(".maximized-notes")!.hidden).toBe(true);
       expect(side.querySelector(".maximized-graph")!.childElementCount).toBe(0);
-      const tabs = Array.from(side.querySelectorAll<HTMLElement>(".extras-tab"));
-      expect(tabs.map((tab) => tab.getAttribute("aria-disabled"))).toEqual(["true", "true", "true"]);
+      const tabs = Array.from(view.querySelectorAll<HTMLElement>(".extras-tab"));
+      // TWEAK131: Poll Results is always there; Vote while the viewer may vote; the rest while the poll has them.
+      expect(tabs.map((tab) => tab.dataset.extra)).toEqual(["results", "vote", "graph", "voters", "notes"]);
+      expect(tabs[0]!.getAttribute("aria-disabled")).toBeNull();
+      expect(tabs.slice(2).map((tab) => tab.getAttribute("aria-disabled"))).toEqual(["true", "true", "true"]);
       expect(Array.from(side.children).filter((child) => !child.matches(".extras-tabs, .maximized-instruction")).map((child) => child.textContent!.trim())).toEqual(["", "", ""]);
       expect(page.document.getElementById("tabBar")).not.toBeNull();
 
@@ -352,10 +358,12 @@ describe("every choice at once", () => {
     const card = cardByTitle(page, "Big text");
     await clickIn(page, card.querySelector(".maximize-btn"));
 
-    const sizes = Array.from(card.querySelectorAll(".result-row > .result-label, .result-row > .result-pct, .vote-row > .vote-label"))
-      .map((el) => (el as HTMLElement).style.fontSize);
-    expect(sizes).toHaveLength(6);
-    for (const size of sizes) expect(size).toBe("16px");
+    // TWEAK138: a result bar carries its size as --bar-font-size, which the bar tokens' size scale multiplies in CSS.
+    const barSizes = Array.from(card.querySelectorAll(".result-row")).map((el) => (el as HTMLElement).style.getPropertyValue("--bar-font-size"));
+    const voteSizes = Array.from(card.querySelectorAll(".vote-row > .vote-label")).map((el) => (el as HTMLElement).style.fontSize);
+    expect(barSizes).toHaveLength(2);
+    expect(voteSizes).toHaveLength(2);
+    for (const size of [...barSizes, ...voteSizes]) expect(size).toBe("16px");
   });
 
   it("goes back to the grid's own sizing when closed", async () => {
@@ -885,7 +893,11 @@ describe("a long maximized ballot repeats its actions under the title", () => {
     await seedPoll(title, choices, overrides);
     await sweeps();
     const { cookie } = await forgeSession(ctx, `${title.toLowerCase().replace(/\W+/g, "-")}@example.com`);
-    page = await open(cookie, DEFAULT_SCRIPTS, beforeScripts);
+    // A short window, so the bottom Cast row is out of sight (TWEAK72); jsdom lays nothing out.
+    page = await open(cookie, DEFAULT_SCRIPTS, (window) => {
+      window.innerHeight = 0;
+      beforeScripts?.(window);
+    });
     const card = cardByTitle(page, title);
     if (maximized) await clickIn(page, card.querySelector(".card-front .maximize-btn"));
     await clickIn(page, card.querySelector(".result-row"));
@@ -920,7 +932,16 @@ describe("a long maximized ballot repeats its actions under the title", () => {
     expect(css).toMatch(/\.card-face \.poll-notes\{\s*position:relative;\s*margin:0 0 6px;/);
     expect(css).toMatch(/\.card-face \.voting-instruction\{\s*position:relative;\s*margin:0 0 6px;/);
     expect(css).toContain(".card-front .bar-scroll-wrap{ margin-bottom:8px; }");
+    // TWEAK70: the voting face's gap above the Cast row is half its old 16px (12px on phones).
+    expect(css).toContain(".card-back .bar-scroll-wrap{ margin-bottom:8px; }");
+    expect(readFileSync(path.join(process.cwd(), "src/public/phone-card-m3.css"), "utf8")).toContain(".card-back .bar-scroll-wrap{ margin-bottom:6px; }");
     expect(css).toContain(".card-viewport:not(.card-shell-viewport) .card-face{ padding-left:20px; padding-right:20px; padding-bottom:12px; }");
+  });
+
+  it("is not shown when the window is tall enough to show the bottom Cast row from the start (TWEAK72)", async () => {
+    const card = await openBallot("Tall", 10, {}, true, (window) => { window.innerHeight = 2000; });
+    expect(topRow(card).hidden).toBe(true);
+    expect(bottomCast(card).hidden).toBe(false);
   });
 
   it("is not shown on a compact card or at phone width", async () => {
@@ -1236,6 +1257,9 @@ describe("the Voting Instructions panel of the maximized card", () => {
     expect(lines.join(" ")).not.toContain("below");
     // Lines break only after a sentence's period, so every line is a whole sentence ("this poll" stays whole).
     for (const line of lines) expect(line).toMatch(/\.$/);
+    // TWEAK92: the Cast button's name is bold here as in the card's box.
+    const bold = Array.from(instructionPanel(page!).querySelectorAll(".maximized-instruction-line strong.voting-instruction-bold")).map((el) => el.textContent);
+    expect(bold).toContain("Cast this vote");
     // The card's own box gives way to the panel, on both faces.
     expect((card.querySelector(".card-front .voting-instruction") as HTMLElement).hidden).toBe(true);
     expect((card.querySelector(".card-back .voting-instruction") as HTMLElement).hidden).toBe(true);
@@ -1246,7 +1270,7 @@ describe("the Voting Instructions panel of the maximized card", () => {
     const expected = [
       "Select one or more of the 3 choices.",
       'Then click "Cast this vote".',
-      "This is a multiple-choice poll.",
+      "You may select more than one choice.",
       "You may change your vote any number of times until voting closes."
     ];
     expect(panelLines(page!).slice(0, 4)).toEqual(expected);
@@ -1270,7 +1294,7 @@ describe("the Voting Instructions panel of the maximized card", () => {
     const css = readFileSync(path.join(process.cwd(), "src/public/pollCard-m3.css"), "utf8");
     const rule = css.match(/\.maximized-instruction\{[^}]*\}/)![0];
     expect(rule).not.toContain("line-clamp");
-    expect(rule).toContain("line-height:calc(var(--crowdpoll-notes-maximized-line-height) * 1em);");
+    expect(rule).toContain("line-height:calc(var(--crowdpoll-voting-instruction-maximized-line-height) * 1em);");
   });
 });
 

@@ -397,6 +397,20 @@ describe("a new poll's wizard", () => {
     expect(heading(card)).toBe("Step 2 · Title & Tags");
     expect(Array.from(card.querySelectorAll(".wizard-footer button")).map((b) => b.textContent)).toEqual(["Cancel", "Save", "Publish"]);
     expect(card.querySelector(".wizard-review-note")).toBeNull();
+    // TWEAK106: Cancel in the medium tan, Save in the light tan.
+    expect(footerButton(card, "Cancel").classList.contains("wizard-cancel")).toBe(true);
+    expect(footerButton(card, "Save").classList.contains("wizard-save")).toBe(true);
+    expect(footerButton(card, "Publish").classList.contains("wizard-save")).toBe(false);
+  });
+
+  it("colours an editing footer's Cancel the medium tan and its Save the light tan (TWEAK106)", () => {
+    const sheet = readFileSync(path.resolve("src/public/admin-card-m3.css"), "utf8");
+    const cancel = sheet.slice(sheet.indexOf(".poll-admin-card .wizard-cancel,")).split("}")[0]!;
+    expect(cancel).toContain("background:var(--crowdpoll-color-alternate-control-medium);");
+    expect(cancel).toContain("color:var(--crowdpoll-color-on-alternate-control-medium);");
+    const save = sheet.slice(sheet.indexOf(".poll-admin-card .wizard-save,")).split("}")[0]!;
+    expect(save).toContain("background:var(--crowdpoll-color-alternate-control);");
+    expect(save).toContain("color:var(--crowdpoll-color-on-alternate-control);");
   });
 
   it("asks before Cancel discards edits, and never deletes the poll", async () => {
@@ -750,6 +764,8 @@ describe("colors on an existing poll", () => {
     await chooseColor(p, "Left", "red");
     const save = footerButton(wizardCard(p), "Save changes");
     expect(save.hasAttribute("aria-disabled")).toBe(false);
+    expect(save.classList.contains("wizard-save")).toBe(true);
+    expect(footerButton(wizardCard(p), "Cancel").classList.contains("wizard-cancel")).toBe(true);
     const before = bodies.length;
     save.click();
     await p.settle(100);

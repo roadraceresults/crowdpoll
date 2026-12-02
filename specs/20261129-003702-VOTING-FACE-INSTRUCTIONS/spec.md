@@ -61,7 +61,8 @@ with that choice selected and Cast enabled; no card on any tab shows "Cast Your 
    button did; the maximize control and the title still open the maximized results for a guest.
 6. **Given** a poll that cannot be voted in (closed, waiting to open, being edited, a viewer who may not vote, or the
    Search tab), **When** the viewer clicks a bar, **Then** the card behaves as a bar does today for such a poll, and the
-   closed, editing, state or blocked message shows where it does today.
+   closed, editing or state message shows where it does today; a viewer who may not vote reads why in the Voting
+   Instructions (FR-033).
 7. **Given** a keyboard user on a votable poll, **When** they Tab through a card, **Then** each result bar is reachable,
    announced as "Vote: <choice>", and opens the voting face with Enter or Space.
 8. **Given** the viewer has just cast a vote, **When** they click a bar before the card's short post-vote pause ends,
@@ -96,8 +97,7 @@ invitation-only; single and multiple choice; voted and not) and compare each car
 5. **Given** the poll opens or closes, a choice is added, or the viewer votes while the card is shown, **When** the card
    next updates, **Then** the paragraph reflects the new state.
 6. **Given** a multiple-choice poll, **When** its voting face is shown, **Then** the separate help line "You may select
-   more than one choice." no longer appears; the line under the ballot ("Multiple-choice poll · You may change your
-   vote") still does.
+   more than one choice." no longer appears, nor (FR-034) the line under the ballot.
 
 ---
 
@@ -192,8 +192,8 @@ measure the phone ballot's rows.
   you invite may vote in this poll."
 - A voter on a Final-Vote poll who has voted opens the voting face: the instruction says they have already voted and
   the vote cannot be changed.
-- A guest reads "Log in to vote."; a viewer who may not vote, or anyone on a closed, waiting or being-edited poll, gets
-  no "how" sentence, beside the card's own message.
+- A guest reads "Log in to vote."; a logged-in viewer who may not vote reads why as the first sentence (FR-033);
+  anyone on a closed, waiting or being-edited poll gets no "how" sentence, beside the card's own message.
 - A multiple-choice ballot with one choice selected shows "Cast this vote"; the voting face's instruction, written
   before anything is selected, still names "Cast these votes", while the front face's names "Cast this vote" (a click
   there opens the ballot with that one choice).
@@ -202,7 +202,7 @@ measure the phone ballot's rows.
   face.
 - "More choices" (a compact card's last row) still opens the maximized view on the voted choices; it is not a choice.
 - The dialog's Cast is refused because the poll just closed: the dialog closes and the closed message shows.
-- A tablet (wide layout, touch-only) is told to "press"; a narrow desktop window with a mouse is told to "click".
+- A tablet (wide layout, touch-only) is told to "tap"; a narrow desktop window with a mouse is told to "click".
 
 ## Requirements *(mandatory)*
 
@@ -227,8 +227,8 @@ measure the phone ballot's rows.
 - **FR-005**: When the card leaves choices out (a "More choices" row, or a collapsed "Show all" row), a bar click MUST
   open the voting face at its top and MUST NOT change the selection (the recorded vote, or none), voted or not.
 - **FR-006**: A guest's bar click MUST send them to log in.
-- **FR-007**: Where no vote can be cast, a bar MUST keep its current behaviour, and the closed, editing, state and
-  blocked messages MUST show as they do today.
+- **FR-007**: Where no vote can be cast, a bar MUST keep its current behaviour, and the closed, editing and state
+  messages MUST show as they do today; the reason a viewer may not vote is in the Voting Instructions (FR-033).
 - **FR-008**: On a votable poll, each result bar MUST be keyboard-reachable, announced as "Vote: <choice>", and
   activated by Enter or Space.
 - **FR-009**: During the short pause after a vote is cast (during which the removed button was disabled), a bar click
@@ -247,30 +247,42 @@ measure the phone ballot's rows.
   
   Dates MUST be written as a short date and time in the viewer's locale and time zone (e.g. "Dec 3, 2026, 5:00 PM").
 - **FR-011**: A sentence MUST say who may vote:
-  - invitation-only: "You have been invited to vote in this poll.", and to the poll's creator "Only the people you
-    invite may vote in this poll.";
-  - private, shared by link: "Anyone with the link may vote in this poll.";
-  - public: "Anybody may vote in this poll."
-- **FR-012**: A sentence MUST say how to vote, where <n> is the poll's number of choices and the verb is "press" on a
+  - invitation-only: "This is a Private Poll: you have been invited. Only people who have been invited may vote in or
+    view this poll.", and to the poll's creator "This is a Private Poll: only people you invite may vote in or view
+    this poll.";
+  - private, shared by link: "This is a Private Poll: only those who have been sent the link may vote in or view this
+    poll.";
+  - public: "This is a Public Poll: anybody may vote in or view this poll." (TWEAK89, TWEAK93: "may")
+
+  Wherever a Voting Instruction is shown (the card's box, the maximized panel, the phone's floating panel), "Cast this
+  vote", "Cast these votes", "Private Poll", the "vote" of "may vote in" and the word "view" MUST be bold; a voted
+  choice's label is never searched (TWEAK92). So MUST, in any case, "click a bar" / "tap a bar", "click one of the
+  other choices" / "tap one of the other choices", "select a choice", "select one of the <n> choices", "select one
+  or more of the <n> choices", "Remove this vote", "Remove these votes", "You voted" (TWEAK99) and "Public Poll" (TWEAK105).
+- **FR-012**: A sentence MUST say how to vote, where <n> is the poll's number of choices and the verb is "tap" on a
   touch-only device and "click" otherwise:
   - may vote (not voted yet, or a Dynamic-Vote poll), single choice: on the front face "Select one of the <n>
     choices below. Then press|click "Cast this vote".", on the voting face "Select one of the <n> choices below. Then
     press|click "Cast this vote".";
   - may vote, multiple choice: on the front face "Select one of the <n> choices below. Then press|click "Cast this
     vote".", on the voting face "Select one or more of the <n> choices below. Then press|click "Cast these votes".";
-    either followed by "This is a multiple-choice poll." and, on a Final-Vote poll, "After voting you may not change
+    either followed by "You may select more than one choice." and, on a Final-Vote poll, "After voting you may not change
     your vote.", otherwise "You may change your vote any number of times until voting closes.";
-  - has voted on a Final-Vote poll: "You have already voted for <voted>. This poll does not allow a vote to be changed. There are
-    <n> choices.";
+  - has voted on a Final-Vote poll: "You voted: <voted>. This poll does not allow a vote to be changed." (TWEAK105)
+    (no count of the choices, on either face, anywhere);
   - a guest (not signed in) on a poll open for voting: "Log in to vote.";
-  - a viewer who is not allowed to vote, or a poll that is closed, waiting to open or being edited: none (the card's
-    own closed, waiting, editing or blocked message says why).
+  - a logged-in viewer who is not allowed to vote, on a poll that has not closed: the reason (FR-033);
+  - a poll that is closed, waiting to open or being edited: none (the card's own closed, waiting or editing message
+    says why).
   
   "May vote" in the first two cases means signed in, allowed to vote, and the poll is open for voting.
 - **FR-013**: The paragraph MUST appear above the choices on every voting face (under the title), and above the bars
   on the front face (below the notes, when there are notes), before and after the viewer votes. After a vote, the
-  front face's "how" sentence is "You have voted for <voted>. Select a choice below to change your vote." or, on a
-  Final-Vote poll, "You have already voted for <voted>. This poll does not allow a vote to be changed.", where <voted>
+  front face's "how" sentence is "You voted: <voted>. To change your vote, <verb> a bar below.
+  Then change your selection[s] followed by "Cast this vote". You may change your vote any number of times until voting closes."
+  (on a single-choice poll whose front shows every bar, "You voted: <voted>. To change this, select a choice below,
+  followed by "Cast this vote". You may change your vote …", as the bar tapped is the new selection) or, on a
+  Final-Vote poll, "You voted: <voted>. This poll does not allow a vote to be changed." (TWEAK105), where <voted>
   names the recorded choices in the poll's order, each label in double quotes and italics ("A", "A" and "B", "A", "B"
   and "C").
 - **FR-014**: The paragraph MUST be cut to the notes' number of lines with "read more..." when it overflows, its last
@@ -280,7 +292,7 @@ measure the phone ballot's rows.
 - **FR-015**: The paragraph MUST be recomposed whenever the card updates, so it always reflects the poll's current
   state and the viewer's vote.
 - **FR-016**: The help line "You may select more than one choice." MUST be removed from the voting face; the line under
-  the ballot ("Multiple-choice poll · You may change your vote") MUST stay.
+  the ballot was kept at first, and is removed by FR-034.
 
 **Cast and leaving the voting face (Story 3)**
 
@@ -327,16 +339,56 @@ measure the phone ballot's rows.
 - **FR-029**: On a maximized card outside the phone layout, a right-column panel with 25% or less of the card's height
   beside it (it starts in the card's bottom quarter, or below the card) MUST move below the card, across both columns, and every panel after it MUST follow, in order; the
   arrangement MUST follow the card's and the panels' heights as they change, and minimizing MUST put every panel back.
+- **FR-033**: A logged-in viewer who may not vote MUST read why as the Voting Instructions' first sentence, on both
+  faces and in the maximized panel, on any poll that has not closed: "You do not have permission to vote.", "You have
+  been removed from this poll and cannot vote in it." or "You are not invited to this poll."; the card's separate
+  blocked message is gone. Such a viewer MUST get no who sentence: the reason takes its place.
 - **FR-032**: On a grid card (not maximized) whose front leaves choices out under a "More choices" row, before a vote, the
-  front's how sentence MUST read "<Verb> one of the bars below. Then select one [or more] of the <n> choices. Followed
-  by "Cast this vote"." then, on a multiple-choice poll, "This is a multiple-choice poll.", then the change sentence
+  front's how sentence MUST read "<Verb> a bar below. Then select one [or more] of the <n> choices. Followed
+  by "Cast this vote"." then, on a multiple-choice poll, "You may select more than one choice.", then the change sentence
   (for a single-choice poll too).
+- **FR-036**: On every device, a card's foot MUST be one run of text, wrapping only when it must: the vote count,
+  "You voted" or the vote notice, and why the poll is listed, in that order, each shown part after the first preceded
+  by a bullet (•), each keeping its colour, face, weight and style; a hidden or empty part takes no room and no
+  bullet (TWEAK87).
+- **FR-035**: In the phone layout (≤ 640px), a grid card's Voting Instruction box MUST show its 1.5 lines, as on other
+  devices, with "read more..." beside the half line when there is more (TWEAK91); "read more..." MUST open the whole instruction in a panel floating over the card, as
+  wide as the viewport, its bottom on the bottom of the card's box (TWEAK98), and again on the new face's box whenever the card turns
+  (TWEAK103), with an X (`--crowdpoll-color-control`, cross in
+  `--crowdpoll-color-on-control`) that closes it. The viewer MUST be able to drag it up and down, never above the card's
+  top or below its bottom; it MUST scroll with its card, stay open when the card turns to its voting face (its text
+  then the voting face's grid instruction) and follow every change of the vote. Maximizing the card, the card leaving
+  the page, the card returning from its voting face to its front (TWEAK104) or another card's panel opening MUST close
+  it; one panel is open at a time (TWEAK86). The card's own box stays
+  shown under the open panel (TWEAK98); the panel's text has the same margin left and right, and the X
+  the same margin right as above, the lines below the X running out to the right margin (TWEAK88). In the maximized view
+  on a phone, "read more..." opens the box in full with no "read less": the same X, placed and wrapped around as on the
+  panel, closes it back to its 1.5 lines (TWEAK101).
+- **FR-037** (TWEAK115): The floating Voting Instructions panel and the maximized box's X of FR-035 MUST apply on every
+  device, not only in the phone layout: above it, a grid card's "read more..." opens the panel as wide as the card, and a
+  maximized card's "read more..." opens the box in full, closed with the X; "read less" is no longer shown.
+- **FR-038** (TWEAK116): On every card and device, a poll that takes the viewer's own choices MUST show an "Add your own
+  choice" button, styled as More choices, at the left of the bars' foot row (beside More choices when it shows), on both
+  faces; it MUST open a floating panel like the Voting Instructions panel, its bottom on the bottom of the last bar,
+  holding "This poll allows you to add your own choice.", an underlined "New Poll Choice" field ("enter your choice
+  here") and Cancel and Save. The add-your-own field row MUST no longer be shown.
+- **FR-039** (TWEAK131, TWEAK139): In the phone layout, a maximized card MUST show the Poll Tab Menu in the card's
+  header, under the title (TWEAK139; it was above the card, sticky under the site header), and the card's Share and
+  Follow on the back arrow's row, in the control colour on no background: Poll Results, Vote, Voting Trend, Who Voted, Articles (the notes), each an icon with its label
+  beside it, coloured by its own tokens (text and icon, enabled, active, disabled; indicator; background). Poll Results
+  and Vote MUST be the card's faces, turned with the flip (leaving Vote settles unsaved choices first); the other tabs
+  MUST show in the card's body, under its header, in place of the bars (TWEAK139, TWEAK140). The view MUST open on Vote from a bar, on Articles from the notes line, and on
+  Poll Results otherwise; Vote MUST be disabled while the viewer may not vote; the active tab MUST follow the face.
+- **FR-034**: The voting face MUST show nothing under its Cast row: no vote count, no ballot rules ("Multiple-choice
+  poll · You may change your vote") and no "Votes are anonymous." note; the space between its last bar and the Cast row
+  MUST be half what it was (8px, 6px in the phone layout). The front's foot is unchanged.
 - **FR-031**: On a maximized card outside the phone layout, the front MUST list every choice, as the voting face does,
   with no "Show all", "Show fewer choices" or "More choices" row; the phone's maximized view keeps its rows.
 - **FR-030**: In the maximized view (the panel, or the card's own box on a phone) both faces MUST give one how sentence:
-  before a vote "Select one [or more] of the <n> choices. Then <verb> "Cast this vote"."; after a vote "You have voted
-  for … Select one [or more] of the <n> choices to change your vote. Then <verb> "Cast this vote"." followed, where a
-  vote may change, by "Or "Remove this vote" if you are removing your vote."; a multiple-choice poll adds its two
+  before a vote "Select one [or more] of the <n> choices. Then <verb> "Cast this vote"."; after a vote "You voted:
+  … To change your vote, <verb> one of the other choices, followed by "Cast this vote"." ("one or more of the <n>
+  choices" on a multiple-choice poll) followed, where a
+  vote may change, by "Or <verb> "Remove this vote" if you are removing your selection."; a multiple-choice poll adds its two
   sentences. The grid keeps its wording.
 
 ### Key Entities

@@ -23,8 +23,9 @@ delivery network.
   ten from Trending, each poll once, at its first place. Open polls appear for two months after
   they opened, closed polls for a week after they closed, and polls waiting to open always; drafts,
   rejected and archived polls never do. Each card says why it is listed ("You were invited",
-  "Your poll", "You voted", "You are following", "Trending"). Every card of a private poll, on any
-  tab, also says "Private", after "You voted" on the same line. The list is rebuilt when something
+  "Your poll", "You voted", "You are following", "Trending"). A card's foot is one line of text that wraps
+  only when it must: the vote count, "You voted" (or the vote notice) and why it is listed, every item separated
+  by the same bullet (•), each part in its own style. The list is rebuilt when something
   you did changes it, and at least every two hours; voting on or following a card on Home does not
   move it until you next open Home. Guests do not see the tab, and the avatar menu's first item,
   **Home**, opens it from any page.
@@ -66,27 +67,29 @@ delivery network.
   from the vote you hold. Leaving a changed ballot (turning back, Minimize, the page's back arrow,
   Escape or the browser's back) asks first: discard the change, or cast it. The card shows
   the new counts at once. On a very busy site the card may say your vote is *queued*; it has
-  been counted and will be stored within moments. Under the count, the voting side says
-  *Multiple-choice poll* and *You may change your vote* when they apply. On a poll that says
-  *You may change your vote*, un-set every choice and the button reads **Remove this vote** (**Remove these votes** for a
+  been counted and will be stored within moments. The voting side has nothing under its **Cast**
+  row: its Voting Instructions say how the ballot works. On a poll whose vote may change, un-set every choice and the button reads **Remove this vote** (**Remove these votes** for a
   vote of two or more choices): pressing
   it withdraws your vote, and you may vote again later.
 - **Voting Instructions** — under the notes on the front (after a vote, saying whether and how you may change it), and under the title on the voting side,
   a short paragraph in a box like the notes', after a question mark, says how to vote (on a multiple-choice
   poll, also whether the vote can be changed), when voting opens or closes, and who may vote. It shows up to two lines, with
-  **read more...** beside the last line when there is more, and **read less** once opened. On a maximized poll on a
+  **read more...** beside the last line when there is more. On every device **read more...** on a card in the grid opens
+  the whole paragraph in a panel floating over the card (on a phone as wide as the screen, elsewhere as wide as the card),
+  which can be dragged up and down over its card and closed with its X; on a maximized card it opens the box in full, closed
+  with the same X. On a maximized poll on a
   wide screen they move out of the card, in full, to the first panel on the right, one sentence a line. While a poll
   is maximized both sides read alike: how to vote (or, once you have voted, how to change or remove your vote).
-  On a card in the grid with a **More choices** row, the front says to click one of the bars first, then to select
+  On a card in the grid with a **More choices** row, the front says to click a bar first, then to select
   your choice or choices on the ballot it opens, and then "Cast this vote".
 - **Add your own choice** — on a Private poll whose creator lets voters add choices, both sides of
-  the card end with a row reading "You may enter your own choice, then press Enter." (↵ on a touch screen) while the poll is open
-  and below its maximum number of choices. Type a choice of up to 35 characters and press Enter: it
-  appears last on the card at once, unticked, for every voter, your ticks stay as they were, and
-  **Choice added** shows briefly. A choice the poll already has (ignoring capitals and spaces) is
-  named under the row as you type, and a refusal (language that is not permitted, adding too soon) is
-  shown there with your text kept. Escape empties the row; live updates never disturb what you are
-  typing. The row takes the place of one bar. On a Final-Vote poll you can add choices only until
+  the card show an **Add your own choice** button under the bars (at the left, beside More choices) while the poll is open
+  and below its maximum number of choices. It opens a panel over the card, its bottom on the last bar: type a choice of up
+  to 35 characters under **New Poll Choice** and press **Save** (or Enter): it appears last on the card at once,
+  unticked, for every voter, your ticks stay as they were, the panel closes and **Choice added** shows briefly. A choice
+  the poll already has (ignoring capitals and spaces) is named under the field as you type, and a refusal (language that
+  is not permitted, adding too soon) is shown there with your text kept. **Cancel** or Escape closes the panel; live
+  updates never disturb what you are typing. The button shares the More choices row, so it takes no bar's place; on a maximized card it sits above the first bar, at the right, and the panel opens under it. On a Final-Vote poll you can add choices only until
   you have voted.
 - **Live Results** — press **Live Results** on any card to watch it update every few seconds
   in the Live Results tab (every 2 seconds, easing off to every 10 while nothing changes; up to
@@ -196,7 +199,7 @@ delivery network.
   phone turned sideways, and a tablet, use the screen’s own width. Text is larger than on a wide screen, and
   every button, link and row is large enough to tap with a thumb.
 - **Poll cards on a phone** — each card is short, one to a row, and nothing scrolls inside it. A poll with
-  five choices or fewer shows them all. A longer poll shows its four leading choices, then any choice you
+  six choices or fewer shows them all. A longer poll shows its six leading choices, then any choice you
   voted for, then a row such as **More choices · 18%**; the percentage is the share those choices hold
   together, and is shown on single-choice polls only. The title takes up to three lines, and the subtitle
   and the notes one line each. Tap the title, the **more choices** row or the notes line to open
@@ -211,11 +214,18 @@ delivery network.
   voting side: the full ballot scrolls with the page, and **Back**, the number of choices you have
   selected and **Cast this vote** stay fixed at the bottom of the screen, above the cookie notice.
 - **Long ballots** — on a wide screen, a maximized voting side with ten or more choices repeats
-  **Cast** and the turn-back button under the title and its Voting Instruction.
+  **Cast** and the turn-back button under the title and its Voting Instruction, unless the window is
+  tall enough to show the bottom **Cast** row when the ballot opens.
 - **A maximized poll on a phone** — the poll fills the column and shows its choices by the same rule as
-  on a wide screen (see **Maximize** above). Under the card a tab bar reads **Read More** (the poll's
-  notes), **Polling History** (the vote history graph) and **Who Voted**. One of them shows at a time:
-  the leftmost the poll has to begin with, and a tab the poll lacks is greyed out. The list of voters
+  on a wide screen (see **Maximize** above). Above the card, on the back arrow's row, are the poll's
+  **Share** and **Follow** buttons; the card's header keeps its title and Minimize and, under them, the
+  **Poll Tab Menu**: **Poll Results**, **Vote**, **Voting Trend** (the vote history graph),
+  **Who Voted** and **Articles** (the poll's notes), each an icon beside its name. Poll Results and Vote
+  are the card's two sides: Vote turns the card to its ballot, and Poll Results (or another tab) turns it
+  back, asking first if you have unsaved choices; the menu follows the card when a bar, **Cast** or the
+  ballot's back arrow turns it. The other tabs show in the card's body, under its header, in place of the bars. The view opens on Vote
+  when you tapped a bar, on Articles from the notes, and on Poll Results otherwise; a tab you can't use
+  (Vote when you may not vote, a section the poll lacks) is greyed out. The list of voters
   and the graph are loaded when you first show their tab. Your phone's Back button closes a
   poll you opened from a card and returns you to the list where you left it.
 - **The tab bar on a phone** — on screens up to 900 px wide the home page's tabs are each
@@ -361,7 +371,7 @@ whatever is stored for their account.
   and you can create, edit, publish, open, close, archive, duplicate and delete those polls.
   Re-attempting a rejected poll's review stays with administrators; edit and
   publish the poll again instead. Any other poll answers "not found".
-- **Vote on Polls** — without it, every poll card says "You do not have permission to vote." and
+- **Vote on Polls** — without it, every poll card's Voting Instructions begin "You do not have permission to vote." and
   offers no vote.
 - **View Polls** — without it, no tab shows any poll card, only "You do not have permission to view
   polls."; searching and adding a poll to Following or Live Results are refused, though removing one
@@ -461,6 +471,7 @@ npm run publish-assets   # uploads the fingerprinted assets to the Spaces bucket
 npm run fcaptcha     # runs the FCaptcha server locally on port 3001, for the human check (see The FCaptcha service)
 npm run deploy       # starts a production deployment of main and follows it (needs DIGITALOCEAN_TOKEN)
 npm run file-manifest -- <project>   # writes a file manifest of a git project (see File manifest below)
+npm run voting-instructions   # writes devScripts/VOTING-INSTRUCTIONS.md: every Voting Instruction a poll card can show, numbered and titled by poll state, viewer, face and place, bold and italics as on the card
 npx tsx devScripts/favicon-ico.ts    # regenerates src/public/favicon.ico from favicon.svg (see Site icon below)
 ```
 
@@ -894,7 +905,7 @@ wizard, **Who can vote**. Its three options store these settings:
 |---|---|---|
 | **Poll Visibility** | `Public Poll` / `Private Poll` | A public poll can appear on TRENDING and in search results for everyone. A private poll reaches only the people it is shared with, through their My PRIVATE POLLS tab |
 | **Sharing Mode** (private polls only) | `Anyone With The Link` / `Invitation Only` | Whether anyone holding the poll's link may take part, or only the addresses on its invited list |
-| **Anonymous Votes** (private polls only) | `Yes` / `No` | `Yes` (the default) hides who voted for which choice, and the voting side of the card says "Votes are anonymous." `No` shows the names, without addresses, in the **Who voted** panel of the maximized poll to everyone who may see its results — its creator, its invitees, people it was shared with by link — and to administrators. A public poll never shows names |
+| **Anonymous Votes** (private polls only) | `Yes` / `No` | `Yes` (the default) hides who voted for which choice, `No` shows the names, without addresses, in the **Who voted** panel of the maximized poll to everyone who may see its results — its creator, its invitees, people it was shared with by link — and to administrators. A public poll never shows names |
 
 **Anyone you send the link to** is `Private Poll` with `Anyone With The Link`, **Only people
 you invite** is `Private Poll` with `Invitation Only`, and **Everyone on CrowdPoll** is

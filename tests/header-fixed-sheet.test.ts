@@ -55,7 +55,10 @@ describe("the header-fixed sheet", () => {
 
   it("reserves space for the fixed chrome in .container's top padding, at both breakpoints", () => {
     expect(sheet).toContain(".container{ padding-top:calc(32px + var(--fixed-chrome-height,0px)); }");
-    expect(flat(sheet)).toContain("@media (max-width: 640px){ .container{ padding-top:calc(20px + var(--fixed-chrome-height,0px)); } }");
+    // Above phones, under a Tab Bar: 14px between the bar's bevel and the first cards.
+    expect(flat(sheet)).toContain("@media not all and (max-width: 640px){ body.has-tab-bar .tab-bar-wrap{ margin-bottom:0; } " +
+      "body.has-tab-bar .container{ padding-top:calc(14px + var(--tab-bar-bevel-height) + var(--fixed-chrome-height,0px)); } }");
+    expect(flat(sheet)).toContain("@media (max-width: 640px){ .container{ padding-top:calc(18px + var(--fixed-chrome-height,0px)); } }");
   });
 
   it("pins a background behind the Hamburger and Refresh row from 900 px down, so cards scroll under it", () => {

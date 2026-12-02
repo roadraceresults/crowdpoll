@@ -18,7 +18,7 @@ card's client state and the rules that derive it ([research.md](research.md) R5,
 | `ownPoll` | the viewer created the poll |
 | `canVote`, `voteBlockedReason` | the server's verdict for this viewer |
 
-Viewer inputs: `signedIn` (`opts.isSignedIn()`), `mayVote` (signed in, no `viewerBlockedReason()`), `touchOnly`
+Viewer inputs: `signedIn` (`opts.isSignedIn()`), `mayVote` (signed in, no `viewerBlockedReason()`), `blockedReason` (that reason, when signed in), `touchOnly`
 (`(pointer: coarse)` and no `(any-pointer: fine)`).
 
 ## Voting Instruction
@@ -47,27 +47,28 @@ paused.
 
 | Condition | Line |
 |---|---|
-| `Private Poll` + `Invitation Only`, viewer is not the creator | `You have been invited to vote in this poll.` |
-| `Private Poll` + `Invitation Only`, `ownPoll` | `Only the people you invite may vote in this poll.` |
-| `Private Poll` + `Anyone With The Link` | `Anyone with the link may vote in this poll.` |
-| `Public Poll` | `Anybody may vote in this poll.` |
+| `Private Poll` + `Invitation Only`, viewer is not the creator | `This is a Private Poll: you have been invited. Only people who have been invited may vote in or view this poll.` |
+| `Private Poll` + `Invitation Only`, `ownPoll` | `This is a Private Poll: only people you invite may vote in or view this poll.` |
+| `Private Poll` + `Anyone With The Link` | `This is a Private Poll: only those who have been sent the link may vote in or view this poll.` |
+| `Public Poll` | `This is a Public Poll: anybody may vote in or view this poll.` |
 
 ### How to vote (first matching row)
 
-`<verb>` = `press` when `touchOnly`, else `click`.
+`<verb>` = `tap` when `touchOnly`, else `click`.
 
 | # | Condition | Front face | Voting face |
 |---|---|---|---|
+| 0 | `signedIn`, not `mayVote`, a `blockedReason`, state is not `CLOSED` | the reason | the reason |
 | 1 | state is not `OPEN` (closed, waiting, editing) | *(none)* | *(none)* |
 | 2 | not `signedIn` | `Log in to vote.` | `Log in to vote.` |
 | 3 | not `mayVote` | *(none)* | *(none)* |
-| 4 | `Final-Vote Poll` and `myChoiceIds` not empty | `You have already voted for <voted>. This poll does not allow a vote to be changed.` | `You have already voted for <voted>. This poll does not allow a vote to be changed. There are <n> choices.` |
-| 4a | `myChoiceIds` not empty (a changeable vote) | `You have voted for <voted>. Select a choice below to change your vote.` | *(rows 5 and 6)* |
+| 4 | `Final-Vote Poll` and `myChoiceIds` not empty | `You voted: <voted>. This poll does not allow a vote to be changed.` | `You voted: <voted>. This poll does not allow a vote to be changed.` |
+| 4a | `myChoiceIds` not empty (a changeable vote) | `You voted: <voted>. To change your vote, <verb> a bar below. Then change your selection[s] followed by "Cast this vote". You may change your vote any number of times until voting closes.` On a `Single-Choice Poll` whose front shows every bar (no **More choices** row): `You voted: <voted>. To change this, select a choice below, followed by "Cast this vote". You may change your vote any number of times until voting closes.`: the bar is the new selection (TWEAK79, TWEAK84). | *(rows 5 and 6)* |
 | 5 | `Single-Choice Poll` | `Select one of the <n> choices below. Then <verb> "Cast this vote".` | `Select one of the <n> choices below. Then <verb> "Cast this vote".` |
 | 6 | `Multiple-Choice Poll` | `Select one of the <n> choices below. Then <verb> "Cast this vote". <rule>` | `Select one or more of the <n> choices below. Then <verb> "Cast these votes". <rule>` |
 
-`<rule>` is `This is a multiple-choice poll. After voting you may not change your vote.` on a `Final-Vote Poll`, and
-`This is a multiple-choice poll. You may change your vote any number of times until voting closes.` otherwise.
+`<rule>` is `You may select more than one choice. After voting you may not change your vote.` on a `Final-Vote Poll`, and
+`You may select more than one choice. You may change your vote any number of times until voting closes.` otherwise.
 The front face names "Cast this vote" because a click there opens the ballot with that one choice selected.
 `<voted>` names the recorded choices in the poll's order, each label in double quotes and in italics (`em.voting-instruction-choice`):
 `"A"`, `"A" and "B"` or `"A", "B" and "C"`. A recorded choice no longer in the poll is skipped; with none left, ` for <voted>` is left out.
@@ -82,6 +83,10 @@ The front face names "Cast this vote" because a click there opens the ballot wit
 Box state: `collapsed` (clamped; "read more..." shown beside a half-width last line only when the text overflows) ↔
 `expanded` ("read less" at the end).
 Kept across re-renders of the same card.
+In the phone layout a grid card's box keeps its 1.5 lines (TWEAK91) and never expands: "read more..." opens the floating
+panel instead (TWEAK86). Floating panel state: `closed` ↔ `open` (one per page; `top`, its distance from the card's
+top, kept between 0 and the card's height less its own, and kept across flips); its text is the grid instruction of
+the face shown. Not stored.
 
 ## Ballot selection
 
@@ -97,7 +102,8 @@ Kept across re-renders of the same card.
 
 ```text
 guest                     → /login
-editing / blocked         → show the message, stay
+editing                   → show the message, stay
+blocked                   → stay (the Voting Instructions say why)
 held                      → nothing
 ballotRows > 10 or today's rule → maximized voting face, else compact voting face
 results leave choices out → (More choices, or a collapsed Show all) choiceId dropped

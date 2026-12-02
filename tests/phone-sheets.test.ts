@@ -123,7 +123,6 @@ describe("touch targets in the phone layout (contract P3)", () => {
   /** A control that is itself at least 64px tall across its container. */
   const ROWS: Record<string, string[]> = {
     "phone-m3.css": [".card-shell-body label.checkbox", ".card-shell-body .settings-group label"],
-    "phone-card-m3.css": [".extras-tab"]
   };
 
   for (const [sheet, selectors] of Object.entries(HALOED)) {
@@ -175,17 +174,29 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(declarationsOf(css, "#tabBar .tab-more")).toContain("display:none;");
   });
 
-  it("phone-card-m3.css: the maximized card's extras tabs on the outline colour, rounded like the notes, every label in the text colour", () => {
-    const tabMenu = read("single-column-m3.css");
+  it("phone-card-m3.css: the Poll Tab Menu in its own tokens, which start at the main tab bar's colours in both schemes (TWEAK131)", () => {
     const css = read("phone-card-m3.css");
-    expect(declarationsOf(css, ".extras-tabs")).toContain("border-radius:var(--md-sys-shape-corner-small);background:var(--md-sys-color-outline-variant);");
-    expect(declarationsOf(read("pollCard-m3.css"), ".maximized-notes")).toContain("border-radius:var(--md-sys-shape-corner-small);");
-    expect(declarationsOf(css, ".extras-tab")).toContain("color:var(--md-sys-color-on-surface);");
-    // The control green is 1.26:1 on the Dark outline colour, so the open tab is marked by its underline alone.
-    expect(declarationsOf(css, ".extras-tab.is-active")).toBe("color:var(--md-sys-color-on-surface);");
-    expect(declarationsOf(css, ".extras-tab.is-active::after")).toContain("background:var(--md-sys-color-on-surface);");
-    const disabled = declarationsOf(tabMenu, '.tab-menu-item[aria-disabled="true"]').match(/color:[^;]+;/)![0];
-    expect(declarationsOf(css, '.extras-tab[aria-disabled="true"]')).toContain(disabled);
+    const tokens = read("m3-tokens.css");
+    expect(declarationsOf(css, ".extras-tabs")).toContain("background:var(--crowdpoll-poll-tab-background);");
+    expect(declarationsOf(css, ".extras-tab")).toContain("color:var(--crowdpoll-poll-tab-text);");
+    expect(declarationsOf(css, ".extras-tab .tab-icon")).toContain("color:var(--crowdpoll-poll-tab-icon);");
+    expect(declarationsOf(css, ".extras-tab.is-active")).toBe("color:var(--crowdpoll-poll-tab-active-text);");
+    expect(declarationsOf(css, ".extras-tab.is-active .tab-icon")).toBe("color:var(--crowdpoll-poll-tab-active-icon);");
+    expect(declarationsOf(css, ".extras-tab.is-active::after")).toContain("background:var(--crowdpoll-poll-tab-active-indicator);");
+    expect(declarationsOf(css, '.extras-tab[aria-disabled="true"]')).toContain("color:var(--crowdpoll-poll-tab-disabled-text);");
+    expect(declarationsOf(css, '.extras-tab[aria-disabled="true"] .tab-icon')).toBe("color:var(--crowdpoll-poll-tab-disabled-icon);");
+    for (const [token, value] of [
+      ["background", "var(--tab-bar-background)"],
+      ["text", "var(--tab-text)"],
+      ["icon", "var(--tab-text)"],
+      ["active-text", "var(--tab-active-text)"],
+      ["active-icon", "var(--tab-active-text)"],
+      ["active-indicator", "var(--tab-indicator)"],
+      ["disabled-text", "color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)"],
+      ["disabled-icon", "color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent)"]
+    ]) {
+      expect(tokens.split(`--crowdpoll-poll-tab-${token}:${value};`), token).toHaveLength(3);
+    }
   });
 
   it("pollCard-m3.css: the maximized notes in a card's notes colours", () => {
@@ -245,10 +256,25 @@ describe("touch targets in the phone layout (contract P3)", () => {
   }
 
   for (const selector of [".card-face .more-row", ".card-face .show-all-row"]) {
-    it(`phone-card-m3.css: ${selector} is a 52px row whose outline is drawn 8px inside it`, () => {
+    it(`phone-card-m3.css: ${selector} is a 48px tap target drawing a 32px Log In shaped button, as wide as its label (TWEAK108)`, () => {
       const css = read("phone-card-m3.css");
-      expect(declarationsOf(css, selector)).toContain("min-height:52px");
+      expect(declarationsOf(css, selector)).toContain("min-height:48px");
+      expect(declarationsOf(css, selector)).toContain("width:auto");
       expect(declarationsOf(css, selector + "::before")).toContain("inset:8px0");
+      expect(declarationsOf(css, selector + "::before")).toContain("border-radius:var(--md-sys-shape-corner-full)");
+      // TWEAK110: the drawn button is the control green under a label in its on-colour.
+      expect(declarationsOf(css, selector + "::before")).toContain("background:var(--crowdpoll-color-control)");
+      expect(declarationsOf(css, selector + "::before")).toContain("z-index:-1");
+      expect(declarationsOf(css, selector)).toContain("color:var(--crowdpoll-color-on-control)");
+      expect(declarationsOf(css, selector)).toContain("isolation:isolate");
+      // TWEAK116: the foot row of both lists; TWEAK119: the drawn button's bottom on the row's bottom, 4px above the foot.
+      expect(css).toContain(".card-face :is(.results-list, .voting-list) > .more-item{ flex:0 0 auto; margin-block:-4px -8px; display:flex; justify-content:flex-end; }");
+      expect(css).toContain(".card-front .bar-scroll-wrap:has(.more-item:not(.is-top-row)){ margin-bottom:4px; }");
+      // TWEAK126: on a maximized card Add your own choice sits above the first bar, at the right.
+      expect(css).toContain(".card-face :is(.results-list, .voting-list) > .more-item.is-top-row{ margin-block:-8px -4px; }");
+      expect(css).toContain(".card-face .more-item.is-top-row > .add-own-btn{ margin-right:0; }");
+      // TWEAK119: the label sits 1px higher, so it looks centred in the drawn button.
+      expect(declarationsOf(css, selector)).toContain("padding:024px2px");
     });
   }
 
@@ -484,7 +510,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
 describe("the extras tab bar and the Submit bar", () => {
   it("shows them in the phone layout only", () => {
     const base = read("tabs.css").replace(/\s+/g, " ");
-    expect(base).toContain(".extras-tabs, .vote-bar{ display:none; }");
+    expect(base).toContain(".extras-tabs, .maximized-actions, .vote-bar{ display:none; }");
     const phone = read("phone-card-m3.css");
     expect(declarationsOf(phone, ".extras-tabs")).toContain("display:flex");
     expect(declarationsOf(phone, ".vote-bar")).toContain("display:flex");
@@ -492,58 +518,70 @@ describe("the extras tab bar and the Submit bar", () => {
     expect(phone).not.toContain("extras-header");
   });
 
-  it("shows only the section whose tab is selected", () => {
+  it("shows only the section whose tab is selected, alone in the card's place, under a menu that stays under the header (TWEAK131)", () => {
     const phone = read("phone-card-m3.css");
     for (const extra of ["notes", "voters", "graph"]) {
       expect(declarationsOf(phone, `.maximized-space-right:not([data-shown="${extra}"]) > .maximized-${extra}`), extra).toContain("display:none");
     }
+    // TWEAK139/TWEAK140: on another tab the card shows its head (title and menu) and, in its body, the section.
+    expect(phone).toContain('.maximized-card-grid:is([data-shown="notes"], [data-shown="graph"], [data-shown="voters"]) .maximized-card-flip .card-front > :not(.poll-title-wrap, .maximized-space-right),');
+    expect(phone).toContain('.maximized-card-grid:is([data-shown="results"], [data-shown="vote"]) .maximized-space-right{ display:none; }');
+    expect(phone).toContain(".maximized-card-flip .card-front > .maximized-space-right{ margin-top:0; }");
+    expect(phone).not.toContain("border-bottom-left-radius:0; border-bottom-right-radius:0;");
+    // TWEAK133/TWEAK139: the Share and Follow row takes the menu's old place on the back arrow's row, 15px under the tab bar.
+    const row = declarationsOf(phone, ".maximized-actions");
+    expect(row).toContain("position:sticky");
+    expect(row).toContain("top:calc(var(--fixed-chrome-height-tabs,0px)+15px)");
+    expect(row).toContain("margin:calc(var(--fixed-chrome-height-tabs,0px)-var(--fixed-chrome-height,0px)-15px)-8px12px54px");
+    expect(row).toContain("z-index:40");
+    expect(row).toContain("justify-content:flex-end");
+    const button = declarationsOf(phone, ".maximized-actions > button");
+    expect(button).toContain("color:var(--crowdpoll-color-control)");
+    expect(button).toContain("background:transparent");
+    expect(phone).toContain(".maximized-card-viewport .maximized-card-flip .card-face .poll-title-row :is(.share-btn, .bookmark-btn){ display:none; }");
+    // TWEAK139: the menu in the card's head, square at the bottom over a rule.
+    const menu = declarationsOf(phone, ".extras-tabs");
+    expect(menu).not.toContain("position:sticky");
+    expect(phone).toContain(".maximized-card-flip .card-face .poll-title-wrap:has(> .extras-tabs){ padding-bottom:0; border-bottom:2px solid var(--md-sys-color-on-surface); }");
+    expect(menu).toContain("border-radius:var(--md-sys-shape-corner-small)var(--md-sys-shape-corner-small)00");
+    expect(declarationsOf(read("phone-m3.css"), ".back-arrow-bar")).toContain("padding-inline:16px");
+    expect(declarationsOf(read("phone-m3.css"), ".back-arrow")).toContain("width:48px");
+    // TWEAK133: a maximized card's bar labels a little smaller than the grid's.
+    expect(read("phone-card-m3.css")).toContain(".maximized-card-flip .card-face .result-row.is-phone{ --bar-font-size:calc(var(--md-sys-typescale-label-large-size) * 1.125); }");
   });
 
-  it("styles the extras tabs as the Home tab bar's tabs", () => {
+  it("styles the Poll Tab Menu's items as the Home tab bar's on a phone: the icon with the wrapped label beside it (TWEAK131)", () => {
     const phone = read("phone-card-m3.css");
-    const home = read("header-tab-bar-m3.css");
     const homePhone = read("phone-m3.css");
     const tab = declarationsOf(phone, ".extras-tab");
-    expect(declarationsOf(homePhone, "#tabBar .tab")).toContain("font-size:calc(var(--md-sys-typescale-label-small-size)-2px)");
-    expect(tab).toContain("font-size:var(--md-sys-typescale-label-small-size)");
-    expect(tab).toContain("line-height:var(--md-sys-typescale-label-small-line-height)");
-    for (const declaration of ["font-weight:500", "letter-spacing:var(--md-sys-typescale-title-small-tracking)"]) {
-      expect(declarationsOf(home, ".tab-bar .tab"), declaration).toContain(declaration);
+    const home = declarationsOf(homePhone, "#tabBar .tab");
+    for (const declaration of [
+      "min-height:50px",
+      "font-size:calc(var(--md-sys-typescale-label-small-size)-2px)",
+      "line-height:calc(var(--md-sys-typescale-label-small-line-height)-3px)",
+      "letter-spacing:-0.02em"
+    ]) {
+      expect(home, declaration).toContain(declaration);
       expect(tab, declaration).toContain(declaration);
     }
-    expect(declarationsOf(home, ".tab-bar .tab")).toContain("color:var(--tab-text)");
-    expect(tab).toContain("color:var(--md-sys-color-on-surface-variant)");
-    expect(declarationsOf(home, ".tab-bar .tab.is-active")).toContain("color:var(--tab-active-text)");
-    expect(declarationsOf(phone, ".extras-tab.is-active")).toContain("color:var(--crowdpoll-color-control)");
+    expect(tab).toContain("flex-direction:row");
     for (const declaration of ["left:0", "right:0", "bottom:0", "height:5px", "border-radius:5px5px00"]) {
-      expect(declarationsOf(home, ".tab-bar .tab.is-active::after"), declaration).toContain(declaration);
-    }
-    for (const declaration of ["bottom:0", "height:3px", "border-radius:3px3px00"]) {
       expect(declarationsOf(phone, ".extras-tab.is-active::after"), declaration).toContain(declaration);
     }
-    for (const sheet of ["header-tab-bar-m3.css", "single-column-m3.css", "phone-m3.css", "phone-admin-m3.css"]) {
-      expect(readFileSync(path.join(publicDir, sheet), "utf8"), sheet).not.toMatch(/(#tabBar|\.admin-tab-bar) \.tab\.is-active::after\{/);
-    }
-    expect(declarationsOf(home, ".tab-bar .tab.is-active::after")).toContain("background:var(--tab-indicator)");
-    expect(declarationsOf(phone, ".extras-tab.is-active::after")).toContain("background:var(--crowdpoll-color-control)");
-    const greyed = "color:color-mix(insrgb,var(--md-sys-color-on-surface)38%,transparent)";
-    expect(declarationsOf(home, '.tab-bar .tab[aria-disabled="true"]')).toContain(greyed);
-    expect(declarationsOf(phone, '.extras-tab[aria-disabled="true"]')).toContain(greyed);
-    expect(declarationsOf(home, ".tab-bar-wrap::after")).toContain("background:var(--tab-bar-divider)");
-    expect(declarationsOf(phone, ".extras-tabs")).toContain("border-bottom:1pxsolidvar(--md-sys-color-outline-variant)");
   });
 
-  it("draws the extras tabs' icons half as large again as the Home tab bar's", () => {
+  it("draws the Poll Tab Menu's icons at the Home tab bar's size (TWEAK131)", () => {
     const icon = declarationsOf(read("phone-card-m3.css"), ".extras-tab .tab-icon");
     const homeIcon = declarationsOf(read("phone-m3.css"), "#tabBar .tab .tab-icon");
     for (const side of ["width", "height"]) {
       expect(homeIcon).toContain(`${side}:20px`);
-      expect(icon).toContain(`${side}:30px`);
+      expect(icon).toContain(`${side}:20px`);
     }
   });
 
   it("sizes the bar labels from the label-large token", () => {
-    expect(declarationsOf(read("phone-card-m3.css"), ".card-face .result-row.is-phone > .result-label")).toContain("font-size:calc(var(--md-sys-typescale-label-large-size) * 1.25)");
+    // TWEAK138: a phone bar's size goes on the row; pollCard-m3.css applies the bar tokens' size scale to it.
+    expect(declarationsOf(read("phone-card-m3.css"), ".card-face .result-row.is-phone")).toContain("--bar-font-size:calc(var(--md-sys-typescale-label-large-size)*1.25)");
     expect(declarationsOf(read("phone-card-m3.css"), ".card-face .vote-row.is-phone > .vote-label")).toContain("font-size:calc(var(--md-sys-typescale-label-large-size) * 1.25)");
   });
 
@@ -710,5 +748,13 @@ describe("the card title beside the icons in the phone layout", () => {
     expect(css).toContain(".card-face .poll-title-row.has-share.has-bookmark + .poll-subtitle{ padding-right:112px; }");
     expect(css).toContain(".card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle:empty{ display:block; }");
     expect(css).not.toMatch(/\.has-(bookmark|share)[^{]*\.poll-title::before/);
+  });
+});
+
+describe("the maximized view on a phone (TWEAK95)", () => {
+  it("drops the back arrow 4px and leaves 12px between the tab bar and the card", () => {
+    // TWEAK133: the 36px arrow centred on the Poll Tab Menu's row, which starts 15px under the tab bar.
+    expect(declarationsOf(read("phone-m3.css"), ".tab-bar-wrap .maximized-back-bar .maximized-back")).toBe("position:relative;top:22px;");
+    expect(declarationsOf(read("phone-card-m3.css"), ".maximized-card-grid")).toBe("display:block;padding-top:12px;");
   });
 });

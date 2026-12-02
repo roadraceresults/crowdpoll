@@ -105,7 +105,7 @@ npx vitest run -t "name of the test"   # tests matching a name
 - A new top-level client file is transformed by the build; a client script must not depend on its own internal names or
   source text at run time, and a new build package is an exact-version `devDependency`.
 - `m3-assets.test.ts` pins each page's stylesheets (`LAYER_ORDER`); M3 layers hold only M3 tokens, no literal font sizes.
-- A colour change keeps every Required pair and Frozen colour of `COLOR-CONTRAST.md`, in both schemes;
+- A colour change keeps every Required pair and Frozen colour of `devScripts/COLOR-CONTRAST.md`, in both schemes;
   `tests/color-contrast.test.ts` reads those tables and checks them against `m3-tokens.css` and `pollCard.js`.
 - A back arrow or Cancel that leaves a page goes through `window.SiteBack` (`backArrow.js`), never its own
   `history.back()`; a new home tab joins `TAB_NAMES` in `tabs.js`, and tab changes use `replaceState`, never `pushState`.

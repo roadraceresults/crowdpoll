@@ -57,12 +57,24 @@
 .card-viewport:not(.card-shell-viewport) .card-face .poll-title-wrap :is(.poll-title, .poll-subtitle){ color:var(--card-head-text); }
 .card-viewport:not(.card-shell-viewport) .card-face .poll-title-wrap :is(.share-btn, .maximize-btn, .bookmark-btn:not([aria-pressed="true"])){ color:var(--card-head-icon); }
 
-.card-face .result-label,
-.card-face .result-pct,
 .card-face .vote-label{
   font-family:var(--crowdpoll-branding-poll-labels-font);
   font-weight:var(--md-sys-typescale-label-large-weight);
   letter-spacing:var(--md-sys-typescale-label-large-tracking);
+}
+/* TWEAK138: a result bar's label and percentage, from the bar tokens (m3-tokens.css, Light and Dark); the row
+   carries its size as --bar-font-size (pollCard.js above phones, phone-card-m3.css on a phone). */
+.card-face .result-label{
+  font-family:var(--crowdpoll-bar-label-font);
+  font-weight:var(--crowdpoll-bar-label-weight);
+  letter-spacing:var(--crowdpoll-bar-label-tracking);
+  font-size:calc(var(--bar-font-size, var(--md-sys-typescale-label-large-size)) * var(--crowdpoll-bar-label-size-scale));
+}
+.card-face .result-pct{
+  font-family:var(--crowdpoll-bar-pct-font);
+  font-weight:var(--crowdpoll-bar-pct-weight);
+  letter-spacing:var(--crowdpoll-bar-pct-tracking);
+  font-size:calc(var(--bar-font-size, var(--md-sys-typescale-label-large-size)) * var(--crowdpoll-bar-pct-size-scale));
 }
 .card-face .vote-label{ font-family:var(--crowdpoll-branding-title-font); color:var(--md-sys-color-on-surface); }
 
@@ -89,6 +101,9 @@
   font-size:var(--md-sys-typescale-label-large-size);
   line-height:var(--md-sys-typescale-label-large-line-height);
   letter-spacing:var(--md-sys-typescale-label-large-tracking);
+  /* TWEAK125: a ring in the label's colour inside the pill, the card's filled button look. */
+  outline:2px solid currentColor;
+  outline-offset:-5px;
 }
 .card-face .btn-vote:disabled{
   background:color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
@@ -135,7 +150,18 @@
 .card-face .actions--top[hidden]{ display:none; }
 /* The front's last row (bars, More choices, the add-your-own row) sits 8px above the card foot. */
 .card-front .bar-scroll-wrap{ margin-bottom:8px; }
+.card-back .bar-scroll-wrap{ margin-bottom:8px; }
 /* Where a vote can be cast, a bar opens the ballot on its choice. */
+/* TWEAK113: a result bar's 1px edge, drawn over its fill and text; only the Dark scheme sets --result-edge. */
+.card-face .result-row::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  z-index:4;
+  border-radius:inherit;
+  box-shadow:inset 0 0 0 1px var(--result-edge, transparent);
+  pointer-events:none;
+}
 .card-face .result-row.is-votable{ cursor:pointer; }
 .card-face .result-row.is-votable:focus-visible{
   outline:3px solid var(--crowdpoll-color-control);
@@ -263,13 +289,10 @@
 
 .card-face .poll-totals,
 .card-face .poll-voted,
-.card-face .poll-anonymous,
 .card-face .poll-listed-because,
-.card-face .poll-ballot-rules,
 .card-face .poll-closed-message,
 .card-face .poll-editing-message,
-.card-face .poll-state-message,
-.card-face .poll-blocked-message{
+.card-face .poll-state-message{
   font-family:var(--crowdpoll-branding-labels-font);
   font-weight:var(--md-sys-typescale-body-small-weight);
   font-size:var(--md-sys-typescale-body-small-size);
@@ -279,19 +302,40 @@
 }
 .card-face .poll-totals{ font-family:var(--crowdpoll-branding-title-font); }
 .card-face .poll-voted,
-.card-face .poll-anonymous,
 .card-face .poll-vote-notice,
-.card-face .poll-listed-because,
-.card-face .poll-ballot-rules{ color:var(--md-sys-color-outline); }
-/* Each face's foot (the count and the notes beside and under it) is in the card's text colour, as its title and
-   subtitle are, in both schemes. The ballot's count is in italics, like its notes. */
-.card-back .card-foot .poll-totals{ font-style:italic; }
+.card-face .poll-listed-because{ color:var(--md-sys-color-outline); }
+/* The front's foot (the count and the notes beside and under it) is in the card's text colour, as its title and
+   subtitle are, in both schemes. The voting face has no foot. */
 .card-face .card-foot .poll-totals,
 .card-face .card-foot .poll-voted,
 .card-face .card-foot .poll-vote-notice,
-.card-face .card-foot .poll-listed-because,
-.card-face .card-foot .poll-anonymous,
-.card-face .card-foot .poll-ballot-rules{ color:var(--md-sys-color-on-surface); }
+.card-face .card-foot .poll-listed-because{ color:var(--md-sys-color-on-surface); }
+/* TWEAK87: on every device the foot is one run of text, wrapping only when it must: the count, You voted (or the vote
+   notice) and why the poll is listed, each in its own colour, face and style, separated by bullets (pollCard.js marks
+   every shown part after the first .is-foot-follower). */
+.card-face .card-foot{ text-align:left; }
+.card-face .card-foot-row{ display:contents; }
+.card-face .card-foot .poll-totals,
+.card-face .card-foot .poll-voted,
+.card-face .card-foot .poll-vote-notice,
+.card-face .card-foot .poll-listed-because{
+  display:inline;
+  margin:0;
+  text-align:left;
+  white-space:normal;
+}
+.card-face .card-foot .poll-totals[hidden],
+.card-face .card-foot .poll-voted[hidden],
+.card-face .card-foot .poll-vote-notice[hidden],
+.card-face .card-foot .poll-listed-because[hidden],
+.card-face .card-foot .poll-totals:empty{ display:none; }
+.card-face .card-foot .is-foot-follower::before,
+.card-face .card-foot .card-foot-item + .card-foot-item::before{
+  content:'\2022';
+  display:inline-block;
+  margin:0 0.4em;
+  font-style:normal;
+}
 .card-face .poll-vote-error{
   font-family:var(--crowdpoll-branding-labels-font);
   font-weight:500;
@@ -365,35 +409,57 @@
   outline:3px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
+/* TWEAK125: the filled buttons' focus thickens their inner ring (with the focus state layer). */
+.card-face .btn-vote:focus-visible{
+  outline:3px solid currentColor;
+  outline-offset:-6px;
+}
 
 /* Above phones: the title's lines are as tall as its type, shorter than Maximize, so the space kept for it reaches
    its foot and a second line wraps clear of it; and the wide more-choices and show-all rows. */
 @media not all and (max-width: 640px){
   .card-face .poll-title-row .poll-title::before{ height:max(1lh, calc(var(--title-icon-size) - 5px)); }
-  .card-face .results-list > .more-item{ flex:0 0 auto; }
+  .card-face :is(.results-list, .voting-list) > .more-item{ flex:0 0 auto; }
+  /* TWEAK108: a button shaped as Log In (32px, fully rounded, 24px sides), as wide as its label, at the row's right;
+     never taller than the row, whose height is a bar's. */
+  .card-face .more-item{ display:flex; align-items:center; justify-content:flex-end; }
+  /* TWEAK116: Add your own choice takes the foot row's left end, More choices its right. */
+  .card-face .more-item > .add-own-btn{ margin-right:auto; }
+  /* TWEAK126: on a maximized card, alone above the first bar, at the right. */
+  .card-face .more-item.is-top-row > .add-own-btn{ margin-right:0; }
+  /* TWEAK112: with More choices shown, the bar area ends 4px above the foot (-4px here + the foot's 8px); pollCard.js
+     (MORE_ROW_FOOT_GAIN) counts the 12px this gives. */
+  .card-front .bar-scroll-wrap.has-more-row{ margin-bottom:-4px; }
   .card-face .more-row,
-  .card-face .show-all-row{
+  .card-face .show-all-row,
+  .card-face .add-own-btn{
     position:relative;
     display:flex;
     align-items:center;
     justify-content:center;
-    width:100%;
-    height:100%;
-    padding:0;
-    border:1px solid var(--md-sys-color-outline-variant);
-    border-radius:8px;
+    width:auto;
+    height:min(32px, 100%);
+    padding:0 24px;
+    border:0;
+    border-radius:var(--md-sys-shape-corner-full);
+    white-space:nowrap;
     overflow:hidden;
-    background:transparent;
-    color:var(--crowdpoll-color-control);
+    /* TWEAK110: filled in the control green. */
+    background:var(--crowdpoll-color-control);
+    color:var(--crowdpoll-color-on-control);
+    /* TWEAK121: More choices and Add your own choice the same size. */
+    font-size:var(--md-sys-typescale-label-large-size);
     font-family:var(--crowdpoll-branding-labels-font);
     font-weight:var(--md-sys-typescale-label-large-weight);
     letter-spacing:var(--md-sys-typescale-label-large-tracking);
+    /* TWEAK125: the inner ring at rest, inside the pill where the bar area cannot clip it. */
+    outline:2px solid var(--crowdpoll-color-on-control);
+    outline-offset:-5px;
     cursor:pointer;
   }
-  .card-face .more-item.is-compact > .more-row,
-  .card-face .more-item.is-compact > .show-all-row{ border-radius:2px; }
   .card-face .more-row::before,
-  .card-face .show-all-row::before{
+  .card-face .show-all-row::before,
+  .card-face .add-own-btn::before{
     content:'';
     position:absolute;
     inset:0;
@@ -403,25 +469,30 @@
     transition:opacity 0.15s ease;
   }
   .card-face .more-row:hover::before,
-  .card-face .show-all-row:hover::before{ opacity:var(--md-sys-state-hover-state-layer-opacity); }
+  .card-face .show-all-row:hover::before,
+  .card-face .add-own-btn:hover::before{ opacity:var(--md-sys-state-hover-state-layer-opacity); }
   .card-face .more-row:focus-visible::before,
-  .card-face .show-all-row:focus-visible::before{ opacity:var(--md-sys-state-focus-state-layer-opacity); }
+  .card-face .show-all-row:focus-visible::before,
+  .card-face .add-own-btn:focus-visible::before{ opacity:var(--md-sys-state-focus-state-layer-opacity); }
   .card-face .more-row:active::before,
-  .card-face .show-all-row:active::before{ opacity:var(--md-sys-state-pressed-state-layer-opacity); }
+  .card-face .show-all-row:active::before,
+  .card-face .add-own-btn:active::before{ opacity:var(--md-sys-state-pressed-state-layer-opacity); }
   .card-face .more-row:focus-visible,
-  .card-face .show-all-row:focus-visible{
-    outline:3px solid var(--crowdpoll-color-control);
-    outline-offset:-3px;
+  .card-face .show-all-row:focus-visible,
+  .card-face .add-own-btn:focus-visible{
+    /* TWEAK124/125: inside the pill, in its label's colour, thicker than the resting ring. */
+    outline:3px solid var(--crowdpoll-color-on-control);
+    outline-offset:-6px;
   }
 }
 
 /* On trial: 450px in all, no longer 500px plus room for two lines of notes (556px). */
 .card-flip{ min-height:450px; }
-/* The line spacing of the notes and Voting Instruction boxes: a multiple of their font size, one token for the
-   poll grid and one for the maximized card. The read more cut-outs are one such line tall. */
-.card-face :is(.poll-notes, .voting-instruction){ --notes-line:calc(var(--crowdpoll-notes-poll-grid-line-height) * 1em); }
-.maximized-card-viewport .card-face :is(.poll-notes, .voting-instruction){ --notes-line:calc(var(--crowdpoll-notes-maximized-line-height) * 1em); }
+/* The line spacing of the notes and Voting Instruction boxes: a multiple of their font size, one token each for the
+   poll grid and for the maximized card, set in each box's rule and overridden on the maximized card below the
+   Voting Instruction's rule. The read more cut-outs are one such line tall. */
 .card-face .poll-notes{
+  --notes-line:calc(var(--crowdpoll-notes-poll-grid-line-height) * 1em);
   position:relative;
   margin:0 0 6px;
   padding:5px 0 5px 14px;
@@ -435,7 +506,7 @@
   color:var(--md-sys-color-on-surface);
 }
 .card-face .poll-notes[hidden]{ display:none; }
-/* Up to one and a half lines: notes that overflow stop halfway along the second line, in an ellipsis, and read more
+/* Up to one and three quarter lines (TWEAK129): notes that overflow stop three quarters along the second line, in an ellipsis, and read more
    sits in the other half. The text box is a flex item so the spacer's 100% height resolves; the spacer pushes the
    half-width cut down to the last line. */
 .card-face .poll-notes{ cursor:pointer; }
@@ -459,19 +530,21 @@
   display:block;
   float:right;
   clear:both;
-  width:50%;
+  /* TWEAK129: a quarter of the last line (one and three quarter lines), never narrower than read more. */
+  width:max(25%, 92px);
   height:var(--notes-line);
 }
 .card-face .poll-notes-more{
   position:absolute;
-  right:8px;
+  /* TWEAK127: at the box's right edge, 8px of hover pill each side of the label. */
+  right:0;
   bottom:2px;
   display:flex;
   align-items:center;
   gap:4px;
   min-height:20px;
   margin:0;
-  padding:0 12px;
+  padding:0 8px;
   border:0;
   border-radius:var(--md-sys-shape-corner-full);
   background:var(--poll-notes-background);
@@ -479,7 +552,7 @@
   font-family:var(--crowdpoll-branding-labels-font);
   font-weight:700;
   font-size:var(--md-sys-typescale-body-medium-size);
-  letter-spacing:var(--md-sys-typescale-label-medium-tracking);
+  letter-spacing:calc(var(--md-sys-typescale-label-medium-tracking) * -1.0); 
   color:var(--crowdpoll-color-control);
   cursor:pointer;
 }
@@ -493,22 +566,27 @@
 }
 .maximized-card-viewport .poll-notes{ display:none; }
 
-/* How to vote, under the notes on the front and under the title on the ballot: in the notes' box, type and clamp,
+/* How to vote, under the notes on the front and under the title on the ballot: in the notes' box, size and clamp, in the labels' face (TWEAK82),
    its lines flowing as one paragraph after the question mark and the bold label. */
 .card-face .voting-instruction{
+  --notes-line:calc(var(--crowdpoll-voting-instruction-poll-grid-line-height) * 1em);
   position:relative;
   margin:0 0 6px;
   padding:5px 0 5px 14px;
   border-radius:var(--md-sys-shape-corner-small);
   background:var(--poll-notes-background);
-  font-family:var(--crowdpoll-notes-font);
-  font-weight:var(--crowdpoll-notes-weight);
+  font-family:var(--crowdpoll-voting-instruction-font);
+  font-weight:var(--crowdpoll-voting-instruction-weight);
   font-size:var(--crowdpoll-notes-size);
   line-height:var(--notes-line);
-  letter-spacing:var(--crowdpoll-notes-tracking);
+  letter-spacing:var(--crowdpoll-voting-instruction-tracking);
   color:var(--md-sys-color-on-surface);
 }
+.maximized-card-viewport .card-face .voting-instruction{ --notes-line:calc(var(--crowdpoll-voting-instruction-maximized-line-height) * 1em); }
 .card-face .voting-instruction[hidden]{ display:none; }
+.card-front :is(.poll-notes, .voting-instruction){ padding-left:6px; }
+/* TWEAK130: the Voting Instruction's text clear of the box's right edge (read more keeps its place at the edge). */
+.card-face .voting-instruction:not([hidden]){ padding-right:6px; }
 .card-face .voting-instruction-frame{ display:flex; }
 .card-face .voting-instruction-text{
   display:-webkit-box;
@@ -529,7 +607,8 @@
   display:block;
   float:right;
   clear:both;
-  width:50%;
+  /* TWEAK129: a quarter of the last line (one and three quarter lines), never narrower than read more. */
+  width:max(25%, 92px);
   height:var(--notes-line);
 }
 .card-face .voting-instruction-icon{
@@ -537,7 +616,8 @@
   height:1.15em;
   margin-right:4px;
   vertical-align:-0.2em;
-  color:var(--crowdpoll-green-100-percent);
+  color:var(--crowdpoll-color-alternate-control);
+  --paper:var(--crowdpoll-color-on-alternate-control);
 }
 .card-face .voting-instruction-line + .voting-instruction-line::before{ content:' '; }
 /* A voted choice's label, in its quotes. */
@@ -556,14 +636,15 @@
 }
 .card-face .voting-instruction-more{
   position:absolute;
-  right:8px;
+  /* TWEAK127: at the box's right edge, 8px of hover pill each side of the label. */
+  right:0;
   bottom:2px;
   display:flex;
   align-items:center;
   gap:4px;
   min-height:20px;
   margin:0;
-  padding:0 12px;
+  padding:0 8px;
   border:0;
   border-radius:var(--md-sys-shape-corner-full);
   background:var(--poll-notes-background);
@@ -571,13 +652,16 @@
   font-family:var(--crowdpoll-branding-labels-font);
   font-weight:700;
   font-size:var(--md-sys-typescale-body-medium-size);
-  letter-spacing:var(--md-sys-typescale-label-medium-tracking);
+  letter-spacing:calc(var(--md-sys-typescale-label-medium-tracking) * -1.0);
   color:var(--crowdpoll-color-control);
   cursor:pointer;
 }
 .card-face .voting-instruction-more[hidden]{ display:none; }
 /* Read more and read less light as the notes' read more does: the brand green with white text (6.45:1). */
 .card-face .voting-instruction-more:hover{ background:var(--crowdpoll-green-100-percent); color:#FFFFFF; }
+/* TWEAK114: in Dark, read more (and read less) is the colour of the box's text until hovered; the hover is unchanged. */
+:root[data-theme="dark"] .card-face .poll-notes:not(:hover) .poll-notes-more,
+:root[data-theme="dark"] .card-face .voting-instruction-more:not(:hover){ color:var(--md-sys-color-on-surface); }
 .card-face .voting-instruction-more:focus-visible{
   outline:3px solid var(--crowdpoll-color-control);
   outline-offset:2px;
@@ -658,7 +742,9 @@
   font-weight:var(--crowdpoll-notes-weight);
   letter-spacing:var(--crowdpoll-notes-tracking);
   font-size:var(--crowdpoll-notes-large-size);
-  line-height:var(--md-sys-typescale-body-large-line-height);
+  /* TWEAK118: the maximized card shows its notes here (its own notes box is hidden), so this is where the notes'
+     maximized line spacing applies. */
+  line-height:calc(var(--crowdpoll-notes-maximized-line-height) * 1em);
   color:var(--md-sys-color-on-surface);
   overflow-wrap:anywhere;
 }
@@ -696,11 +782,11 @@
   padding:12px 16px;
   border-radius:var(--md-sys-shape-corner-small);
   background:var(--poll-notes-background);
-  font-family:var(--crowdpoll-notes-font);
-  font-weight:var(--crowdpoll-notes-weight);
-  letter-spacing:var(--crowdpoll-notes-tracking);
+  font-family:var(--crowdpoll-voting-instruction-font);
+  font-weight:var(--crowdpoll-voting-instruction-weight);
+  letter-spacing:var(--crowdpoll-voting-instruction-tracking);
   font-size:var(--crowdpoll-notes-large-size);
-  line-height:calc(var(--crowdpoll-notes-maximized-line-height) * 1em);
+  line-height:calc(var(--crowdpoll-voting-instruction-maximized-line-height) * 1em);
   color:var(--md-sys-color-on-surface);
   overflow-wrap:anywhere;
 }
@@ -710,7 +796,8 @@
   height:1.15em;
   margin-right:4px;
   vertical-align:-0.2em;
-  color:var(--crowdpoll-green-100-percent);
+  color:var(--crowdpoll-color-alternate-control);
+  --paper:var(--crowdpoll-color-on-alternate-control);
 }
 .maximized-instruction .voting-instruction-choice{ font-style:italic; }
 
@@ -846,4 +933,85 @@
   }
   .card-viewport.is-lifted.is-held:not(.maximized-card-viewport) .card-face::after,
   .card-viewport.is-settling:not(.is-lifted):not(.maximized-card-viewport) .card-face::after{ animation:none; }
+}
+
+/* The floating Voting Instructions, on every device (TWEAK86, TWEAK115): over its card (pollCard.js sets left, width
+   and top; on a phone edge to edge across the screen), above the cards below it and under the fixed header; dragged up
+   and down within the card. */
+.card-viewport.has-instruction-float{ z-index:2; }
+.voting-instruction-float,
+.add-own-float{
+  position:absolute;
+  z-index:3;
+  box-sizing:border-box;
+  padding:12px 14px;
+  background:var(--poll-notes-background);
+  box-shadow:var(--md-sys-elevation-3);
+  font-family:var(--crowdpoll-voting-instruction-font);
+  font-weight:var(--crowdpoll-voting-instruction-weight);
+  font-size:var(--crowdpoll-notes-size);
+  line-height:calc(var(--crowdpoll-voting-instruction-poll-grid-line-height) * 1em);
+  letter-spacing:var(--crowdpoll-voting-instruction-tracking);
+  color:var(--md-sys-color-on-surface);
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+  cursor:grab;
+}
+/* TWEAK129: 4px more room on the Voting Instructions panel's right, on every device. */
+.card-viewport > .voting-instruction-float{ padding-right:18px; }
+.voting-instruction-float.is-dragging,
+.add-own-float.is-dragging{ cursor:grabbing; }
+/* TWEAK114: in Dark, the floating panel has a 1px border the colour of its text. */
+:root[data-theme="dark"] :is(.voting-instruction-float, .add-own-float){ border:1px solid var(--md-sys-color-on-surface); }
+.voting-instruction-float[hidden],
+.add-own-float[hidden]{ display:none; }
+.voting-instruction-float .voting-instruction-icon{
+  width:1.15em;
+  height:1.15em;
+  margin-right:4px;
+  vertical-align:-0.2em;
+  color:var(--crowdpoll-color-alternate-control);
+  --paper:var(--crowdpoll-color-on-alternate-control);
+}
+/* The first lines stop short of the X; the lines below it run out to the right margin. The box opened in full in the
+   maximized view closes with the same X, laid out the same way (TWEAK101). */
+.card-face .voting-instruction.is-closable .voting-instruction-text::before,
+.voting-instruction-float-text::before{
+  content:'';
+  float:right;
+  width:44px;
+  height:22px;
+}
+.voting-instruction-float .voting-instruction-line + .voting-instruction-line::before{ content:' '; }
+.voting-instruction-float .voting-instruction-choice{ font-style:italic; }
+.card-face .voting-instruction.is-closable{ padding-right:6px; }
+.card-face .voting-instruction.is-closable .voting-instruction-text::after{ display:none; }
+.card-face .voting-instruction-close[hidden]{ display:none; }
+.card-face .voting-instruction-close,
+.voting-instruction-float-close{
+  position:absolute;
+  top:6px;
+  right:6px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:24px;
+  height:24px;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:var(--md-sys-shape-corner-full);
+  background:var(--crowdpoll-color-control);
+  color:var(--crowdpoll-color-on-control);
+  cursor:pointer;
+}
+.card-face .voting-instruction-close svg,
+.voting-instruction-float-close svg{ width:18px; height:18px; }
+.card-face .voting-instruction-close::after,
+.voting-instruction-float-close::after{ content:''; position:absolute; inset:-12px; }
+.card-face .voting-instruction-close:focus-visible,
+.voting-instruction-float-close:focus-visible{
+  outline:3px solid var(--crowdpoll-color-control);
+  outline-offset:2px;
 }

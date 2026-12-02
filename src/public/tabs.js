@@ -308,7 +308,7 @@
         onBookmark: (pid, bookmarked) => toggleBookmark(pid, bookmarked),
         onMaximize: (pid, how) => maximize(pid, Object.assign({ fromCard: true }, how)),
         onMinimize: () => closeMaximized(),
-        onFace: syncVoteBar,
+        onFace: (pid, face) => { syncVoteBar(); followFace(pid, face); },
         onSelection: syncVoteBar,
         choiceBounds: {
           minChoices: (config && config.minChoices) || 2,
@@ -396,11 +396,17 @@
         if (!template) return null;
         maximizedEl = template.content.firstElementChild.cloneNode(true);
         maximizedEl.querySelectorAll(".extras-tab").forEach((tab) => {
+          // Poll Results and Vote show the card itself (TWEAK131); the others a section of their own.
           const content = maximizedEl.querySelector(".maximized-" + tab.dataset.extra);
-          content.id = "maximized-" + tab.dataset.extra + "-" + cardOpts.tab;
-          tab.setAttribute("aria-controls", content.id);
+          if (content) {
+            content.id = "maximized-" + tab.dataset.extra + "-" + cardOpts.tab;
+            tab.setAttribute("aria-controls", content.id);
+          }
           tab.addEventListener("click", () => showExtra(tab.dataset.extra));
         });
+        // TWEAK139: Share and Follow beside the back arrow press the card's own buttons.
+        maximizedEl.querySelector(".maximized-share")?.addEventListener("click", () => pressInCard(".share-btn"));
+        maximizedEl.querySelector(".maximized-follow")?.addEventListener("click", () => pressInCard(".bookmark-btn"));
         gridEl.after(maximizedEl);
         if (typeof ResizeObserver === "function") {
           panelWatcher = new ResizeObserver(() => schedulePanels());
@@ -409,6 +415,71 @@
         }
       }
       return maximizedEl;
+    }
+
+    /* TWEAK139: the row on the back arrow's line holds copies of the card's Share and Follow, kept in step with the
+       card's own (shown or not, pressed or not, their names), which they press. */
+    let actionsWatcher = null;
+    function pressInCard(selector) {
+      const card = maximizedPid !== null ? mounted.get(maximizedPid) : null;
+      if (!card) return;
+      const face = card.isFlipped ? ".card-back " : ".card-front ";
+      card.element.querySelector(face + selector)?.click();
+    }
+
+    function copyActions(card) {
+      const pairs = [[".maximized-share", ".card-front .share-btn"], [".maximized-follow", ".card-front .bookmark-btn"]];
+      pairs.forEach(([mine, theirs]) => {
+        const copy = maximizedEl.querySelector(mine);
+        const source = card && card.element.querySelector(theirs);
+        if (!copy) return;
+        copy.hidden = !source || source.hidden;
+        if (!source) return;
+        for (const name of ["aria-label", "title", "aria-pressed"]) {
+          const value = source.getAttribute(name);
+          if (value === null) copy.removeAttribute(name);
+          else copy.setAttribute(name, value);
+        }
+      });
+    }
+
+    function watchActions(card) {
+      actionsWatcher?.disconnect();
+      actionsWatcher = null;
+      copyActions(card);
+      if (!card || typeof MutationObserver !== "function") return;
+      actionsWatcher = new MutationObserver(() => copyActions(card));
+      card.element.querySelectorAll(".card-front .share-btn, .card-front .bookmark-btn").forEach((button) => {
+        actionsWatcher.observe(button, { attributes: true, attributeFilter: ["hidden", "aria-label", "title", "aria-pressed"] });
+      });
+    }
+
+    /* TWEAK139: while maximized, the Poll Tab Menu sits in the head of the face shown (the ballot's on Vote), so the
+       poll's title stays above every tab; closing the view puts it back in the view, after the Share and Follow row. */
+    function placeMenu(card) {
+      const menu = maximizedEl.querySelector(".extras-tabs");
+      if (!menu) return;
+      const head = card && card.element.querySelector((extraShown === "vote" ? ".card-back" : ".card-front") + " .poll-title-wrap");
+      if (head) {
+        if (menu.parentNode !== head) head.appendChild(menu);
+        return;
+      }
+      const actions = maximizedEl.querySelector(".maximized-actions");
+      if (actions && menu.previousElementSibling !== actions) actions.after(menu);
+    }
+
+    /* TWEAK140: in the phone layout the sections (Voting Trend, Who Voted, Articles) show in the card's body, under its
+       head, as the bars do on Poll Results; outside it, and once the view closes, the column is back beside the card. */
+    function placeSections(card) {
+      const right = maximizedEl.querySelector(".maximized-space-right");
+      if (!right) return;
+      const head = card && window.PollCard.isPhoneLayout() ? card.element.querySelector(".card-front > .poll-title-wrap") : null;
+      if (head) {
+        if (head.nextElementSibling !== right) head.after(right);
+        return;
+      }
+      const rule = maximizedEl.querySelector(":scope > .col-rule");
+      if (rule && rule.nextElementSibling !== right) rule.after(right);
     }
 
     /* The maximized view's panels, in their order: Voting Instructions, Who voted, the line graph, the notes. */
@@ -438,6 +509,7 @@
       const panels = panelsInOrder();
       const card = maximizedPid !== null ? mounted.get(maximizedPid) : null;
       const held = document.activeElement;
+      placeSections(card && !maximizedEl.hidden ? card : null);
       panels.forEach((panel) => right.appendChild(panel));
       let split = panels.length;
       if (card && !maximizedEl.hidden && !window.PollCard.isPhoneLayout()) {
@@ -477,7 +549,9 @@
       if (how.fromCard) setMaximizedStep(pid, stepHeld);
       else if (stepHeld && !how.viaHistory) dropMaximizedStep();
       if (!how.fromCard && !how.viaHistory && !document.body.dataset.pollPage) history.replaceState(history.state, "", addressWithPoll(pid));
-      extraShown = how.open || null;
+      // TWEAK131: the Poll Tab Menu opens on Vote when a bar opened the view, on Articles from the notes line,
+      // and on Poll Results otherwise (Maximize, More choices).
+      extraShown = how.open || (how.face === "vote" ? "vote" : "results");
       notesAsked = how.open === "notes";
       returnScrollY = window.scrollY;
       maximizedPid = pid;
@@ -497,6 +571,7 @@
       syncNotes(pid, detail);
       syncVoters(pid, detail);
       syncVoteBar();
+      watchActions(card);
       panelWatcher?.observe(card.element);
       arrangePanels();
       shownMaximizeButton(card.element).focus();
@@ -512,12 +587,9 @@
       const extrasTop = extras.getBoundingClientRect().top;
       if (extrasTop <= chrome + (window.innerHeight - chrome) / 2) return;
       // The notes are the last panel on the right: they are brought up to just under the fixed header.
-      if (!window.PollCard.isPhoneLayout()) {
-        window.scrollTo(0, window.scrollY + extrasTop - chrome - 16);
-        return;
-      }
-      const actionsTop = card.element.querySelector(".card-front .actions").getBoundingClientRect().top;
-      window.scrollTo(0, window.scrollY + actionsTop - chrome - 16);
+      // In the phone layout they are the Articles tab, shown alone under the Poll Tab Menu (TWEAK131): nothing to scroll.
+      if (window.PollCard.isPhoneLayout()) return;
+      window.scrollTo(0, window.scrollY + extrasTop - chrome - 16);
     }
 
     /* In the phone layout the extras share a tab bar, one shown at a time, and the Who voted report and the graph are asked for when theirs is first shown. */
@@ -525,19 +597,21 @@
       return window.PollCard.isPhoneLayout() && extraShown !== extra;
     }
 
-    /* The tab shown is the one asked for while the poll has it, else the leftmost the poll has. */
+    /* TWEAK131: the Poll Tab Menu. Poll Results and Vote are the card's two faces, the others a section shown alone
+       in the card's place. The tab shown is the one asked for while it can be used, else Poll Results; Vote can be
+       used while the viewer may open the ballot (or has it open). */
     function syncExtras(pid, detail) {
       if (pid !== maximizedPid || !detail) return;
+      const card = mounted.get(pid);
       const has = {
+        results: true,
+        vote: Boolean(card) && (card.isFlipped || card.mayVote()),
         notes: Boolean(detail.notesPreviewHtml),
         voters: Boolean(window.WhoVoted?.qualifies?.(detail)),
         graph: Boolean(detail.lineGraphEnabled)
       };
       const tabs = Array.from(maximizedEl.querySelectorAll(".extras-tab"));
-      if (!has[extraShown]) {
-        const first = tabs.find((tab) => has[tab.dataset.extra]);
-        extraShown = first ? first.dataset.extra : null;
-      }
+      if (!has[extraShown]) extraShown = "results";
       tabs.forEach((tab) => {
         const shown = tab.dataset.extra === extraShown;
         if (has[tab.dataset.extra]) tab.removeAttribute("aria-disabled");
@@ -546,17 +620,44 @@
         tab.setAttribute("aria-selected", String(shown));
       });
       maximizedEl.querySelector(".maximized-space-right").dataset.shown = extraShown || "";
+      maximizedEl.dataset.shown = extraShown || "";
+      placeMenu(card);
+      placeSections(card);
     }
 
-    function showExtra(extra) {
-      const card = mounted.get(maximizedPid);
+    /* Vote turns the card to its ballot, with the flip, from any other tab; Poll Results (or any section) from Vote
+       turns it back, once unsaved choices are settled. */
+    async function showExtra(extra) {
+      const pid = maximizedPid;
+      const card = mounted.get(pid);
       const detail = card && card.detail();
-      if (!detail || maximizedEl.querySelector('.extras-tab[data-extra="' + extra + '"]').getAttribute("aria-disabled") === "true") return;
+      if (!detail || extra === extraShown || maximizedEl.querySelector('.extras-tab[data-extra="' + extra + '"]').getAttribute("aria-disabled") === "true") return;
+      if (extraShown === "vote" && !(await card.showResultsFace())) return;
+      if (pid !== maximizedPid) return;
       extraShown = extra;
       notesAsked = false;
-      syncExtras(maximizedPid, detail);
-      syncLineGraph(maximizedPid, card, detail);
-      syncVoters(maximizedPid, detail);
+      syncExtras(pid, detail);
+      syncLineGraph(pid, card, detail);
+      syncVoters(pid, detail);
+      if (extra !== "vote") return;
+      // The card is shown first, so the flip that follows is seen.
+      void card.element.offsetWidth;
+      card.openBallot(null);
+      if (!card.isFlipped) {
+        extraShown = "results";
+        syncExtras(pid, detail);
+      }
+    }
+
+    /* The active tab follows the card's face: a bar, Cast this vote or the ballot's back arrow turn it (TWEAK131). */
+    function followFace(pid, face) {
+      if (pid !== maximizedPid || !maximizedEl) return;
+      const card = mounted.get(pid);
+      const detail = card && card.detail();
+      if (face === "vote") extraShown = "vote";
+      else if (extraShown === "vote") extraShown = "results";
+      else return;
+      syncExtras(pid, detail);
     }
 
     // The graph is drawn only while the poll's setting is on. A setting switched on while the
@@ -623,6 +724,9 @@
 
     function restore(options = {}) {
       if (!maximizedPid) return;
+      placeMenu(null);
+      placeSections(null);
+      watchActions(null);
       window.PollLineGraph?.unmount();
       graphPid = null;
       clearNotes();

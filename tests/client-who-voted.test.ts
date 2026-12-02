@@ -404,13 +404,15 @@ describe("structure", () => {
     const view = template.content.firstElementChild!.cloneNode(true) as Element;
     const right = view.querySelector(".maximized-space-right")!;
     expect(Array.from(right.children).map((child) => child.className)).toEqual([
-      "extras-tabs",
       "maximized-instruction",
       "maximized-voters",
       "maximized-graph",
       "maximized-notes"
     ]);
-    expect(Array.from(right.querySelectorAll<HTMLElement>(".extras-tab")).map((tab) => tab.dataset.extra)).toEqual(["notes", "graph", "voters"]);
+    // TWEAK131: the Poll Tab Menu, in its order; TWEAK139: after the Share and Follow row, the view's first child.
+    expect(view.firstElementChild!.className).toBe("maximized-actions");
+    expect(view.firstElementChild!.nextElementSibling!.className).toBe("extras-tabs");
+    expect(Array.from(view.querySelectorAll<HTMLElement>(".extras-tab")).map((tab) => tab.dataset.extra)).toEqual(["results", "vote", "graph", "voters", "notes"]);
   });
 
   it("keeps the panel's look in M3 tokens with no height cap or scrolling of its own", () => {

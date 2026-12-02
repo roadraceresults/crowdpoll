@@ -172,22 +172,41 @@
 
 <template id="maximizedCardGrid">
   <div class="maximized-card-grid">
-    <div class="col-rule" aria-hidden="true"></div>
-    <div class="maximized-space-right">
-      <div class="extras-tabs" role="tablist" aria-label="More about this poll">
-        <button type="button" class="extras-tab" role="tab" data-extra="notes" aria-label="Read More" aria-selected="false" aria-disabled="true">
-          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>
-          Read<br>More
+    <!-- TWEAK139: in the phone layout, the card's Share and Follow on the back arrow's row (they press the card's own). -->
+    <div class="maximized-actions">
+      <button type="button" class="maximized-share" aria-label="Share poll" title="Share poll" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+      </button>
+      <button type="button" class="maximized-follow" aria-pressed="false" aria-label="Follow" title="Follow this Poll" hidden>
+        <svg class="watch-icon watch-icon--off" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#watching-eye"/></svg>
+        <svg class="watch-icon watch-icon--on" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#watching-eye-on"/></svg>
+      </button>
+    </div>
+    <!-- TWEAK131: the Poll Tab Menu, shown in the phone layout only; TWEAK139: moved into the card's head while maximized. -->
+    <div class="extras-tabs" role="tablist" aria-label="Poll Tab Menu">
+        <button type="button" class="extras-tab" role="tab" data-extra="results" aria-label="Poll Results" aria-selected="false" aria-disabled="true">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h16"/><path d="M7 16v-5"/><path d="M12 16V6"/><path d="M17 16V9"/></svg>
+          <span class="extras-tab-label">Poll<br>Results</span>
         </button>
-        <button type="button" class="extras-tab" role="tab" data-extra="graph" aria-label="Polling History" aria-selected="false" aria-disabled="true">
+        <button type="button" class="extras-tab" role="tab" data-extra="vote" aria-label="Vote" aria-selected="false" aria-disabled="true">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13h18v8H3z"/><path d="M7 13V3h10v10"/><path d="m9.5 8 2 2 3.5-3.5"/></svg>
+          <span class="extras-tab-label">Vote</span>
+        </button>
+        <button type="button" class="extras-tab" role="tab" data-extra="graph" aria-label="Voting Trend" aria-selected="false" aria-disabled="true">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="m7 15 3.5-3.5 2.5 2.5L17 10"/><path d="M14 10h3v3"/></svg>
-          Polling<br>History
+          <span class="extras-tab-label">Voting<br>Trend</span>
         </button>
         <button type="button" class="extras-tab" role="tab" data-extra="voters" aria-label="Who Voted" aria-selected="false" aria-disabled="true">
           <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#who-voted-people"/></svg>
-          Who<br>Voted
+          <span class="extras-tab-label">Who<br>Voted</span>
         </button>
-      </div>
+        <button type="button" class="extras-tab" role="tab" data-extra="notes" aria-label="Articles" aria-selected="false" aria-disabled="true">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>
+          <span class="extras-tab-label">Articles</span>
+        </button>
+    </div>
+    <div class="col-rule" aria-hidden="true"></div>
+    <div class="maximized-space-right">
       <section class="maximized-instruction" aria-label="Voting Instructions" hidden></section>
       <section class="maximized-voters" aria-labelledby="maximizedVotersHeading" hidden></section>
       <div class="maximized-graph"></div>

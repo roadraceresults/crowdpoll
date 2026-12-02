@@ -374,6 +374,13 @@ describe("the tab bar as M3 scrollable tabs", () => {
     expect(css).not.toMatch(/\.tab-bar \.tab\{[^}]*flex-direction:column/);
   });
 
+  it("hides the Tab Bar's Refresh at every width; the kebab menu's Refresh presses it", () => {
+    const css = readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8");
+    expect(css).toMatch(/\.tab-bar-wrap \.tab-refresh--icon\{\s*display:none;/);
+    const scroll = readFileSync(path.resolve("src/public/tabBarScroll.js"), "utf8");
+    expect(scroll).toContain('document.getElementById("refreshBtn")');
+  });
+
   it("pulls the bar left by the tab's padding, so the first tab's icon starts under the logo", () => {
     const css = readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8");
     expect(css).toMatch(/\.tab-bar \.tab\{[^}]*padding:0 16px;/);

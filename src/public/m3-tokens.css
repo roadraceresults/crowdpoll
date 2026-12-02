@@ -58,6 +58,10 @@
   
   --crowdpoll-color-alternate-control:var(--crowdpoll-tan-light);
   --crowdpoll-color-on-alternate-control:#000000;
+  --crowdpoll-color-alternate-control-medium:var(--crowdpoll-tan-medium);
+  --crowdpoll-color-on-alternate-control-medium:#000000;
+  --crowdpoll-color-alternate-control-dark:var(--crowdpoll-tan-dark);
+  --crowdpoll-color-on-alternate-control-dark:#FFFFFF;
 
   --crowdpoll-color-light-control:var(--crowdpoll-green-10-percent);   /* tinted areas: panels, dialogs, even rows, fields */
   --crowdpoll-color-on-light-control:var(--crowdpoll-green-100-percent); /* text on them */
@@ -83,7 +87,7 @@
 
 /* The scheme aliases the rest of the site reads, for each scheme. These blocks outrank the
    legacy :root palettes of tabs.css, pollCard.css and site.css, which load later.
-   Contrast rules they keep: COLOR-CONTRAST.md */
+   Contrast rules they keep: devScripts/COLOR-CONTRAST.md */
 :root:not([data-theme="dark"]){
   --paper:#ffffff; 
   --paper-raised:#FFFFFF;
@@ -114,6 +118,15 @@
   --tab-text:var(--crowdpoll-green-100-percent);                          /* Tab Bar: other tabs */
   --tab-active-text:var(--header-paper-raised);                      /* Tab Bar: the open tab */
   --tab-indicator:var(--header-paper-raised);                        /* Tab Bar: the open tab's underline */
+  /* TWEAK131: the Poll Tab Menu of a maximized card in the phone layout, set at the main tab bar's colours. */
+  --crowdpoll-poll-tab-background:var(--tab-bar-background);
+  --crowdpoll-poll-tab-text:var(--tab-text);
+  --crowdpoll-poll-tab-icon:var(--tab-text);
+  --crowdpoll-poll-tab-active-text:var(--tab-active-text);
+  --crowdpoll-poll-tab-active-icon:var(--tab-active-text);
+  --crowdpoll-poll-tab-active-indicator:var(--tab-indicator);
+  --crowdpoll-poll-tab-disabled-text:color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  --crowdpoll-poll-tab-disabled-icon:color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
 
   --poll-notes-background:#E0E0E0;                                    /* a card's notes and their Read more button */
 
@@ -138,14 +151,28 @@
 :root[data-theme="dark"]{
   color-scheme:dark;
 
+  /* TWEAK138: a result bar's text in Dark (Light's are with the type scale below). */
+  --crowdpoll-bar-label-font:var(--crowdpoll-branding-poll-labels-font);
+  --crowdpoll-bar-label-weight:var(--md-sys-typescale-label-large-weight);
+  --crowdpoll-bar-label-tracking:var(--md-sys-typescale-label-large-tracking);
+  --crowdpoll-bar-label-size-scale:1;
+  --crowdpoll-bar-pct-font:var(--crowdpoll-branding-poll-labels-font);
+  --crowdpoll-bar-pct-weight:var(--md-sys-typescale-label-large-weight);
+  --crowdpoll-bar-pct-tracking:var(--md-sys-typescale-label-large-tracking);
+  --crowdpoll-bar-pct-size-scale:1;
+
   --crowdpoll-color-control:var(--crowdpoll-green-100-percent);
   --crowdpoll-color-on-control:#FFFFFF;
-  --crowdpoll-color-control-on-card:var(--crowdpoll-green-50-percent);
-  --crowdpoll-color-on-control-on-card:#00391E;
+  --crowdpoll-color-control-on-card:var(--crowdpoll-green-100-percent);
+  --crowdpoll-color-on-control-on-card:#ffffff;
   --crowdpoll-on-selected-choice:#FFFFFF;
 
   --crowdpoll-color-alternate-control:var(--crowdpoll-tan-light);
   --crowdpoll-color-on-alternate-control:#000000;
+  --crowdpoll-color-alternate-control-medium:var(--crowdpoll-tan-medium);
+  --crowdpoll-color-on-alternate-control-medium:#000000;
+  --crowdpoll-color-alternate-control-dark:var(--crowdpoll-tan-dark);
+  --crowdpoll-color-on-alternate-control-dark:#FFFFFF;
 
   --md-sys-color-error:var(--crowdpoll-red);
   --md-sys-color-on-error:#ffffff;
@@ -167,7 +194,7 @@
   --md-sys-color-inverse-on-surface:#2C322D;
 
   --paper:#0A0E0B;
-  --paper-raised:#344534;
+  --paper-raised:#707070;
   --card-head-background:var(--crowdpoll-tan-light);
   --card-head-text:#000000;
   --card-head-icon:var(--crowdpoll-green-100-percent);
@@ -175,6 +202,7 @@
   --track:#313631;
   --choice-unselected:#313631;
   --choice-edge:var(--md-sys-color-outline);
+  --result-edge:#000000;                                              /* Dark only: a result bar's 1px edge (TWEAK113) */
   --muted:var(--md-sys-color-on-surface-variant);
   --shadow:none;
   --card-lift-edge:#4A90FF;
@@ -205,6 +233,15 @@
   --tab-text:var(--crowdpoll-green-50-percent);                           /* Tab Bar: other tabs */
   --tab-active-text:#ffffff;                      /* Tab Bar: the open tab */
   --tab-indicator:#ffffff;                        /* Tab Bar: the open tab's underline */
+  /* TWEAK131: the Poll Tab Menu of a maximized card in the phone layout, set at the main tab bar's colours. */
+  --crowdpoll-poll-tab-background:var(--tab-bar-background);
+  --crowdpoll-poll-tab-text:var(--tab-text);
+  --crowdpoll-poll-tab-icon:var(--tab-text);
+  --crowdpoll-poll-tab-active-text:var(--tab-active-text);
+  --crowdpoll-poll-tab-active-icon:var(--tab-active-text);
+  --crowdpoll-poll-tab-active-indicator:var(--tab-indicator);
+  --crowdpoll-poll-tab-disabled-text:color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  --crowdpoll-poll-tab-disabled-icon:color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
 
 
   --poll-notes-background:var(--crowdpoll-color-light-control); /* a card's notes and their Read more button */
@@ -242,8 +279,8 @@
   /* Result bars: the most card colour a bar's track may hold (the rest is the bar's fill), Light and Dark.
      pollCard.js lowers it, 5% at a time, until the track stands 1.5:1 from the card; lower values give deeper tracks.
      Read once when the page loads. */
-  --bar-track-tint:90%;               /* result bar track, Light */
-  --bar-track-tint-dark:80%;          /* result bar track, Dark */
+  /*--bar-track-tint:90%;*/               /* result bar track, Light */
+  /*--bar-track-tint-dark:80%;*/          /* result bar track, Dark */
   /* How far a track stands from the card (a contrast ratio, above 1, at most 3): lower gives paler tracks, so a
      bar's fill stands out more from its own track. */
   --bar-track-contrast:1.25;           /* result bar track, Light */
@@ -309,8 +346,18 @@
   --crowdpoll-notes-large-size:15px;
   /* The line spacing of the notes and Voting Instruction boxes, as a multiple of their font size:
      on the poll grid, and on the maximized card. */
-  --crowdpoll-notes-poll-grid-line-height:1.25;
-  --crowdpoll-notes-maximized-line-height:2;
+  --crowdpoll-notes-poll-grid-line-height:1.5;
+  --crowdpoll-notes-maximized-line-height:1.5;
+  /* The Voting Instruction's own line spacing, the same two places; it follows the notes until set apart. On the
+     maximized card it is set apart: 1.5 (TWEAK117, the 2 × 0.75 the rules used to apply). Every rule multiplies these
+     tokens by 1em, and nothing else, so a token is the line spacing it shows. */
+  --crowdpoll-voting-instruction-poll-grid-line-height:var(--crowdpoll-notes-poll-grid-line-height);
+  --crowdpoll-voting-instruction-maximized-line-height:1.5;
+  /* TWEAK81/TWEAK82: the Voting Instruction's face, on every card, panel and device: the labels' face (Carlito, 400 and
+     700 only), untracked, for readability when small. */
+  --crowdpoll-voting-instruction-font:var(--crowdpoll-branding-labels-font);
+  --crowdpoll-voting-instruction-weight:400;
+  --crowdpoll-voting-instruction-tracking:0em;
   /* The menus (avatar menu, the Tab Bar's menu): Roboto, the committed sans already used by the footer and the legal
      pages, at a medium weight like a newspaper's section bar. Set here for the menu redesign; no rule reads it yet. */
   --crowdpoll-menu-font:'Roboto', sans-serif;
@@ -356,6 +403,18 @@
   --md-sys-typescale-label-large-line-height:20px;
   --md-sys-typescale-label-large-weight:500;
   --md-sys-typescale-label-large-tracking:0.1px;
+
+  /* TWEAK138: a result bar's text: the choice's label and its percentage, each with its own font, weight, letter
+     spacing and size scale (x the bar's size: 9-16px with the bar's height above phones, Label Large x 1.25 on a
+     phone, x 1.125 on a maximized phone card). Dark sets its own in the Dark block. */
+  --crowdpoll-bar-label-font:var(--crowdpoll-branding-poll-labels-font);
+  --crowdpoll-bar-label-weight:var(--md-sys-typescale-label-large-weight);
+  --crowdpoll-bar-label-tracking:var(--md-sys-typescale-label-large-tracking);
+  --crowdpoll-bar-label-size-scale:1;
+  --crowdpoll-bar-pct-font:var(--crowdpoll-branding-poll-labels-font);
+  --crowdpoll-bar-pct-weight:var(--md-sys-typescale-label-large-weight);
+  --crowdpoll-bar-pct-tracking:var(--md-sys-typescale-label-large-tracking);
+  --crowdpoll-bar-pct-size-scale:1;
 
   --md-sys-typescale-label-medium-size:12px;
   --md-sys-typescale-label-medium-line-height:16px;

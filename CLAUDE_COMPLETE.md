@@ -79,7 +79,7 @@ What was built:
   `--md-sys-color-surface`, `#0F1511` in Dark) and the phone layout's `.maximized-graph` gets a `--paper-raised`
   background, so `lineGraph.js`'s `surfaceHex()` finds the card colour and a line equals its bar's fill; `lineGraph.js`
   is unchanged.
-- **The guideline is the test's data** (R10, R11): `COLOR-CONTRAST.md` holds the Frozen colours and Required pairs
+- **The guideline is the test's data** (R10, R11): `devScripts/COLOR-CONTRAST.md` holds the Frozen colours and Required pairs
   tables; `tests/color-contrast.test.ts` parses them, resolves each role per scheme through the cascade (Light alias
   block, legacy palettes, Light roles; Dark block, legacy, Light roles) one `var()` at a time, and checks every row;
   it also loads `pollCard.js` in a bare jsdom (no server, no database) and checks every palette, Yes/No and creator
@@ -256,7 +256,7 @@ Decisions that are easy to get wrong:
   controls or 64 px rows (R2, R3). The home tab bar's tabs are 64 px rows (56 px was planned), and the row under the
   bar is 64 px (R11). Sizes are layout pixels, the same at the 480 and the 640 px layout width.
 - **Scripts ask `PollCard.isPhoneLayout()`** (`matchMedia("(max-width: 640px)")`), not a CSS marker (R4).
-- **`essentialChoices`**: four leaders (all if ≤ 5) on the card, ten (all if ≤ 12) maximized, of which only those above 2%
+- **`essentialChoices`**: six leaders (all if ≤ 6) on a phone grid card (TWEAK102), ten (all if ≤ 12) maximized, of which only those above 2%
   (above 0% if ≤ 12) when any is (TWEAK05, on trial), own choices added after the leaders; the combined share shows on single-choice polls only; the voting side always lists every choice (R5). The maximized limits now apply at every width; above 640 px the card uses `fittingChoices`.
 - **Rows are marked `is-phone` and sized by the sheet**: `phoneBarLayout()` gives 30 px bars 8 px apart and 52 px
   voting rows; the script writes no font size on a phone row, `phone-card-m3.css` sets it from `label-large`. The

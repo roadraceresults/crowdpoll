@@ -14,7 +14,7 @@ findings and 2 clarifications. No Technical Context item was left open, so no ex
   `pollVisibility`, `pollSharingMode`, `choiceMode`, `voteMutability`, `ownPoll`, `myChoiceIds`, `canVote` and
   `voteBlockedReason`, everything the instruction needs.
 - **Alternatives considered**: composing the instruction on the server — rejected: it depends on the viewer's device
-  ("press"/"click") and locale (dates), and would add a field to every card payload.
+  ("tap"/"click") and locale (dates), and would add a field to every card payload.
 
 ## R2. One way into the ballot: `openBallot(choiceId)`
 

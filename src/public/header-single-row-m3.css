@@ -13,6 +13,10 @@
   .header-user{ white-space:nowrap; }
   #header-username{ min-width:0; max-width:300px; overflow:hidden; text-overflow:ellipsis; }
   .header-nav{ margin-left:auto; }
+  .site-header > .header-search,
+  .site-header > .header-search:focus-within{ height:32px; }
+  .site-header > .header-search > :is(.search-icon-btn, .header-search-clear){ width:32px; height:32px; }
+  .header-actions :is(.btn-header-ghost, .btn-header-primary){ height:32px; }
 
   @media (max-width: 767.98px){
     .site-header > .header-search{
@@ -25,7 +29,6 @@
 
   @media (max-width: 900px){
     .header-actions :is(.btn-header-ghost, .btn-header-primary){
-      height:32px;
       padding:0 16px;
       font-size:var(--md-sys-typescale-label-large-size);
     }

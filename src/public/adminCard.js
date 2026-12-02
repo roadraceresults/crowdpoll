@@ -2473,13 +2473,13 @@
     function buildFooter() {
       if (existing) return buildChangesFooter();
       const footer = el("div", "wizard-footer");
-      const cancel = el("button", "btn-header-ghost", "Cancel");
+      const cancel = el("button", "btn-header-ghost wizard-cancel", "Cancel");
       cancel.type = "button";
       cancel.setAttribute("aria-label", "Cancel setting up poll: " + current.title);
       // The wizard's Cancel awaits the page dialog too.
       cancel.addEventListener("click", () => { void requestCancel(); });
       const right = el("div", "wizard-footer-right");
-      const save = el("button", "btn-header-ghost", "Save");
+      const save = el("button", "btn-header-ghost wizard-save", "Save");
       save.type = "button";
       save.title = "Save and finish later";
       save.setAttribute("aria-label", "Save poll and finish later: " + current.title);
@@ -2523,12 +2523,12 @@
     // with a tooltip saying why, as Publish.
     function buildChangesFooter() {
       const footer = el("div", "wizard-footer");
-      const cancel = el("button", "btn-header-ghost", "Cancel");
+      const cancel = el("button", "btn-header-ghost wizard-cancel", "Cancel");
       cancel.type = "button";
       cancel.setAttribute("aria-label", "Cancel editing poll: " + current.title);
       cancel.addEventListener("click", () => { void requestCancel(); });
       const right = el("div", "wizard-footer-right");
-      const save = el("button", "btn-header-primary", "Save changes");
+      const save = el("button", "btn-header-primary wizard-save", "Save changes");
       save.type = "button";
       save.setAttribute("aria-label", "Save changes to poll: " + current.title);
       const choicesBlock = canChange("labels") ? choicesProblem() : "";

@@ -2,7 +2,7 @@
   .page{ min-width:480px; }
   .m3-ripple{ display:none; }
   .m3-ripple-host .m3-ripple{ display:block; }
-  .container{ padding-inline:16px; padding-bottom:40px; }
+  .container{ padding-inline:14px; padding-bottom:40px; }
   .tab-bar-wrap{ padding-inline:16px; }
 
   #site-header{ padding-inline:8px; }
@@ -137,7 +137,7 @@
   .tab-bar-wrap .tab-menu-btn svg{ width:24px; height:24px; }
   .tab-bar-wrap .tab-menu-btn::before{ left:4px; width:32px; height:32px; margin-top:-16px; }
   .tab-bar-wrap .maximized-back-bar{ left:16px; top:100%; padding:0; }
-  .tab-bar-wrap .maximized-back-bar .maximized-back{ position:relative; top:2px; }
+  .tab-bar-wrap .maximized-back-bar .maximized-back{ position:relative; top:22px; }
   .tab-bar-wrap:has(> #maximizedBack:not([hidden])) .tab-refresh--icon{ left:auto; right:72px; }
   .tab-menu{ top:100%; right:16px; min-width:280px; }
   .tab-menu-item .tab-icon{ width:28px; height:28px; }

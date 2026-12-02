@@ -89,7 +89,10 @@ describe("the avatar menu's icons", () => {
       expect(link.lastElementChild!.matches("span.avatar-menu-label")).toBe(true);
     }
     expect(item(menu!).querySelector(".avatar-menu-icon path")!.getAttribute("d")).toBe("M32 18v28M18 32h28");
-    expect(links[4]!.querySelector('.avatar-menu-icon circle[fill="#8093a7"]')).not.toBeNull();
+    // TWEAK120: Edit Profile's glyph takes the menu's colours, as the others do, in both schemes.
+    expect(links[4]!.querySelector('.avatar-menu-icon circle[fill="currentColor"]')).not.toBeNull();
+    expect(links[4]!.querySelectorAll('.avatar-menu-icon [fill="var(--paper)"]')).toHaveLength(2);
+    expect(menu!.querySelector('.avatar-menu-icon [fill="#8093a7"], .avatar-menu-icon [fill="#e8edf2"]')).toBeNull();
   });
 
   it("keeps the disabled Create Poll item's reason under its label", async () => {

@@ -260,10 +260,8 @@
 .card-foot-row{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
 .card-foot .poll-totals{ margin:0; }
 .poll-voted,
-.poll-anonymous,
 .poll-vote-notice,
-.poll-listed-because,
-.poll-ballot-rules{
+.poll-listed-because{
   font-family:var(--crowdpoll-branding-labels-font);
   font-style:italic;
   font-weight:500;
@@ -274,14 +272,10 @@
   text-align:right;
 }
 .poll-voted,
-.poll-anonymous,
 .poll-vote-notice{ flex:0 0 auto; margin-left:auto; }
-.poll-listed-because,
-.poll-ballot-rules{ margin-top:2px; }
+.poll-listed-because{ margin-top:2px; }
 .poll-voted[hidden],
-.poll-anonymous[hidden],
-.poll-listed-because[hidden],
-.poll-ballot-rules[hidden]{ display:none; }
+.poll-listed-because[hidden]{ display:none; }
 
 /* 007-closed-state: pollCard.css's reference rules for these elements
    (.live-link, and .btn-primary, which .submit-vote-btn carries) set
@@ -445,21 +439,6 @@
   font:inherit;
   cursor:pointer;
 }
-
-/* 012 FR-057: the viewer may not vote in this poll — banned, not invited, or it is
-   full. Shares the footer slot with the closed and editing messages and inherits the
-   same restrained treatment: this is information, not an error the voter caused. */
-.poll-blocked-message{
-  color:var(--muted);
-  font-family:var(--crowdpoll-branding-labels-font);
-  font-weight:1000;
-  font-size:clamp(14px, calc(1vw + 3px), 15.5px);
-  line-height:1.4;
-  min-height:28px;
-  display:flex;
-  align-items:center;
-}
-.poll-blocked-message[hidden]{ display:none; }
 
 /* 012 FR-058: a refused vote, on the back face. This one *is* a failure the voter
    just hit, so it reads as an error rather than as supporting information. */

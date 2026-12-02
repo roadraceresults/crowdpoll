@@ -97,7 +97,9 @@ async function mount(poll: Detail, layout: Layout, scripts: string[] = ["discard
   const el = card.element;
   if (layout.heights) {
     for (const wrap of [".results-scroll-wrap", ".voting-scroll-wrap"]) {
-      Object.defineProperty(el.querySelector(wrap)!, "clientHeight", { configurable: true, get: () => layout.heights });
+      // As the stylesheet does (TWEAK112), an area reaches 12px further down while More choices shows.
+      const area = el.querySelector(wrap)!;
+      Object.defineProperty(area, "clientHeight", { configurable: true, get: () => layout.heights! + (area.classList.contains("has-more-row") ? 12 : 0) });
     }
   }
   card.applyPoll(poll);

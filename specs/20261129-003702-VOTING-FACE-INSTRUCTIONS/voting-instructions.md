@@ -4,6 +4,7 @@ The **Voting Instructions** paragraph tells a viewer when voting opens or closes
 It is never stored. The card writes it again every time it renders, from the poll it holds and from who is looking.
 All of it lives in `src/public/pollCard.js`. The rules are summarised in [data-model.md](data-model.md#voting-instruction),
 and the markup contract is in [contracts/ui.md](contracts/ui.md) V8 to V11.
+To read every instruction the card can show, run `npm run voting-instructions`: it writes `devScripts/VOTING-INSTRUCTIONS.md`, one numbered entry per poll state, viewer, face and place, from `pollCard.js` itself, its bold words and voted choices' labels marked in Markdown as the card shows them (TWEAK99).
 
 ## 1. The markup
 
@@ -37,7 +38,7 @@ Both faces of the card use the same block, `VOTING_INSTRUCTION_MARKUP`, written 
 
 | Step | Function | What it does |
 |---|---|---|
-| 1 | `instructionViewer()` | Works out who is looking: `{ signedIn, mayVote, touchOnly }`. |
+| 1 | `instructionViewer()` | Works out who is looking: `{ signedIn, mayVote, blockedReason, touchOnly }`. |
 | 2 | `votingInstructionLines(poll, viewer, face)` | Returns the non-empty sentences of `[votingHowLine(poll, viewer, face), votingDatesLine(poll), votingWhoLine(poll)]`. `face` is `'front'` or `'voting'`. |
 | 3 | `syncVotingInstruction()` | Called from `render()`. It decides which faces show the block, builds each face's sentences, and passes them to `writeInstruction()`. |
 | 4 | `writeInstruction(block, lines, shown)` | Shows or hides the block, writes one span per sentence, and removes any spare span. |
@@ -78,23 +79,25 @@ editing message says voting is paused.
 
 | # | Poll | Exact text |
 |---|---|---|
-| 1 | `pollVisibility` is not `Private Poll` (a public poll) | `Anybody may vote in this poll.` |
-| 2 | `Private Poll`, `Invitation Only`, `ownPoll` is `true` (the creator) | `Only the people you invite may vote in this poll.` |
-| 3 | `Private Poll`, `Invitation Only`, anyone else | `You have been invited to vote in this poll.` |
-| 4 | `Private Poll`, any other sharing mode (`Anyone With The Link`) | `Anyone with the link may vote in this poll.` |
+| 0 | a logged-in viewer who may not vote (a `blockedReason`: no permission, removed, or not invited) | *(none)* |
+| 1 | `pollVisibility` is not `Private Poll` (a public poll) | `This is a Public Poll: anybody may vote in or view this poll.` |
+| 2 | `Private Poll`, `Invitation Only`, `ownPoll` is `true` (the creator) | `This is a Private Poll: only people you invite may vote in or view this poll.` |
+| 3 | `Private Poll`, `Invitation Only`, anyone else | `This is a Private Poll: you have been invited. Only people who have been invited may vote in or view this poll.` |
+| 4 | `Private Poll`, any other sharing mode (`Anyone With The Link`) | `This is a Private Poll: only those who have been sent the link may vote in or view this poll.` |
 
 ## 5. How to vote (`votingHowLine`), first in the paragraph
 
 While the card is maximized (`place` `'panel'`, or `'maximized'` for the card's own box), both faces read alike, after the
 closed, guest, blocked and final-vote rows below:
 `Select one [or more] of the <n> choices. Then <verb> "Cast this vote".` before a vote, and
-`You have voted for "A" and "B". Select one [or more] of the <n> choices to change your vote. Then <verb> "Cast this vote".`
-after one, with `Or "Remove this vote" if you are removing your vote.` on a Dynamic-Vote poll;
-a multiple-choice poll ("or more") adds `This is a multiple-choice poll.` and its change sentence.
+`You voted: "A". To change your vote, <verb> one of the other choices, followed by "Cast this vote".` after one
+(`You voted: "A" and "B". To change your vote, <verb> one or more of the <n> choices, followed by "Cast this vote".` on a
+multiple-choice poll; TWEAK85), with `Or <verb> "Remove this vote" if you are removing your selection.` on a Dynamic-Vote poll;
+a multiple-choice poll ("or more") adds `You may select more than one choice.` and its change sentence.
 The rows below are the grid's.
 
 `<n>` is the number of the poll's choices (`poll.choices.length`).
-`<verb>` is `press` when `touchOnly` is true, otherwise `click`.
+`<verb>` is `tap` when `touchOnly` is true, otherwise `click`.
 The first matching row wins.
 
 | # | Poll and viewer | Front face | Voting face |
@@ -102,26 +105,29 @@ The first matching row wins.
 | 1 | `pollState` is not `OPEN` (closed, waiting to open, or being edited) | *(no sentence)* | *(no sentence)* |
 | 2 | not signed in | `Log in to vote.` | `Log in to vote.` |
 | 3 | signed in but not allowed to vote | *(no sentence)* | *(no sentence)* |
-| 4 | a `Final-Vote Poll` the viewer has already voted in (`myChoiceIds` not empty) | `You have already voted for <voted>. This poll does not allow a vote to be changed.` | `You have already voted for <voted>. This poll does not allow a vote to be changed. There are <n> choices.` (maximized: without the count) |
-| 4a | any other poll the viewer has already voted in | `You have voted for <voted>. Select a choice below to change your vote.` | *(rows 5 and 6)* |
-| 4b | a grid card (not maximized) whose front leaves choices out under a **More choices** row, not yet voted | `<Verb> one of the bars below. Then select one [or more] of the <n> choices. Followed by "Cast this vote". [This is a multiple-choice poll.] <change>` | *(rows 5 and 6)* |
+| 4 | a `Final-Vote Poll` the viewer has already voted in (`myChoiceIds` not empty) | `You voted: <voted>. This poll does not allow a vote to be changed.` | `You voted: <voted>. This poll does not allow a vote to be changed.` |
+| 4a | any other poll the viewer has already voted in | `You voted: <voted>. To change your vote, <verb> a bar below. Then change your selection[s] followed by "Cast this vote". You may change your vote any number of times until voting closes.` On a `Single-Choice Poll` whose front shows every bar (no **More choices** row): `You voted: <voted>. To change this, select a choice below, followed by "Cast this vote". You may change your vote any number of times until voting closes.`: the bar is the new selection (TWEAK79, TWEAK84). | *(rows 5 and 6)* |
+| 4b | a grid card (not maximized) whose front leaves choices out under a **More choices** row, not yet voted | `<Verb> a bar below. Then select one [or more] of the <n> choices. Followed by "Cast this vote". [You may select more than one choice.] <change>` | *(rows 5 and 6)* |
 | 5 | a `Single-Choice Poll` | `Select one of the <n> choices below. Then <verb> "Cast this vote".` | `Select one of the <n> choices below. Then <verb> "Cast this vote".` |
 | 6 | any other poll (a `Multiple-Choice Poll`) | `Select one of the <n> choices below. Then <verb> "Cast this vote". <rule>` | `Select one or more of the <n> choices below. Then <verb> "Cast these votes". <rule>` |
 
-`<rule>` is `This is a multiple-choice poll. After voting you may not change your vote.` on a `Final-Vote Poll`, and
-`This is a multiple-choice poll. You may change your vote any number of times until voting closes.` otherwise.
-In row 4b, `<Verb>` is `Click` or `Press`, "or more" and the multiple-choice sentence are for a `Multiple-Choice Poll`,
+`<rule>` is `You may select more than one choice. After voting you may not change your vote.` on a `Final-Vote Poll`, and
+`You may select more than one choice. You may change your vote any number of times until voting closes.` otherwise.
+In row 4b, `<Verb>` is `Click` or `Tap`, "or more" and the multiple-choice sentence are for a `Multiple-Choice Poll`,
 and `<change>` is `After voting you may not change your vote.` on a `Final-Vote Poll`, else
 `You may change your vote any number of times until voting closes.`, on a single-choice poll too.
 
 `<voted>` names the recorded choices in the poll's order, each label in double quotes and drawn in italics by an
 `em.voting-instruction-choice` (`votedForParts()`): `"A"`, `"A" and "B"` or `"A", "B" and "C"`.
-A recorded choice no longer in the poll is skipped; with none left, ` for <voted>` is left out.
+A recorded choice no longer in the poll is skipped; with none left, `: <voted>` is left out ("You voted."). A Final-Vote poll opens the same way, `You voted: <voted>.` (TWEAK84, TWEAK105).
 `votingInstructionLines()` returns the plain text; the card writes the sentences from `votingInstructionSentences()`,
 whose label parts become the `em` elements.
 
 - The front face names "Cast this vote" because a click on a row there opens the ballot with that one choice selected.
-- In rows 1 and 3 the card's own closed, waiting, editing or blocked message says why the viewer can't vote.
+- Before row 1: a logged-in viewer who may not vote, on a poll that has not closed, reads the reason itself
+  (`viewerBlockedReason()`): "You do not have permission to vote.", "You have been removed from this poll and cannot
+  vote in it." or "You are not invited to this poll.", in place of the who sentence. The card has no separate blocked message.
+- In row 1 the card's own closed, waiting or editing message says why the viewer can't vote.
 - Row 4a is on the front only: after a vote, a click on a bar there opens the ballot with the recorded vote selected.
 
 ## 6. Where it shows, and read more
@@ -167,18 +173,20 @@ All in `tests/client-voting-instruction.test.ts`. The test names below are exact
 | §3 row 4 | the dates › `open, no end` | no dates sentence |
 | §3 row 1 | the dates › `closed: says only that voting has closed, to every viewer on both faces` | `Voting has closed.` alone, for an onlooker, a voter and a guest, voted or not, and the creator |
 | §3 (editing) | the dates › `reads an edited poll as open` | an `EDITING` poll gets row 5 |
-| §4 row 3 | who may vote › `invited` | `You have been invited to vote in this poll.` |
-| §4 row 2 | who may vote › `the creator of an invitation-only poll` | `Only the people you invite may vote in this poll.` |
-| §4 row 4 | who may vote › `anyone with the link` | `Anyone with the link may vote in this poll.` |
-| §4 row 1 | who may vote › `public` | `Anybody may vote in this poll.` |
+| §4 row 3 | who may vote › `invited` | `This is a Private Poll: you have been invited. Only people who have been invited may vote in or view this poll.` |
+| §4 row 2 | who may vote › `the creator of an invitation-only poll` | `This is a Private Poll: only people you invite may vote in or view this poll.` |
+| §4 row 4 | who may vote › `anyone with the link` | `This is a Private Poll: only those who have been sent the link may vote in or view this poll.` |
+| §4 row 1 | who may vote › `public` | `This is a Public Poll: anybody may vote in or view this poll.` |
 | §5 row 1 | how to vote › `not open, with click` / `with press` | no "how" sentence on either face, for `CLOSED`, `WAITING TO OPEN` and `EDITING` |
 | §5 row 2 | how to vote › `a guest, with click` / `with press` | `Log in to vote.` |
 | §5 row 3 | how to vote › `a viewer who may not vote, with click` / `with press` | no "how" sentence |
+| §5 before row 1 | why a logged-in viewer may not vote comes first › each reason | the reason, then the dates sentence; `Voting has closed.` alone once closed |
+| §4 row 0 | who may vote › `a logged-in viewer who may not vote is not told who may vote` | no who sentence |
 | §5 row 4 | how to vote › `a final vote already cast, with click` / `with press` | both faces' wording |
-| §5 row 4a | how to vote › `a changeable vote already cast, with click` / `with press` | `You have voted for "Choice 1". Select a choice below to change your vote.` on the front; the voting face unchanged |
+| §5 row 4a | how to vote › `a changeable vote already cast, with click` / `with press` | `You voted: "Choice 1". To change this, select a choice below, followed by "Cast this vote". …` on the front of a single-choice poll showing every bar ("Then change your selection[s] followed by …" under a More choices row or on a multiple-choice poll); the voting face unchanged |
 | §5 <voted> | how to vote › `names every voted choice in the poll's order, with click` / `with press` | two and three labels joined; a choice no longer in the poll left out |
 | §1 | … › `puts each voted choice's quoted label in italics` | `em.voting-instruction-choice` per label, and its italic rule |
-| §5 row 5 | how to vote › `single choice, with click` / `with press` | both faces' wording, `click` and `press` |
+| §5 row 5 | how to vote › `single choice, with click` / `with tap` | both faces' wording, `click` and `tap` |
 | §5 row 6 | how to vote › `multiple choice, with click` / `with press` | both faces' wording, with the changeable-vote rule |
 | §5 row 6 | how to vote › `multiple choice, final vote, with click` / `with press` | both faces' wording, with the final-vote rule |
 | §1 | the Voting Instruction on the card › `sits under the notes on the front and under the title on the voting face` | placement on both faces |

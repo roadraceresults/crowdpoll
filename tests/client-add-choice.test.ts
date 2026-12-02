@@ -73,11 +73,17 @@ async function openShared(cookie: string, tab = "shared-with-you", beforeScripts
 
 const card = (p: BrowserPage) => p.document.querySelector(`.tab-panel[data-panel="${shownTab}"] .card-viewport`) as HTMLElement;
 const flipped = (p: BrowserPage) => card(p).querySelector(".card-flip")!.classList.contains("is-flipped");
-const voteRow = (p: BrowserPage) => card(p).querySelector(".voting-list > .add-own-item") as HTMLLIElement | null;
-const field = (p: BrowserPage) => voteRow(p)!.querySelector(".add-own-input") as HTMLInputElement;
-const counter = (p: BrowserPage) => voteRow(p)!.querySelector(".add-own-counter")!.textContent;
+// TWEAK116: an Add your own choice button at the left of the bars' foot row opens a floating panel with the field.
+type Face = "front" | "back";
+const addButton = (p: BrowserPage, face: Face = "back") => card(p).querySelector(`.card-${face} .add-own-btn`) as HTMLButtonElement | null;
+const panel = (p: BrowserPage) => card(p).querySelector(".add-own-float") as HTMLElement | null;
+const panelOpen = (p: BrowserPage) => Boolean(panel(p) && !panel(p)!.hidden);
+const field = (p: BrowserPage) => panel(p)!.querySelector(".add-own-input") as HTMLInputElement;
+const saveButton = (p: BrowserPage) => panel(p)!.querySelector(".add-own-save") as HTMLButtonElement;
+const cancelButton = (p: BrowserPage) => panel(p)!.querySelector(".add-own-cancel") as HTMLButtonElement;
+const counter = (p: BrowserPage) => panel(p)!.querySelector(".add-own-counter")!.textContent;
 const support = (p: BrowserPage) => p.document.getElementById(field(p).getAttribute("aria-describedby")!) as HTMLElement;
-const rowShown = (p: BrowserPage) => Boolean(voteRow(p) && !voteRow(p)!.hidden);
+const rowShown = (p: BrowserPage, face: Face = "back") => Boolean(addButton(p, face));
 const ballot = (p: BrowserPage) => Array.from(card(p).querySelectorAll(".voting-list > .vote-row")) as HTMLElement[];
 const ballotLabels = (p: BrowserPage) => ballot(p).map((row) => row.textContent?.trim() ?? "");
 const ticked = (p: BrowserPage) => ballot(p).filter((row) => row.classList.contains("is-selected")).map((row) => row.textContent?.trim());
@@ -104,46 +110,50 @@ async function enter(p: BrowserPage, input: HTMLInputElement = field(p)) {
   await p.settle();
 }
 
-function touchOnly(window: BrowserPage["window"]) {
-  window.matchMedia = ((query: string) => ({
-    matches: query === "(pointer: coarse)",
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {}
-  })) as unknown as typeof window.matchMedia;
+async function openAdding(p: BrowserPage, face: Face = "back") {
+  addButton(p, face)!.click();
+  await p.settle();
 }
 
-describe("the add-your-own row on the voting face", () => {
-  it("is the ballot's last row on a Private poll that takes new choices, compact and maximized, with no Add Choice button or dialog", async () => {
+describe("Add your own choice on the voting face (TWEAK116)", () => {
+  it("is a button at the left of the ballot's foot row on a poll that takes new choices, above the first row maximized, with no field row", async () => {
     const voter = await person();
     await seed(voter);
     page = await openShared(voter.cookie);
     await flip(page);
-    expect(rowShown(page)).toBe(true);
-    const row = voteRow(page)!;
-    expect(card(page).querySelector(".voting-list")!.lastElementChild).toBe(row);
+    const button = addButton(page)!;
+    expect(button.tagName).toBe("BUTTON");
+    expect(button.type).toBe("button");
+    expect(button.textContent).toBe("Add your own choice");
+    const foot = card(page).querySelector(".voting-list")!.lastElementChild!;
+    expect(foot.classList.contains("more-item")).toBe(true);
+    expect(foot.firstElementChild).toBe(button);
+    expect(page.document.querySelector(".add-own-item")).toBeNull();
     expect(page.document.querySelector(".add-choice-btn")).toBeNull();
-    expect((page.window as unknown as { AddChoiceDialog?: unknown }).AddChoiceDialog).toBeUndefined();
 
     (card(page).querySelector(".card-back .maximize-btn") as HTMLButtonElement).click();
     await page.settle();
     expect(card(page).classList.contains("maximized-card-viewport")).toBe(true);
-    expect(voteRow(page)).toBe(row);
-    expect(card(page).querySelector(".voting-list")!.lastElementChild).toBe(row);
-    expect(row.hidden).toBe(false);
+    expect(addButton(page)).toBe(button);
+    // TWEAK126: maximized, alone in a row of its own above the first ballot row.
+    const top = card(page).querySelector(".voting-list")!.firstElementChild!;
+    expect(top.matches("li.more-item.is-top-row")).toBe(true);
+    expect(top.firstElementChild).toBe(button);
+    expect(top.nextElementSibling!.classList.contains("vote-row")).toBe(true);
+    expect(card(page).querySelector(".voting-list")!.lastElementChild!.classList.contains("vote-row")).toBe(true);
   });
 
-  it("is hidden when the setting is off, the poll is not open, the vote is final, a grant is missing or the poll is full", async () => {
+  it("is absent when the setting is off, the poll is not open, the vote is final, a grant is missing or the poll is full", async () => {
     const offVoter = await person();
     await seed(offVoter, { votersAddChoices: false });
     page = await openShared(offVoter.cookie);
-    expect(rowShown(page)).toBe(false);
+    expect(page.document.querySelector(".add-own-btn")).toBeNull();
     page.close();
 
     const closedVoter = await person();
     await seed(closedVoter, { pollState: "CLOSED", endAt: new Date() });
     page = await openShared(closedVoter.cookie);
-    expect(rowShown(page)).toBe(false);
+    expect(page.document.querySelector(".add-own-btn")).toBeNull();
     page.close();
 
     const finalVoter = await person();
@@ -151,19 +161,19 @@ describe("the add-your-own row on the voting face", () => {
     await ctx.db.insertInto("votes").values({ poll_id: finalPoll._id, email: finalVoter.email, user_name: "", choice_ids: ["c1"], voted_at: new Date() }).execute();
     await countVote(ctx.cache, finalPoll._id, ["c1"], [], true, new Date());
     page = await openShared(finalVoter.cookie);
-    expect(rowShown(page)).toBe(false);
+    expect(page.document.querySelector(".add-own-btn")).toBeNull();
     page.close();
 
     const noVote = await person(["View Polls"]);
     await seed(noVote);
     page = await openShared(noVote.cookie);
-    expect(page.document.querySelector(".add-own-item:not([hidden])")).toBeNull();
+    expect(page.document.querySelector(".add-own-btn")).toBeNull();
     page.close();
 
     const noView = await person(["Vote on Polls"]);
     await seed(noView);
     page = await openShared(noView.cookie);
-    expect(page.document.querySelector(".add-own-item:not([hidden])")).toBeNull();
+    expect(page.document.querySelector(".add-own-btn")).toBeNull();
     page.close();
 
     const fullVoter = await person();
@@ -189,56 +199,116 @@ describe("the add-your-own row on the voting face", () => {
     const someone = await person();
     await seed(someone);
     page = await openPage(ctx, "index.html", { scripts: SCRIPTS });
-    expect(page.document.querySelector(".add-own-item:not([hidden])")).toBeNull();
+    expect(page.document.querySelector(".add-own-btn")).toBeNull();
   });
 
-  it("is a single-line text field with a counter and a support line after the ballot", async () => {
+  it("opens a panel over the card: the intro, the New Poll Choice field, a counter, a support line, Cancel and a disabled Save", async () => {
     const voter = await person();
     await seed(voter);
     page = await openShared(voter.cookie);
     await flip(page);
+    expect(panel(page)).toBeNull();
+    await openAdding(page);
+    const opened = panel(page)!;
+    expect(opened.hidden).toBe(false);
+    expect(opened.parentElement).toBe(card(page));
+    expect(opened.getAttribute("role")).toBe("dialog");
+    expect(opened.getAttribute("aria-label")).toBe("Add your own choice");
+    expect(opened.querySelector(".add-own-intro")!.textContent).toBe("This poll allows you to add your own choice.");
+    // TWEAK123: the field, then the intro under it, then Cancel and Save.
+    expect(Array.from(opened.children).map((child) => child.className)).toEqual(["add-own-field", "add-own-intro", "add-own-actions"]);
+    const label = opened.querySelector("label.add-own-label") as HTMLLabelElement;
+    expect(label.textContent).toBe("New Poll Choice");
     const input = field(page);
+    expect(label.htmlFor).toBe(input.id);
     expect(input.type).toBe("text");
     expect(input.getAttribute("autocomplete")).toBe("off");
-    expect(input.getAttribute("enterkeyhint")).toBe("enter");
     expect(input.maxLength).toBe(35);
-    expect(input.getAttribute("aria-label")).toBe("Add your own choice");
-    expect(input.placeholder).toBe("You may enter your own choice, then press Enter.");
+    expect(input.placeholder).toBe("enter your choice here");
+    expect(page.document.activeElement).toBe(input);
     expect(support(page).classList.contains("add-own-support")).toBe(true);
     expect(support(page).getAttribute("aria-live")).toBe("polite");
     expect(support(page).hidden).toBe(true);
-    expect(support(page).previousElementSibling!.classList.contains("voting-scroll-wrap")).toBe(true);
+    expect(opened.contains(support(page))).toBe(true);
     expect(counter(page)).toBe("");
+    expect(cancelButton(page).textContent).toBe("Cancel");
+    expect(saveButton(page).textContent).toBe("Save");
+    expect(saveButton(page).disabled).toBe(true);
+    expect(card(page).classList.contains("has-instruction-float")).toBe(true);
+    expect(flipped(page)).toBe(true);
   });
 
-  it("asks for the return key where the only pointer is a touch screen", async () => {
+  it("opens with its bottom on the bottom of the last ballot row", async () => {
     const voter = await person();
     await seed(voter);
-    page = await openShared(voter.cookie, "shared-with-you", touchOnly);
+    page = await openShared(voter.cookie);
     await flip(page);
-    expect(field(page).placeholder).toBe("You may enter your own choice, then press ↵.");
+    await openAdding(page);
+    cancelButton(page).click();
+    const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+    card(page).getBoundingClientRect = () => rect(1000, 1400);
+    ballot(page).at(-1)!.getBoundingClientRect = () => rect(1150, 1180);
+    Object.defineProperty(card(page), "offsetHeight", { configurable: true, value: 400 });
+    Object.defineProperty(panel(page)!, "offsetHeight", { configurable: true, value: 100 });
+    await openAdding(page);
+    expect(panel(page)!.style.top).toBe("80px");
+  });
+
+  it("closes with Cancel or Escape, empty, giving focus back to the button", async () => {
+    const voter = await person();
+    await seed(voter);
+    page = await openShared(voter.cookie);
+    await flip(page);
+    await openAdding(page);
+    type(page, "Tacos");
+    cancelButton(page).click();
+    expect(panelOpen(page)).toBe(false);
+    expect(page.document.activeElement).toBe(addButton(page));
+    await openAdding(page);
+    expect(field(page).value).toBe("");
+    type(page, "Tacos");
+    key(page, "Escape");
+    expect(panelOpen(page)).toBe(false);
+    expect(field(page).value).toBe("");
+    expect(choicePosts(page)).toHaveLength(0);
   });
 });
 
-describe("Enter in the add-your-own row", () => {
-  it("adds the trimmed choice once, unticked and last, keeping the ticks, the text field and its focus", async () => {
+describe("saving from the add-your-own panel", () => {
+  it("adds the trimmed choice once, unticked and last, keeping the ticks, and closes the panel", async () => {
     const voter = await person();
     const poll = await seed(voter);
     page = await openShared(voter.cookie);
     await flip(page);
     ballot(page)[0]!.click();
     const before = ticked(page);
+    await openAdding(page);
     type(page, "  Tacos ");
-    await enter(page);
+    expect(saveButton(page).disabled).toBe(false);
+    saveButton(page).click();
+    await page.settle();
     expect(choicePosts(page)).toHaveLength(1);
     expect(choicePosts(page)[0]!.url).toBe(`/api/polls/${poll._id}/choices`);
     expect(choicePosts(page)[0]!.body).toEqual({ label: "Tacos" });
     expect(ballotLabels(page).at(-1)).toBe("Tacos");
     expect(ticked(page)).toEqual(before);
+    expect(panelOpen(page)).toBe(false);
     expect(field(page).value).toBe("");
-    expect(page.document.activeElement).toBe(field(page));
+    expect(page.document.activeElement).toBe(addButton(page));
     expect(flipped(page)).toBe(true);
     expect(snackbar(page)).toBe("Choice added");
+  });
+
+  it("saves with Enter too", async () => {
+    const voter = await person();
+    await seed(voter);
+    page = await openShared(voter.cookie);
+    await flip(page);
+    await openAdding(page);
+    type(page, "Tacos");
+    await enter(page);
+    expect(choicePosts(page)).toHaveLength(1);
+    expect(ballotLabels(page).at(-1)).toBe("Tacos");
   });
 
   it("keeps an added choice through a vote for it, on the card and in the creator's voter count", async () => {
@@ -248,6 +318,7 @@ describe("Enter in the add-your-own row", () => {
     await upsertRelation(ctx.db, voter.email, poll._id, "created");
     page = await openShared(voter.cookie, "your-polls");
     await flip(page);
+    await openAdding(page);
     type(page, "Tacos");
     await enter(page);
     ballot(page).at(-1)!.click();
@@ -268,42 +339,46 @@ describe("Enter in the add-your-own row", () => {
     await seed(voter);
     page = await openShared(voter.cookie);
     await flip(page);
+    await openAdding(page);
     type(page, "   ");
+    expect(saveButton(page).disabled).toBe(true);
     await enter(page);
     type(page, "  pizza ");
     expect(support(page).hidden).toBe(false);
     expect(support(page).textContent).toBe("This poll already has that choice.");
     expect(field(page).getAttribute("aria-invalid")).toBe("true");
+    expect(saveButton(page).disabled).toBe(true);
     await enter(page);
     expect(choicePosts(page)).toHaveLength(0);
     type(page, "Pizza place");
     expect(support(page).hidden).toBe(true);
     expect(field(page).hasAttribute("aria-invalid")).toBe(false);
+    expect(saveButton(page).disabled).toBe(false);
     expect(counter(page)).toBe("11 / 35");
   });
 
-  it("cuts a paste to fit, with line breaks made spaces, and Escape empties the field", async () => {
+  it("cuts a paste to fit, with line breaks made spaces", async () => {
     const voter = await person();
     await seed(voter);
     page = await openShared(voter.cookie);
     await flip(page);
+    await openAdding(page);
     const paste = new page.window.Event("paste", { bubbles: true, cancelable: true }) as Event & { clipboardData: unknown };
     paste.clipboardData = { getData: () => "first line\nsecond line " + "x".repeat(35) };
     field(page).dispatchEvent(paste);
     expect(field(page).value).toBe(("first line second line " + "x".repeat(35)).slice(0, 35));
     expect(counter(page)).toBe("35 / 35");
-    key(page, "Escape");
-    expect(field(page).value).toBe("");
-    expect(counter(page)).toBe("");
   });
 
-  it("shows a refusal under the row, keeping the text and focus: the server's words, a wait, or a failure", async () => {
+  it("shows a refusal under the field, keeping the panel, the text and focus: the server's words, a wait, or a failure", async () => {
     const voter = await person();
     await seed(voter);
     page = await openShared(voter.cookie);
     await flip(page);
+    await openAdding(page);
     type(page, "shit");
     await enter(page);
+    expect(panelOpen(page)).toBe(true);
     expect(support(page).textContent).toBe("The added choice uses language that is not permitted.");
     expect(field(page).value).toBe("shit");
     expect(field(page).getAttribute("aria-invalid")).toBe("true");
@@ -312,7 +387,8 @@ describe("Enter in the add-your-own row", () => {
     for (const k of await ctx.cache.scan("floor:*")) await ctx.cache.del(k);
     type(page, "Tacos");
     await enter(page);
-    expect(support(page).hidden).toBe(true);
+    expect(panelOpen(page)).toBe(false);
+    await openAdding(page);
     type(page, "Curry");
     await enter(page);
     expect(support(page).textContent).toBe("Please wait a moment and try again.");
@@ -336,18 +412,20 @@ describe("Enter in the add-your-own row", () => {
     const logged: unknown[] = [];
     for (const method of ["log", "warn", "error"] as const) page.window.console[method] = (...args: unknown[]) => void logged.push(args);
     await flip(page);
+    await openAdding(page);
     type(page, "Tacos");
     await enter(page);
     expect(logged).toEqual([]);
   });
 });
 
-describe("a row in use through live updates", () => {
+describe("an open panel through live updates", () => {
   it("keeps the same field, its text, caret and focus when the poll is applied again", async () => {
     const voter = await person();
     const poll = await seed(voter);
     page = await openShared(voter.cookie);
     await flip(page);
+    await openAdding(page);
     const input = field(page);
     type(page, "Tacos");
     input.setSelectionRange(1, 3);
@@ -355,6 +433,7 @@ describe("a row in use through live updates", () => {
     tabs.applyAddedChoices(shownTab, poll._id, { contentVersion: 99, choices: [...LUNCH, { id: "c3", label: "Curry", position: 2 }] });
     await page.settle();
     expect(ballotLabels(page)).toContain("Curry");
+    expect(panelOpen(page)).toBe(true);
     expect(field(page)).toBe(input);
     expect(input.value).toBe("Tacos");
     expect([input.selectionStart, input.selectionEnd]).toEqual([1, 3]);
@@ -385,7 +464,9 @@ describe("a row in use through live updates", () => {
     const moved = gridEl.children[1] as HTMLElement;
     (moved.querySelector(".result-row") as HTMLButtonElement).click();
     await page.settle();
-    const input = moved.querySelector(".voting-list .add-own-input") as HTMLInputElement;
+    (moved.querySelector(".card-back .add-own-btn") as HTMLButtonElement).click();
+    await page.settle();
+    const input = moved.querySelector(".add-own-float .add-own-input") as HTMLInputElement;
     type(page, "Tacos", input);
     input.setSelectionRange(2, 2);
     state.order = [second._id, first._id];
@@ -396,7 +477,7 @@ describe("a row in use through live updates", () => {
     expect(input.value).toBe("Tacos");
   });
 
-  it("counts as a bar: a ballot that fits only without it opens maximized", async () => {
+  it("keeps room for the button's row: a ballot that fits only without it opens maximized", async () => {
     const voter = await person();
     await seed(voter, { choices: many(10) });
     page = await openShared(voter.cookie);
@@ -406,11 +487,12 @@ describe("a row in use through live updates", () => {
     expect(flipped(page)).toBe(true);
   });
 
-  it("holds a compact Voting Center open while its row has focus or text, and turns it at the next update after", async () => {
+  it("holds a compact Voting Center open while the panel is open, and turns it at the next update after it closes", async () => {
     const voter = await person();
     const poll = await seed(voter, { choices: [...LUNCH, { id: "c3", label: "Curry", position: 2 }] });
     page = await openShared(voter.cookie);
     await flip(page);
+    await openAdding(page);
     type(page, "Tac");
     Object.defineProperty(card(page).querySelector(".voting-scroll-wrap")!, "clientHeight", { configurable: true, get: () => 51 });
     const tabs = (page.window as unknown as { Tabs: { applyAddedChoices(tab: string, pid: string, answer: object): void } }).Tabs;
@@ -420,29 +502,24 @@ describe("a row in use through live updates", () => {
     expect(flipped(page)).toBe(true);
     expect(field(page).value).toBe("Tac");
 
-    field(page).value = "";
-    field(page).dispatchEvent(new page.window.Event("input", { bubbles: true }));
-    again();
-    await page.settle();
-    expect(flipped(page)).toBe(true);
-
-    field(page).blur();
+    cancelButton(page).click();
     again();
     await page.settle();
     expect(flipped(page)).toBe(false);
   });
 });
 
-describe("filling the poll from the row", () => {
-  it("hides the row and moves focus to the enabled Cast button", async () => {
+describe("filling the poll from the panel", () => {
+  it("removes the button and moves focus to the enabled Cast button", async () => {
     const voter = await person();
     await seed(voter, { choices: many(MAX_CHOICES - 1) });
     page = await openShared(voter.cookie);
     await flip(page);
+    await openAdding(page);
     type(page, "Last one");
     await enter(page);
     expect(rowShown(page)).toBe(false);
-    expect(field(page).value).toBe("");
+    expect(panelOpen(page)).toBe(false);
     expect(page.document.activeElement).toBe(card(page).querySelector(".submit-vote-btn"));
   });
 
@@ -452,6 +529,7 @@ describe("filling the poll from the row", () => {
     page = await openShared(voter.cookie);
     await flip(page);
     ballot(page).find((row) => row.classList.contains("is-selected"))!.click();
+    await openAdding(page);
     type(page, "Last one");
     await enter(page);
     expect(rowShown(page)).toBe(false);
@@ -459,42 +537,50 @@ describe("filling the poll from the row", () => {
   });
 });
 
-describe("the add-your-own row on the results face", () => {
-  const resultsRow = (p: BrowserPage) => card(p).querySelector(".results-list > .add-own-item") as HTMLLIElement | null;
-  const resultsField = (p: BrowserPage) => resultsRow(p)!.querySelector(".add-own-input") as HTMLInputElement;
+describe("Add your own choice on the results face (TWEAK116)", () => {
   const bars = (p: BrowserPage) => Array.from(card(p).querySelectorAll(".results-list > .result-row")) as HTMLElement[];
-  const roomForTen = (p: BrowserPage) =>
-    Object.defineProperty(card(p).querySelector(".results-scroll-wrap")!, "clientHeight", { configurable: true, get: () => 259 });
+  const footRow = (p: BrowserPage) => card(p).querySelector(".results-list > .more-item") as HTMLLIElement | null;
+  // As the stylesheet does (TWEAK112), the results area reaches 12px further down while the foot row shows.
+  const roomForTen = (p: BrowserPage) => {
+    const area = card(p).querySelector(".results-scroll-wrap")!;
+    Object.defineProperty(area, "clientHeight", { configurable: true, get: () => 259 + (area.classList.contains("has-more-row") ? 12 : 0) });
+  };
   const redraw = async (p: BrowserPage) => {
     p.window.dispatchEvent(new p.window.Event("resize"));
     await p.settle(150);
   };
 
-  it("is the last row, after More choices on a compact card and after every bar maximized", async () => {
+  it("shares the foot row with More choices, at its left, and stands alone above the first bar maximized", async () => {
     const voter = await person();
     await seed(voter, { choices: many(11) });
     page = await openShared(voter.cookie);
     roomForTen(page);
     await redraw(page);
-    const row = resultsRow(page)!;
-    expect(row.hidden).toBe(false);
+    const button = addButton(page, "front")!;
+    const row = footRow(page)!;
     expect(card(page).querySelector(".results-list")!.lastElementChild).toBe(row);
-    expect(row.previousElementSibling!.classList.contains("more-item")).toBe(true);
+    expect(row.firstElementChild).toBe(button);
+    expect(row.lastElementChild!.classList.contains("more-row")).toBe(true);
 
     (card(page).querySelector(".card-front .maximize-btn") as HTMLButtonElement).click();
     await page.settle();
-    expect(resultsRow(page)).toBe(row);
-    expect(card(page).querySelector(".results-list")!.lastElementChild).toBe(row);
-    expect(row.hidden).toBe(false);
+    expect(addButton(page, "front")).toBe(button);
+    // TWEAK126: maximized, alone in a row of its own above the first bar; restored, back in the foot row.
+    const list = card(page).querySelector(".results-list")!;
+    expect(list.firstElementChild!.matches("li.more-item.is-top-row")).toBe(true);
+    expect(list.firstElementChild!.firstElementChild).toBe(button);
+    expect(list.firstElementChild!.nextElementSibling!.classList.contains("result-row")).toBe(true);
+    expect(list.querySelectorAll(".result-row")).toHaveLength(11);
+    expect(card(page).querySelector(".results-list .more-row")).toBeNull();
   });
 
-  it("takes one bar's place on a full compact card; a viewer who may not add sees today's bars", async () => {
+  it("shows as many bars as a viewer who may not add, the button taking no bar's place", async () => {
     const voter = await person();
     await seed(voter, { choices: many(11) });
     page = await openShared(voter.cookie);
     roomForTen(page);
     await redraw(page);
-    expect(bars(page)).toHaveLength(8);
+    expect(bars(page)).toHaveLength(9);
     page.close();
 
     const other = await person();
@@ -502,18 +588,29 @@ describe("the add-your-own row on the results face", () => {
     page = await openShared(other.cookie);
     roomForTen(page);
     await redraw(page);
-    expect(resultsRow(page)?.hidden ?? true).toBe(true);
+    expect(addButton(page, "front")).toBeNull();
     expect(bars(page)).toHaveLength(9);
     expect(card(page).querySelector(".results-list .more-row")).not.toBeNull();
   });
 
-  it("neither turns nor maximizes the card when clicked", async () => {
+  it("keeps its own row when every choice fits", async () => {
     const voter = await person();
     await seed(voter);
     page = await openShared(voter.cookie);
-    resultsField(page).click();
-    resultsRow(page)!.click();
+    const row = footRow(page)!;
+    expect(row.children).toHaveLength(1);
+    expect(row.firstElementChild).toBe(addButton(page, "front"));
+  });
+
+  it("neither turns nor maximizes the card when it or its panel is clicked", async () => {
+    const voter = await person();
+    await seed(voter);
+    page = await openShared(voter.cookie);
+    await openAdding(page, "front");
+    field(page).click();
+    panel(page)!.click();
     await page.settle();
+    expect(panelOpen(page)).toBe(true);
     expect(flipped(page)).toBe(false);
     expect(card(page).classList.contains("maximized-card-viewport")).toBe(false);
   });
@@ -525,22 +622,61 @@ describe("the add-your-own row on the results face", () => {
     await page.click('.tab[data-tab="home"]');
     await page.settle(400);
     shownTab = "home";
-    type(page, "Tacos", resultsField(page));
-    await enter(page, resultsField(page));
+    await openAdding(page, "front");
+    type(page, "Tacos");
+    await enter(page);
     expect(flipped(page)).toBe(false);
     expect(card(page).querySelector(".card-front")!.textContent!.replace(/\s+/g, " ")).toContain("Tacos0%");
-    expect(page.document.activeElement).toBe(resultsField(page));
+    expect(page.document.activeElement).toBe(addButton(page, "front"));
     const shared = page.document.querySelector('.tab-panel[data-panel="shared-with-you"] .card-viewport .card-front')!;
     expect(shared.textContent).toContain("Tacos");
   });
 
-  it("moves focus to Voting Center once the poll is full", async () => {
+  it("moves focus to Maximize once the poll is full", async () => {
     const voter = await person();
     await seed(voter, { choices: many(MAX_CHOICES - 1) });
     page = await openShared(voter.cookie);
-    type(page, "Last one", resultsField(page));
-    await enter(page, resultsField(page));
-    expect(resultsRow(page)!.hidden).toBe(true);
+    await openAdding(page, "front");
+    type(page, "Last one");
+    await enter(page);
+    expect(addButton(page, "front")).toBeNull();
     expect(page.document.activeElement).toBe(card(page).querySelector(".card-front .maximize-btn"));
+  });
+
+  it("closes when the card turns to its voting face", async () => {
+    const voter = await person();
+    await seed(voter);
+    page = await openShared(voter.cookie);
+    await openAdding(page, "front");
+    await flip(page);
+    expect(panelOpen(page)).toBe(false);
+  });
+});
+
+describe("the add-your-own sheet (TWEAK116)", () => {
+  it("styles the button with More choices, the panel with the floating Voting Instructions, and the field with tokens", async () => {
+    const { readFileSync } = await import("node:fs");
+    const wide = readFileSync("src/public/pollCard-m3.css", "utf8").replace(/\r\n/g, "\n");
+    expect(wide).toContain("  .card-face .show-all-row,\n  .card-face .add-own-btn{");
+    expect(wide).toContain(".card-face .more-item > .add-own-btn{ margin-right:auto; }");
+    expect(wide).toContain(".voting-instruction-float,\n.add-own-float{");
+    expect(wide).toContain(':root[data-theme="dark"] :is(.voting-instruction-float, .add-own-float){ border:1px solid var(--md-sys-color-on-surface); }');
+    const phone = readFileSync("src/public/phone-card-m3.css", "utf8").replace(/\r\n/g, "\n");
+    expect(phone).toContain("  .card-face .show-all-row,\n  .card-face .add-own-btn{");
+    expect(phone).not.toContain("add-own-item");
+    const sheet = readFileSync("src/public/add-own-m3.css", "utf8");
+    expect(sheet).not.toContain("add-own-item");
+    expect(sheet).toMatch(/\.add-own-input\{[^}]*box-shadow:inset 0 -1px 0 var\(--md-sys-color-on-surface\);/);
+    expect(sheet).toMatch(/\.add-own-save\{[^}]*background:var\(--crowdpoll-color-control\);/);
+    expect(sheet).not.toMatch(/font-size:\s*\d/);
+    // TWEAK121: room on the left, and the label in the title face and the text colour.
+    // The developer's 20px above phones; TWEAK128: 32px on phones, where the panel spans the screen.
+    expect(sheet).toContain(".card-viewport > .add-own-float{ padding-left:20px; }");
+    const phoneSheet = readFileSync("src/public/phone-card-m3.css", "utf8");
+    expect(phoneSheet).toContain(".card-viewport > .add-own-float{ padding-left:32px; }");
+    // TWEAK123: the intro 4px under the field's line, 16px above the buttons.
+    expect(sheet).toMatch(/\.add-own-field\{[^}]*margin:0 0 4px;/);
+    expect(sheet).toMatch(/\.add-own-intro\{[^}]*margin:0 0 16px;/);
+    expect(sheet).toMatch(/\.add-own-label\{[^}]*font-family:var\(--crowdpoll-branding-title-font\);[^}]*color:var\(--md-sys-color-on-surface\);/);
   });
 });

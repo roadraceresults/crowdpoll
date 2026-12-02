@@ -368,7 +368,7 @@ browser.
   Trending and Newest, drain the search outbox, set `k:*`, apply schedules, send invitations.
 - **The vote path and the consumer**: a vote moves `cnt:<pid>` at once; the consumer writes its
   rows in batches.
-- **The Refresh button** in the tab bar.
+- **Refresh** in the Tab Bar's kebab menu, which presses the hidden `#refreshBtn`.
 - **Implicit refreshes**: a tab click or a return to the window with a copy older than the manual
   floor, a due bookmark confirmation, the overlay call.
 - **The Live Results timer**, the only refresh that repeats without a user action.
@@ -376,7 +376,7 @@ browser.
 ```mermaid
 flowchart LR
   subgraph Browser["Browser (one per visitor)"]
-    Btn["Refresh button<br/>(tab bar)"]
+    Btn["Refresh<br/>(kebab menu)"]
     Click["Tab click / return to window<br/>(copy older than 5 s)"]
     LiveT["Live Results timer<br/>(nextRefreshMs, backing off to 10 s)"]
     VoteB["Vote"]
@@ -472,7 +472,7 @@ browser empties its bucket for that long.
 - **Who is signed in**: each page load and each refresh asks `GET /api/me`. A guest, or a session that has ended,
   is answered `200` with `null`, not `401`, so the browser logs no failed request for an expected answer;
   `PATCH` and `DELETE /api/me` still answer a guest `401`.
-- **Refresh button**: `#refreshBtn` is never `disabled`; while a refresh is not allowed it has
+- **Refresh button**: `#refreshBtn` is not shown (the kebab menu's Refresh presses it and copies its state), and is never `disabled`; while a refresh is not allowed it has
   `aria-disabled="true"`, a click does nothing, and its title (the tooltip) reads
   `Refresh available in N s`, counted down every second. The wait is the larger of the tab's
   bucket wait and, on Trending and Newest, `refreshAvailableIn()`.
@@ -933,8 +933,9 @@ The stored colour never changes; every bar is drawn from it the same way, per sc
   `lightShadeFor` in Dark.
 - **Over the fill:** a copy of the text, clipped to the fill's width and animated with it
   (`setFillWidth`), in white or black (`inkOnFillFor`): the colour listed for the stored colour in
-  `TEXT_ON_FILL_OVERRIDES` when it reaches 4.5:1 on the drawn fill, else whichever of the two contrasts more. The same
-  for Yes/No as for any other colour.
+  `TEXT_ON_FILL_OVERRIDES` (Light) or `TEXT_ON_FILL_OVERRIDES_DARK` (Dark, keyed by the Dark twin) when it reaches
+  4.5:1 on the drawn fill, else whichever of the two contrasts more. The same for Yes/No as for any other colour; one
+  list per scheme, since No `#EC0606` is the same hex in both and takes white in Light, black in Dark (TWEAK135).
 
 Each colour's light and dark set is computed once, on first use (the palette and Yes/No at load), into `BAR_COLORS`
 and `BAR_COLORS_DARK`. No colour on a row is inline: `applyBarColors` writes eight custom properties
@@ -949,7 +950,7 @@ Both schemes' colours are set in `m3-tokens.css`: the M3 roles in `:root` (Light
 `--line`, `--track`, `--muted`, `--choice-unselected`, `--choice-edge`) in `:root:not([data-theme="dark"])` and
 `:root[data-theme="dark"]`. Those two blocks outrank the older `:root` palettes of `tabs.css`, `pollCard.css` and
 `site.css`, which load later but are less specific and now supply only the colours the aliases do not set
-(`--amber`, `--shadow`). `COLOR-CONTRAST.md` lists the colours that never change (the greens and
+(`--amber`, `--shadow`). `devScripts/COLOR-CONTRAST.md` lists the colours that never change (the greens and
 the Yes colour) and every pair that must stand apart, with its minimum; `tests/color-contrast.test.ts` reads those
 tables, resolves each colour per scheme from the token sheets, and fails on a pair that falls short, naming it.
 

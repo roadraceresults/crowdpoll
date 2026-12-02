@@ -116,7 +116,9 @@ async function mount(detail: Detail, options: { heights?: Heights; signedIn?: bo
   const el = card.element;
   const heights = options.heights;
   if (heights) {
-    Object.defineProperty(el.querySelector(".results-scroll-wrap")!, "clientHeight", { configurable: true, get: () => heights.results });
+    // As the stylesheet does (TWEAK112), the results area reaches 12px further down while More choices shows.
+    const resultsWrap = el.querySelector(".results-scroll-wrap")!;
+    Object.defineProperty(resultsWrap, "clientHeight", { configurable: true, get: () => heights.results + (resultsWrap.classList.contains("has-more-row") ? 12 : 0) });
     Object.defineProperty(el.querySelector(".voting-scroll-wrap")!, "clientHeight", { configurable: true, get: () => heights.voting });
   }
   card.applyPoll(detail);
@@ -193,6 +195,7 @@ describe("the wide card", () => {
     const view = await mount(poll(10), { heights: fits });
     expect(view.resultRows()).toHaveLength(10);
     expect(view.moreRow()).toBeNull();
+    expect(view.el.querySelector(".results-scroll-wrap")!.classList.contains("has-more-row")).toBe(false);
   });
 
   for (const [count, hiddenShare] of [
@@ -213,14 +216,17 @@ describe("the wide card", () => {
     expect(view.moreRow()!.textContent).toBe("More choices");
   });
 
-  it("sizes the row as one more bar", async () => {
+  it("makes the row as tall as its 32px button, 4px under the last bar, the bars sharing the rest (TWEAK112)", async () => {
     const view = await mount(poll(37), { heights: fits });
     const bar = view.resultRows()[0]!;
-    expect(bar.style.height).toBe("25px");
-    expect(view.moreRow()!.parentElement!.style.height).toBe(bar.style.height);
-    const labelSize = bar.querySelector<HTMLElement>(".result-label")!.style.fontSize;
-    expect(labelSize).not.toBe("");
-    expect(view.moreRow()!.style.fontSize).toBe(labelSize);
+    // 259px + the 12px the row gains, less the row (32px) and its 4px, shared by nine bars 1px apart.
+    expect(parseFloat(bar.style.height)).toBeCloseTo((259 + 12 - 36 - 8) / 9, 3);
+    const item = view.moreRow()!.parentElement!;
+    expect(item.style.height).toBe("32px");
+    expect(item.style.marginTop).toBe("3px");
+    expect(view.el.querySelector(".results-scroll-wrap")!.classList.contains("has-more-row")).toBe(true);
+    // TWEAK121: sized by the sheet, as Add your own choice is, not by the bars.
+    expect(view.moreRow()!.style.fontSize).toBe("");
     expect(bar.classList.contains("is-phone")).toBe(false);
   });
 
@@ -413,20 +419,20 @@ describe("the voting instruction on a grid card with a More choices row", () => 
     const view = await mount(poll(37, { choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll" }), { heights: fits });
     expect(view.moreRow()).not.toBeNull();
     expect(frontLines(view.el)[0]).toBe(
-      'Click one of the bars below. Then select one or more of the 37 choices. Followed by "Cast this vote". ' +
-        "This is a multiple-choice poll. You may change your vote any number of times until voting closes."
+      'Click a bar below. Then select one or more of the 37 choices. Followed by "Cast this vote". ' +
+        "You may select more than one choice. You may change your vote any number of times until voting closes."
     );
   });
 
   it("says to click a bar, then to select one of the choices, on a single-choice poll, with its change sentence", async () => {
     let view = await mount(poll(37, { voteMutability: "Dynamic-Vote Poll" }), { heights: fits });
     expect(frontLines(view.el)[0]).toBe(
-      'Click one of the bars below. Then select one of the 37 choices. Followed by "Cast this vote". You may change your vote any number of times until voting closes.'
+      'Click a bar below. Then select one of the 37 choices. Followed by "Cast this vote". You may change your vote any number of times until voting closes.'
     );
     home?.close();
     view = await mount(poll(37), { heights: fits });
     expect(frontLines(view.el)[0]).toBe(
-      'Click one of the bars below. Then select one of the 37 choices. Followed by "Cast this vote". After voting you may not change your vote.'
+      'Click a bar below. Then select one of the 37 choices. Followed by "Cast this vote". After voting you may not change your vote.'
     );
   });
 
@@ -436,7 +442,9 @@ describe("the voting instruction on a grid card with a More choices row", () => 
     expect(frontLines(view.el)[0]).toBe('Select one of the 5 choices below. Then click "Cast this vote".');
     home?.close();
     view = await mount(poll(37, { voteMutability: "Dynamic-Vote Poll", myChoiceIds: ["c1"] }), { heights: fits });
-    expect(frontLines(view.el)[0]).toBe('You have voted for "Choice 1". Select a choice below to change your vote.');
+    // Under a More choices row the ballot opens on the recorded vote, so it is changed there (TWEAK79).
+    expect(view.moreRow()).not.toBeNull();
+    expect(frontLines(view.el)[0]).toBe('You voted: "Choice 1". To change your vote, click a bar below. Then change your selection followed by "Cast this vote". You may change your vote any number of times until voting closes.');
   });
 });
 

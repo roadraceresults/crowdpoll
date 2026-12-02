@@ -957,6 +957,19 @@
 .poll-admin-card :is(.m3-filled-btn, .btn-header-primary):hover{ background:var(--crowdpoll-tan-light); }
 .poll-admin-card .m3-tonal-btn:hover{ background:var(--crowdpoll-color-alternate-control); }
 .poll-admin-card .btn-header-ghost:hover{ background:transparent; }
+/* An editing footer's Cancel is the medium tan and its Save (Save changes) the light tan, both with black text (TWEAK106). */
+.poll-admin-card .wizard-cancel,
+.poll-admin-card .wizard-cancel:hover{
+  border:0;
+  background:var(--crowdpoll-color-alternate-control-medium);
+  color:var(--crowdpoll-color-on-alternate-control-medium);
+}
+.poll-admin-card .wizard-save,
+.poll-admin-card .wizard-save:hover{
+  border:0;
+  background:var(--crowdpoll-color-alternate-control);
+  color:var(--crowdpoll-color-on-alternate-control);
+}
 /* Create New Poll is a filled button, white on green 100 % in both schemes. */
 .admin-create-btn{ background:var(--crowdpoll-filled-button); color:var(--crowdpoll-on-filled-button); }
 /* ---------- 10. An existing poll in the wizard ----------

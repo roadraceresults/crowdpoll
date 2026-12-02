@@ -33,6 +33,10 @@ These colours are the brand: their values never change, in either scheme.
 | `--crowdpoll-color-on-control-on-card` | `#FFFFFF` | `#00391E` |
 | `--crowdpoll-color-alternate-control` | `#FFCD50` | `#FFCD50` |
 | `--crowdpoll-color-on-alternate-control` | `#000000` | `#000000` |
+| `--crowdpoll-color-alternate-control-medium` | `#DEB345` | `#DEB345` |
+| `--crowdpoll-color-on-alternate-control-medium` | `#000000` | `#000000` |
+| `--crowdpoll-color-alternate-control-dark` | `#7A6226` | `#7A6226` |
+| `--crowdpoll-color-on-alternate-control-dark` | `#FFFFFF` | `#FFFFFF` |
 | `SEMANTIC_AFFIRMATIVE_COLOR` | `#006120` | `#006120` |
 
 ## Required pairs
@@ -62,13 +66,16 @@ These colours are the brand: their values never change, in either scheme.
 | `--md-sys-color-outline` | `--paper-raised` | 3 | both | the admin search field's border |
 | `--crowdpoll-color-on-light-control` | `--crowdpoll-color-light-control` | 4.5 | both | text on a tinted area: panels, dialogs, tables; the glyph on a filled icon button (Refresh, back arrow, phone vote bar) |
 | `--on-admin-row-alternate` | `--admin-row-alternate` | 4.5 | both | the text of every other admin result, and of an open one |
-| `--crowdpoll-color-on-alternate-control` | `--crowdpoll-color-alternate-control` | 4.5 | both | an open admin list row's text |
+| `--crowdpoll-color-on-alternate-control` | `--crowdpoll-color-alternate-control` | 4.5 | both | an open admin list row's text; an editing footer's Save |
+| `--crowdpoll-color-on-control` | `--crowdpoll-color-control` | 4.5 | both | a card's More choices, Show all and Show fewer button |
+| `--crowdpoll-color-on-alternate-control-medium` | `--crowdpoll-color-alternate-control-medium` | 4.5 | both | an editing footer's Cancel (10.64:1) |
+| `--crowdpoll-color-on-alternate-control-dark` | `--crowdpoll-color-alternate-control-dark` | 4.5 | both | text on the dark tan (5.83:1), not yet used |
 | `--crowdpoll-color-control-on-card` | `--paper-raised` | 3 | both | the focus outline and green icons on a poll card |
 | `--crowdpoll-on-filled-button` | `--crowdpoll-filled-button` | 4.5 | both | every filled button's label (Cast, Save, Send, a card-shell action) |
 | `--header-search-icon-color` | `--header-search-icon-background` | 3 | both | the header's folded search magnifier |
 | `--crowdpoll-color-control` | `--admin-row-alternate` | 3 | both | the focus outline on an even or open admin row |
 | `--card-lift-edge` | `--paper-raised` | 3 | both | a lifted card's growing edge |
-| `--md-sys-color-on-surface` | `--poll-notes-background` | 4.5 | both | a card's notes |
+| `--md-sys-color-on-surface` | `--poll-notes-background` | 4.5 | both | a card's notes and Voting Instruction; in Dark, their read more (TWEAK114) |
 | `--crowdpoll-color-control-on-card` | `--poll-notes-background` | 4.5 | both | the notes' Read more button |
 | `--on-cookie-banner` | `--cookie-banner-background` | 4.5 | both | the cookie banner's text and Cookie Use link |
 | `--crowdpoll-color-alternate-control` | `--cookie-banner-background` | 4.5 | light | the cookie banner's button text in Light (Dark names `--crowdpoll-color-control`) |
@@ -90,7 +97,9 @@ never changed. `pollCard.js` derives what is drawn from it, once per colour and 
   fill leaves the track too light for even the palest shade to reach 7:1, the track is darkened (5% black per step)
   until it does.
 - **Text on the fill**: black or white, whichever contrasts more with the fill (never below 4.58:1); a colour listed
-  in `TEXT_ON_FILL_OVERRIDES` keeps its chosen text colour only while that reaches 4.5:1.
+  in `TEXT_ON_FILL_OVERRIDES` (Light) or `TEXT_ON_FILL_OVERRIDES_DARK` (Dark, keyed by the Dark twin) keeps its chosen
+  text colour only while that reaches 4.5:1. The lists are separate because No `#EC0606` is the same hex in both
+  schemes: in one shared list its Dark entry (black) replaced the Light one, so Light drew No in black (TWEAK135).
 
 - **Selected vote row**: the fill, its HSL lightness lowered in 0.01 steps until white (`--crowdpoll-on-selected-choice`,
   `#FFFFFF` in both schemes) reaches 4.5:1 on it; a fill that already reaches it is used as it is. The row's label,
@@ -214,6 +223,26 @@ White is not one of them: it stays `#FFFFFF`. The Google sign-in button's border
 `--line` and `--track` are 20%; their other colours are their own.
 
 ## Change log
+
+### 2026-12-01 — a black edge on Dark result bars
+
+`--result-edge` (`#000000`), set only in Dark, draws a 1px edge round every result bar (`.result-row::after` in
+`pollCard-m3.css`), over its fill and text (TWEAK113). It is decoration, not a Required pair: the track and fill already
+stand from the card. Light sets no `--result-edge`, so its bars have no edge.
+
+### 2026-12-01 — the medium and dark tan controls
+
+`--crowdpoll-color-alternate-control-medium` (`--crowdpoll-tan-medium`, `#DEB345`, black text, 10.64:1) and
+`--crowdpoll-color-alternate-control-dark` (`--crowdpoll-tan-dark`, `#7A6226`, white text, 5.83:1), the same in both
+schemes. The admin card's editing footers use the medium tan for Cancel and the light tan for Save and Save changes
+(TWEAK106); the dark tan is not used yet.
+
+### 2026-12-01 — the Voting Instructions question mark in the alternate control colours
+
+The (?) before every "Voting Instructions:" label (the card's box, the maximized instruction and the phone's floating
+panel) is a `--crowdpoll-color-alternate-control` circle (`#FFCD50`) with an `--crowdpoll-color-on-alternate-control`
+question mark (`#000000`, 14.10:1), in both schemes; it was a green circle with a `--paper` mark. The icon is
+`aria-hidden` decoration beside its text label, so the circle on the notes surface needs no Required pair.
 
 ### 2026-11-29 — white text on a selected ballot row
 

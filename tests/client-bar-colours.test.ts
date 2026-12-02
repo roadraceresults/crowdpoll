@@ -67,7 +67,7 @@ function contrast(a: string, b: string): number {
 // The text on a drawn fill, as the page should pick it: the color listed for the stored color when it
 // reaches 4.5:1 on the drawn fill, else white or black by contrast.
 const BLACK_TEXT_ON = new Set(["#E0E0E0"]);
-const LISTED_WHITE_TEXT_ON = new Set(["#EC0606", "#7B7924", "#0695F5", "#399FA2", "#C8468B", "#FF6601", "#006120", "#9E9E9E", "#000000", "#0808FD", "#007A7E", "#B045B0", "#800080", "#1A539E", "#880015"]);
+const LISTED_WHITE_TEXT_ON = new Set(["#EC0606", "#006120", "#880015", "#0808FD", "#1A539E", "#0579C7", "#399FA2", "#B045B0", "#000000", "#404040", "#757575", "#007A7E", "#7B7924", "#C75000", "#AB6621", "#800080", "#C74389", "#9E9E9E"]);
 function textOn(stored: string): string {
   const hex = stored.toUpperCase();
   const fill = drawn(hex);
@@ -340,6 +340,34 @@ describe("bar colours and text on every card", () => {
       expect(darkTrack).toMatch(/^#[0-9A-F]{6}$/);
       expect(contrast(darkInk, darkTrack)).toBeGreaterThanOrEqual(7);
     }
+  });
+
+  // TWEAK136: the palette's mediumvioletred, cornflowerblue (was dodgerblue), gray and peru are listed with white, which reaches 4.5:1 on
+  // each; unlisted, peru #AB6621 and mediumvioletred #C74389 took black (it contrasts a little more).
+  it("draws white text on the Light palette's mediumvioletred, cornflowerblue, gray and peru", async () => {
+    const labels = ["Violet", "Dodger", "Gray", "Peru"];
+    const colors = ["#C74389", "#0579C7", "#757575", "#AB6621"];
+    await seed("Changed palette", labels, [4, 3, 2, 1], "poll-changed-palette", colors);
+    page = await openPage(ctx, "index.html");
+    await page.settle(50);
+    const rows = rowsOf(page);
+    expect(rows).toHaveLength(4);
+    for (const row of rows) {
+      expect(barProperty(row, "--bar-ink-on-fill"), barProperty(row, "--bar-fill")).toBe("#FFFFFF");
+      expect(contrast("#FFFFFF", barProperty(row, "--bar-fill"))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  // TWEAK135: No is #EC0606 in both schemes; each scheme reads its own override list, so Light keeps white text.
+  it("draws No's text white in Light and black in Dark, from each scheme's own override list", async () => {
+    await seed("Agree text", ["Yes", "No"], [2, 1], "poll-agree-text");
+    page = await openPage(ctx, "index.html");
+    await page.settle(50);
+    const no = rowsOf(page).find((row) => row.querySelector(".result-label")?.textContent?.trim() === "No")!;
+    expect(no).toBeTruthy();
+    expect(barProperty(no, "--bar-fill").toUpperCase()).toBe(drawn(NO));
+    expect(barProperty(no, "--bar-ink-on-fill").toUpperCase()).toBe("#FFFFFF");
+    expect(barProperty(no, "--bar-ink-on-fill-dark").toUpperCase()).toBe("#000000");
   });
 
   it("marks only a multi-choice poll's vote list for checkboxes", async () => {

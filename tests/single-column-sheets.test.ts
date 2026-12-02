@@ -97,13 +97,13 @@ describe("the cards", () => {
   const inside = flat(split(home).inside);
 
   it("sit in one column 16 px apart", () => {
-    expect(inside).toContain(":root{ --card-gap:16px; }");
+    expect(inside).toContain(":root{ --card-gap:14px; }");
     expect(inside).toContain(".card-grid{ gap:var(--card-gap); }");
   });
 
   it("show the vote count at the size of the Vote button's text", () => {
     const size = "font-size:calc(var(--md-sys-typescale-label-large-size) * 0.75);";
-    expect(inside).toContain(`.card-face .poll-totals, .card-flip:not(.maximized-card-flip) .card-face .poll-voted, .card-flip:not(.maximized-card-flip) .card-face .poll-anonymous{ ${size}`);
+    expect(inside).toContain(`.card-face .poll-totals, .card-flip:not(.maximized-card-flip) .card-face .poll-voted{ ${size}`);
     expect(inside).toContain(`.card-face .btn-vote, .card-flip:not(.maximized-card-flip) .card-face .live-link{ height:21px; ${size}`);
   });
 
@@ -184,9 +184,12 @@ describe("the tab bar", () => {
 describe("the Refresh row", () => {
   const wide = blockBody(home, TABLET_BLOCK);
 
-  it("puts the button under the line, flush left, and makes room for it, from 900 px down", () => {
+  it("keeps the row under the line only for the maximized view's Back, from 900 px down", () => {
     expect(wide).toContain(":root{ --refresh-gap:0px; }");
-    expect(wide).toContain(".tab-bar-wrap{ margin-bottom:calc(40px + var(--refresh-gap)); }");
+    expect(wide).toContain(".tab-bar-wrap{ margin-bottom:0; }");
+    expect(wide).toContain(".tab-bar-wrap::before{ height:0; }");
+    expect(wide).toContain(".tab-bar-wrap:has(> #maximizedBack:not([hidden])){ margin-bottom:calc(40px + var(--refresh-gap)); }");
+    expect(wide).toContain(".tab-bar-wrap:has(> #maximizedBack:not([hidden]))::before{ height:calc(40px + var(--refresh-gap) - var(--tab-bar-bevel-height)); }");
     expect(wide).toContain(".tab-bar-wrap .tab-refresh--icon{ position:absolute; left:var(--tab-edge); top:calc(100% + 5px); width:30px; height:30px; }");
     expect(wide).toContain(".tab-bar-wrap .tab-refresh--icon svg{ width:20px; height:20px; }");
   });

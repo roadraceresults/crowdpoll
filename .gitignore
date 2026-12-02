@@ -27,6 +27,9 @@ devScripts/*
 !devScripts/forget-deleted-polls.ts
 !devScripts/deploy-app.ts
 !devScripts/fcaptcha-dev.ts
+!devScripts/generateVotingInstructions.ts
+!devScripts/VOTING-INSTRUCTIONS.md
+!devScripts/COLOR-CONTRAST.md
 !devScripts/MIGRATIONS-HOWTO.md
 !devScripts/load/
 !devScripts/populate/

@@ -38,6 +38,13 @@ describe("the single-row header sheet", () => {
     expect(inside).toContain(".site-header > .header-search{ flex:1 1 auto; min-width:var(--header-search-min-width); }");
   });
 
+  it("makes the header's Search field and Log In 32px tall (TWEAK107), the search's two buttons too, and leaves the icon-only search as it was", () => {
+    expect(inside).toContain(".site-header > .header-search, .site-header > .header-search:focus-within{ height:32px; }");
+    expect(inside).toContain(".site-header > .header-search > :is(.search-icon-btn, .header-search-clear){ width:32px; height:32px; }");
+    expect(inside).toContain(".header-actions :is(.btn-header-ghost, .btn-header-primary){ height:32px; }");
+    expect(inside).toContain('html[data-header-fit~="search-icon"] .site-header > .header-search{ flex:0 0 auto; width:var(--header-search-icon-size); height:var(--header-search-icon-size);');
+  });
+
   it("stops the Create Poll link and the user area wrapping their text", () => {
     expect(inside).toContain(".header-nav-link, .header-user{ white-space:nowrap; }");
   });
@@ -67,10 +74,11 @@ describe("the single-row header sheet", () => {
     expect(inside).not.toContain(".brand-logo{ display:none; }");
   });
 
-  it("sizes the login buttons, padding included, like a card's Vote button from 641 to 900 px", () => {
+  it("makes the Log In button as tall as the Search field at every width outside the phone layout", () => {
     expect(inside).toContain(
-      "@media (max-width: 900px){ .header-actions :is(.btn-header-ghost, .btn-header-primary){ height:32px; padding:0 16px; font-size:var(--md-sys-typescale-label-large-size); } }"
+      "@media (max-width: 900px){ .header-actions :is(.btn-header-ghost, .btn-header-primary){ padding:0 16px; font-size:var(--md-sys-typescale-label-large-size); } }"
     );
+    expect(inside).not.toMatch(/btn-header-primary\)\{[^}]*height:32px/);
   });
 
   it("never hides the word mark, the avatar button or the guest buttons", () => {
