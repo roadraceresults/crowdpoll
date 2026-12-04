@@ -1,5 +1,6 @@
 {
-    "requirements_directory": "requirements/20261029-171759-plan-analyze-chain",
+    "requirements_directory": "",
+    "template_path_and_filename": "requirements/new-20261029-182852/requirements.md",
     "last_written": {
         "requirements/20261019-153514-production-email/requirements.md": "e0bd2b0bf28c2fbd6699c99cdf364c1398d3b7aed8eb456198295f78d108ee08",
         "requirements/20261019-153514-production-email/requirements-report.md": "4f75f5e263fa092fc0fcedc4a7cdaa32128382e287f2ac0394e4957e8d8bd413",

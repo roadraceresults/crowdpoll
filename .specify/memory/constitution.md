@@ -1,40 +1,26 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 1.0.1 → 1.1.0 (MINOR)
-Bump rationale: designDocs/constitution-prompt.md gained a Documentation section
-  that the constitution did not cover at all. This adds one new principle
-  (VI. Self-Documenting Code) and one new top-level section (Documentation
-  Deliverables), and materially expands Principle V by splitting logging
-  discipline into server-side and client-side rules. New principle + new section
-  + materially expanded guidance = MINOR.
+Version change: 1.1.0 → 1.2.0 (MINOR)
+Bump rationale: Principle VI gains an exception allowing a comment to cite the
+  /speckit-tweak tweak id (TWEAK###) that changed the code, together with the spec
+  folder where the tweak is recorded, so each tweak's code can be traced to its
+  record in tweaks.md. Materially changed guidance = MINOR.
 
 Modified principles:
-  - I. Think Before Coding ............................ unchanged
-  - II. Simplicity First .............................. unchanged
-  - III. Surgical Changes ............................. unchanged
-  - IV. Goal-Driven Execution ......................... unchanged
-  - V. Code Quality & Maintainability ................. EXPANDED (logging split
-      into server-side informative / client-side minimal-and-never-sensitive)
-  - VI. Self-Documenting Code ......................... ADDED (NON-NEGOTIABLE)
+  - VI. Self-Documenting Code ......................... EXCEPTION ADDED (tweak ids)
+  - I–V ............................................... unchanged
 
-Added sections:
-  - Core Principles → VI. Self-Documenting Code
-  - Documentation Deliverables (README.md, ARCHITECTURE.md)
-  - Governance → "Scope of the comment policy" clause
-
+Added sections: none
 Removed sections: none
 
 Templates requiring updates:
-  - .specify/templates/plan-template.md ................ ✅ compatible, no change needed
-      (Constitution Check gate is filled per-feature; no principle names hard-coded)
-  - .specify/templates/spec-template.md ................. ✅ compatible, no change needed
-  - .specify/templates/tasks-template.md ................ ✅ UPDATED
-      (Polish phase said "Documentation updates in docs/"; documentation is now a
-      post-implementation phase producing root-level README.md and ARCHITECTURE.md)
-  - .specify/templates/checklist-template.md ............ ✅ compatible, no change needed
-  - CLAUDE.md ........................................... ✅ compatible, no change needed
-  - .specify/extensions/agent-context/* ................. ✅ no principle references found
+  - .claude/skills/speckit-tweak/SKILL.md .............. ✅ UPDATED
+      (Operating Constraints → Surgical changes now allows tweak-id comments)
+  - .specify/templates/*, CLAUDE.md .................... ✅ compatible, no change needed
+
+Previous amendment (1.0.1 → 1.1.0): added Principle VI, Documentation Deliverables
+  and the Governance "Scope of the comment policy" clause; expanded Principle V.
 
 Follow-up TODOs:
   - ARCHITECTURE.md does not exist at the project root. Principle-mandated, and due
@@ -136,6 +122,12 @@ Comments MUST NOT be used to:
 - record change history, or what a previous implementation looked like;
 - reference the requirements, specs, feature numbers, or task IDs that motivated the code.
 
+**Exception — tweak ids**: a comment on code changed by a `/speckit-tweak` tweak MAY cite that
+tweak's id, to tie the change to its record in the feature's `tweaks.md`, which a reader can open.
+Such a comment MUST also name the spec folder where the tweak is recorded, e.g.
+`// TWEAK142: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details`, since tweak
+numbers repeat across features. The comment still MUST NOT explain what the code is doing.
+
 The unit test suite is treated as documentation as well as verification: a comprehensive suite
 demonstrates intended behavior more reliably than prose about it.
 
@@ -236,4 +228,4 @@ requests and agent-produced changes MUST verify adherence to these principles be
 Every feature's task list MUST carry a post-implementation documentation phase covering the
 two Documentation Deliverables.
 
-**Version**: 1.1.0 | **Ratified**: 2026-07-29 | **Last Amended**: 2026-09-10
+**Version**: 1.2.0 | **Ratified**: 2026-07-29 | **Last Amended**: 2026-12-02
