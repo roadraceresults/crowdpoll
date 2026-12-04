@@ -307,6 +307,12 @@
     return label;
   }
 
+  // TWEAK200: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Manage Your Polls is /admin for an
+  // administrator and /manage for a regular user (the server sends either to their own as well).
+  function managePath(me) {
+    return me && me.isAdmin === true ? "/admin" : "/manage";
+  }
+
   function canCreatePolls(me) {
     if (!me) return false;
     const granted = Array.isArray(me.permissions) ? me.permissions : [];
@@ -333,7 +339,7 @@
     if (!slot) return;
     // A member's phone header has the Search icon too, left of Create Poll.
     if (me) slot.insertAdjacentElement("beforebegin", searchTabButton());
-    if (canCreatePolls(me)) slot.insertAdjacentHTML("beforebegin", CREATE_POLL_NAV);
+    if (canCreatePolls(me)) slot.insertAdjacentHTML("beforebegin", CREATE_POLL_NAV.replace('href="/admin"', `href="${managePath(me)}"`));
 
     const user = document.createElement("span");
     user.className = me ? "header-user" : "header-user header-user--guest";
@@ -349,8 +355,36 @@
     menu.setAttribute("role", "menu");
     menu.hidden = true;
 
+    // TWEAK157: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
+    let menuHideTimer = 0;
+
+    function menuShown() {
+      return !menu.hidden && !menu.classList.contains("is-closing");
+    }
+
+    function closeDuration() {
+      const raw = window.getComputedStyle ? window.getComputedStyle(document.documentElement).getPropertyValue("--crowdpoll-hamburger-menu-close-duration").trim() : "";
+      const match = /^([0-9.]+)(ms|s)$/.exec(raw);
+      return match ? parseFloat(match[1]) * (match[2] === "s" ? 1000 : 1) : 0;
+    }
+
     function setMenuOpen(open) {
-      menu.hidden = !open;
+      if (open) {
+        clearTimeout(menuHideTimer);
+        menu.classList.remove("is-closing");
+        menu.hidden = false;
+      } else if (menuShown()) {
+        const wait = closeDuration();
+        if (wait > 0) {
+          menu.classList.add("is-closing");
+          menuHideTimer = setTimeout(() => {
+            menu.hidden = true;
+            menu.classList.remove("is-closing");
+          }, wait);
+        } else {
+          menu.hidden = true;
+        }
+      }
       menuBtn.setAttribute("aria-expanded", String(open));
     }
 
@@ -380,12 +414,30 @@
       });
     }
 
+    // TWEAK161: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
+    const actions = document.createElement("div");
+    actions.className = "avatar-menu-actions";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "avatar-menu-close";
+    close.setAttribute("role", "menuitem");
+    close.setAttribute("aria-label", "Close menu");
+    close.title = "Close menu";
+    close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    close.addEventListener("click", () => {
+      setMenuOpen(false);
+      menuBtn.focus();
+    });
+    actions.appendChild(close);
+    menu.appendChild(actions);
+    menuLine();
+
     selectsTab(menuItem("/?tab=home", HOME_GLYPH, "Home"), "home");
     selectsTab(menuItem("/?tab=search", SEARCH_GLYPH, "Search"), "search");
     menuLine();
 
     // A guest's Create Poll leads to Login; a member without the permission sees it greyed, with the reason.
-    const createPollLink = menuItem(me ? "/admin" : "/login", CREATE_POLL_GLYPH, "Create Poll");
+    const createPollLink = menuItem(me ? managePath(me) : "/login", CREATE_POLL_GLYPH, "Create Poll");
     createPollLink.classList.add("avatar-menu-create-poll");
     if (me && !canCreatePolls(me)) {
       const reason = document.createElement("span");
@@ -400,7 +452,11 @@
     }
     // Only for a user who may reach /admin; otherwise absent rather than disabled. `isAdmin` and
     // `permissions` are rendering hints: /admin enforces access itself.
-    if (canCreatePolls(me)) menuItem("/admin", ADMIN_GLYPH, "Poll Administration");
+    // TWEAK197: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The item's words; the page it opens
+    // is Poll Administration still.
+    // TWEAK244: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. An administrator's item reads Poll Administration,
+    // so Manage Your Polls names only the regular users' page.
+    if (canCreatePolls(me)) menuItem(managePath(me), ADMIN_GLYPH, me.isAdmin === true ? "Poll Administration" : "Manage Your Polls");
 
     if (me) {
       menuLine();
@@ -415,9 +471,11 @@
     menuLine();
 
     if (me) {
-      const logout = menuItem("#", LOGOUT_GLYPH, "Logout");
+      const logout = menuItem("#", LOGOUT_GLYPH, "Log out"); // TWEAK216: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       logout.addEventListener("click", async (event) => {
         event.preventDefault();
+        // TWEAK201: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A changed ballot is settled first.
+        if (window.PollCardLeave && !(await window.PollCardLeave.confirm())) return;
         await fetch("/api/auth/logout", { method: "POST" });
         /* Publish as soon as the request succeeds and before navigating, so the other windows drop
            to the guest state at once rather than waiting for this one to finish loading the home page. */
@@ -425,15 +483,15 @@
         location.href = "/";
       });
     } else {
-      menuItem("/login", LOGIN_GLYPH, "Login");
+      menuItem("/login", LOGIN_GLYPH, "Log in"); // TWEAK216: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     }
 
     // The click goes on to the document, so other open menus (the Tab Bar's) close too.
     menuBtn.addEventListener("click", () => {
-      setMenuOpen(menu.hidden);
+      setMenuOpen(!menuShown());
     });
     user.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || menu.hidden) return;
+      if (event.key !== "Escape" || !menuShown()) return;
       setMenuOpen(false);
       menuBtn.focus();
     });
@@ -469,7 +527,7 @@
       const login = document.createElement("button");
       login.type = "button";
       login.className = "btn-header-ghost";
-      login.textContent = "Log In";
+      login.textContent = "Log in"; // TWEAK216: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       login.addEventListener("click", () => { location.href = "/login"; });
       slot.replaceChildren(searchTabButton(), login, user);
     }

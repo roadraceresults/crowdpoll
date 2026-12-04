@@ -125,10 +125,10 @@
     const bar = el("div", "notes-editor-bar");
     const heading = el("h3", "notes-editor-heading", label);
     const actions = el("div", "notes-editor-actions");
-    const cancel = el("button", "notes-editor-cancel", "Cancel");
+    // TWEAK210: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No Cancel: Done is the only way out.
     const done = el("button", "notes-editor-done", "Done");
-    cancel.type = done.type = "button";
-    actions.append(cancel, done);
+    done.type = "button";
+    actions.append(done);
     bar.append(heading, actions);
 
     const toolbar = el("div", "notes-editor-toolbar");
@@ -200,6 +200,7 @@
       if (closed) return;
       closed = true;
       document.removeEventListener("selectionchange", refreshMarks);
+      document.removeEventListener("pointerdown", doneOutside, true);
       if (options.onClose) options.onClose();
     }
 
@@ -223,15 +224,6 @@
       return true;
     }
 
-    async function cancelEditing() {
-      if (changed() && !(await options.confirmDiscard())) {
-        text.focus();
-        return;
-      }
-      close();
-      if (options.onCancel) options.onCancel();
-    }
-
     for (const button of buttons) {
       button.addEventListener("mousedown", (event) => event.preventDefault());
       button.addEventListener("click", () => {
@@ -244,12 +236,11 @@
     done.addEventListener("click", () => {
       if (!overLimit()) finish();
     });
-    cancel.addEventListener("click", cancelEditing);
+    // TWEAK210: Escape no longer cancels; it is still kept from the card.
     root.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();
-      cancelEditing();
     });
     text.addEventListener("beforeinput", (event) => {
       if (event.inputType === "insertParagraph") {
@@ -273,10 +264,23 @@
       if (options.onInput) options.onInput();
     });
     document.addEventListener("selectionchange", refreshMarks);
+    // TWEAK212: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A press anywhere outside the editor
+    // (a click, or a tap on a touch screen) acts as Done; over the limit, as Done does, it leaves the editor open.
+    // On pointerdown, before the press moves the focus, so the pressed control keeps it.
+    function doneOutside(event) {
+      if (closed) return;
+      if (!root.isConnected) {
+        close();
+        return;
+      }
+      if (root.contains(event.target) || overLimit()) return;
+      finish();
+    }
+    document.addEventListener("pointerdown", doneOutside, true);
 
     refresh();
     text.focus();
-    return { element: root, commit, close, cancel: cancelEditing, changed };
+    return { element: root, commit, close, changed };
   }
 
   window.NotesEditor = { NOTES_MAX, open, serialize, runsOf, htmlOf, serializeRuns };

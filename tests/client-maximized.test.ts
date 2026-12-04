@@ -166,8 +166,8 @@ describe("maximizing and restoring", () => {
     expect(buttons).toEqual(["poll-title", "share-btn", "bookmark-btn", "maximize-btn", "maximize-hint"]);
     const icon = row.querySelector(".maximize-btn")!;
     expect(icon.tagName).toBe("BUTTON");
-    expect(icon.getAttribute("aria-label")).toBe("Maximize Poll Card");
-    expect(icon.getAttribute("title")).toBe("Maximize Poll");
+    expect(icon.getAttribute("aria-label")).toBe("Show Poll Details");
+    expect(icon.getAttribute("title")).toBe("Show Poll Details");
     expect(icon.querySelector("svg")!.getAttribute("stroke")).toBe("currentColor");
   });
 
@@ -257,10 +257,12 @@ describe("maximizing and restoring", () => {
     const other = cardByTitle(page, "Delta");
     expect(other.querySelectorAll(".results-list > .result-row").length).toBe(12);
     await clickIn(page, cardByTitle(page, "Opened").querySelector(".maximize-btn"));
-    Object.defineProperty(other.querySelector(".results-scroll-wrap")!, "clientHeight", { configurable: true, get: () => 259 });
+    // TWEAK168: Show all in the card's foot leaves the bar area 24px less.
+    const otherFoot = other.querySelector(".card-front .card-foot")!;
+    Object.defineProperty(other.querySelector(".results-scroll-wrap")!, "clientHeight", { configurable: true, get: () => 259 - (otherFoot.matches(".has-show-all, .has-add-own") ? 24 : 0) });
     await clickIn(page, maximizedGrid(page, "trending")!.querySelector(".maximize-btn"));
     expect(other.querySelectorAll(".results-list > .result-row").length).toBe(9);
-    expect(other.querySelector(".results-list .more-row")).not.toBeNull();
+    expect(other.querySelector(".card-front .card-foot .more-row")).not.toBeNull();
   });
 
   it("lets a guest maximize a card, while Vote inside it still asks them to log in", async () => {
@@ -315,11 +317,13 @@ describe("a bar opens the maximized view, and votes there as Vote does", () => {
 describe("every choice at once", () => {
   const heights = (rows: NodeListOf<Element>) => Array.from(rows).map((row) => parseFloat((row as HTMLElement).style.height));
 
+  // TWEAK153: the results bars take --crowdpoll-bar-height and --crowdpoll-bar-spacing (28px, 4px), as on the grid;
+  // the voting side keeps its own sizing.
   for (const [choices, expected] of [
     [2, 50],
     [7, 50 - (5 / 48) * 25]
   ] as const) {
-    it(`shows all ${choices} choices on both faces at ${expected.toFixed(2)} px with a 2 px gap`, async () => {
+    it(`shows all ${choices} choices, the bars at 28 px 4 px apart and the ballot rows at ${expected.toFixed(2)} px with a 2 px gap`, async () => {
       await seedPoll("Many", choices);
       await sweeps();
       page = await open();
@@ -330,13 +334,14 @@ describe("every choice at once", () => {
       const votes = card.querySelectorAll(".voting-list > .vote-row");
       expect(results.length).toBe(choices);
       expect(votes.length).toBe(choices);
-      for (const height of [...heights(results), ...heights(votes)]) expect(height).toBeCloseTo(expected, 2);
-      expect((card.querySelector(".results-list") as HTMLElement).style.rowGap).toBe("2px");
+      for (const height of heights(results)) expect(height).toBe(28);
+      for (const height of heights(votes)) expect(height).toBeCloseTo(expected, 2);
+      expect((card.querySelector(".results-list") as HTMLElement).style.rowGap).toBe("4px");
       expect((card.querySelector(".voting-list") as HTMLElement).style.rowGap).toBe("2px");
     });
   }
 
-  it("shows all 50 choices on both sides of the maximized card at 25 px, with no show-all row", async () => {
+  it("shows all 50 choices on both sides of the maximized card, the bars at 28 px and the ballot rows at 25 px, with no show-all row", async () => {
     await seedPoll("Many", 50);
     await sweeps();
     page = await open();
@@ -348,7 +353,8 @@ describe("every choice at once", () => {
     expect(results.length).toBe(50);
     expect(votes.length).toBe(50);
     expect(card.querySelector(".results-list .show-all-row, .results-list .more-row")).toBeNull();
-    for (const height of [...heights(results), ...heights(votes)]) expect(height).toBeCloseTo(25, 2);
+    for (const height of heights(results)) expect(height).toBe(28);
+    for (const height of heights(votes)) expect(height).toBeCloseTo(25, 2);
   });
 
   it("writes a 50 px bar's label, percentage and voting label at 13 px", async () => {
@@ -366,16 +372,19 @@ describe("every choice at once", () => {
     for (const size of [...barSizes, ...voteSizes]) expect(size).toBe("16px");
   });
 
-  it("goes back to the grid's own sizing when closed", async () => {
+  it("draws the same bars on the grid, maximized and closed again (TWEAK153)", async () => {
     await seedPoll("Sized", 7);
     await sweeps();
     page = await open();
     const card = cardByTitle(page, "Sized");
     const list = card.querySelector(".results-list") as HTMLElement;
     const gridSignature = list.dataset.renderSignature;
+    const rowHeights = () => heights(card.querySelectorAll(".results-list > .result-row"));
+    const gridHeights = rowHeights();
+    expect(gridHeights.length).toBeGreaterThan(0);
+    for (const height of gridHeights) expect(height).toBe(28);
     await clickIn(page, card.querySelector(".maximize-btn"));
-    const maximizedSignature = list.dataset.renderSignature;
-    expect(maximizedSignature).not.toBe(gridSignature);
+    for (const height of rowHeights()) expect(height).toBe(28);
     await clickIn(page, maximizedGrid(page, "trending")!.querySelector(".maximize-btn"));
     expect(list.dataset.renderSignature).toBe(gridSignature);
   });
@@ -435,7 +444,7 @@ describe("the maximized card stays in step", () => {
     expect(card.querySelectorAll(".vote-row.is-selected").length).toBe(2);
     await clickIn(page, maximizedGrid(page, "trending")!.querySelector(".maximize-btn"));
     expect(isOpen(page, "trending")).toBe(true);
-    expect(page.document.querySelector(".modal [role], .modal")!.textContent).toContain("Discard votes?");
+    expect(page.document.querySelector(".modal [role], .modal")!.textContent).toContain("Discard your votes?");
     await clickIn(page, dialogAction(page, "Discard votes"));
     await page.settle(30);
     expect(isOpen(page, "trending")).toBe(false);
@@ -572,7 +581,7 @@ describe("the maximized card stays in step", () => {
     const card = cardByTitle(page, "Both faces");
     const back = card.querySelector(".card-back .poll-title-row .maximize-btn") as HTMLElement;
     expect(back).not.toBeNull();
-    expect(back.getAttribute("aria-label")).toBe("Maximize Poll Card");
+    expect(back.getAttribute("aria-label")).toBe("Show Poll Details");
     expect(card.querySelector(".card-back .poll-title-row .bookmark-btn")!.nextElementSibling).toBe(back);
 
     await clickIn(page, card.querySelector(".result-row"));
@@ -582,14 +591,14 @@ describe("the maximized card stays in step", () => {
     expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(true);
     expect(page.document.activeElement).toBe(back);
     for (const button of card.querySelectorAll(".maximize-btn")) {
-      expect(button.getAttribute("aria-label")).toBe("Minimize Poll Card");
+      expect(button.getAttribute("aria-label")).toBe("Back to Polls");
       expect(button.querySelector(".minimize-icon")!.hasAttribute("hidden")).toBe(false);
     }
 
     await clickIn(page, back);
     expect(isOpen(page, "trending")).toBe(false);
     expect(page.document.activeElement).toBe(back);
-    expect(back.getAttribute("aria-label")).toBe("Maximize Poll Card");
+    expect(back.getAttribute("aria-label")).toBe("Show Poll Details");
   });
 
   it("turns the Maximize icon into a Minimize icon inside the view, and leaves the title inert", async () => {
@@ -602,8 +611,8 @@ describe("the maximized card stays in step", () => {
     expect(button.querySelector(".minimize-icon")!.hasAttribute("hidden")).toBe(true);
     await clickIn(page, button);
     expect(button.hidden).toBe(false);
-    expect(button.getAttribute("aria-label")).toBe("Minimize Poll Card");
-    expect(button.getAttribute("title")).toBe("Minimize Poll Card");
+    expect(button.getAttribute("aria-label")).toBe("Back to Polls");
+    expect(button.getAttribute("title")).toBe("Back to Polls");
     expect(button.querySelector(".maximize-icon")!.hasAttribute("hidden")).toBe(true);
     expect(button.querySelector(".minimize-icon")!.hasAttribute("hidden")).toBe(false);
 
@@ -615,13 +624,14 @@ describe("the maximized card stays in step", () => {
     expect(isOpen(page, "trending")).toBe(false);
     expect(cardGrid(page, "trending").contains(card)).toBe(true);
     expect(page.document.activeElement).toBe(button);
-    expect(button.getAttribute("aria-label")).toBe("Maximize Poll Card");
-    expect(button.getAttribute("title")).toBe("Maximize Poll");
+    expect(button.getAttribute("aria-label")).toBe("Show Poll Details");
+    expect(button.getAttribute("title")).toBe("Show Poll Details");
     expect(button.querySelector(".maximize-icon")!.hasAttribute("hidden")).toBe(false);
     expect(button.querySelector(".minimize-icon")!.hasAttribute("hidden")).toBe(true);
   });
 
-  it("draws two arrows in a rounded box: out to the top right and bottom left corners to maximize, in from them to minimize", async () => {
+  // TWEAK231: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("draws Show Poll Details as query_stats, filled, and Back to Polls as a left arrow beside a grid (TWEAK232)", async () => {
     await seedPoll("Arrows", 2);
     await sweeps();
     page = await open();
@@ -629,18 +639,18 @@ describe("the maximized card stays in step", () => {
     const buttons = card.querySelectorAll(".maximize-btn");
     expect(buttons.length).toBe(2);
     for (const button of buttons) {
-      for (const cls of ["maximize-icon", "minimize-icon"]) {
-        const svg = button.querySelector(`.${cls}`)!;
-        expect(svg.getAttribute("stroke")).toBe("currentColor");
-        expect(svg.getAttribute("fill")).toBe("none");
-        expect(svg.getAttribute("stroke-width")).toBe("2.25");
-        expect(svg.querySelector("rect")!.getAttribute("rx")).toBe("4.125");
-        expect(svg.querySelectorAll("path").length).toBe(1);
-      }
-      const shafts = (cls: string) =>
-        button.querySelector(`.${cls} path`)!.getAttribute("d")!.match(/M[\d.]+ [\d.]+L[\d.]+ [\d.]+/g);
-      expect(shafts("maximize-icon")).toEqual(["M14 10L19 5", "M10 14L5 19"]);
-      expect(shafts("minimize-icon")).toEqual(["M19.5 4.5L14 10", "M4.5 19.5L10 14"]);
+      const show = button.querySelector(".maximize-icon")!;
+      expect(show.getAttribute("viewBox")).toBe("0 0 24 24");
+      expect(show.getAttribute("fill")).toBe("currentColor");
+      expect(show.querySelectorAll("path").length).toBe(1);
+      expect(show.querySelector("path")!.getAttribute("d")!.startsWith("M19.88 18.47")).toBe(true);
+      // TWEAK232: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      const back = button.querySelector(".minimize-icon")!;
+      expect(back.getAttribute("viewBox")).toBe("0 0 24 24");
+      expect(back.getAttribute("fill")).toBe("none");
+      expect(back.getAttribute("stroke")).toBe("currentColor");
+      expect(back.querySelector("path")!.getAttribute("d")).toBe("M9.5 12H2.5M6 8.5L2.5 12L6 15.5");
+      expect(back.querySelectorAll("rect").length).toBe(4);
     }
   });
 
@@ -650,7 +660,7 @@ describe("the maximized card stays in step", () => {
     page = await open();
     const card = cardByTitle(page, "Hinted", "trending");
     const hint = card.querySelector(".card-front .poll-title-row .maximize-hint")!;
-    expect(hint.textContent).toBe("Maximize Poll");
+    expect(hint.textContent).toBe("Show Poll Details");
     expect(hint.getAttribute("aria-hidden")).toBe("true");
     expect(hint.previousElementSibling!.classList.contains("maximize-btn")).toBe(true);
     expect(card.querySelector(".card-back .maximize-hint")).toBeNull();
@@ -670,6 +680,18 @@ describe("the maximized card stays in step", () => {
     page = await open();
     expect(cardByTitle(page, "Hinted", "trending").querySelector(".card-front .maximize-hint")).not.toBeNull();
     expect(page.document.documentElement.classList.contains("maximize-hint-dismissed")).toBe(false);
+  });
+
+  // TWEAK233: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("puts the Show Poll Details hint left of its button, centred on it, where its tooltip opens, with no arrow", () => {
+    const css = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8");
+    const rule = css.slice(css.indexOf(".card-flip:not(.maximized-card-flip) .card-face:hover .maximize-hint{")).split("}")[0]!;
+    expect(rule).toContain("top:calc(var(--title-icon-size) / 2);");
+    expect(rule).toContain("translate:0 -50%;");
+    expect(rule).toContain("right:calc(var(--title-icon-size) + 4px);");
+    expect(rule).toContain("font-size:var(--md-sys-typescale-body-small-size);");
+    expect(css).not.toContain(".maximize-hint::after");
+    expect(css).not.toContain("maximize-hint--below");
   });
 
   it("keeps a Search card's own controls when maximized: Vote included", async () => {
@@ -710,7 +732,7 @@ describe("keyboard and focus", () => {
     const icon = card.querySelector(".maximize-btn") as HTMLElement;
     await clickIn(page, icon);
     expect(page.document.activeElement).toBe(icon);
-    expect(icon.getAttribute("aria-label")).toBe("Minimize Poll Card");
+    expect(icon.getAttribute("aria-label")).toBe("Back to Polls");
     await clickIn(page, icon);
     expect(page.document.activeElement).toBe(icon);
 

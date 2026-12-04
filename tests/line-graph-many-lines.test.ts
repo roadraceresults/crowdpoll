@@ -4,6 +4,8 @@
  * of one line from its legend button, and what keeps or clears a selected time
  * (contracts/ui.md U2, U4, U5, U6).
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestContext, type TestContext } from "./helpers/setup.js";
@@ -158,6 +160,18 @@ describe("highlight (U4, U5)", () => {
     if (refreshing) stubInterval(page);
     return maximize(page, "Picked");
   }
+
+  it("says under the legend how to highlight a choice (TWEAK148)", async () => {
+    const side = await picked();
+    const hint = side.querySelector(".line-graph-legend + p.line-graph-hint") as HTMLElement;
+    expect(hint).not.toBeNull();
+    expect(hint.hidden).toBe(false);
+    expect(hint.textContent).toBe("Click any label to highlight that choice");
+    const css = readFileSync(path.resolve("src/public/line-graph-m3.css"), "utf8");
+    const rule = css.slice(css.indexOf(".line-graph-hint{"), css.indexOf("}", css.indexOf(".line-graph-hint{")));
+    expect(rule).toContain("font-size:var(--md-sys-typescale-label-small-size);");
+    expect(rule).toContain("font-style:italic;");
+  });
 
   it("presses one entry, marks the graph and draws that line last and alone as highlighted", async () => {
     const side = await picked();

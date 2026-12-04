@@ -54,6 +54,16 @@
   line-height:var(--md-sys-typescale-title-small-line-height);
   letter-spacing:var(--md-sys-typescale-title-small-tracking);
 }
+/* TWEAK203: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. */
+.poll-admin-card .card-publish-step{
+  font-size:var(--md-sys-typescale-body-medium-size);
+  line-height:var(--md-sys-typescale-body-medium-line-height);
+  letter-spacing:var(--md-sys-typescale-body-medium-tracking);
+}
+.poll-admin-card .card-publish-step-link{ color:var(--md-sys-color-primary); }
+/* TWEAK211: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The next step and the summary's sentences (not the notes) in the labels font. */
+.poll-admin-card .card-publish-step-text,
+.poll-admin-card .wizard-summary-text:not(.wizard-summary-notes){ font-family:var(--crowdpoll-branding-labels-font); }
 .poll-admin-card .card-state-detail{
   font-size:var(--md-sys-typescale-body-small-size);
   line-height:var(--md-sys-typescale-body-small-line-height);
@@ -194,13 +204,11 @@
   padding-top:8px;
   border-top:1px solid var(--md-sys-color-outline-variant);
 }
+/* TWEAK214: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The notes on one line, ending in an ellipsis. */
 .poll-admin-card .wizard-summary-notes{
-  display:-webkit-box;
-  -webkit-box-orient:vertical;
-  -webkit-line-clamp:4;
-  line-clamp:4;
   overflow:hidden;
-  overflow-wrap:anywhere;
+  white-space:nowrap;
+  text-overflow:ellipsis;
 }
 .poll-admin-card .wizard-summary-swatch{
   display:inline-block;
@@ -730,36 +738,15 @@
 }
 .poll-admin-card .m3-field--notes .wizard-notes-preview,
 .poll-admin-card .wizard-choices-preview{ cursor:pointer; }
-.poll-admin-card :is(.wizard-notes-preview, .wizard-choices-preview):has(.wizard-notes-edit:disabled){ cursor:default; }
+.poll-admin-card :is(.wizard-notes-preview, .wizard-choices-preview)[aria-disabled="true"]{ cursor:default; }
 .poll-admin-card .wizard-choices-lines > div{
   overflow:hidden;
   text-overflow:ellipsis;
   white-space:nowrap;
 }
-.poll-admin-card .wizard-choices-lines > div:last-child{ padding-right:96px; }
 .poll-admin-card .wizard-choices-lines.is-placeholder{ color:var(--md-sys-color-on-surface-variant); }
-.poll-admin-card .wizard-notes-edit{
-  position:absolute;
-  right:0;
-  bottom:0;
-  display:inline-flex;
-  align-items:center;
-  gap:4px;
-  min-height:var(--md-sys-typescale-body-large-line-height);
-  padding:0 0 0 12px;
-  border:0;
-  background:linear-gradient(to right, transparent, var(--crowdpoll-color-light-control) 12px);
-  font:inherit;
-  font-weight:var(--md-sys-typescale-label-large-weight);
-  color:var(--crowdpoll-color-control);
-  cursor:pointer;
-}
-.poll-admin-card .wizard-notes-edit-chevron{
-  width:20px;
-  height:20px;
-  flex:0 0 auto;
-}
-.poll-admin-card .wizard-notes-edit:focus-visible{ outline:2px solid var(--crowdpoll-color-control); outline-offset:2px; }
+/* TWEAK210: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The preview box itself is the control that opens the editor; no "... edit" link. */
+.poll-admin-card :is(.wizard-notes-preview, .wizard-choices-preview):focus-visible{ outline:2px solid var(--crowdpoll-color-control); outline-offset:2px; }
 
 .poll-admin-card .notes-editor{
   display:flex;
@@ -776,13 +763,14 @@
   align-items:center;
   justify-content:space-between;
   gap:8px;
-  padding:4px 4px 4px 12px;
+  padding:2px 4px 2px 12px; /* TWEAK210: half the top and bottom padding */
   border-radius:var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-small) 0 0;
   background:var(--crowdpoll-color-light-control);
   color:var(--crowdpoll-color-on-light-control);
 }
 .poll-admin-card .notes-editor-heading{
   margin:0;
+  font-family:var(--crowdpoll-branding-labels-font); /* TWEAK210 */
   font-size:var(--md-sys-typescale-title-small-size);
   font-weight:var(--md-sys-typescale-title-small-weight);
   line-height:var(--md-sys-typescale-title-small-line-height);
@@ -811,7 +799,7 @@
 .poll-admin-card .notes-editor-toolbar{
   display:flex;
   gap:4px;
-  padding:4px 8px;
+  padding:2px 8px; /* TWEAK210: half the top and bottom padding */
   border-bottom:1px solid var(--md-sys-color-outline-variant);
 }
 .poll-admin-card .notes-editor-mark{ color:var(--md-sys-color-on-surface-variant); }
@@ -823,7 +811,7 @@
   color:var(--crowdpoll-color-on-alternate-control);
 }
 .poll-admin-card .notes-editor-text{
-  min-height:calc(4 * var(--md-sys-typescale-body-large-line-height));
+  min-height:calc(3 * var(--md-sys-typescale-body-large-line-height)); /* TWEAK210: 3 lines to start */
   max-height:calc(100dvh - var(--fixed-chrome-height,0px) - 120px);
   overflow-y:auto;
   padding:8px 12px;
@@ -936,17 +924,18 @@
 /* The Settings Summary's Copy poll link (TWEAK03, TWEAK04): a 20px Label Medium
    pill on a line of its own under the sharing sentence, at the right, outlined like
    the Open, Close and Archive buttons. */
+/* TWEAK245: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. On every screen, in the sharing sentence's line, in the
+   summary text's own font (family, size and weight), a few pixels taller than it. */
 .poll-admin-card .wizard-summary-copy-link{
-  display:block;
-  width:fit-content;
-  height:20px;
+  display:inline-block;
+  vertical-align:baseline;
+  height:auto;
   border:1px solid var(--md-sys-color-outline);
-  padding:0 8px;
-  margin:4px 0 0 auto;
-  font-size:var(--md-sys-typescale-label-medium-size);
-  font-weight:var(--md-sys-typescale-label-medium-weight);
-  line-height:var(--md-sys-typescale-label-medium-line-height);
-  letter-spacing:var(--md-sys-typescale-label-medium-tracking);
+  padding:1px 8px;
+  margin:0 0 0 4px;
+  font:inherit;
+  line-height:1.2;
+  letter-spacing:inherit;
 }
 .poll-admin-card .btn-header-ghost{
   border:1px solid var(--crowdpoll-color-on-light-control);
@@ -971,7 +960,56 @@
   color:var(--crowdpoll-color-on-alternate-control);
 }
 /* Create New Poll is a filled button, white on green 100 % in both schemes. */
-.admin-create-btn{ background:var(--crowdpoll-filled-button); color:var(--crowdpoll-on-filled-button); }
+/* TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The toolbar and the view tabs stay under the site's
+   fixed bars while the poll list scrolls. The head starts at the bars' foot and carries the page's top
+   space as its own padding, so nothing moves before the list scrolls; it repaints the page background,
+   fixed to the window, so the rows pass out of sight beneath it. */
+.admin-head{
+  --admin-head-gap:32px;
+  position:sticky;
+  top:var(--fixed-chrome-height, 0px);
+  z-index:3;
+  display:flow-root;
+  margin-top:calc(-1 * var(--admin-head-gap));
+  padding-top:var(--admin-head-gap);
+}
+/* TWEAK250: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The head's background spans the window's width,
+   past the page's side padding, as the Tab Bar's does; .page clips what passes the window. */
+.admin-head::before{
+  content:'';
+  position:absolute;
+  inset-block:0;
+  left:50%;
+  width:100vw;
+  translate:-50% 0;
+  z-index:-1;
+  background:var(--page-decor-background), var(--paper);
+  background-attachment:fixed;
+  pointer-events:none;
+}
+@media not all and (max-width: 640px){
+  body.has-tab-bar .admin-head{ --admin-head-gap:calc(14px + var(--tab-bar-bevel-height)); }
+}
+/* TWEAK246: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Create New Poll like the editor's other large
+   buttons (Save, Publish): fully rounded, 40px, Label Large, black on the light tan; and half the space above it
+   (the page's 20px top padding under the Tab Bar becomes 10px). */
+.admin-toolbar{ margin-top:-10px; }
+/* TWEAK247: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The administrators' view tabs closer to Create New Poll
+   (14px between them becomes 4px) and 40px tall instead of 48px, so less space under each label. */
+.admin-toolbar{ margin-bottom:4px; }
+.admin-tab-bar .tab{ height:40px; }
+.admin-toolbar .admin-create-btn{
+  height:40px;
+  padding:0 24px;
+  border:0;
+  border-radius:var(--md-sys-shape-corner-full);
+  background:var(--crowdpoll-tan-light);
+  color:#000000;
+  font-size:var(--md-sys-typescale-label-large-size);
+  font-weight:var(--md-sys-typescale-label-large-weight);
+  line-height:var(--md-sys-typescale-label-large-line-height);
+  letter-spacing:var(--md-sys-typescale-label-large-tracking);
+}
 /* ---------- 10. An existing poll in the wizard ----------
    What the poll's state does not let change is disabled in M3's 38%, with one
    Body Small line saying why at the top of the step; the line above the footer

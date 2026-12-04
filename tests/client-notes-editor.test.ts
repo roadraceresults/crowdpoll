@@ -186,26 +186,20 @@ describe("notes editor", () => {
     expect(closed).toBe(1);
   });
 
-  it("asks before Cancel or Escape drop a change, and keeps Escape from the card", async () => {
+  // TWEAK210: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("offers Done only, and Escape neither closes it nor reaches the card (TWEAK210)", async () => {
     const page = openPage();
-    const asked: number[] = [];
-    let cancelled = 0;
+    let closed = 0;
     let outerEscapes = 0;
     page.document.getElementById("outer")!.addEventListener("keydown", () => outerEscapes++);
-    const options = { html: "same", onDone: () => {}, onCancel: () => cancelled++, confirmDiscard: async () => { asked.push(1); return false; } };
-
-    page.api.open(page.host, options);
-    page.host.querySelector<HTMLElement>(".notes-editor-cancel")!.click();
-    await Promise.resolve();
-    expect(asked).toEqual([]);
-    expect(cancelled).toBe(1);
-
-    page.api.open(page.host, options);
+    page.api.open(page.host, { html: "same", onDone: () => {}, onClose: () => closed++ });
+    expect(Array.from(page.host.querySelectorAll(".notes-editor-actions button")).map((b) => b.textContent)).toEqual(["Done"]);
+    expect(page.host.querySelector(".notes-editor-cancel")).toBeNull();
     typeInto(page, "changed");
     textBox(page).dispatchEvent(new page.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(asked).toEqual([1]);
-    expect(cancelled).toBe(1);
+    expect(closed).toBe(0);
+    expect(page.host.querySelector(".notes-editor")).not.toBeNull();
     expect(outerEscapes).toBe(0);
   });
 
@@ -253,5 +247,37 @@ describe("notes editor", () => {
     it.each(cases)("reads the server's rendering of %j back to the same text", ({ stored }) => {
       expect(serialize(renderNotesHtml(stored))).toBe(stored);
     });
+  });
+});
+
+// TWEAK212: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("a press outside the editor (TWEAK212)", () => {
+  const press = (page: Page, target: Element) =>
+    target.dispatchEvent(new page.window.Event("pointerdown", { bubbles: true, cancelable: true }));
+
+  it("acts as Done, and a press inside does not", () => {
+    const page = openPage();
+    const done: string[] = [];
+    let closed = 0;
+    page.api.open(page.host, { html: "", onDone: (text: string) => done.push(text), onClose: () => closed++ });
+    typeInto(page, "kept");
+    press(page, textBox(page));
+    press(page, page.host.querySelector(".notes-editor-toolbar")!);
+    expect(done).toEqual([]);
+    press(page, page.document.getElementById("outer")!);
+    expect(done).toEqual(["kept"]);
+    expect(closed).toBe(1);
+    press(page, page.document.body);
+    expect(done).toEqual(["kept"]);
+  });
+
+  it("leaves the editor open while over the limit", () => {
+    const page = openPage();
+    const done: string[] = [];
+    page.api.open(page.host, { html: "", max: 3, onDone: (text: string) => done.push(text) });
+    typeInto(page, "toolong");
+    press(page, page.document.body);
+    expect(done).toEqual([]);
+    expect(page.host.querySelector(".notes-editor")).not.toBeNull();
   });
 });

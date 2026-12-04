@@ -24,7 +24,8 @@ const item = (menu: HTMLElement) => menu.querySelector("a.avatar-menu-create-pol
 describe("the avatar menu's Create Poll item", () => {
   it("comes after Search, before Poll Administration, and opens poll administration for an administrator", async () => {
     const { menu } = await menuFor(ADMINISTRATOR);
-    expect(labels(menu!)).toEqual(["Home", "Search", "Create Poll", "Poll Administration", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Logout"]);
+    // TWEAK244: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    expect(labels(menu!)).toEqual(["Home", "Search", "Create Poll", "Poll Administration", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
     expect(item(menu!).getAttribute("href")).toBe("/admin");
     expect(item(menu!).hasAttribute("aria-disabled")).toBe(false);
     expect(item(menu!).querySelector(".avatar-menu-create-poll-reason")).toBeNull();
@@ -32,16 +33,17 @@ describe("the avatar menu's Create Poll item", () => {
 
   it("is enabled for a user with both the Create Poll and View Polls permissions", async () => {
     const { menu } = await menuFor(CREATOR);
-    expect(item(menu!).getAttribute("href")).toBe("/admin");
+    // TWEAK200: a regular user's Manage Your Polls page.
+    expect(item(menu!).getAttribute("href")).toBe("/manage");
     expect(item(menu!).hasAttribute("aria-disabled")).toBe(false);
   });
 
   it("is dimmed, focusable, inert and says why for a user who may not create polls", async () => {
     const { home, menu } = await menuFor(PLAIN_MEMBER);
     const link = item(menu!);
-    expect(labels(menu!)).toEqual(["Home", "Search", "Create Poll", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Logout"]);
+    expect(labels(menu!)).toEqual(["Home", "Search", "Create Poll", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
     expect(link.getAttribute("aria-disabled")).toBe("true");
-    expect(link.getAttribute("href")).toBe("/admin");
+    expect(link.getAttribute("href")).toBe("/manage"); // TWEAK200
     expect(link.title).toBe("You need permission to create polls");
     const reason = link.querySelector(".avatar-menu-create-poll-reason") as HTMLElement;
     expect(reason.textContent).toBe("Needs permission to create polls");
@@ -58,7 +60,7 @@ describe("the avatar menu's Create Poll item", () => {
 
   it("leads a guest to Login, enabled", async () => {
     const { menu } = await menuFor(null);
-    expect(labels(menu!)).toEqual(["Home", "Search", "Create Poll", "FAQ", "Contact Us", "Login"]);
+    expect(labels(menu!)).toEqual(["Home", "Search", "Create Poll", "FAQ", "Contact Us", "Log in"]);
     expect(item(menu!).getAttribute("href")).toBe("/login");
     expect(item(menu!).hasAttribute("aria-disabled")).toBe(false);
   });
@@ -103,17 +105,42 @@ describe("the avatar menu's icons", () => {
 
 describe("the header menu's groups and new items", () => {
   const rows = (menu: HTMLElement) =>
-    Array.from(menu.children).map((el) => (el.classList.contains("avatar-menu-divider") ? "----" : el.querySelector(".avatar-menu-label")!.firstChild!.textContent));
+    Array.from(menu.children).map((el) =>
+      el.classList.contains("avatar-menu-divider")
+        ? "----"
+        : el.classList.contains("avatar-menu-actions")
+          ? "[X]"
+          : el.querySelector(".avatar-menu-label")!.firstChild!.textContent
+    );
 
   it("puts lines between the groups for an administrator", async () => {
     const { menu } = await menuFor(ADMINISTRATOR);
-    expect(rows(menu!)).toEqual(["Home", "Search", "----", "Create Poll", "Poll Administration", "----", "Edit Profile", "Site Settings", "----", "FAQ", "Contact Us", "----", "Logout"]);
+    expect(rows(menu!)).toEqual(["[X]", "----", "Home", "Search", "----", "Create Poll", "Poll Administration", "----", "Edit Profile", "Site Settings", "----", "FAQ", "Contact Us", "----", "Log out"]);
     for (const line of Array.from(menu!.querySelectorAll(".avatar-menu-divider"))) expect(line.getAttribute("role")).toBe("separator");
   });
 
   it("gives a guest Home, Search, Create Poll, FAQ, Contact Us and Login, in groups", async () => {
     const { menu } = await menuFor(null);
-    expect(rows(menu!)).toEqual(["Home", "Search", "----", "Create Poll", "----", "FAQ", "Contact Us", "----", "Login"]);
+    expect(rows(menu!)).toEqual(["[X]", "----", "Home", "Search", "----", "Create Poll", "----", "FAQ", "Contact Us", "----", "Log in"]);
+  });
+
+  // TWEAK161: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
+  it("starts with a row of icons holding Close at its right, which closes the menu and returns to its button", async () => {
+    const { home, menu } = await menuFor(ADMINISTRATOR);
+    const row = menu!.firstElementChild as HTMLElement;
+    expect(row.classList.contains("avatar-menu-actions")).toBe(true);
+    expect(row.nextElementSibling!.classList.contains("avatar-menu-divider")).toBe(true);
+    const close = row.querySelector<HTMLButtonElement>("button.avatar-menu-close")!;
+    expect(close.getAttribute("role")).toBe("menuitem");
+    expect(close.getAttribute("aria-label")).toBe("Close menu");
+    expect(close.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    const button = home.document.querySelector<HTMLButtonElement>(".avatar-btn")!;
+    button.click();
+    expect(menu!.hidden).toBe(false);
+    close.click();
+    expect(menu!.hidden).toBe(true);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(home.document.activeElement).toBe(button);
   });
 
   it("links Search, FAQ, Contact Us and Login to their pages, each with an icon", async () => {
@@ -123,8 +150,8 @@ describe("the header menu's groups and new items", () => {
     expect(href("Search").getAttribute("href")).toBe("/?tab=search");
     expect(href("FAQ").getAttribute("href")).toBe("/faq");
     expect(href("Contact Us").getAttribute("href")).toBe("/contact");
-    expect(href("Login").getAttribute("href")).toBe("/login");
-    for (const label of ["Search", "FAQ", "Contact Us", "Login"]) {
+    expect(href("Log in").getAttribute("href")).toBe("/login");
+    for (const label of ["Search", "FAQ", "Contact Us", "Log in"]) {
       expect(href(label).firstElementChild!.matches("svg.avatar-menu-icon[aria-hidden='true']"), label).toBe(true);
     }
   });
@@ -180,5 +207,18 @@ describe("the header menu closing", () => {
     (home.document.querySelector(".header-user .avatar-btn") as HTMLButtonElement).click();
     expect(reached).toBe(true);
     expect(menu!.hidden).toBe(false);
+  });
+});
+
+// TWEAK244: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the menu item for managing polls (TWEAK244)", () => {
+  it("reads Poll Administration for an administrator and Manage Your Polls for a regular creator", async () => {
+    const admin = await menuFor(ADMINISTRATOR);
+    expect(labels(admin.menu!)).toContain("Poll Administration");
+    expect(labels(admin.menu!)).not.toContain("Manage Your Polls");
+    admin.home.close();
+    const creator = await menuFor(CREATOR);
+    expect(labels(creator.menu!)).toContain("Manage Your Polls");
+    expect(labels(creator.menu!)).not.toContain("Poll Administration");
   });
 });

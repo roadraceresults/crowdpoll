@@ -57,8 +57,10 @@ interface Heights {
   voting: number;
 }
 
-/** A bar area 259 px tall holds ten bars at 25 px, 1 px apart. */
+/** A bar area 259 px tall holds ten ballot rows at 25 px, 1 px apart. */
 const TEN_BARS = 259;
+/** TWEAK153: a results area 316 px tall holds ten bars at the bar tokens, 28 px, 4 px apart. */
+const TEN_TOKEN_BARS = 10 * 28 + 9 * 4;
 
 let home: StubbedHome | null = null;
 
@@ -116,9 +118,11 @@ async function mount(detail: Detail, options: { heights?: Heights; signedIn?: bo
   const el = card.element;
   const heights = options.heights;
   if (heights) {
-    // As the stylesheet does (TWEAK112), the results area reaches 12px further down while More choices shows.
+    // TWEAK168: a button in the card's foot (32px and its 4px) leaves the bar area 24px less than the 12px the foot
+    // gives back when its first line is the button's.
     const resultsWrap = el.querySelector(".results-scroll-wrap")!;
-    Object.defineProperty(resultsWrap, "clientHeight", { configurable: true, get: () => heights.results + (resultsWrap.classList.contains("has-more-row") ? 12 : 0) });
+    const foot = el.querySelector(".card-front .card-foot")!;
+    Object.defineProperty(resultsWrap, "clientHeight", { configurable: true, get: () => heights.results - (foot.matches(".has-show-all, .has-add-own") ? 24 : 0) });
     Object.defineProperty(el.querySelector(".voting-scroll-wrap")!, "clientHeight", { configurable: true, get: () => heights.voting });
   }
   card.applyPoll(detail);
@@ -129,7 +133,7 @@ async function mount(detail: Detail, options: { heights?: Heights; signedIn?: bo
     resultRows: () => Array.from(el.querySelectorAll<HTMLElement>(".results-list > .result-row")),
     resultLabels: () => Array.from(el.querySelectorAll(".results-list > .result-row > .result-label")).map((label) => label.textContent),
     voteRows: () => Array.from(el.querySelectorAll<HTMLElement>(".voting-list > .vote-row")),
-    moreRow: () => el.querySelector<HTMLButtonElement>(".results-list .more-row"),
+    moreRow: () => el.querySelector<HTMLButtonElement>(".card-front .card-foot .more-row"),
     showAllRow: () => el.querySelector<HTMLButtonElement>(".results-list .show-all-row"),
     isFlipped: () => el.querySelector(".card-flip")!.classList.contains("is-flipped"),
     click: async (selector: string) => {
@@ -141,7 +145,7 @@ async function mount(detail: Detail, options: { heights?: Heights; signedIn?: bo
   };
 }
 
-const fits: Heights = { results: TEN_BARS, voting: TEN_BARS };
+const fits: Heights = { results: TEN_TOKEN_BARS, voting: TEN_BARS };
 
 describe("the wide-card test scaffold", () => {
   it("shows every bar of a twelve-choice poll when the wraps have no height", async () => {
@@ -195,36 +199,35 @@ describe("the wide card", () => {
     const view = await mount(poll(10), { heights: fits });
     expect(view.resultRows()).toHaveLength(10);
     expect(view.moreRow()).toBeNull();
-    expect(view.el.querySelector(".results-scroll-wrap")!.classList.contains("has-more-row")).toBe(false);
+    expect(view.el.querySelector(".card-front .card-foot")!.classList.contains("has-show-all")).toBe(false);
   });
 
-  for (const [count, hiddenShare] of [
-    [11, 22],
-    [37, 42]
-  ] as const) {
-    it(`shows nine bars of a ${count}-choice poll, then the share left out`, async () => {
+  // TWEAK163: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
+  for (const count of [11, 37]) {
+    it(`shows nine bars of a ${count}-choice poll, then Show all ${count} choices`, async () => {
       const view = await mount(poll(count), { heights: fits });
       expect(view.resultLabels()).toEqual(Array.from({ length: 9 }, (_, i) => `Choice ${i + 1}`));
-      const list = view.el.querySelector(".results-list")!;
-      expect(list.lastElementChild!.firstElementChild).toBe(view.moreRow());
-      expect(view.moreRow()!.textContent).toBe(`More choices · ${hiddenShare}%`);
+      // TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
+      expect(view.el.querySelector(".card-front .card-foot-end")!.firstElementChild).toBe(view.moreRow());
+      expect(view.el.querySelector(".results-list > .more-item")).toBeNull();
+      expect(view.moreRow()!.textContent).toBe(`Show all ${count} choices`);
     });
   }
 
-  it("gives no share on a multiple-choice poll", async () => {
+  it("reads the same on a multiple-choice poll", async () => {
     const view = await mount(poll(37, { choiceMode: "Multiple-Choice Poll" }), { heights: fits });
-    expect(view.moreRow()!.textContent).toBe("More choices");
+    expect(view.moreRow()!.textContent).toBe("Show all 37 choices");
   });
 
-  it("makes the row as tall as its 32px button, 4px under the last bar, the bars sharing the rest (TWEAK112)", async () => {
+  it("puts Show all at the head of the foot's right column, the bars at the bar tokens (TWEAK153, TWEAK168)", async () => {
     const view = await mount(poll(37), { heights: fits });
     const bar = view.resultRows()[0]!;
-    // 259px + the 12px the row gains, less the row (32px) and its 4px, shared by nine bars 1px apart.
-    expect(parseFloat(bar.style.height)).toBeCloseTo((259 + 12 - 36 - 8) / 9, 3);
-    const item = view.moreRow()!.parentElement!;
-    expect(item.style.height).toBe("32px");
-    expect(item.style.marginTop).toBe("3px");
-    expect(view.el.querySelector(".results-scroll-wrap")!.classList.contains("has-more-row")).toBe(true);
+    // --crowdpoll-bar-height and --crowdpoll-bar-spacing (28px, 4px), not stretched to the card's height.
+    expect(bar.style.height).toBe("28px");
+    expect((view.el.querySelector(".results-list") as HTMLElement).style.rowGap).toBe("4px");
+    expect(view.moreRow()!.parentElement!.classList.contains("card-foot-end")).toBe(true);
+    expect(view.el.querySelector(".card-front .card-foot")!.classList.contains("has-show-all")).toBe(true);
+    expect(view.el.querySelector(".results-scroll-wrap")!.classList.contains("has-more-row")).toBe(false);
     // TWEAK121: sized by the sheet, as Add your own choice is, not by the bars.
     expect(view.moreRow()!.style.fontSize).toBe("");
     expect(bar.classList.contains("is-phone")).toBe(false);
@@ -243,7 +246,7 @@ describe("the wide card", () => {
 
   it("opens the maximized view on the choices with votes from the more-choices row", async () => {
     const view = await mount(poll(37), { heights: fits });
-    await view.click(".results-list .more-row");
+    await view.click(".card-front .card-foot .more-row");
     expect(view.maximizeCalls).toEqual([["pid-1", { choices: "voted" }]]);
   });
 
@@ -306,7 +309,8 @@ describe("the wide card", () => {
     expect(view.resultRows()).toHaveLength(9);
     heights.results = 129;
     observers.forEach((fire) => fire());
-    expect(view.resultRows()).toHaveLength(4);
+    // (129 + 12 - 36 + 4) / (28 + 4): three bars above the More choices row (TWEAK153).
+    expect(view.resultRows()).toHaveLength(3);
     expect(view.moreRow()).not.toBeNull();
   });
 
@@ -510,5 +514,22 @@ describe("the maximized view at wide widths", () => {
     await home!.settle();
     expect(view.isFlipped()).toBe(true);
     expect(view.voteRows()).toHaveLength(37);
+  });
+});
+
+// TWEAK153: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
+describe("the bar tokens", () => {
+  it("defines --crowdpoll-bar-height and --crowdpoll-bar-spacing once, for both colour schemes, and the card reads them", () => {
+    const tokens = readFileSync(path.resolve("src/public/m3-tokens.css"), "utf8");
+    expect(tokens.match(/--crowdpoll-bar-height:/g)).toHaveLength(1);
+    expect(tokens.match(/--crowdpoll-bar-spacing:/g)).toHaveLength(1);
+    const block = tokens.slice(tokens.lastIndexOf(":root{", tokens.indexOf("--crowdpoll-bar-height:")), tokens.indexOf("--crowdpoll-bar-height:"));
+    expect(block.startsWith(":root{")).toBe(true);
+    expect(block).not.toContain("}");
+    expect(tokens).toContain("--crowdpoll-bar-height:28px;");
+    expect(tokens).toContain("--crowdpoll-bar-spacing:4px;");
+    const card = readFileSync(path.resolve("src/public/pollCard.js"), "utf8");
+    expect(card).toContain("'--crowdpoll-bar-height'");
+    expect(card).toContain("'--crowdpoll-bar-spacing'");
   });
 });

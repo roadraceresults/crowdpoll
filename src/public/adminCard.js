@@ -64,19 +64,6 @@
     return node;
   }
 
-  function chevron(className) {
-    const SVG = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(SVG, "svg");
-    for (const [name, value] of Object.entries({
-      class: className, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2",
-      "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", focusable: "false"
-    })) svg.setAttribute(name, value);
-    const path = document.createElementNS(SVG, "path");
-    path.setAttribute("d", "m6 9 6 6 6-6");
-    svg.appendChild(path);
-    return svg;
-  }
-
   // The Not Saved page dialog: Keep editing, Escape and the scrim answer false.
   function askToDiscard() {
     return window.DiscardDialog.ask({
@@ -478,30 +465,25 @@
     }
 
     // Step 1's three answers and the values they store, verbatim.
+    // TWEAK206: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The support lines and the Who can vote
+    // dialog's texts, as worded there.
     const WHO_OPTIONS = [
       {
         key: "link", label: "Anyone you send the link to",
-        support: "Private. Only people with the link can find and vote in your poll.",
-        help: "Your poll is private: it is listed only in the \"Shared With You\" tab for the people " +
-              "you share it with, and is not listed in Trending, Newest or Search. " +
-              "Anyone who has the link can open it and vote.",
+        support: "Only people you send the link to will be able to view and vote in your poll.",
+        help: "This is a Private poll. Only people you send the link to will be able to view and vote in your poll. It will be listed only in the \"Private Polls Shared With You\" page for the people you share it with.",
         pollVisibility: "Private Poll", pollSharingMode: "Anyone With The Link"
       },
       {
         key: "invite", label: "Only people you invite",
-        support: "Private. You'll add their email addresses after the poll is created.",
-        help: "Your poll is private: it is listed only in the \"Shared With You\" tab for the people " +
-              "you share it with, and is not listed in Trending, Newest or Search. " +
-              "Only the people whose email addresses you invite can vote. " +
-              "You add them after the poll is created.",
+        support: "You will enter their email addresses after the poll is created. An invitation email will be sent to them. Nobody else will be able to view or vote in your poll.",
+        help: "This is a Private poll. Only the people whose email addresses you enter will be able to view and vote in your poll. It will be listed only in the \"Private Polls Shared With You\" page. Nobody else will be able to view or vote in your poll.",
         pollVisibility: "Private Poll", pollSharingMode: "Invitation Only"
       },
       {
         key: "public", label: "Everyone on CrowdPoll",
-        support: "Public. Anyone can find it in Trending, Newest and Search. " +
-                 "Public polls are reviewed before they appear.",
-        help: "Your poll is public: anyone on CrowdPoll can find it and vote. " +
-              "Public polls appear after they are reviewed and approved.",
+        support: "This is a Public poll. Anyone will be able to view and vote in your poll.",
+        help: "This is a Public poll. Anybody will be able to Search for your poll. Anybody will be able to view the results of your poll. Anybody will be able to vote in your poll.",
         pollVisibility: "Public Poll", pollSharingMode: null
       }
     ];
@@ -996,8 +978,11 @@
       if (s.notesHtml) {
         const notes = el("span", "wizard-summary-notes-text");
         notes.innerHTML = s.notesHtml;
+        // TWEAK214: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. One line, ending in an ellipsis
+        // (its line breaks become spaces), and the "Notes" label, not the notes, is the link to Step 2.
+        notes.querySelectorAll("br").forEach((br) => br.replaceWith(" "));
         const notesLine = el("p", "wizard-summary-text wizard-summary-notes");
-        notesLine.append("Notes: ", part(notes, 2, "notes", "Notes"));
+        notesLine.append(part("Notes", 2, "notes", "Notes"), ": ", notes);
         section.appendChild(notesLine);
       }
       const line = () => section.appendChild(el("p", "wizard-summary-text"));
@@ -1015,13 +1000,14 @@
       const hasLinkMessage = s.hasLinkPreviewMessage !== undefined ? s.hasLinkPreviewMessage : hasVisibleText(s.linkPreviewMessageHtml);
       if (who === "link") {
         who1.append(part("Anyone you send the link to", 1, "pollSharingMode"), " can vote.");
+        // TWEAK245: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Copy poll link follows the sharing sentence, in the line.
+        if (part === readOnlyPart && current.canCopyLink) who1.append(" ", copyLinkButton());
         // The link preview message belongs to the link, so its sentence ends the sharing paragraph.
         if (hasLinkMessage) {
           const linkMessage = el("span", "wizard-summary-link-preview-message");
           linkMessage.append(linkPreviewMessagePart(s, part), ".");
           who1.append(" ", linkMessage);
         }
-        if (part === readOnlyPart && current.canCopyLink) who1.append(" ", copyLinkButton());
       } else if (who === "invite") {
         who1.append(part("Only people you invite", 1, "pollSharingMode"), " by email can vote.");
       } else {
@@ -1229,7 +1215,8 @@
           group.appendChild(m3RichTextField({
             key: "linkPreviewMessage", htmlKey: "linkPreviewMessageHtml", idPrefix: "pollLinkPreviewMessage-",
             label: "Link Preview Message",
-            support: "Optional. Shown under the poll's title when its link is shared in a messaging app.",
+            // TWEAK210
+            support: "If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here. This is optional.",
             max: 100, editLabel: "Edit link preview message"
           }).wrap);
         }
@@ -1519,7 +1506,7 @@
     }
 
     const NOTES_HELP = "The first lines of your notes appear under the title on the polls card. " +
-      "The entire notes appear on the Maximized view.";
+      "The entire notes appear on the Poll Details view.";
 
     function m3RichTextField({ key, htmlKey, idPrefix, label, support, max, editLabel, info }) {
       const id = idPrefix + current.pid;
@@ -1532,18 +1519,11 @@
         const preview = el("div", "wizard-notes-preview");
         const text = el("div", "wizard-notes-text");
         text.innerHTML = wizard[htmlKey];
-        const edit = el("button", "wizard-notes-edit", "... edit");
-        edit.appendChild(chevron("wizard-notes-edit-chevron"));
-        edit.type = "button";
-        edit.id = id;
-        edit.setAttribute("aria-label", editLabel);
-        edit.setAttribute("aria-describedby", field.support.id);
-        edit.addEventListener("click", openEditor);
-        preview.append(text, edit);
-        openFromBox(preview, edit, openEditor);
+        preview.appendChild(text);
+        openFromBox(preview, id, editLabel, field.support.id, openEditor); // TWEAK210
         host.replaceChildren(preview);
         field.counter.textContent = wizard[key].length + " / " + max;
-        return edit;
+        return preview;
       }
 
       function openEditor() {
@@ -1552,7 +1532,6 @@
           html: wizard[htmlKey],
           max,
           label,
-          confirmDiscard,
           onInput: () => {
             syncWizardDirty();
             refreshWizardChrome();
@@ -1591,6 +1570,8 @@
           refreshWizardChrome();
         },
         () => subtitle.input.focus(), "next");
+      // TWEAK204: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A new poll's title starts empty, with a hint.
+      title.input.placeholder = "enter your new poll title";
       function showTitleError() {
         title.setError(wizard.titleTouched && !titleIsSet() ? "Give your poll a title." : "");
       }
@@ -1656,7 +1637,7 @@
     }
 
     function focusChoicesLink() {
-      const edit = card.querySelector("button#pollChoices-" + current.pid);
+      const edit = card.querySelector(".wizard-choices-preview#pollChoices-" + current.pid); // TWEAK210
       if (edit) edit.focus();
     }
 
@@ -1680,22 +1661,27 @@
         lines.textContent = "Enter your choices here";
         lines.classList.add("is-placeholder");
       }
-      const edit = el("button", "wizard-notes-edit", "... edit");
-      edit.appendChild(chevron("wizard-notes-edit-chevron"));
-      edit.type = "button";
-      edit.id = id;
-      edit.setAttribute("aria-label", "Edit choices");
-      edit.setAttribute("aria-describedby", field.support.id);
-      edit.addEventListener("click", openChoicesList);
-      preview.append(lines, edit);
-      openFromBox(preview, edit, openChoicesList);
+      preview.appendChild(lines);
+      openFromBox(preview, id, "Edit choices", field.support.id, openChoicesList); // TWEAK210
       field.box.appendChild(preview);
     }
 
-    function openFromBox(box, edit, open) {
-      box.addEventListener("click", (event) => {
-        if (edit.disabled || edit.contains(event.target)) return;
-        open();
+    // TWEAK210: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No "... edit" link: the preview box
+    // itself opens its editor, from a click or from Enter or Space, unless it is locked (aria-disabled).
+    function openFromBox(box, id, label, describedBy, open) {
+      box.id = id;
+      box.tabIndex = 0;
+      box.setAttribute("role", "button");
+      box.setAttribute("aria-label", label);
+      box.setAttribute("aria-describedby", describedBy);
+      const locked = () => box.getAttribute("aria-disabled") === "true";
+      box.addEventListener("click", () => {
+        if (!locked()) open();
+      });
+      box.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        if (!locked()) open();
       });
     }
 
@@ -1940,7 +1926,7 @@
       const row = el("label", "m3-switch-row");
       const text = el("span", "m3-switch-text");
       const support = el("span", "m3-switch-support",
-        wizard.lineGraph ? "On: the line graph is drawn on the Maximized view of a poll." : "Off: no line graph.");
+        wizard.lineGraph ? "On: the line graph is drawn on the Poll Details view of a poll." : "Off: no line graph.");
       support.id = "lineGraphSwitchSupport-" + current.pid;
       text.append(el("span", "m3-switch-label", LINE_GRAPH_SWITCH_LABEL), support);
       const input = el("input", "m3-switch");
@@ -2409,7 +2395,12 @@
         const controls = body.querySelectorAll(selector);
         if (!controls.length) return;
         controls.forEach((control) => {
-          control.disabled = true;
+          if ("disabled" in control) control.disabled = true;
+          else {
+            // TWEAK210: the Choices preview box is no form control.
+            control.setAttribute("aria-disabled", "true");
+            control.tabIndex = -1;
+          }
           const row = control.closest(".m3-radio-item, .m3-switch-row");
           if (row) row.classList.add("is-disabled");
         });
@@ -2423,7 +2414,7 @@
       if (n === 1 && !canChange("pollSharingMode")) lock('.m3-radio[value="link"], .m3-radio[value="invite"]', LOCKED_BY_VOTES);
       if (n === 2 && !canChange("keywords")) lock(".m3-chip-input, .m3-chip-remove", LOCKED_BY_VOTES);
       if (n === 3 && !canChange("labels")) {
-        lock(".m3-field-input, .wizard-choices-preview .wizard-notes-edit, .wizard-paste .m3-tonal-btn", LOCKED_BY_VOTES);
+        lock(".m3-field-input, .wizard-choices-preview, .wizard-paste .m3-tonal-btn", LOCKED_BY_VOTES);
       }
       // Step 5 locks per control. Choice mode widens one way after votes, so only
       // the single-choice option locks on a voted Multiple-Choice poll.
@@ -2782,9 +2773,10 @@
       const menu = el("div", "actions-menu");
       menu.setAttribute("role", "menu");
       menu.hidden = true;
-      menu.append(menuItem("Duplicate Poll", "Duplicate poll: " + current.title, () => deps.onDuplicate(current)));
+      // TWEAK203: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      menu.append(menuItem("Duplicate This Poll", "Duplicate This Poll: " + current.title, () => deps.onDuplicate(current)));
       if (current.canCopyLink) {
-        menu.append(menuItem("Copy Poll Link", "Copy link to poll: " + current.title, () => { copyPollLink(); deps.onCopyLink(current); }));
+        menu.append(menuItem("Copy Poll Link", "Copy Link To This Poll: " + current.title, () => { copyPollLink(); deps.onCopyLink(current); }));
       }
       if (current.canRescreen) {
         menu.append(menuItem("Re-attempt Screening", "Re-attempt screening for poll: " + current.title,
@@ -2794,7 +2786,7 @@
         menu.append(menuItem("Archive Poll", "Archive poll: " + current.title, () => deps.onArchive(current)));
       }
       if (current.canDelete) {
-        menu.append(menuItem("Delete Poll", "Delete poll: " + current.title, () => deps.onDelete(current)));
+        menu.append(menuItem("Delete This Poll", "Delete This Poll: " + current.title, () => deps.onDelete(current)));
       }
       return menu;
     }
@@ -2808,6 +2800,53 @@
       btn.setAttribute("aria-label", label + " poll: " + current.title);
       if (enabled) btn.addEventListener("click", () => deps.onState(current, target, btn));
       return btn;
+    }
+
+    // TWEAK203: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. What an unpublished poll still needs before it
+    // can be published: the first missing or invalid value, in step order ({ step, text }), or null when only Publish
+    // is left. The wizard's "visit all six steps" does not count here: a saved draft forgets its visits.
+    function nextPublishStep() {
+      const s = wizardBase();
+      if (s.title.trim() === "" || DEFAULT_TITLE.test(s.title)) return { step: 2, text: "give your poll a title." };
+      if (choiceLines(s).length < runtime.minChoices) return { step: 3, text: `add at least ${runtime.minChoices} choices.` };
+      if (firstDuplicateChoice(s.choicesText)) return { step: 3, text: "remove the repeated choice." };
+      const start = startDate(s);
+      const end = endDate(s);
+      if (start && end && start >= end) return { step: 6, text: "set a Start before the End." };
+      if (end && end <= new Date()) return { step: 6, text: "set an End in the future." };
+      return null;
+    }
+
+    // TWEAK203: the line under Poll State Is on an INITIALIZED poll: the next step, its name opening editing at that
+    // step, or the last one, Publish, with the wizard's own Publish button, which publishes the saved answers at once.
+    function buildPublishStep() {
+      const line = el("div", "card-publish-step");
+      const next = nextPublishStep();
+      if (next) {
+        const step = WIZARD_STEPS[next.step - 1];
+        line.appendChild(el("span", "card-publish-step-lead", "Next step to publish:"));
+        const open = el("button", "card-publish-step-link", "Step " + step.n + ", " + step.name);
+        open.type = "button";
+        open.setAttribute("aria-label", "Edit Step " + step.n + ", " + step.name + ", of poll: " + current.title);
+        open.addEventListener("click", () => { void requestEdit(step.n); });
+        const what = el("span", "card-publish-step-text");
+        what.append(open, document.createTextNode(": " + next.text));
+        line.appendChild(what);
+        return line;
+      }
+      line.appendChild(el("span", "card-publish-step-lead", "Last step: Publish your poll."));
+      const publish = el("button", "btn-header-primary card-publish-btn", "Publish");
+      publish.type = "button";
+      publish.setAttribute("aria-label", "Publish poll: " + current.title);
+      publish.addEventListener("click", async () => {
+        if (publish.getAttribute("aria-disabled") === "true") return;
+        publish.setAttribute("aria-disabled", "true");
+        await requestEdit(6);
+        if (mode === "WIZARD" && session && wizard) await publishWizard();
+        publish.removeAttribute("aria-disabled");
+      });
+      line.appendChild(publish);
+      return line;
     }
 
     // No pen: the Summary Text's parts open the editor instead.
@@ -2829,13 +2868,14 @@
         stateWrap.appendChild(retry);
       }
       header.appendChild(stateWrap);
+      if (isWizardPoll()) header.appendChild(buildPublishStep());
 
       const icons = el("div", "card-actions");
-      icons.append(iconButton("icon-copy", "Duplicate poll: " + current.title, true, () => deps.onDuplicate(current)));
+      icons.append(iconButton("icon-copy", "Duplicate This Poll: " + current.title, true, () => deps.onDuplicate(current)));
       if (current.canCopyLink) {
-        icons.append(iconButton("icon-link", "Copy link to poll: " + current.title, true, () => { copyPollLink(); deps.onCopyLink(current); }));
+        icons.append(iconButton("icon-link", "Copy Link To This Poll: " + current.title, true, () => { copyPollLink(); deps.onCopyLink(current); }));
       }
-      icons.append(iconButton("icon-trash", "Delete poll: " + current.title, current.canDelete, () => deps.onDelete(current)));
+      icons.append(iconButton("icon-trash", "Delete This Poll: " + current.title, current.canDelete, () => deps.onDelete(current)));
       const menu = buildActionsMenu();
       const trigger = el("button", "actions-menu-trigger");
       trigger.type = "button";

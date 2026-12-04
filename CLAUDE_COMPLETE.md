@@ -5,6 +5,51 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
+`specs/20261129-003702-VOTING-FACE-INSTRUCTIONS/plan.md` (research R1–R17, `data-model.md` — the Voting Instruction
+tables and the ballot selection rules, nothing stored; the contract `contracts/ui.md` V1–V24 and the quickstart live
+alongside it).
+The requirements report is `requirements/20261129-003702-voting-face-instructions/requirements-report.md`: 24 findings, all
+resolved.
+Decisions that are easy to get wrong:
+- **Almost all client-side** (R1): the one server change is the add-choice refusal text in `src/routes/pollsApi.ts`
+  ("The added choice uses language that is not permitted.", code `UNACCEPTABLE_LANGUAGE` unchanged), with its
+  `postman/openapi.json` example and two tests.
+- **No `.vote-btn`** (R2, R3, R9): a votable `.result-row` (`role="button"`, `tabindex="0"`, "Vote: <label>",
+  `is-votable`; Enter / Space too) opens the ballot through `openBallot(id)`, which keeps the old button's checks in
+  order: sign-in, editing, blocked, the post-vote hold (`holdBallot`, `ballotHeldUntil`). `mayOpenBallot()` replaces
+  `voteOffered`; `.more-row`, `.show-all-row` and `li.add-own-item` never open the ballot. `ballotOpensMaximized()`
+  also opens maximized when `ballotRows() > 10`; `tabs.js` passes `how.choice` to `showVoteFace`.
+- **The clicked choice** (R4) is selected (added to the pending selection or the recorded vote on a multiple-choice
+  poll), scrolled into view only when out of sight (below `FixedChrome.height()` when maximized) and focused with
+  `preventScroll`; it is dropped while the results list leaves choices out.
+- **The baseline is the recorded vote** (`myChoiceIds`, as a set), never what the face opened with (R5): one
+  `selectionChanged()` enables every Cast copy (`.submit-vote-btn`, `.top-submit-btn`, the phone `#voteBar`) and decides
+  whether leaving opens the discard dialog; they can never disagree.
+- **The Voting Instruction** (R6, R7): the pure `votingInstructionLines(poll, viewer, face)` (exposed on
+  `window.PollCard`) returns how to vote, the dates (`Intl.DateTimeFormat`, medium / short) and who may vote; it is
+  built from DOM nodes, never `innerHTML`, and re-written only when its text changed, so an expanded box stays
+  expanded. `.voting-instruction` sits after `.poll-notes` on the front (only before a first vote) and after
+  `.poll-title-wrap` on the back; the notes' 2-line clamp and read more / read less. The guest on a closed poll reads
+  "There are <n> choices.", not "Log in to vote". `p.multi-help` is gone (R8).
+- **`window.DiscardDialog.ask`** (`discardDialog.js`, R10) serves both the card and the admin page, moved from
+  `adminCard.js`'s `askToDiscard`; the admin dialog is unchanged (backdrop = Keep editing); the card's has no
+  `backdropValue` and `escapeValue: 'stay'`. `index.html` loads it before `pollCard.js` with `discard-dialog-m3.css`
+  (`LAYER_ORDER`).
+- **The ways off the voting face ask first** (R11): `.back-btn`, `.top-back-btn`, Minimize, the maximized back arrow and
+  Escape (one `tabs.js` `leaveMaximized()`), and the browser back (`onHistoryStep` re-pushes the same step, then asks)
+  await `confirmLeave()`. Discard restores the recorded vote and clears `pendingSelection`; Cast submits and stays on a
+  refusal. Forced flips (layout, editing, closing, after a vote) never ask and keep `pendingSelection`. A
+  `beforeunload` listener exists only while a card has unsaved choices (R12).
+- **Selected rows** (R13): white text (`--crowdpoll-on-selected-choice`) on `selectedFill`, the scheme's fill darkened in
+  0.01 HSL steps until white reaches 4.5:1 (`--bar-fill-selected`, `-dark`); a Required pair in `COLOR-CONTRAST.md`,
+  checked by `tests/color-contrast.test.ts`.
+- **Small changes** (R14, R15): the add-your-own placeholder "You may enter your own choice, then press ↵." / "… Enter.";
+  `PHONE_VOTE_ROW_HEIGHT` 52 → 48; `.add-own-item` corners match the rows (8px, 10px on the phone).
+- Nothing stored; no cookie, storage key, route, address or setting.
+
+No route, payload, table, address or setting change; one server message reworded.
+
+The preceding feature is
 `specs/20261122-012539-VOTING-CENTER-UI/plan.md` (research R1–R20, `data-model.md` — the add-your-own row's client
 state and the visibility and layout rules, nothing stored; the contract `contracts/ui.md` V1–V22 and the quickstart live
 alongside it).

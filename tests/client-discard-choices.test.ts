@@ -3,6 +3,8 @@
  * (specs/20261129-003702-VOTING-FACE-INSTRUCTIONS/contracts/ui.md V13 to V17).
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { detail, mountCard, type MountedCard } from "./helpers/mounted-card.js";
 import { forgeSession, startTestContext, type TestContext } from "./helpers/setup.js";
 import { polls } from "./helpers/poll-fixtures.js";
@@ -75,7 +77,19 @@ describe("leaving a changed ballot from the card", () => {
     await view.click(".back-btn");
     const dialog = view.dialog()!;
     expect(dialog.getAttribute("aria-modal")).toBe("true");
-    expect(dialog.textContent).toContain("Discard vote?");
+    // TWEAK166: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
+    const headline = dialog.querySelector(".modal-headline")!;
+    expect(headline.textContent).toBe("Discard your vote?");
+    expect(headline.querySelector(".modal-headline-icon[aria-hidden='true'] svg")).not.toBeNull();
+    expect(headline.firstElementChild!.classList.contains("modal-headline-icon")).toBe(true);
+    // TWEAK167: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
+    const css = readFileSync(path.resolve("src/public/discard-dialog-m3.css"), "utf8");
+    expect(css).toContain(".modal-headline-icon svg circle{ fill:var(--crowdpoll-color-control); }");
+    expect(css).toContain(".modal-headline-icon svg g{ stroke:var(--crowdpoll-color-on-control); }");
+    const subtitle = dialog.querySelector(".modal-subtitle")!;
+    expect(subtitle.textContent).toBe("Poll of 4");
+    expect(subtitle.previousElementSibling).toBe(headline);
+    expect(dialog.getAttribute("aria-describedby")!.split(" ")).toEqual([subtitle.id, dialog.querySelector(".modal-text")!.id]);
     expect(dialog.textContent).toContain("Your new vote has not been cast yet. Do you want to cast this vote?");
     expect(Array.from(dialog.querySelectorAll(".modal-action")).map((b) => b.textContent)).toEqual(["Discard vote", "Cast this vote"]);
     expect(view.home.document.activeElement).toBe(view.dialogAction("Discard vote"));
@@ -91,22 +105,37 @@ describe("leaving a changed ballot from the card", () => {
     await view.click(view.resultRows()[0]!);
     await view.click(view.voteRows()[1]!);
     await view.click(".back-btn");
-    expect(view.dialog()!.textContent).toContain("Discard votes?");
+    expect(view.dialog()!.querySelector(".modal-headline")!.textContent).toBe("Discard your votes?");
     expect(view.dialog()!.textContent).toContain("Your new votes have not been cast yet. Do you want to cast these votes?");
     expect(Array.from(view.dialog()!.querySelectorAll(".modal-action")).map((b) => b.textContent)).toEqual(["Discard votes", "Cast these votes"]);
   });
 
-  it("asks about a removal in its own words, and Keep my vote keeps it", async () => {
+  it("asks about a removal in its own words, and Discard change keeps the vote (TWEAK166)", async () => {
     view = await mountCard(detail(4, { myChoiceIds: ["c1"] }));
     await view.click(view.resultRows()[0]!);
     await view.click(view.voteRows()[0]!);
     await view.click(".back-btn");
-    expect(view.dialog()!.textContent).toContain("Discard change?");
+    expect(view.dialog()!.querySelector(".modal-headline")!.textContent).toBe("Discard your changed vote?");
+    expect(view.dialog()!.querySelector(".modal-subtitle")!.textContent).toBe("Poll of 4");
     expect(view.dialog()!.textContent).toContain("Your vote has not been removed yet. Do you want to remove it?");
-    expect(Array.from(view.dialog()!.querySelectorAll(".modal-action")).map((b) => b.textContent)).toEqual(["Keep my vote", "Remove vote"]);
-    await view.click(view.dialogAction("Keep my vote"));
+    expect(Array.from(view.dialog()!.querySelectorAll(".modal-action")).map((b) => b.textContent)).toEqual(["Discard change", "Remove vote"]);
+    await view.click(view.dialogAction("Discard change"));
     expect(view.vote.calls).toEqual([]);
     expect(view.isFlipped()).toBe(false);
+  });
+
+  it("says changed votes and Discard changes when several recorded votes would be removed (TWEAK166)", async () => {
+    view = await mountCard(detail(4, { choiceMode: "Multiple-Choice Poll", myChoiceIds: ["c1", "c2"] }));
+    await view.click(view.resultRows()[0]!);
+    for (let i = 0; i < 4; i++) {
+      const row = view.voteRows().find((r) => r.classList.contains("is-selected"));
+      if (!row) break;
+      await view.click(row);
+    }
+    expect(view.selectedLabels()).toEqual([]);
+    await view.click(".back-btn");
+    expect(view.dialog()!.querySelector(".modal-headline")!.textContent).toBe("Discard your changed votes?");
+    expect(Array.from(view.dialog()!.querySelectorAll(".modal-action")).map((b) => b.textContent)[0]).toBe("Discard changes");
   });
 
   it("casts from the dialog and then leaves", async () => {
@@ -263,5 +292,57 @@ describe("leaving a changed maximized ballot from the page", () => {
     expect(dialog(page!)).not.toBeNull();
     expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(true);
     expect(page!.document.querySelector<HTMLButtonElement>("#voteBar .vote-bar-submit")!.disabled).toBe(false);
+  });
+});
+
+// TWEAK201: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("leaving the page by a link with a changed ballot (TWEAK201)", () => {
+  function leavingLink(): HTMLAnchorElement {
+    const doc = view!.home.document;
+    const link = doc.createElement("a");
+    link.href = "/manage";
+    link.textContent = "Manage Your Polls";
+    doc.body.appendChild(link);
+    return link;
+  }
+
+  function clickLink(link: HTMLAnchorElement): boolean {
+    const event = new view!.home.window.MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
+    link.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  it("asks with the discard dialog instead of leaving, and Discard restores the recorded vote", async () => {
+    view = await mountCard(detail(4, { myChoiceIds: ["c1"] }));
+    await view.click(view.resultRows()[0]!);
+    await view.click(view.voteRows()[2]!);
+    expect(clickLink(leavingLink())).toBe(true);
+    await view.home.settle();
+    expect(view.dialog()!.querySelector(".modal-headline")!.textContent).toBe("Discard your vote?");
+    await view.click(view.dialogAction("Discard vote"));
+    expect(view.dialog()).toBeNull();
+    expect(view.card.hasUnsavedChoices()).toBe(false);
+  });
+
+  it("asks a removal in its own words", async () => {
+    view = await mountCard(detail(4, { myChoiceIds: ["c1"] }));
+    await view.click(view.resultRows()[0]!);
+    await view.click(view.voteRows()[0]!);
+    clickLink(leavingLink());
+    await view.home.settle();
+    expect(view.dialog()!.querySelector(".modal-headline")!.textContent).toBe("Discard your changed vote?");
+  });
+
+  it("lets the link go when nothing changed, or when its own handler keeps it in the page", async () => {
+    view = await mountCard(detail(4, { myChoiceIds: ["c1"] }));
+    await view.click(view.resultRows()[0]!);
+    expect(clickLink(leavingLink())).toBe(false);
+    expect(view.dialog()).toBeNull();
+    await view.click(view.voteRows()[2]!);
+    const inPage = leavingLink();
+    inPage.addEventListener("click", (event) => event.preventDefault());
+    clickLink(inPage);
+    await view.home.settle();
+    expect(view.dialog()).toBeNull();
   });
 });

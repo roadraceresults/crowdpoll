@@ -130,7 +130,7 @@ describe("the ballot of a voter who holds a vote on a Dynamic-Vote poll", () => 
     expect(flipped(page)).toBe(false);
     expect(notice(page).hidden).toBe(false);
     expect(notice(page).textContent).toBe("Your vote was removed.");
-    expect(notice(page).closest(".card-foot-row")).not.toBeNull();
+    expect(notice(page).closest(".card-foot-end")).not.toBeNull();
     expect(Array.from(card(page).querySelectorAll(".card-front .actions > *:not([hidden])")).map((el) => el.className)).toEqual(["live-link"]);
     expect(votedLine(page).hidden).toBe(true);
     expect(totals(page)).toBe("0 votes");

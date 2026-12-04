@@ -80,10 +80,13 @@ describe("a rich-text field's preview", () => {
     });
   }
 
-  it("opens the editor once from a click on ... edit", async () => {
+  // TWEAK210: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No "... edit": Enter or Space on the box.
+  it("opens the editor once from Enter on the box", async () => {
     const p = await step(2, { pollState: "INITIALIZED" });
     const field = fieldOf(p, "pollNotes-");
-    field.querySelector<HTMLButtonElement>(".wizard-notes-edit")!.click();
+    expect(field.querySelector(".wizard-notes-edit")).toBeNull();
+    field.querySelector<HTMLElement>(".wizard-notes-preview")!
+      .dispatchEvent(new p.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
     await p.settle();
     expect(field.querySelectorAll(".notes-editor").length).toBe(1);
   });

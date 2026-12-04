@@ -430,6 +430,16 @@ export async function listAdminRows(
   return { rows: rows.slice(0, cap), truncated: rows.length > cap };
 }
 
+/**
+ * TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. One poll's admin row, for the list's
+ * `pid` (a card's Edit link), limited to the caller's own polls when `createdById` is given; null when there is none.
+ */
+export async function adminRowById(db: Executor, id: string, createdById?: string): Promise<PollRow | null> {
+  let query = db.selectFrom("polls").selectAll().where("id", "=", id);
+  if (createdById !== undefined) query = query.where("created_by_id", "=", createdById);
+  return (await query.executeTakeFirst()) ?? null;
+}
+
 /** The email address of each creator named on a page of polls, by user id. */
 export async function creatorEmails(db: Executor, rows: { created_by_id: string }[]): Promise<Map<string, string>> {
   const ids = [...new Set(rows.map((row) => row.created_by_id).filter((id) => id !== ""))];

@@ -6,6 +6,10 @@ export { escapeHtml };
 const PRIMARY = CROWDPOLL_GREEN_100_PERCENT;
 const RULE = CROWDPOLL_GREEN_20_PERCENT;
 const ON_PRIMARY = "#FFFFFF";
+// TWEAK191: the site header's paper in the light scheme (`--header-paper`).
+const HEADER_PAPER = "#FFFFFF";
+const PHONE_STYLE =
+  "<style>@media only screen and (max-width:600px){.cp-page{padding:0 !important;}.cp-card{border-radius:0 !important;}.cp-pad{padding-left:0 !important;padding-right:0 !important;}}</style>";
 const TEXT = "#1A1C19";
 const MUTED = "#5C6058";
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
@@ -62,16 +66,22 @@ ${headingLine2}`, ...lead, ...(messageBox ? [messageBox.text] : []), ...rest];
     : "";
 
   const html =
-    `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(heading)}</title></head>` +
+    `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(heading)}</title>` +
+    // TWEAK193: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. On a phone the card takes the whole width
+    // (no page margin, square corners); mail apps that drop <style> keep the desktop layout. TWEAK195: and no padding at
+    // its sides, the mail app's own margin being enough.
+    PHONE_STYLE +
+    `</head>` +
     `<body style="margin:0;padding:0;background:#F4F5F0;">` +
     `<span style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</span>` +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F5F0;"><tr><td align="center" style="padding:24px 12px;">` +
-    `<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:12px;overflow:hidden;">` +
-    `<tr><td style="background:${PRIMARY};padding:16px 24px;">` +
-    `<img src="${escapeHtml(origin)}/email-logo.png" width="56" height="56" alt="CrowdPoll" style="vertical-align:middle;border:0;">` +
-    `<span style="vertical-align:middle;margin-left:12px;font-family:${FONT};font-size:22px;font-weight:700;color:${ON_PRIMARY};">CrowdPoll</span>` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F5F0;"><tr><td class="cp-page" align="center" style="padding:24px 12px;">` +
+    `<table class="cp-card" role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:12px;overflow:hidden;">` +
+    // TWEAK191: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The site header's brand, its logo and
+    // CrowdPoll™.vote wordmark in their own colours, one picture on the header's white, over a band of the site's green.
+    `<tr><td class="cp-pad" style="background:${HEADER_PAPER};padding:16px 24px;border-bottom:3px solid ${PRIMARY};">` +
+    `<img src="${escapeHtml(origin)}/email-brand.png" width="234" height="40" alt="CrowdPoll.vote" style="display:block;border:0;">` +
     `</td></tr>` +
-    `<tr><td style="padding:24px;">` +
+    `<tr><td class="cp-pad" style="padding:24px;">` +
     `<h1 style="margin:0 0 16px;font-family:${FONT};font-size:22px;line-height:1.3;color:${TEXT};">${escapeHtml(heading)}${headingLine2 === undefined ? "" : `<br>${escapeHtml(headingLine2)}`}</h1>` +
     lead.map((p) => paragraphHtml(p)).join("") +
     (messageBox
@@ -81,7 +91,7 @@ ${headingLine2}`, ...lead, ...(messageBox ? [messageBox.text] : []), ...rest];
     actionHtml +
     closing.map((p) => paragraphHtml(p)).join("") +
     `</td></tr>` +
-    `<tr><td style="padding:16px 24px;border-top:1px solid ${RULE};">` +
+    `<tr><td class="cp-pad" style="padding:16px 24px;border-top:1px solid ${RULE};">` +
     FOOTER.map((line) => paragraphHtml(line, MUTED, 13)).join("") +
     (action ? policyLinksHtml(origin) : "") +
     `</td></tr></table></td></tr></table></body></html>`;

@@ -143,7 +143,7 @@ const titleField = (p: BrowserPage) => wizardCard(p).querySelector<HTMLInputElem
 /** The Choices textarea, opening the list from its preview first when it is closed. */
 function choicesBox(p: BrowserPage): HTMLTextAreaElement {
   const open = () => wizardCard(p).querySelector<HTMLTextAreaElement>('textarea[aria-label="Choices"]');
-  if (!open()) wizardCard(p).querySelector<HTMLButtonElement>(".wizard-choices-preview .wizard-notes-edit")?.click();
+  if (!open()) wizardCard(p).querySelector<HTMLElement>(".wizard-choices-preview")?.click(); // TWEAK210
   return open()!;
 }
 
@@ -196,15 +196,13 @@ describe("a new poll's wizard", () => {
       const dialog = p.document.querySelector('.modal[role="dialog"]')!;
       expect(dialog.querySelector(".modal-headline")!.textContent).toBe("Who can vote");
       expect(Array.from(dialog.querySelectorAll(".modal-text > p")).map((el) => el.textContent)).toEqual([
+        // TWEAK206: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
         "Anyone you send the link to",
-        "Your poll is private: it is listed only in the \"Shared With You\" tab for the people you share it with, " +
-          "and is not listed in Trending, Newest or Search. Anyone who has the link can open it and vote.",
+        "This is a Private poll. Only people you send the link to will be able to view and vote in your poll. It will be listed only in the \"Private Polls Shared With You\" page for the people you share it with.",
         "Only people you invite",
-        "Your poll is private: it is listed only in the \"Shared With You\" tab for the people you share it with, " +
-          "and is not listed in Trending, Newest or Search. Only the people whose email addresses you invite can vote. " +
-          "You add them after the poll is created.",
+        "This is a Private poll. Only the people whose email addresses you enter will be able to view and vote in your poll. It will be listed only in the \"Private Polls Shared With You\" page. Nobody else will be able to view or vote in your poll.",
         "Everyone on CrowdPoll",
-        "Your poll is public: anyone on CrowdPoll can find it and vote. Public polls appear after they are reviewed and approved."
+        "This is a Public poll. Anybody will be able to Search for your poll. Anybody will be able to view the results of your poll. Anybody will be able to vote in your poll."
       ]);
       dialog.querySelector<HTMLButtonElement>("button")!.click();
       await p.settle();
@@ -1303,6 +1301,9 @@ describe("the read-only face", () => {
     expect(line.querySelector(".wizard-summary-notes-text")!.innerHTML).toBe("<strong>Bring</strong> a plate");
     const part = line.querySelector<HTMLElement>(".wizard-summary-link")!;
     expect(part.getAttribute("aria-label")).toBe("Notes: change in Step 2");
+    // TWEAK214: the "Notes" label is the link, not the notes.
+    expect(part.textContent).toBe("Notes");
+    expect(part.contains(line.querySelector(".wizard-summary-notes-text"))).toBe(false);
     expect(card.querySelector(".card-notes-preview")).toBeNull();
 
     const archived = cardWith(p, "Archived notes").querySelector(".wizard-summary-notes")!;
@@ -1497,7 +1498,8 @@ describe("an existing poll in the wizard", () => {
 
 describe("notes in Step 2", () => {
   const notesHost = (p: BrowserPage) => wizardCard(p).querySelector<HTMLElement>(".wizard-notes")!;
-  const editButton = (p: BrowserPage) => notesHost(p).querySelector<HTMLButtonElement>(".wizard-notes-edit")!;
+  // TWEAK210: the preview box itself opens the editor.
+  const editButton = (p: BrowserPage) => notesHost(p).querySelector<HTMLElement>(".wizard-notes-preview")!;
   const previewHtml = (p: BrowserPage) => notesHost(p).querySelector(".wizard-notes-text")!.innerHTML;
 
   async function openAtStep2(title: string, notes: string, pollState: Poll["pollState"] = "INITIALIZED") {
@@ -1522,19 +1524,21 @@ describe("notes in Step 2", () => {
     await p.settle();
   }
 
-  it("shows Notes after Subtitle, with the preview, \"... edit\" and its chevron, and the counter", async () => {
+  it("shows Notes after Subtitle, with the preview as the button that opens it (no \"... edit\"), and the counter", async () => {
     const p = await openAtStep2("Picnic", "**Bring** a <plate>");
     const labels = Array.from(wizardCard(p).querySelectorAll(".wizard-fields .m3-field-label")).map((l) => l.textContent);
     expect(labels.slice(0, 3)).toEqual(["Title", "Subtitle", "Notes"]);
     expect(previewHtml(p)).toBe("<strong>Bring</strong> a &lt;plate&gt;");
-    expect(editButton(p).textContent).toBe("... edit");
-    expect(editButton(p).querySelector("svg.wizard-notes-edit-chevron path")!.getAttribute("d")).toBe("m6 9 6 6 6-6");
+    expect(notesHost(p).querySelector(".wizard-notes-edit")).toBeNull(); // TWEAK210
+    expect(editButton(p).getAttribute("role")).toBe("button");
+    expect(editButton(p).tabIndex).toBe(0);
+    expect(editButton(p).getAttribute("aria-label")).toBe("Edit notes");
     const notesField = notesHost(p).closest(".m3-field")!;
     expect(notesField.querySelector(".m3-field-support")!.textContent).toBe("Optional. Shown under the title on the poll card.");
     expect(notesField.querySelector(".m3-field-counter")!.textContent).toBe("19 / 6000");
   });
 
-  it("puts the notes into the preview and the summary on Done, returns the focus to \"... edit\", and Save sends them", async () => {
+  it("puts the notes into the preview and the summary on Done, returns the focus to the preview, and Save sends them", async () => {
     const p = await openAtStep2("Picnic", "");
     await editNotes(p, "<b>Bring</b> two <i>plates</i>");
     expect(notesHost(p).querySelector(".wizard-notes-preview")).toBeNull();
@@ -1583,15 +1587,16 @@ describe("notes in Step 2", () => {
     expect((await polls(ctx).findOne({ _id: poll._id }))!.notes).toBe("Original");
   });
 
-  it("asks before the editor's own Cancel drops a change, and keeps Escape from the card", async () => {
+  // TWEAK210: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("has no Cancel of its own, and Escape keeps the editor and its change and stays out of the card (TWEAK210)", async () => {
     const p = await openAtStep2("Picnic", "Original");
     await editNotes(p, "Changed");
+    expect(notesHost(p).querySelector(".notes-editor-cancel")).toBeNull();
     const text = notesHost(p).querySelector<HTMLElement>(".notes-editor-text")!;
     text.dispatchEvent(new p.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     await p.settle();
-    (p.document.querySelector(".modal .modal-discard") as HTMLButtonElement).click();
-    await p.settle();
-    expect(previewHtml(p)).toBe("Original");
+    expect(p.document.querySelector('.modal[role="alertdialog"]')).toBeNull();
+    expect(notesHost(p).querySelector(".notes-editor-text")!.textContent).toBe("Changed");
     expect(wizardCard(p)).not.toBeNull();
   });
 
@@ -2212,7 +2217,7 @@ describe("voters may add choices (USER-ADD-CHOICES C5)", () => {
 describe("custom email message in Step 1", () => {
   const messageField = (p: BrowserPage) =>
     wizardCard(p).querySelector<HTMLButtonElement>('[id^="pollInvitationMessage-"]')?.closest<HTMLElement>(".m3-field") ?? null;
-  const editButton = (p: BrowserPage) => messageField(p)!.querySelector<HTMLButtonElement>(".wizard-notes-edit")!;
+  const editButton = (p: BrowserPage) => messageField(p)!.querySelector<HTMLElement>(".wizard-notes-preview")!; // TWEAK210
   const previewHtml = (p: BrowserPage) => messageField(p)!.querySelector(".wizard-notes-text")!.innerHTML;
   const counter = (p: BrowserPage) => messageField(p)!.querySelector(".m3-field-counter")!.textContent;
   const summaryLine = (p: BrowserPage) => wizardCard(p).querySelector<HTMLElement>(".wizard-summary .wizard-summary-invitation-message");
@@ -2271,7 +2276,7 @@ describe("custom email message in Step 1", () => {
       .toBe("Optional. Added to the invitation email we send to the people you invite, and shown in the link preview when the poll's link is shared.");
     expect(counter(page)).toBe("0 / 1000");
     expect(editButton(page).id).toMatch(/^pollInvitationMessage-/);
-    expect(editButton(page).textContent).toBe("... edit");
+    expect(editButton(page).getAttribute("role")).toBe("button"); // TWEAK210: no "... edit"
     expect(editButton(page).getAttribute("aria-label")).toBe("Edit custom email message");
     for (const who of ["link", "public"]) {
       await pick(page, "who", who);
@@ -2420,7 +2425,7 @@ describe("custom email message in Step 1", () => {
 describe("link preview message in Step 1", () => {
   const messageField = (p: BrowserPage) =>
     wizardCard(p).querySelector<HTMLButtonElement>('[id^="pollLinkPreviewMessage-"]')?.closest<HTMLElement>(".m3-field") ?? null;
-  const editButton = (p: BrowserPage) => messageField(p)!.querySelector<HTMLButtonElement>(".wizard-notes-edit")!;
+  const editButton = (p: BrowserPage) => messageField(p)!.querySelector<HTMLElement>(".wizard-notes-preview")!; // TWEAK210
   const previewHtml = (p: BrowserPage) => messageField(p)!.querySelector(".wizard-notes-text")!.innerHTML;
   const counter = (p: BrowserPage) => messageField(p)!.querySelector(".m3-field-counter")!.textContent;
   const summaryLine = (p: BrowserPage) => wizardCard(p).querySelector<HTMLElement>(".wizard-summary .wizard-summary-link-preview-message");
@@ -2469,10 +2474,10 @@ describe("link preview message in Step 1", () => {
     expect(field.nextElementSibling!.classList.contains("wizard-who-divider")).toBe(true);
     expect(field.querySelector(".m3-field-label")!.textContent).toBe("Link Preview Message");
     expect(field.querySelector(".m3-field-support")!.textContent)
-      .toBe("Optional. Shown under the poll's title when its link is shared in a messaging app.");
+      .toBe("If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here. This is optional."); // TWEAK210
     expect(counter(page)).toBe("0 / 100");
     expect(editButton(page).id).toMatch(/^pollLinkPreviewMessage-/);
-    expect(editButton(page).textContent).toBe("... edit");
+    expect(editButton(page).getAttribute("role")).toBe("button"); // TWEAK210: no "... edit"
     expect(editButton(page).getAttribute("aria-label")).toBe("Edit link preview message");
     for (const who of ["invite", "public"]) {
       await pick(page, "who", who);
@@ -2598,11 +2603,11 @@ describe("link preview message in Step 1", () => {
     const p = await open();
     const card = cardWith(p, "Archived link");
     expect(card.querySelector(".wizard-summary-copy-link")).toBeNull();
-    expect(card.querySelector('.card-actions button[aria-label="Copy link to poll: Archived link"]')).toBeNull();
+    expect(card.querySelector('.card-actions button[aria-label="Copy Link To This Poll: Archived link"]')).toBeNull();
     card.querySelector<HTMLButtonElement>(".actions-menu-trigger")!.click();
     await p.settle();
     const items = Array.from(card.querySelectorAll('.actions-menu [role="menuitem"]')).map((item) => item.textContent);
-    expect(items).toContain("Duplicate Poll");
+    expect(items).toContain("Duplicate This Poll"); // TWEAK203
     expect(items).not.toContain("Copy Poll Link");
   });
 
@@ -2620,7 +2625,7 @@ describe("link preview message in Step 1", () => {
       });
       clipboardText = text;
     };
-    const copyIcon = card.querySelector<HTMLButtonElement>('.card-actions button[aria-label="Copy link to poll: Linked"]')!;
+    const copyIcon = card.querySelector<HTMLButtonElement>('.card-actions button[aria-label="Copy Link To This Poll: Linked"]')!;
     copyIcon.focus();
     copyIcon.click();
     await p.settle();
@@ -2631,7 +2636,7 @@ describe("link preview message in Step 1", () => {
     p.document.querySelector(".m3-snackbar")!.textContent = "";
     card.querySelector<HTMLButtonElement>(".actions-menu-trigger")!.click();
     await p.settle();
-    const item = card.querySelector<HTMLButtonElement>('.actions-menu [role="menuitem"][aria-label="Copy link to poll: Linked"]')!;
+    const item = card.querySelector<HTMLButtonElement>('.actions-menu [role="menuitem"][aria-label="Copy Link To This Poll: Linked"]')!;
     expect(card.querySelector<HTMLElement>(".actions-menu")!.hidden).toBe(false);
     item.focus();
     item.click();
@@ -2640,8 +2645,8 @@ describe("link preview message in Step 1", () => {
     expect(p.document.querySelector(".m3-snackbar")!.textContent).toBe("Link copied");
     expect(card.querySelector<HTMLElement>(".actions-menu")!.hidden).toBe(true);
     expect(atWrite).toEqual([
-      { focused: "Copy link to poll: Linked", menuOpen: false },
-      { focused: "Copy link to poll: Linked", menuOpen: true }
+      { focused: "Copy Link To This Poll: Linked", menuOpen: false },
+      { focused: "Copy Link To This Poll: Linked", menuOpen: true }
     ]);
   });
 
@@ -2650,7 +2655,7 @@ describe("link preview message in Step 1", () => {
     const p = await open();
     const clipboard = p.window.navigator.clipboard as unknown as { writeText(text: string): Promise<void> };
     clipboard.writeText = async () => { throw new Error("NotAllowedError"); };
-    cardWith(p, "Linked").querySelector<HTMLButtonElement>('.card-actions button[aria-label="Copy link to poll: Linked"]')!.click();
+    cardWith(p, "Linked").querySelector<HTMLButtonElement>('.card-actions button[aria-label="Copy Link To This Poll: Linked"]')!.click();
     await p.settle();
     expect(p.document.querySelector(".m3-snackbar")!.textContent).toBe("Could not copy the link");
   });
@@ -2666,9 +2671,10 @@ describe("link preview message in Step 1", () => {
     expect(line.textContent).toBe(SENTENCE + ".");
     const who = line.parentElement!;
     expect(who.classList.contains("wizard-summary-who")).toBe(true);
-    expect(who.textContent!.replace("Copy poll link", "").trim())
+    expect(who.textContent!.replace(/\s*Copy poll link\s*/, " ").trim())
       .toBe("Your poll is a Private Poll. Votes are anonymous. Anyone you send the link to can vote. " + SENTENCE + ".");
-    expect(line.nextElementSibling!.classList.contains("wizard-summary-copy-link")).toBe(true);
+    // TWEAK245: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Right after the sharing sentence.
+    expect(line.previousElementSibling!.classList.contains("wizard-summary-copy-link")).toBe(true);
     expect(withCard.querySelector(".wizard-summary-invitation-message")).toBeNull();
     expect(cardWith(p, "Without message").querySelector(".wizard-summary-link-preview-message")).toBeNull();
     expect(cardWith(p, "Without message").querySelector(".wizard-summary-invitation-message")).toBeNull();
@@ -2683,5 +2689,117 @@ describe("link preview message in Step 1", () => {
     expect(summaryLine(other.p)).toBeNull();
     await pick(other.p, "who", "public");
     expect(summaryLine(other.p)).toBeNull();
+  });
+});
+
+// TWEAK203: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("an unpublished poll's next step to publish (TWEAK203)", () => {
+  const step = (card: HTMLElement) => card.querySelector<HTMLElement>(".card-readonly-header .card-publish-step");
+
+  it("names the actions This Poll, in the menu and the tooltips", async () => {
+    await seed(makePoll({ title: "Worded" }));
+    const p = await open();
+    const card = cardWith(p, "Worded");
+    const labels = Array.from(card.querySelectorAll<HTMLElement>('.actions-menu [role="menuitem"]')).map((item) => item.getAttribute("aria-label"));
+    expect(labels).toContain("Duplicate This Poll: Worded");
+    expect(labels).toContain("Copy Link To This Poll: Worded");
+    expect(labels).toContain("Delete This Poll: Worded");
+    const items = Array.from(card.querySelectorAll<HTMLElement>('.actions-menu [role="menuitem"]')).map((item) => item.textContent);
+    expect(items).toContain("Delete This Poll");
+    expect(items).toContain("Copy Poll Link");
+  });
+
+  it("says the next step is Publish when every value is set, with the wizard's Publish button, which publishes", async () => {
+    await seed(makePoll({ title: "Ready draft", pollState: "INITIALIZED" }));
+    const p = await open();
+    const card = cardWith(p, "Ready draft");
+    const line = step(card)!;
+    expect(line.textContent).toContain("Last step: Publish your poll.");
+    const publish = line.querySelector<HTMLButtonElement>("button.btn-header-primary")!;
+    expect(publish.textContent).toBe("Publish");
+    publish.click();
+    await p.settle(300);
+    const stored = (await request(ctx.app).get("/api/admin/polls").set("Cookie", cookie)).body.polls;
+    expect(stored.find((one: { title: string }) => one.title === "Ready draft").pollState).not.toBe("INITIALIZED");
+  });
+
+  it("names the first step with a missing value, and its name opens editing there", async () => {
+    await seed(makePoll({ title: "One choice", pollState: "INITIALIZED", choices: [{ id: "c1", label: "Only", position: 0 }] }));
+    const p = await open();
+    const line = step(cardWith(p, "One choice"))!;
+    expect(line.textContent).toBe("Next step to publish:Step 3, Choices: add at least 2 choices.");
+    line.querySelector<HTMLButtonElement>(".card-publish-step-link")!.click();
+    await p.settle(100);
+    expect(heading(wizardCard(p))).toBe("Step 3 · Choices");
+  });
+
+  it("asks for a title first, while the poll keeps its default one", async () => {
+    await seed(makePoll({ title: "New Poll 2026-12-03 10:00", pollState: "INITIALIZED" }));
+    const p = await open();
+    const card = cardWith(p, "New Poll 2026-12-03 10:00");
+    expect(step(card)!.textContent).toContain("Step 2, Title & Tags: give your poll a title.");
+  });
+
+  // TWEAK204: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("starts a new poll's Title empty, with a hint, and asks for a title first", async () => {
+    await seed(makePoll({ title: "", pollState: "INITIALIZED" }));
+    const p = await open();
+    expect(step(cardWith(p, "(untitled)"))!.textContent).toContain("Step 2, Title & Tags: give your poll a title.");
+    p.document.querySelector<HTMLButtonElement>("#pollList .card-publish-step-link")!.click();
+    await p.settle(100);
+    const field = p.document.querySelector<HTMLTextAreaElement>('[id^="pollTitle-"]')!;
+    expect(field.value).toBe("");
+    expect(field.placeholder).toBe("enter your new poll title");
+  });
+
+  it("is not shown once the poll is published", async () => {
+    await seed(makePoll({ title: "Published" }));
+    const p = await open();
+    expect(step(cardWith(p, "Published"))).toBeNull();
+  });
+});
+
+// TWEAK206: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("Step 1's support lines (TWEAK206)", () => {
+  it("words each answer's support line anew", async () => {
+    const p = await open();
+    const card = await createPoll(p);
+    expect(card.textContent).toContain("Only people you send the link to will be able to view and vote in your poll.");
+    expect(card.textContent).toContain("You will enter their email addresses after the poll is created. An invitation email will be sent to them. Nobody else will be able to view or vote in your poll.");
+    expect(card.textContent).toContain("This is a Public poll. Anyone will be able to view and vote in your poll.");
+    expect(card.textContent).not.toContain("Public polls are reviewed before they appear.");
+  });
+});
+
+// TWEAK212: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the Custom Email Message editor closes on a press outside (TWEAK212)", () => {
+  it("keeps the message, as Done does, when the card outside the field is pressed", async () => {
+    await seed(makePoll({ title: "Gala", pollVisibility: "Private Poll", pollSharingMode: "Invitation Only", pollState: "INITIALIZED" }));
+    const p = await open();
+    link(cardWith(p, "Gala"), "Only people you invite").click();
+    await p.settle(50);
+    const field = () => wizardCard(p).querySelector('[id^="pollInvitationMessage-"]')!.closest<HTMLElement>(".m3-field")!;
+    field().querySelector<HTMLElement>(".wizard-notes-preview")!.click();
+    await p.settle();
+    const text = field().querySelector<HTMLElement>(".notes-editor-text")!;
+    text.innerHTML = "See you there";
+    text.dispatchEvent(new p.window.Event("input", { bubbles: true }));
+    await p.settle();
+    wizardCard(p).querySelector(".wizard-summary")!.dispatchEvent(new p.window.Event("pointerdown", { bubbles: true, cancelable: true }));
+    await p.settle();
+    expect(field().querySelector(".notes-editor")).toBeNull();
+    expect(field().querySelector(".wizard-notes-text")!.innerHTML).toBe("See you there");
+  });
+});
+
+// TWEAK214: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the summary's Notes line (TWEAK214)", () => {
+  it("joins the notes' lines with spaces on one line, and links the Notes label", async () => {
+    await seed(makePoll({ title: "Lines", notes: "First line\nSecond line", pollState: "OPEN" }));
+    const p = await open();
+    const line = cardWith(p, "Lines").querySelector<HTMLElement>(".card-readonly .wizard-summary .wizard-summary-notes")!;
+    expect(line.querySelector("br")).toBeNull();
+    expect(line.textContent).toBe("Notes: First line Second line");
+    expect(line.querySelector(".wizard-summary-link")!.textContent).toBe("Notes");
   });
 });

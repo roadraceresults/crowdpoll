@@ -16,7 +16,7 @@ import type { Cache } from "../cache/cache.js";
 import type { Db } from "../polls/store.js";
 import { projectPoll } from "../polls/versions.js";
 import { previewMessageOf, renderLoginPage } from "../seo/loginPage.js";
-import { canReachAdmin, createRequireAdmin, type Caller } from "../polls/service.js";
+import { canReachAdmin, createRequireAdmin, isAdminEmail, type Caller } from "../polls/service.js";
 import { landingUrl, parsePid, parseTab, resolveSharedLink, sharedLinkQuery } from "../polls/sharedLink.js";
 import { findSignInToken, useToken } from "../invitations/tokens.js";
 import { emailKeyOf } from "../auth/emailKey.js";
@@ -241,7 +241,26 @@ export function createPagesRouter({ sessions, config, db, cache }: PageDeps): Ro
   router.get("/faq", publicPage("faq.html", "/faq"));
   router.get("/contact", publicPage("contact.html", "/contact"));
 
-  router.get("/admin", requireCreator, page("admin.html"));
+  // TWEAK200: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Manage Your Polls has two pages: an
+  // administrator's, /admin, and a regular user's (a poll creator who is not an administrator), /manage. Either one,
+  // opened by the other kind of user, sends them to their own with the same query (a card's /admin?PID=…&edit=1
+  // included).
+  const forAdministrators = (administrators: boolean, serve: RequestHandler, other: string): RequestHandler => (req, res, next) => {
+    sessions
+      .getSession(req)
+      .then((session) => {
+        const administrator = Boolean(session) && isAdminEmail((session!.user as Caller).email, config);
+        if (administrator === administrators) {
+          serve(req, res, next);
+          return;
+        }
+        const query = req.originalUrl.indexOf("?");
+        res.redirect(302, other + (query === -1 ? "" : req.originalUrl.slice(query)));
+      })
+      .catch(next);
+  };
+  router.get("/admin", requireCreator, forAdministrators(true, page("admin.html"), "/manage"));
+  router.get("/manage", requireCreator, forAdministrators(false, page("manage.html"), "/admin"));
 
   return router;
 }

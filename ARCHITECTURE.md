@@ -1633,8 +1633,12 @@ masked recipient and the provider's message id; a failure is a `MailError`, whic
 (the change notice only logs it).
 
 The messages (login link, create-account invitation, email-change verification, change notice, account deleted, and
-the poll invitation and its reminder from `invitationMessage`) are built by `src/email/templates.ts`: one table-based layout with inline styles, the hosted `/email-logo.png` (written by
-`devScripts/favicon-ico.ts` from `og-logo.svg`: the figures in the speech bubble, a 168 px image shown at 56 × 56),
+the poll invitation and its reminder from `invitationMessage`) are built by `src/email/templates.ts`: one table-based layout with inline styles, a header showing the hosted `/email-brand.png` (TWEAK191: the site
+header's logo and CrowdPoll™.vote wordmark in their own colours, written by `devScripts/favicon-ico.ts` from app.js's
+header markup, a 702 × 120 px image shown at 234 × 40, alt "CrowdPoll.vote") on white over a band of the site's green
+(`email-logo.png`, the figures in the speech bubble, is still written and served, but no message shows it), on a
+phone the card the whole width with no side padding (TWEAK193, TWEAK195: a `<style>` media query on `.cp-page`, `.cp-card` and
+`.cp-pad`; a mail app without `<style>` keeps the desktop layout),
 the site's green, a footer naming `support@crowdpoll.vote`, a plain-text part with the
 same content, and every inserted value escaped. `layout()` takes an optional `headingLine2`, which the invitation
 uses to put the poll title on its own line under the heading; every other message is unchanged. The create-account
@@ -1893,8 +1897,10 @@ writes no screenshot stops it with a `[favicon]` message before the ICO is touch
 the logo of the email layout, from `og-logo.svg` (the speech bubble included) rather than `favicon.svg`: a 56 px window
 at 3× scale, so 168 × 168 px on a transparent background. It refuses, before writing, a render of another size, one
 that is not an 8-bit RGBA PNG, or one whose top-left pixel is not transparent (`topLeftAlpha` inflates the first
-scanline with `node:zlib`, so the script still needs no image library). The emails keep the address
-`<ENV_EMAIL_ASSET_ORIGIN>/email-logo.png`, so recipients, development mail included, see a new drawing once
+scanline with `node:zlib`, so the script still needs no image library). It also writes `email-brand.png`, the emails' header (TWEAK191): the header's
+`brand-logo` and `brand-wordmark` SVGs, sliced from app.js, laid out as the header does (40 px and 36.5 px tall, 6 px
+apart) in a 234 × 40 window at 3×, refused at another size or on an opaque background. The emails keep the address
+`<ENV_EMAIL_ASSET_ORIGIN>/email-brand.png`, so recipients, development mail included, see a new drawing once
 `npm run deploy` serves it; a mail proxy's cached copy may lag.
 It is rerun, and the files committed together, whenever the drawing changes.
 

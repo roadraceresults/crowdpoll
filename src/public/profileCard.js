@@ -114,7 +114,7 @@
     var group = el("div", "card-shell-action");
     var link = el("a", "btn-primary btn-vote");
     link.href = "/login";
-    link.textContent = "Log In";
+    link.textContent = "Log in"; // TWEAK216: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     group.appendChild(link);
     row.appendChild(group);
     card.face.appendChild(row);

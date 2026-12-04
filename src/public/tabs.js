@@ -407,6 +407,13 @@
         // TWEAK139: Share and Follow beside the back arrow press the card's own buttons.
         maximizedEl.querySelector(".maximized-share")?.addEventListener("click", () => pressInCard(".share-btn"));
         maximizedEl.querySelector(".maximized-follow")?.addEventListener("click", () => pressInCard(".bookmark-btn"));
+        // TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The card's own link leaves, once a
+        // changed ballot is settled.
+        maximizedEl.querySelector(".maximized-edit")?.addEventListener("click", (event) => {
+          if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          pressInCard(".edit-poll-link");
+        });
         gridEl.after(maximizedEl);
         if (typeof ResizeObserver === "function") {
           panelWatcher = new ResizeObserver(() => schedulePanels());
@@ -428,14 +435,14 @@
     }
 
     function copyActions(card) {
-      const pairs = [[".maximized-share", ".card-front .share-btn"], [".maximized-follow", ".card-front .bookmark-btn"]];
+      const pairs = [[".maximized-edit", ".card-front .edit-poll-link"], [".maximized-share", ".card-front .share-btn"], [".maximized-follow", ".card-front .bookmark-btn"]];
       pairs.forEach(([mine, theirs]) => {
         const copy = maximizedEl.querySelector(mine);
         const source = card && card.element.querySelector(theirs);
         if (!copy) return;
         copy.hidden = !source || source.hidden;
         if (!source) return;
-        for (const name of ["aria-label", "title", "aria-pressed"]) {
+        for (const name of ["aria-label", "title", "aria-pressed", "href"]) {
           const value = source.getAttribute(name);
           if (value === null) copy.removeAttribute(name);
           else copy.setAttribute(name, value);
@@ -449,8 +456,8 @@
       copyActions(card);
       if (!card || typeof MutationObserver !== "function") return;
       actionsWatcher = new MutationObserver(() => copyActions(card));
-      card.element.querySelectorAll(".card-front .share-btn, .card-front .bookmark-btn").forEach((button) => {
-        actionsWatcher.observe(button, { attributes: true, attributeFilter: ["hidden", "aria-label", "title", "aria-pressed"] });
+      card.element.querySelectorAll(".card-front .edit-poll-link, .card-front .share-btn, .card-front .bookmark-btn").forEach((button) => {
+        actionsWatcher.observe(button, { attributes: true, attributeFilter: ["hidden", "aria-label", "title", "aria-pressed", "href"] });
       });
     }
 
@@ -1444,7 +1451,13 @@
       btn.classList.toggle("is-active", selected);
       btn.setAttribute("aria-selected", selected ? "true" : "false");
       btn.tabIndex = selected ? 0 : -1;
-      if (selected && btn.scrollIntoView) btn.scrollIntoView({ inline: "nearest", block: "nearest" });
+    });
+    // TWEAK151: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
+    barItems(bar).forEach((item) => {
+      const selected = item.classList.contains("tab-group-btn") ? Boolean(item.parentElement.querySelector('.tab[data-tab="' + name + '"]')) : item.dataset.tab === name;
+      if (item.classList.contains("tab-group-btn")) item.classList.toggle("is-active", selected);
+      item.tabIndex = selected ? 0 : -1;
+      if (selected && item.scrollIntoView) item.scrollIntoView({ inline: "nearest", block: "nearest" });
     });
     updateOverflowFades();
   }
@@ -1462,10 +1475,14 @@
   /* Arrow keys, Home and End move between the tabs and Enter or Space activates the one
      focused (manual activation: moving over a tab must not start a request or, for a guest,
      leave the page). */
+  function barItems(bar) {
+    return Array.from(bar.querySelectorAll(":scope > .tab, :scope > .tab-group > .tab-group-btn")).filter((btn) => !btn.hidden);
+  }
+
   function moveTabFocus(event) {
     const keys = { ArrowRight: 1, ArrowLeft: -1, Home: 0, End: 0 };
     if (!(event.key in keys)) return;
-    const tabs = Array.from(tabBar().querySelectorAll(".tab")).filter((btn) => !btn.hidden);
+    const tabs = barItems(tabBar());
     const at = tabs.indexOf(document.activeElement);
     if (at === -1) return;
     let next = at;

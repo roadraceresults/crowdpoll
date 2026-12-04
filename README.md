@@ -2,8 +2,9 @@
 
 A real-time opinion-poll site with passwordless login, built in TypeScript with Express,
 PostgreSQL and [BetterAuth](https://better-auth.com). Visitors browse polls on a
-nine-tab home page (Home, Your Polls, Shared With You, Your Votes, Trending, Newest, Following, Live Results,
-Search — each tab with its own icon, under a rule that runs the full width of the window), vote
+nine-tab home page (Home; **Your Polls**, a dropdown of Polls You Voted In, Polls You Created, Private Polls Shared
+With You, Polls You Are Following and Live Results; **Popular**, a dropdown of Trending and Newest; and Search — each
+with its own icon, under a rule that runs the full width of the window), vote
 once per poll (or change their vote on a poll that allows it), follow the polls they care about,
 and follow up to five polls update live. Administrators create, edit, screen and moderate polls. Login emails a
 one-time login link (no passwords, ever), or goes through Google, Apple, Microsoft or Amazon: `ENV_SIGNIN_METHOD`
@@ -22,10 +23,14 @@ delivery network.
   with you (10 at most), your own polls (10), the polls you voted in (10), every poll you follow, and
   ten from Trending, each poll once, at its first place. Open polls appear for two months after
   they opened, closed polls for a week after they closed, and polls waiting to open always; drafts,
-  rejected and archived polls never do. Each card says why it is listed ("You were invited",
-  "Your poll", "You voted", "You are following", "Trending"). A card's foot is one line of text that wraps
-  only when it must: the vote count, "You voted" (or the vote notice) and why it is listed, every item separated
-  by the same bullet (•), each part in its own style. The list is rebuilt when something
+  rejected and archived polls never do. Each card says why it is listed ("You have been invited",
+  "You were sent the Link to this poll" (its "Link" underlined, opening Share), "Your poll", "You voted", "Following this poll" after an eye); a poll there
+  only because it is trending says nothing. In the grid a card's foot has two columns:
+  at the left **Add your own choice**, then the vote count followed by "• Your poll", then "N not yet voted" under
+  it; at the right **Show all n choices**, then "You voted" (or the vote notice) and the other reasons, one a line,
+  each after a bullet (•). A column without its button starts level with the other's button. A poll still
+  Initialized says only "Initialized" there. A maximized card's foot has the same two columns, without the buttons,
+  on every device. The list is rebuilt when something
   you did changes it, and at least every two hours; voting on or following a card on Home does not
   move it until you next open Home. Guests do not see the tab, and the avatar menu's first item,
   **Home**, opens it from any page.
@@ -35,21 +40,35 @@ delivery network.
 - **Newest** — the public polls opened most recently, newest first (fifty at most); a poll an
   administrator re-opens counts as new, and a poll under edit keeps its place. **Refresh** works
   as on Trending.
-- **Your Polls**, **Shared With You**, **Your Votes** and **Following** — the private tabs come
-  first. Log in to see them; **Refresh** can be pressed a few times in a row, then once every 5
+- **The Tab Bar's dropdowns** — **Your Polls** and **Popular** each carry a chevron and open a menu of
+  their tabs: a click or a tap opens or closes it, as do a tap outside and Escape, and Arrow Down opens it
+  from the keyboard; as with the header's menu and the All tabs menu, a mouse over it does not open it. Neither opens a page
+  itself; while one of its tabs is shown it carries the bar's indicator, and the menu marks that tab. The
+  menu swipes down, uncovered from its top edge, taking 0.8 seconds, and swipes back up faster; the header's
+  menu and the All tabs menu open the same way and close at once (each only fades if your device asks for reduced
+  motion). Each menu's
+  opening and closing times are tokens in `m3-tokens.css` (`--crowdpoll-hamburger-menu-*`, `--crowdpoll-kebab-menu-*`,
+  `--crowdpoll-tab-bar-menu-*`, each `-open-duration` and `-close-duration`); a closing time above 0 swipes the menu back up. The All tabs
+  menu lists the same sections, each group's tabs under its name, below a row with Refresh at its left and
+  Close (an X) at its right; the header's menu also starts with a row holding Close at its right, above a
+  line. The admin, profile and settings pages
+  show the same bar. Addresses keep the tabs' names (`?tab=your-polls`, `your-votes`, `shared-with-you`,
+  `watching`, `trending`, `newest`).
+- **Polls You Created**, **Private Polls Shared With You**, **Polls You Voted In** and **Polls You Are
+  Following** — the private tabs, under Your Polls. Log in to see them; **Refresh** can be pressed a few times in a row, then once every 5
   seconds, and its tooltip says how long is left while it waits.
-  - **Your Polls** — every poll you created, public and private, in every state, newest first. A
+  - **Polls You Created** (`?tab=your-polls`) — every poll you created, public and private, in every state, newest first. A
     poll that has not launched shows its state (and why it was rejected) and cannot be voted on.
-  - **Shared With You** — the private polls someone else created that you were invited to, or whose
+  - **Private Polls Shared With You** (`?tab=shared-with-you`) — the private polls someone else created that you were invited to, or whose
     link you opened. It has no remove control. Opening a private poll's shared link (`/?PID=…`, from
     **Share** or **Copy poll link**) lists it here; a guest is sent to log in first (or to create an
     account) and returns to the poll, even when the login email is opened in another browser (after
     one click to confirm the login there). Where a link lands is described under **Share**. A poll that is not published yet waits here as a card saying who shared it; it
     becomes the ordinary card once published. Any link to a poll you may not see answers "That poll
     isn't available."
-  - **Your Votes** — every poll you voted in, public and private.
-  - **Following** — only the polls you chose to follow. Its address keeps the name `?tab=watching`.
-- **Human check before logging in** — **Login**, **Create Account** and an invitation open on a
+  - **Polls You Voted In** (`?tab=your-votes`) — every poll you voted in, public and private.
+  - **Polls You Are Following** — only the polls you chose to follow. Its address keeps the name `?tab=watching`.
+- **Human check before logging in** — **Log in**, **Create Account** and an invitation open on a
   "Vote protection" card: tick **I am not a Bot or AI Agent** (it follows your Color Scheme in Site Settings), and the page's own
   card appears in its place. The check runs on CrowdPoll's own servers and sets no cookie; **What this
   safeguard checks** leads to the Privacy Policy's *Bot and AI Agent Detection*. If it fails, the card says so and offers **Try
@@ -60,12 +79,15 @@ delivery network.
   poll's live card on Trending, maximized; a logged-in visitor goes to the poll as before.
 - **Search** — type words in the box and press Enter: titles match first, then subtitles, then
   choices, then keywords and notes; a misspelt title is still found. At most 200 results are shown.
+  Before a search, or after the box is cleared, the tab is empty, with no help line. On a phone the box is half
+  the page wide, centred just under the Tab Bar.
 - **Voting Center** — click or tap a choice's bar to turn the card to its voting side. Before your
   first vote that choice is already selected; pick more on a multiple-choice poll, or another, and
   press **Cast this vote** (**Cast these votes** once two or more are ticked); the button that turns
   the card back without voting sits at the right. **Cast** is offered only once the selection differs
-  from the vote you hold. Leaving a changed ballot (turning back, Minimize, the page's back arrow,
-  Escape or the browser's back) asks first: discard the change, or cast it. The card shows
+  from the vote you hold. Leaving a changed ballot (turning back, Back to Polls, the page's back arrow,
+  Escape, the browser's back, a link to another page such as **Manage Your Polls**, or **Log out**) asks first: discard the change, or cast it. The question (such as "Discard
+  your vote?") shows the ballot icon and the poll's title. The card shows
   the new counts at once. On a very busy site the card may say your vote is *queued*; it has
   been counted and will be stored within moments. The voting side has nothing under its **Cast**
   row: its Voting Instructions say how the ballot works. On a poll whose vote may change, un-set every choice and the button reads **Remove this vote** (**Remove these votes** for a
@@ -108,22 +130,24 @@ delivery network.
   in the last panel beside it (a panel that starts in the bottom quarter of the card, or below it, spans the full width
   under the card, and the panels after it follow); on a wide screen the page scrolls to them, and where the notes sit under
   the card (a phone), the page opens at them, with the card's bars just above.
-- **Long polls** — nothing scrolls inside a card. A card shows as many choices as it has room for.
+- **Long polls** — nothing scrolls inside a card. A card in the grid is 400px tall on screens wider than a
+  phone, and shows as many choices as it has room for.
+  Every results bar, in the grid and maximized, on every screen, is the same height and the same distance
+  from the next (`--crowdpoll-bar-height`, 28px, and `--crowdpoll-bar-spacing`, 4px, in `m3-tokens.css`), so a
+  card with few choices leaves room under its bars; the voting side keeps its own row sizes.
   When a poll has more, the card shows its leading choices and any choice you voted for, then a row
-  such as **More choices · 18%**; the percentage is the share those choices hold together, and is
-  shown on single-choice polls only. The row opens the poll maximized. A bar of a poll whose ballot
+  such as **Show all 18 choices**, which counts every choice of the poll. The row opens the poll maximized. A bar of a poll whose ballot
   has more than ten rows, or does not fit in the card, opens the poll maximized on its voting side,
   which lists every choice; once you cast, or turn back, the poll goes back to its place in the tab.
-- **Maximize** — click a card's title or subtitle, **Show more ⌄**, or the maximize icon at the right
-  of its title (on either side of the card), to show that poll on its own, in the tab you are on, with
+- **Show Poll Details** (the Poll Details view) — click a card's title or subtitle, **Show more ⌄**, or the
+  **Show Poll Details** icon at the right of its title (on either side of the card), to show that poll on its own, in the tab you are on, with
   no scrolling inside the card. On a wide screen both sides list every choice, with no **Show all** row.
   On a phone, a poll of five choices or fewer shows every choice, with no **Show all**
-  row. Of twelve choices or fewer, those with votes are shown (all of them
-  when none has); a longer poll shows those of its ten leading choices that have more than 2% (all
-  ten when none has) and any choice you voted for, with **Show all 37 choices · 30%** under them
-  (then **Show fewer choices**). Opened from a card's **More choices** row, it shows every choice
-  with 1% or more instead, then **Show all 37 choices · 0%** for the rest. The voting side always
-  lists every choice. The card works exactly as it does in
+  row. A larger poll also opens with every choice, however it was opened, and **Show fewer choices**
+  under them; Show fewer choices keeps, of a poll of twelve choices or fewer, those with votes (all of them
+  when none has), and of a longer poll those of its ten leading choices that have more than 2% (all
+  ten when none has) and any choice you voted for, with **Show all 37 choices · 30%** under them.
+  The voting side always lists every choice. The card works exactly as it does in
   the grid. Close it with the same icon, now a minimize icon, the **Escape** key, or a click on the
   tab you are on; the tab comes back as you
   left it. Your browser's or phone's Back button closes it too, and leaves you on the same page; only a
@@ -150,14 +174,16 @@ delivery network.
   each voter's choices; **Sort by Choice** groups each choice's voters, in the order of the bars, and
   leaves out choices nobody picked. The sort lasts while the poll stays open. The panel grows to fit
   the list and follows the bars: when the counts change it is fetched again, so a new vote appears a
-  moment after the bars move. A poll nobody has voted on shows **No votes yet.**
+  moment after the bars move. A poll nobody has voted on shows **No votes yet.** On a phone it is a list
+  instead of a table: each voter (or choice) is a subheader, with the vote's date (or the number of voters) at its
+  end, and its choices (or voters, each dated) under it.
 - **Vote history graph** — beside a maximized poll, a line graph shows how each choice's share of
   the vote has moved over time, in the same colours as its bars (a colour too faint for the light or
   dark theme is drawn in a deeper or brighter shade of itself, so every line stays visible), with a
   legend giving each line's current share, highest first and read down its columns (as many columns as fit the width), and the total count of votes (of voters, on a
   multiple-choice poll, where the votes cast can outnumber them). A poll with more than 10 lines shows
   the leading ones, those that together hold 80% of the shares and never more than 10; **Show all** draws the rest. Tap a choice in the legend to pick out its line
-  (the others are dimmed); tap it again to go back. Choose **1 Day**, **1 Week**,
+  (the others are dimmed); tap it again to go back. A line under the legend says so: *Click any label to highlight that choice*. Choose **1 Day**, **1 Week**,
   **1 Month** or **1 Year** (only the ranges the poll's history covers are offered; the longest is
   shown first). The scale ends at 25, 50, 75 or 100%, whichever fits the lines shown, so small
   shares fill the graph. Point at the graph, or touch it on a phone, to read every line's share at that
@@ -200,13 +226,13 @@ delivery network.
   every button, link and row is large enough to tap with a thumb.
 - **Poll cards on a phone** — each card is short, one to a row, and nothing scrolls inside it. A poll with
   six choices or fewer shows them all. A longer poll shows its six leading choices, then any choice you
-  voted for, then a row such as **More choices · 18%**; the percentage is the share those choices hold
-  together, and is shown on single-choice polls only. The title takes up to three lines, and the subtitle
-  and the notes one line each. Tap the title, the **more choices** row or the notes line to open
+  voted for, then a row such as **Show all 18 choices**, which counts every choice of the poll. The title takes up
+  to three lines, and the subtitle and the notes one line each. Tap the title, the **Show all** row or the
+  notes line to open
   the poll maximized; the notes line opens it with the notes showing.
 - **A bar opens the ballot** — where a vote can be cast, clicking or tapping a bar (or Enter or Space on it)
   opens the voting side on that choice, even after you have voted (a different choice is then a changed vote; on a
-  multiple-choice poll it is added to your votes). On a card with **More choices** (or **Show all**) a bar opens the
+  multiple-choice poll it is added to your votes). On a card with a **Show all** row a bar opens the
   voting side without choosing for you. A guest is sent to log in. Where it cannot, such as on a closed poll,
   a bar opens the poll maximized in the phone layout and does nothing at wider widths.
 - **Voting on a phone** — the voting side always lists every choice. On a card that shows all its choices,
@@ -217,8 +243,9 @@ delivery network.
   **Cast** and the turn-back button under the title and its Voting Instruction, unless the window is
   tall enough to show the bottom **Cast** row when the ballot opens.
 - **A maximized poll on a phone** — the poll fills the column and shows its choices by the same rule as
-  on a wide screen (see **Maximize** above). Above the card, on the back arrow's row, are the poll's
-  **Share** and **Follow** buttons; the card's header keeps its title and Minimize and, under them, the
+  on a wide screen (see **Show Poll Details** above). Above the card, on the back arrow's row just under the Tab Bar
+  (with the Search box between them on Search), are the poll's **Share** and **Follow** buttons (on a wider screen the back arrow, and the Search box on Search, sit 4px under the
+  Tab Bar, the card 12px under them); the card's header keeps its title and Back to Polls and, under them, the
   **Poll Tab Menu**: **Poll Results**, **Vote**, **Voting Trend** (the vote history graph),
   **Who Voted** and **Articles** (the poll's notes), each an icon beside its name. Poll Results and Vote
   are the card's two sides: Vote turns the card to its ballot, and Poll Results (or another tab) turns it
@@ -367,10 +394,17 @@ existing accounts hold all three. Administrators (`ENV_ADMINS`) hold every grant
 whatever is stored for their account.
 
 - **Create Poll** — with both Create Poll and View Polls, the header's **Create Poll** link and the
-  profile menu's **Poll Administration** entry open the admin page. There you see only the polls you created, with no views and no search form,
+  profile menu's **Manage Your Polls** entry open your own Manage Your Polls page, `/manage` (an administrator's entry reads **Poll Administration** and opens `/admin`, and each is sent to their own page from the other). There you see only the polls you created, with no views and no search form,
+  and a poll's card shows neither Created By nor Banned Voter Count;
   and you can create, edit, publish, open, close, archive, duplicate and delete those polls.
+  An unpublished poll's card says, under its state, the next step to publish (the step's name opens it), or, once every
+  value is set, offers **Publish** there; the actions read **Duplicate This Poll** and **Delete This Poll**.
+  A new poll starts with no title (its Title field says *enter your new poll title*) and is published only once it has one.
+  Your new poll starts as *Anyone you send the link to* (an administrator's starts public).
   Re-attempting a rejected poll's review stays with administrators; edit and
-  publish the poll again instead. Any other poll answers "not found".
+  publish the poll again instead. Any other poll answers "not found". On the cards of your own polls a pencil sits
+  before Share, and the footer's "Your poll" is a link after the same pencil: either opens the admin page on that
+  poll, editing it (or saying why it cannot be edited now).
 - **Vote on Polls** — without it, every poll card's Voting Instructions begin "You do not have permission to vote." and
   offers no vote.
 - **View Polls** — without it, no tab shows any poll card, only "You do not have permission to view
@@ -478,7 +512,8 @@ npx tsx devScripts/favicon-ico.ts    # regenerates src/public/favicon.ico from f
 The server starts by running its database migrations (it refuses to start if one fails),
 connects to the cache, chooses the search engine, mounts the routes, and starts the
 background sweeps and the vote writer. Open <http://localhost:8080>. Administrators are the
-addresses in `ENV_ADMINS`; the admin page is at `/admin`.
+addresses in `ENV_ADMINS`; the admin page is at `/admin`, and the regular users' copy of it (a poll creator who is not
+an administrator) at `/manage`, with its own `manage*.js` and `manage*.css` files.
 
 ## Testing
 
@@ -667,14 +702,14 @@ They share one branded layout (`src/email/templates.ts`), come from
   Profile card; it follows the picture at Google each time you log in with Google, and goes when the account is deleted.
   Amazon, Apple and Microsoft accounts keep the default avatar. It needs Spaces: without `ENV_SPACES_*`, every account
   keeps the default avatar. A failure to fetch or store the picture never stops the login.
-- The Login card is the one way in for new and returning people alike: it has no Create account link, and under its email
+- The Log in card is the one way in for new and returning people alike: it has no Create account link, and under its email
   field says "New to CrowdPoll? Enter your email and we'll send you a link to create your account." An address with no
   account is emailed the create-account link (see Email). The Create Account page stays, for those links and for anyone
   who opens `/create-account`.
-- **Stay logged in** applies to every way of logging in. On the Login card it sits above the provider buttons when there
+- **Stay logged in** applies to every way of logging in. On the Log in card it sits above the provider buttons when there
   are any, and a provider login with it ticked lasts as long as an emailed link's (30 days by default). Left clear, a
   login lasts until the browser closes, or 24 hours at most.
-- The Login card says under each provider's button what that provider shares, and the invitation card says it under its
+- The Log in card says under each provider's button what that provider shares, and the invitation card says it under its
   buttons. After a login, by a provider or an emailed link, "Logged in as" and the address appear on the Accept Terms card, or for 6 seconds on the first page, beside an
   hourglass whose sand runs out as the message goes.
 - Apple's client secret is a JWT the app signs with the Sign in with Apple key (`node:crypto`, ES256) at start-up and
@@ -827,7 +862,7 @@ provider settings only with `oauth` or `both`, and administrator addresses are m
 | `ENV_EMAIL_FROM` | `CrowdPoll <no-reply@mail.crowdpoll.vote>` | Sender of every message |
 | `ENV_DEFAULT_LINK_PREVIEW_MESSAGE` | `You have been invited to vote in this poll.` | Shown under a poll's shared link in messaging apps when the poll has neither a subtitle nor a message; blank or over 300 characters stops the site |
 | `ENV_EMAIL_SEND_TIMEOUT` | `10000` | Longest one send may take before it counts as failed |
-| `ENV_EMAIL_ASSET_ORIGIN` | unset | Origin the email logo is loaded from (development: `https://crowdpoll.vote`, since mail apps cannot reach `localhost`); unset → the link's origin |
+| `ENV_EMAIL_ASSET_ORIGIN` | unset | Origin the emails' brand picture (`email-brand.png`) is loaded from (development: `https://crowdpoll.vote`, since mail apps cannot reach `localhost`); unset → the link's origin |
 | `ENV_ALLOWED_EMAILS` | unset | Comma-separated addresses, or patterns with `*` (`*@crowdpoll.vote`), allowed to create an account and log in before launch; administrators always are. Unset or empty: everyone. An invalid entry stops the app. Production: `allowed_emails` in the git-ignored `infra/secrets.auto.tfvars`, set as an encrypted variable |
 | `ENV_OAUTH_GOOGLE_*`, `ENV_OAUTH_MICROSOFT_*`, `ENV_OAUTH_AMAZON_*` (`CLIENT_ID`, `CLIENT_SECRET`) | — | Login provider credentials; a provider is on when both are set |
 | `ENV_OAUTH_APPLE_CLIENT_ID` / `_TEAM_ID` / `_KEY_ID` / `_PRIVATE_KEY` | — | Sign in with Apple: the Services ID, team, key id and the key's PEM (`\n` pairs read as line breaks) |

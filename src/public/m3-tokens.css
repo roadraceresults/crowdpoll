@@ -14,7 +14,7 @@
   --crowdpoll-green-50-percent:#96B5A3;
   --crowdpoll-green-60-percent:#80A690;
   --crowdpoll-green-70-percent:#6B977E;
-  --crowdpoll-green-80-percent:#56886B;
+  --crowdpoll-green-80-percent:#56886B; 
   --crowdpoll-green-90-percent:#417959;
   --crowdpoll-green-100-percent:#2C6A46;
 
@@ -106,6 +106,18 @@
   --header-paper:#ffffff;                                             /* header */
   --header-paper-raised:#000000;
 
+  --crowdpoll-bar-label-font:var(--crowdpoll-branding-poll-labels-font);
+  --crowdpoll-bar-label-weight:calc(var(--md-sys-typescale-label-large-weight)*2.0);
+  --crowdpoll-bar-label-tracking:calc( var(--md-sys-typescale-label-large-tracking) * 2);
+  --crowdpoll-bar-label-size-scale:1.0; 
+
+  --crowdpoll-bar-pct-font:var(--crowdpoll-branding-poll-labels-font);
+  --crowdpoll-bar-pct-weight:calc(var(--md-sys-typescale-label-large-weight)*2.0);
+  --crowdpoll-bar-pct-tracking:calc( var(--md-sys-typescale-label-large-tracking) * 2);
+  --crowdpoll-bar-pct-size-scale:1;
+
+
+
   --header-divider:var(--header-paper-raised);               /* header: line under it, pages without a Tab Bar */
   --header-text:var(--md-sys-color-on-surface);                       /* header: search icon and text, user name */
   --header-link:var(--crowdpoll-color-control);                          /* header: nav link, outlined button */
@@ -151,14 +163,14 @@
 :root[data-theme="dark"]{
   color-scheme:dark;
 
-  /* TWEAK138: a result bar's text in Dark (Light's are with the type scale below). */
   --crowdpoll-bar-label-font:var(--crowdpoll-branding-poll-labels-font);
-  --crowdpoll-bar-label-weight:var(--md-sys-typescale-label-large-weight);
-  --crowdpoll-bar-label-tracking:var(--md-sys-typescale-label-large-tracking);
-  --crowdpoll-bar-label-size-scale:1;
+  --crowdpoll-bar-label-weight:calc(var(--md-sys-typescale-label-large-weight)*2.0);
+  --crowdpoll-bar-label-tracking:calc( var(--md-sys-typescale-label-large-tracking) * 2);
+  --crowdpoll-bar-label-size-scale:1.0; 
+
   --crowdpoll-bar-pct-font:var(--crowdpoll-branding-poll-labels-font);
-  --crowdpoll-bar-pct-weight:var(--md-sys-typescale-label-large-weight);
-  --crowdpoll-bar-pct-tracking:var(--md-sys-typescale-label-large-tracking);
+  --crowdpoll-bar-pct-weight:calc(var(--md-sys-typescale-label-large-weight)*2.0);
+  --crowdpoll-bar-pct-tracking:calc( var(--md-sys-typescale-label-large-tracking) * 2);
   --crowdpoll-bar-pct-size-scale:1;
 
   --crowdpoll-color-control:var(--crowdpoll-green-100-percent);
@@ -301,12 +313,17 @@
 
 
 
-:root .page-decor{
-  background:                         
+/* TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The glows as one token, which the Poll management head
+   repaints (fixed to the window) behind its toolbar and tabs. */
+:root{
+  --page-decor-background:
     radial-gradient(var(--page-glow-1-size) at var(--page-glow-1-at), color-mix(in srgb, var(--page-glow-1-color) var(--page-glow-1-strength), transparent), transparent 100%),
     radial-gradient(var(--page-glow-2-size) at var(--page-glow-2-at), color-mix(in srgb, var(--page-glow-2-color) var(--page-glow-2-strength), transparent), transparent 100%),
     radial-gradient(var(--page-glow-3-size) at var(--page-glow-3-at), color-mix(in srgb, var(--page-glow-3-color) var(--page-glow-3-strength), transparent), transparent 100%),
     radial-gradient(var(--page-glow-4-size) at var(--page-glow-4-at), color-mix(in srgb, var(--page-glow-4-color) var(--page-glow-4-strength), transparent), transparent 100%);
+}
+:root .page-decor{
+  background:var(--page-decor-background);
 }
 
 
@@ -405,8 +422,8 @@
   --md-sys-typescale-label-large-tracking:0.1px;
 
   /* TWEAK138: a result bar's text: the choice's label and its percentage, each with its own font, weight, letter
-     spacing and size scale (x the bar's size: 9-16px with the bar's height above phones, Label Large x 1.25 on a
-     phone, x 1.125 on a maximized phone card). Dark sets its own in the Dark block. */
+     spacing and size scale (x the bar's size: 16px above phones, from the bar's height, and Label Large x 1.25 on a
+     phone, maximized or not). The Light and Dark blocks set their own, which win over these. */
   --crowdpoll-bar-label-font:var(--crowdpoll-branding-poll-labels-font);
   --crowdpoll-bar-label-weight:var(--md-sys-typescale-label-large-weight);
   --crowdpoll-bar-label-tracking:var(--md-sys-typescale-label-large-tracking);
@@ -477,6 +494,19 @@
   --md-sys-elevation-3:0 1px 3px rgba(0,0,0,0.30), 0 4px 8px 3px rgba(0,0,0,0.15);
 
   --md-sys-motion-easing-emphasized-decelerate:cubic-bezier(0.05, 0.7, 0.1, 1);
+
+  --crowdpoll-bar-height:28px;
+  --crowdpoll-bar-spacing:4px;
+
+  /* TWEAK157: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. How long each menu takes to open and
+     to close (ms or s); 0ms closes it at once. Hamburger: the header's menu; kebab: the All tabs menu; Tab Bar: the
+     Your Polls and Popular dropdowns, whose chevron turns in the same times. */
+  --crowdpoll-hamburger-menu-open-duration:800ms;
+  --crowdpoll-hamburger-menu-close-duration:0ms;
+  --crowdpoll-kebab-menu-open-duration:800ms;
+  --crowdpoll-kebab-menu-close-duration:0ms;
+  --crowdpoll-tab-bar-menu-open-duration:800ms;
+  --crowdpoll-tab-bar-menu-close-duration:0ms;
 }
 
 

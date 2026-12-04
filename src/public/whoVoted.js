@@ -6,8 +6,13 @@
   const RETRY = 1;
   const RESCHEDULED_RETRY = 2;
   const SVG_NS = "http://www.w3.org/2000/svg";
+  // TWEAK143: in the phone layout (the same query as pollCard.js) the report is an M3 list, grouped under subheaders.
+  const PHONE_LAYOUT_QUERY = "(max-width: 640px)";
+  const phoneQuery = window.matchMedia ? window.matchMedia(PHONE_LAYOUT_QUERY) : null;
 
   const states = new WeakMap();
+  // The sections showing a report, redrawn when the layout crosses the phone boundary.
+  const shown = new Set();
   let headingCount = 0;
 
   const nameCollator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
@@ -78,6 +83,7 @@
     state.detail = null;
     state.report = null;
     state.sort = SORT_BY_VOTER;
+    shown.delete(section);
     section.replaceChildren();
     section.hidden = true;
   }
@@ -243,6 +249,44 @@
     return node;
   }
 
+  function isPhone() {
+    return Boolean(phoneQuery && phoneQuery.matches);
+  }
+
+  function listDate(votedAt) {
+    const moment = new Date(votedAt);
+    const time = element("time", "who-voted-list-date", dayFormat.format(moment));
+    time.dateTime = votedAt;
+    time.title = momentFormat.format(moment);
+    return time;
+  }
+
+  /* TWEAK143: the phone's list. Sort by Voter: each voter is a subheader with the vote's date (one per voter), their
+     choices under it; Sort by Choice: each choice is a subheader with its voter count, its voters under it, each dated. */
+  function list(state) {
+    const byVoter = state.sort === SORT_BY_VOTER;
+    const choices = barOrder(state.detail);
+    const groups = byVoter ? voterGroups(state.report, choices) : choiceGroups(state.report, choices);
+    const node = element("ul", "who-voted-list");
+    groups.forEach((group) => {
+      const item = element("li", "who-voted-list-group");
+      const header = element("h3", "who-voted-list-header");
+      header.append(element("span", "who-voted-list-title", group.title));
+      if (byVoter) header.append(listDate(group.lines[0].votedAt));
+      else header.append(element("span", "who-voted-list-count", group.lines.length === 1 ? "1 voter" : group.lines.length + " voters"));
+      const lines = element("ul", "who-voted-list-items");
+      group.lines.forEach((line) => {
+        const row = element("li", "who-voted-list-item");
+        row.append(element("span", "who-voted-list-text", line.text));
+        if (!byVoter) row.append(listDate(line.votedAt));
+        lines.append(row);
+      });
+      item.append(header, lines);
+      node.append(item);
+    });
+    return node;
+  }
+
   function render(section, state) {
     if (!state.report || !state.detail) return;
     const heading = element("h2", "who-voted-heading", "Who voted");
@@ -251,9 +295,19 @@
     if (state.report.voters.length === 0) {
       section.replaceChildren(heading, element("p", "who-voted-empty", "No votes yet."));
     } else {
-      section.replaceChildren(heading, sortControl(section, state), table(state));
+      section.replaceChildren(heading, sortControl(section, state), isPhone() ? list(state) : table(state));
     }
+    shown.add(section);
     section.hidden = false;
+  }
+
+  if (phoneQuery && phoneQuery.addEventListener) {
+    phoneQuery.addEventListener("change", () => {
+      shown.forEach((section) => {
+        const state = states.get(section);
+        if (state) render(section, state);
+      });
+    });
   }
 
   window.WhoVoted = { show: show, hide: hide, qualifies: qualifies };

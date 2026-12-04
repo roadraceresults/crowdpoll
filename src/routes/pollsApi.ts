@@ -23,6 +23,7 @@ import {
   findPoll,
   insertPoll,
   listAdminRows,
+  adminRowById,
   pollCreatorId,
   creatorEmails,
   adderNames,
@@ -48,6 +49,7 @@ import {
   NO_VIEW_PERMISSION,
   NO_VOTE_PERMISSION,
   createDefaultPoll,
+  DEFAULT_TITLE_RE,
   validatePollFields,
   validateStateAction,
   applyChoiceColors,
@@ -705,6 +707,16 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
         });
         return;
       }
+      // TWEAK204: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A new poll has no title until one is given:
+      // its edits save, and it stays unpublished.
+      if (effectiveState === "INITIALIZED" && (merged.title.trim() === "" || DEFAULT_TITLE_RE.test(merged.title))) {
+        await updatePoll(store, poll._id, { ...$set, pollState: "INITIALIZED", ...CLEAR_SESSION });
+        res.json({
+          ...await namedAdminPollDetail({ ...poll, ...$set, pollState: "INITIALIZED" }),
+          message: "Give your poll a title to publish."
+        });
+        return;
+      }
 
       // An ever-voted, already published poll never goes back through
       // AWAITING APPROVAL: the non-text fields apply now, with no state change,
@@ -863,6 +875,9 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
     wrap(async (req, res) => {
       const poll = createDefaultPoll();
       const caller = await callerEmail(sessions, req);
+      // TWEAK207: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A regular user's (not an
+      // administrator's) new poll starts as "Anyone you send the link to": Private, Anyone With The Link.
+      if (!caller || !isAdminEmail(caller.email, config)) poll.pollVisibility = "Private Poll";
       await insertPoll(store, poll, caller ? { id: caller.id, name: caller.userName, email: caller.email } : undefined);
       res.status(201).json({ pid: poll._id });
     })
@@ -875,6 +890,13 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
       const caller = await callerEmail(sessions, req);
       const ownerFilter = caller && !isAdminEmail(caller.email, config) ? caller.id : undefined;
       const { rows, truncated } = await listAdminRows(db, config.maxPollsAdminSearchResults, ownerFilter);
+      // TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A card's Edit link names its poll
+      // (`?pid=`); one older than the newest is added at the end, if the caller may see it here.
+      const pid = typeof req.query.pid === "string" ? req.query.pid : "";
+      if (pid && !rows.some((row) => row.id === pid)) {
+        const named = await adminRowById(db, pid, ownerFilter);
+        if (named) rows.push(named);
+      }
       // One query for the whole page rather than one per row: which polls have
       // ever been voted on decides both editing surfaces and deletability.
       const votedPids = await pollsEverVoted(db, rows.map((p) => p.id));

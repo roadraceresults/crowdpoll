@@ -32,17 +32,18 @@ beforeEach(async () => {
 
 const PRIVATE = { pollVisibility: "Private Poll", pollSharingMode: "Anyone With The Link" } as const;
 
+// TWEAK206: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 const WHO_HELP: Record<string, string> = {
   "Anyone you send the link to":
-    "Your poll is private: it is listed only in the \"Shared With You\" tab for the people you share it with, and is not listed in Trending, Newest or Search. Anyone who has the link can open it and vote.",
+    "This is a Private poll. Only people you send the link to will be able to view and vote in your poll. It will be listed only in the \"Private Polls Shared With You\" page for the people you share it with.",
   "Only people you invite":
-    "Your poll is private: it is listed only in the \"Shared With You\" tab for the people you share it with, and is not listed in Trending, Newest or Search. Only the people whose email addresses you invite can vote. You add them after the poll is created.",
+    "This is a Private poll. Only the people whose email addresses you enter will be able to view and vote in your poll. It will be listed only in the \"Private Polls Shared With You\" page. Nobody else will be able to view or vote in your poll.",
   "Everyone on CrowdPoll":
-    "Your poll is public: anyone on CrowdPoll can find it and vote. Public polls appear after they are reviewed and approved."
+    "This is a Public poll. Anybody will be able to Search for your poll. Anybody will be able to view the results of your poll. Anybody will be able to vote in your poll."
 };
 const VOTERS_HELP =
   "Off (the default): votes are anonymous. Everyone sees how many votes each choice has, but not who cast them. On: the names of voters are shown next to the choices they picked. Turn it on only if your voters expect it, and tell them. It can't be changed once your poll has votes.";
-const NOTES_HELP = "The first lines of your notes appear under the title on the polls card. The entire notes appear on the Maximized view.";
+const NOTES_HELP = "The first lines of your notes appear under the title on the polls card. The entire notes appear on the Poll Details view.";
 const ORDER_HELP = [
   "This toggle allows you to override the default order of the poll's choices, which is most votes to least votes.",
   "Using the order you enter the Choices makes sense when the Choices have a logical order, such as consecutive dates, or a sequence of numbers (1 Star, 2 Star, 3 Star, etc.)."
@@ -314,7 +315,7 @@ describe("U12: the dialog", () => {
 
 describe("U14: wording", () => {
   const COLORS_HELP = "Optional. Leave a choice on Automatic and an appropriate color is automatically assigned.";
-  const LINE_GRAPH_ON = "On: the line graph is drawn on the Maximized view of a poll.";
+  const LINE_GRAPH_ON = "On: the line graph is drawn on the Poll Details view of a poll.";
 
   it("says how Automatic colors are assigned when the colors are set by hand", async () => {
     const p = await step(4, { choices: [{ id: "c1", label: "Red", position: 0, color: "#ec0606" }] });

@@ -1,8 +1,13 @@
+import path from "node:path";
+import { readFileSync } from "node:fs";
 /**
  * The admin page in a browser for a poll creator who is not an administrator:
  * one list of their own polls, no views and no search form.
+ * TWEAK200: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Such a creator (a regular user) has their
+ * own copy of the page, manage.html at /manage; an administrator keeps admin.html at /admin.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import request from "supertest";
 import { forgeSession, startTestContext, type TestContext } from "./helpers/setup.js";
 import { makePoll, polls } from "./helpers/poll-fixtures.js";
 import { openPage, type BrowserPage } from "./helpers/browser.js";
@@ -30,11 +35,23 @@ beforeEach(async () => {
   await polls(ctx).deleteMany({});
 });
 
-async function openAdmin(cookie: string): Promise<BrowserPage> {
+async function openAdmin(cookie: string, url = "http://localhost/admin"): Promise<BrowserPage> {
   const p = await openPage(ctx, "admin.html", {
     cookie,
-    url: "http://localhost/admin",
+    url,
     scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"]
+  });
+  p.window.HTMLElement.prototype.scrollIntoView = () => {};
+  page = p;
+  return p;
+}
+
+// TWEAK200: the regular user's page.
+async function openManage(cookie: string, url = "http://localhost/manage"): Promise<BrowserPage> {
+  const p = await openPage(ctx, "manage.html", {
+    cookie,
+    url,
+    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "manageCard.js", "manageList.js"]
   });
   p.window.HTMLElement.prototype.scrollIntoView = () => {};
   page = p;
@@ -49,11 +66,11 @@ async function seedOwned(userId: string, count: number) {
 
 const notice = (p: BrowserPage) => p.document.getElementById("adminSearchNotice") as HTMLElement;
 
-describe("the admin page for a poll creator", () => {
+describe("the regular users' page (TWEAK200) for a poll creator", () => {
   it("renders no views and no search form, and says when only the newest own polls are shown", async () => {
     const creator = await forgeSession(ctx, "creator-page@example.com");
     await seedOwned(creator.userId, 3);
-    const p = await openAdmin(creator.cookie);
+    const p = await openManage(creator.cookie);
     expect(p.document.getElementById("adminTabBar")).toBeNull();
     expect(p.document.getElementById("adminSearchForm")).toBeNull();
     expect(notice(p).hidden).toBe(false);
@@ -62,21 +79,21 @@ describe("the admin page for a poll creator", () => {
 
   it("says so when the creator has no polls yet", async () => {
     const creator = await forgeSession(ctx, "creator-empty@example.com");
-    const p = await openAdmin(creator.cookie);
+    const p = await openManage(creator.cookie);
     expect(notice(p).textContent).toBe("You haven't created any polls yet.");
   });
 
   it("draws the creator's polls as rows with no card, and opens the only one by itself", async () => {
     const creator = await forgeSession(ctx, "creator-rows@example.com");
     await seedOwned(creator.userId, 2);
-    const p = await openAdmin(creator.cookie);
+    const p = await openManage(creator.cookie);
     const list = p.document.getElementById("pollList")!;
     expect(Array.from(list.children).map((child) => child.className)).toEqual(["admin-result", "admin-result"]);
     expect(list.querySelector(".poll-admin-card")).toBeNull();
 
     const single = await forgeSession(ctx, "creator-single@example.com");
     await seedOwned(single.userId, 1);
-    const q = await openAdmin(single.cookie);
+    const q = await openManage(single.cookie);
     const open = q.document.querySelectorAll<HTMLElement>("#pollList .admin-result--open");
     expect(open.length).toBe(1);
     expect(open[0]!.querySelector(".admin-result-panel > .poll-admin-card")).not.toBeNull();
@@ -85,7 +102,7 @@ describe("the admin page for a poll creator", () => {
   it("keeps a new poll's saved wizard progress when its row is closed and opened again", async () => {
     const creator = await forgeSession(ctx, "creator-progress@example.com");
     await seedOwned(creator.userId, 1);
-    const p = await openAdmin(creator.cookie);
+    const p = await openManage(creator.cookie);
     await p.click("#createPollBtn");
     await p.settle(200);
     const card = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
@@ -107,5 +124,257 @@ describe("the admin page for a poll creator", () => {
     const p = await openAdmin(admin.cookie);
     expect(p.document.getElementById("adminTabBar")).not.toBeNull();
     expect(p.document.getElementById("adminSearchForm")).not.toBeNull();
+  });
+});
+
+// TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("a card's Edit link into the admin page (TWEAK179)", () => {
+  async function ownedOldest(userId: string): Promise<string> {
+    await seedOwned(userId, 3);
+    const row = await ctx.db.selectFrom("polls").select(["id", "title"]).where("title", "=", "Own 1").where("created_by_id", "=", userId).executeTakeFirstOrThrow();
+    return row.id;
+  }
+
+  it("lists the named poll after the newest, but only the caller's own", async () => {
+    const creator = await forgeSession(ctx, "creator-link-api@example.com");
+    const pid = await ownedOldest(creator.userId);
+    const plain = await request(ctx.app).get("/api/admin/polls").set("Cookie", creator.cookie);
+    expect(plain.body.polls.map((poll: { pid: string }) => poll.pid)).not.toContain(pid);
+    const named = await request(ctx.app).get("/api/admin/polls").query({ pid }).set("Cookie", creator.cookie);
+    expect(named.status).toBe(200);
+    expect(named.body.polls.map((poll: { title: string }) => poll.title)).toEqual(["Own 3", "Own 2", "Own 1"]);
+    expect(named.body.truncated).toBe(true);
+
+    const other = await forgeSession(ctx, "creator-link-other@example.com");
+    const theirs = await request(ctx.app).get("/api/admin/polls").query({ pid }).set("Cookie", other.cookie);
+    expect(theirs.body.polls.map((poll: { pid: string }) => poll.pid)).not.toContain(pid);
+    const unknown = await request(ctx.app).get("/api/admin/polls").query({ pid: "no-such-poll" }).set("Cookie", creator.cookie);
+    expect(unknown.status).toBe(200);
+  });
+
+  it("opens the linked poll, older than the newest, starts editing it, and drops edit from the address", async () => {
+    const creator = await forgeSession(ctx, "creator-link-page@example.com");
+    const pid = await ownedOldest(creator.userId);
+    const p = await openManage(creator.cookie, "http://localhost/manage?PID=" + encodeURIComponent(pid) + "&edit=1");
+    await p.settle(50);
+    const open = p.document.querySelectorAll<HTMLElement>("#pollList .admin-result--open");
+    expect(open).toHaveLength(1);
+    expect(open[0]!.textContent).toContain("Own 1");
+    expect(open[0]!.querySelectorAll(".wizard-step").length).toBeGreaterThan(0);
+    expect(p.window.location.search).toBe("?PID=" + encodeURIComponent(pid));
+    expect(p.window.location.pathname).toBe("/manage"); // TWEAK200
+  });
+
+  it("opens the linked poll without editing it when the link has no edit", async () => {
+    const creator = await forgeSession(ctx, "creator-link-view@example.com");
+    const pid = await ownedOldest(creator.userId);
+    const p = await openManage(creator.cookie, "http://localhost/manage?PID=" + encodeURIComponent(pid));
+    await p.settle(50);
+    const open = p.document.querySelectorAll<HTMLElement>("#pollList .admin-result--open");
+    expect(open).toHaveLength(1);
+    expect(open[0]!.textContent).toContain("Own 1");
+    expect(open[0]!.querySelectorAll(".wizard-step")).toHaveLength(0);
+  });
+});
+
+// TWEAK200: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the regular users' Manage Your Polls page (TWEAK200)", () => {
+  it("shows a poll's non-edit card without the Created By and Banned Voter Count lines", async () => {
+    const creator = await forgeSession(ctx, "creator-manage-card@example.com");
+    await seedOwned(creator.userId, 1);
+    const p = await openManage(creator.cookie);
+    const card = p.document.querySelector<HTMLElement>("#pollList .admin-result--open .poll-admin-card")!;
+    expect(card).not.toBeNull();
+    expect(card.textContent).toContain("Voter Count");
+    expect(card.textContent).not.toContain("Created By");
+    expect(card.textContent).not.toContain("Banned Voter Count");
+    expect(card.querySelector(".card-banned-count")).toBeNull();
+  });
+
+  it("leaves both lines on the administrators' page", async () => {
+    const admin = await forgeSession(ctx, ADMIN);
+    await seedOwned(admin.userId, 1);
+    const p = await openAdmin(admin.cookie);
+    p.document.querySelector<HTMLButtonElement>("#pollList .admin-result-row")!.click();
+    await p.settle(50);
+    const card = p.document.querySelector<HTMLElement>("#pollList .poll-admin-card")!;
+    expect(card.textContent).toContain("Created By");
+    expect(card.textContent).toContain("Banned Voter Count");
+  });
+
+  it("serves each kind of user their own page, sending them there from the other with the same query", async () => {
+    const creator = await forgeSession(ctx, "creator-manage-route@example.com");
+    const admin = await forgeSession(ctx, ADMIN);
+    expect((await request(ctx.app).get("/manage").set("Cookie", creator.cookie)).status).toBe(200);
+    const sent = await request(ctx.app).get("/admin?PID=abc&edit=1").set("Cookie", creator.cookie);
+    expect(sent.status).toBe(302);
+    expect(sent.headers.location).toBe("/manage?PID=abc&edit=1");
+    expect((await request(ctx.app).get("/admin").set("Cookie", admin.cookie)).status).toBe(200);
+    const back = await request(ctx.app).get("/manage").set("Cookie", admin.cookie);
+    expect(back.status).toBe(302);
+    expect(back.headers.location).toBe("/admin");
+    expect((await request(ctx.app).get("/manage")).status).toBe(403);
+  });
+});
+
+// TWEAK207: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("a new poll's Who can vote (TWEAK207)", () => {
+  it("starts as Anyone you send the link to for a regular user, and as before for an administrator", async () => {
+    const creator = await forgeSession(ctx, "creator-default-who@example.com");
+    const made = await request(ctx.app).post("/api/admin/polls").set("Cookie", creator.cookie);
+    expect(made.status).toBe(201);
+    const own = (await polls(ctx).findOne({ _id: made.body.pid }))!;
+    expect(own.pollVisibility).toBe("Private Poll");
+    expect(own.pollSharingMode).toBe("Anyone With The Link");
+
+    const admin = await forgeSession(ctx, ADMIN);
+    const adminMade = await request(ctx.app).post("/api/admin/polls").set("Cookie", admin.cookie);
+    expect((await polls(ctx).findOne({ _id: adminMade.body.pid }))!.pollVisibility).toBe("Public Poll");
+  });
+
+  it("opens the regular user's wizard on Anyone you send the link to", async () => {
+    const creator = await forgeSession(ctx, "creator-default-wizard@example.com");
+    const p = await openManage(creator.cookie);
+    await p.click("#createPollBtn");
+    await p.settle(200);
+    const checked = p.document.querySelector<HTMLInputElement>('.poll-admin-card--new input[type="radio"]:checked')!;
+    expect(checked.closest("label")!.textContent).toContain("Anyone you send the link to");
+  });
+});
+
+// TWEAK208: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("deleting a poll (TWEAK208)", () => {
+  for (const [page, open] of [["/manage", openManage], ["/admin", openAdmin]] as const) {
+    it(`asks in the application's dialog on ${page}, Cancel keeping the poll and Delete This Poll deleting it`, async () => {
+      const owner = page === "/admin" ? await forgeSession(ctx, ADMIN) : await forgeSession(ctx, "creator-delete@example.com");
+      const poll = makePoll({ title: "Doomed", pollState: "INITIALIZED" });
+      await polls(ctx).insertOne(poll);
+      await ctx.db.updateTable("polls").set({ created_by_id: owner.userId }).where("id", "=", poll._id).execute();
+      const p = await open(owner.cookie);
+      let native = 0;
+      p.window.confirm = () => { native++; return true; };
+      p.document.querySelector<HTMLButtonElement>("#pollList .admin-result-row")!.click();
+      await p.settle(50);
+      const remove = () => p.document.querySelector<HTMLButtonElement>('#pollList button[aria-label="Delete This Poll: Doomed"]')!;
+      remove().click();
+      await p.settle();
+      const dialog = p.document.querySelector<HTMLElement>('.modal[role="alertdialog"]')!;
+      expect(dialog.querySelector(".modal-headline")!.textContent).toBe("Delete this poll?");
+      expect(dialog.querySelector(".modal-subtitle")!.textContent).toBe("Doomed");
+      expect(Array.from(dialog.querySelectorAll(".modal-action")).map((b) => b.textContent)).toEqual(["Cancel", "Delete This Poll"]);
+      dialog.querySelector<HTMLButtonElement>(".modal-keep")!.click();
+      await p.settle(100);
+      expect(await polls(ctx).findOne({ _id: poll._id })).not.toBeNull();
+      remove().click();
+      await p.settle();
+      p.document.querySelector<HTMLButtonElement>('.modal[role="alertdialog"] .modal-discard')!.click();
+      await p.settle(300);
+      expect(await polls(ctx).findOne({ _id: poll._id })).toBeNull();
+      expect(native).toBe(0);
+    });
+  }
+});
+
+// TWEAK209: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("archiving a poll (TWEAK209)", () => {
+  for (const [page, open] of [["/manage", openManage], ["/admin", openAdmin]] as const) {
+    it(`asks in the application's dialog on ${page}, Cancel keeping the poll and Archive This Poll archiving it`, async () => {
+      const owner = page === "/admin" ? await forgeSession(ctx, ADMIN) : await forgeSession(ctx, "creator-archive@example.com");
+      const poll = makePoll({ title: "Shelved", pollState: "CLOSED" });
+      await polls(ctx).insertOne(poll);
+      await ctx.db.updateTable("polls").set({ created_by_id: owner.userId }).where("id", "=", poll._id).execute();
+      const p = await open(owner.cookie);
+      let native = 0;
+      p.window.confirm = () => { native++; return true; };
+      p.document.querySelector<HTMLButtonElement>("#pollList .admin-result-row")!.click();
+      await p.settle(50);
+      const archive = () => p.document.querySelector<HTMLButtonElement>('#pollList button[aria-label="Archive poll: Shelved"]')!;
+      archive().click();
+      await p.settle();
+      const dialog = p.document.querySelector<HTMLElement>('.modal[role="alertdialog"]')!;
+      expect(dialog.querySelector(".modal-headline")!.textContent).toBe("Archive this poll?");
+      expect(dialog.querySelector(".modal-subtitle")!.textContent).toBe("Shelved");
+      expect(Array.from(dialog.querySelectorAll(".modal-action")).map((b) => b.textContent)).toEqual(["Cancel", "Archive This Poll"]);
+      dialog.querySelector<HTMLButtonElement>(".modal-keep")!.click();
+      await p.settle(100);
+      expect((await polls(ctx).findOne({ _id: poll._id }))!.pollState).toBe("CLOSED");
+      archive().click();
+      await p.settle();
+      p.document.querySelector<HTMLButtonElement>('.modal[role="alertdialog"] .modal-discard')!.click();
+      await p.settle(300);
+      expect((await polls(ctx).findOne({ _id: poll._id }))!.pollState).toBe("ARCHIVED");
+      expect(native).toBe(0);
+    });
+  }
+});
+
+// TWEAK213: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the Link Preview Message for a regular user (TWEAK213)", () => {
+  it("is a plain text area, 3 lines to start, with its help above it, storing its text escaped", async () => {
+    const creator = await forgeSession(ctx, "creator-link-preview@example.com");
+    const p = await openManage(creator.cookie);
+    await p.click("#createPollBtn");
+    await p.settle(200);
+    const card = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
+    const box = card.querySelector<HTMLTextAreaElement>('textarea[id^="pollLinkPreviewMessage-"]')!;
+    expect(box.rows).toBe(3);
+    const field = box.closest<HTMLElement>(".m3-field")!;
+    expect(field.querySelector(".notes-editor, .wizard-notes-preview, .notes-editor-toolbar")).toBeNull();
+    const support = field.querySelector<HTMLElement>(".m3-field-support")!;
+    expect(support.textContent).toBe("If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here. This is optional.");
+    expect(support.compareDocumentPosition(box) & p.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    box.value = "2*3 is six";
+    box.dispatchEvent(new p.window.Event("input", { bubbles: true }));
+    await p.settle();
+    expect(field.querySelector(".m3-field-counter")!.textContent).toBe("11 / 100");
+    expect(card.querySelector(".wizard-summary")!.textContent).toContain("A Link Preview Message has been entered");
+  });
+
+  it("keeps the rich text editor on /admin", async () => {
+    const admin = await forgeSession(ctx, ADMIN);
+    const p = await openAdmin(admin.cookie);
+    await p.click("#createPollBtn");
+    await p.settle(200);
+    const card = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
+    expect(card.querySelector('textarea[id^="pollLinkPreviewMessage-"]')).toBeNull();
+  });
+});
+
+// TWEAK228: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the regular user's Link Preview Message (TWEAK228)", () => {
+  it("starts one line tall on a phone", async () => {
+    const creator = await forgeSession(ctx, "creator-link-preview-phone@example.com");
+    const p = await openManage(creator.cookie);
+    p.window.matchMedia = ((query: string) => ({ matches: query === "(max-width: 640px)", media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof p.window.matchMedia;
+    await p.click("#createPollBtn");
+    await p.settle(200);
+    const box = p.document.querySelector<HTMLTextAreaElement>('.poll-admin-card--new textarea[id^="pollLinkPreviewMessage-"]')!;
+    expect(box.rows).toBe(1);
+  });
+
+  it("sets its help in the labels font", () => {
+    const css = readFileSync(path.resolve("src/public/manage-card-m3.css"), "utf8");
+    expect(css).toContain(".poll-admin-card .m3-field--link-preview .m3-field-support{ margin:0 0 4px; font-family:var(--crowdpoll-branding-labels-font); }");
+  });
+});
+
+// TWEAK242: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+// TWEAK243: and on the administrators' page, which is their Manage Your Polls.
+describe("an opened row on Manage Your Polls (TWEAK242, TWEAK243)", () => {
+  for (const page of ["manage", "admin"] as const) it(`scrolls to the top of /${page}, under the Tab Bar, even when it was already in view`, async () => {
+    const creator = await forgeSession(ctx, page === "admin" ? ADMIN : "creator-row-scroll@example.com");
+    await seedOwned(creator.userId, 3);
+    const p = page === "admin" ? await openAdmin(creator.cookie) : await openManage(creator.cookie);
+    const scrolled: Array<{ row: Element; options: unknown }> = [];
+    p.window.HTMLElement.prototype.scrollIntoView = function (this: Element, options?: unknown) {
+      scrolled.push({ row: this, options });
+    };
+    const rows = p.document.querySelectorAll<HTMLButtonElement>("#pollList .admin-result-row");
+    const last = rows[rows.length - 1]!;
+    last.getBoundingClientRect = () => ({ top: 300, bottom: 360, left: 0, right: 400, width: 400, height: 60, x: 0, y: 300, toJSON() {} }) as DOMRect;
+    last.click();
+    await p.settle(50);
+    expect(scrolled.map((one) => one.row)).toContain(last);
+    expect(scrolled.find((one) => one.row === last)!.options).toEqual({ block: "start" });
   });
 });

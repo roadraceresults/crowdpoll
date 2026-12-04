@@ -119,7 +119,7 @@ describe("site.css poll card rules (008 FR-001/FR-002)", () => {
     const m3 = (await request(ctx.app).get("/pollCard-m3.css")).text;
     expect(m3).not.toContain("multi-help");
     expect(m3).not.toContain(".card-back .card-foot");
-    const foot = ["poll-totals", "poll-voted", "poll-vote-notice", "poll-listed-because"]
+    const foot = ["poll-totals", "poll-not-yet-voted", "poll-voted", "poll-vote-notice", "poll-listed-because"]
       .map((name) => ".card-face .card-foot ." + name).join(",\n");
     expect(m3.replace(/\r\n/g, "\n")).toContain(foot + "{ color:var(--md-sys-color-on-surface); }");
     expect(m3).not.toContain(':root:not([data-theme="dark"]) .card-face .card-foot');
@@ -389,7 +389,8 @@ describe("Admin list icons are self-hosted SVG symbols (012 FR-039)", () => {
     // control reached out of visual context is unambiguous. The icon and the menu
     // item build their label from the same expression, so the two affordances
     // cannot describe the same action differently.
-    for (const label of ["Duplicate poll: ", "Copy link to poll: ", "Delete poll: "]) {
+    // TWEAK203: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    for (const label of ["Duplicate This Poll: ", "Copy Link To This Poll: ", "Delete This Poll: "]) {
       expect(script.text, label).toContain(`"${label}"`);
     }
     expect(script.text).toMatch(/btn\.title = label/);
@@ -651,9 +652,27 @@ describe("A disabled create control looks disabled (014 FR-037)", () => {
     expect(css).toMatch(/\.admin-create-btn:disabled\s*{[^}]*opacity/);
   });
 
-  it("fills Create New Poll white on green 100 % in both schemes, like every filled button", () => {
-    const css = readFileSync("src/public/admin-card-m3.css", "utf8");
-    expect(css).toContain(".admin-create-btn{ background:var(--crowdpoll-filled-button); color:var(--crowdpoll-on-filled-button); }");
+  // TWEAK246: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("draws Create New Poll like Save and Publish, black on the light tan, fully rounded, on both pages", () => {
+    for (const sheet of ["src/public/admin-card-m3.css", "src/public/manage-card-m3.css"]) {
+      const css = readFileSync(sheet, "utf8");
+      const rule = /\.admin-toolbar \.admin-create-btn\{([^}]*)\}/.exec(css)![1]!;
+      expect(rule, sheet).toContain("background:var(--crowdpoll-tan-light);");
+      expect(rule, sheet).toContain("color:#000000;");
+      expect(rule, sheet).toContain("border-radius:var(--md-sys-shape-corner-full);");
+      expect(rule, sheet).toContain("height:40px;");
+      expect(rule, sheet).toContain("font-size:var(--md-sys-typescale-label-large-size);");
+      expect(css, sheet).not.toContain(".admin-create-btn{ background:var(--crowdpoll-filled-button)");
+      expect(css, sheet).toContain(".admin-toolbar{ margin-top:-10px; }");
+    }
+    for (const sheet of ["src/public/phone-admin-m3.css", "src/public/phone-manage-m3.css"]) {
+      const css = readFileSync(sheet, "utf8");
+      // TWEAK247: the administrators' toolbar loses its spare 16px on a phone, so its margin keeps 13px above the button.
+      expect(css, sheet).toContain(sheet.includes("phone-admin")
+        ? ".admin-toolbar{ gap:16px; min-height:48px; margin-top:-5px; margin-bottom:0; }"
+        : ".admin-toolbar{ gap:16px; min-height:64px; margin-top:-13px; margin-bottom:0; }");
+      expect(/\.admin-toolbar \.admin-create-btn\{([^}]*)\}/.exec(css)![1], sheet).toContain("border-radius:var(--md-sys-shape-corner-full);");
+    }
   });
 
   it("labels the card shell's actions in the surface colour, ahead of the disabled and running rules", () => {
@@ -761,8 +780,8 @@ describe("the card without a scrolling list", () => {
       "border-radius:var(--md-sys-shape-corner-full);",
       // TWEAK126: on a maximized card Add your own choice sits above the first bar, at the right.
       ".card-face .more-item.is-top-row > .add-own-btn{ margin-right:0; }",
-      // TWEAK112: 4px between the More choices button and the foot.
-      ".card-front .bar-scroll-wrap.has-more-row{ margin-bottom:-4px; }"
+      // TWEAK168: in the grid's foot the buttons are 32px tall.
+      ".card-flip:not(.maximized-card-flip) .card-face .card-foot :is(.add-own-btn, .more-row){ height:var(--foot-button-height); }"
     ]) {
       expect(block).toContain(part);
     }
@@ -784,6 +803,11 @@ describe("the card without a scrolling list", () => {
     const phone = (await request(ctx.app).get("/phone-card-m3.css")).text;
     expect(phone).toContain("box-shadow:inset 0 0 0 3px var(--crowdpoll-color-control), inset 0 0 0 5px var(--crowdpoll-color-on-control);");
     expect(phone).toContain(".card-face .add-own-btn:focus-visible::before{ box-shadow:inset 0 0 0 2px var(--crowdpoll-color-control), inset 0 0 0 5px var(--crowdpoll-color-on-control); }");
+    // TWEAK175: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Add your own choice has no ring at rest.
+    expect(flat(m3)).toContain(".card-face .add-own-btn{ outline:none; }");
+    expect(flat(m3).indexOf(".card-face .add-own-btn{ outline:none; }")).toBeGreaterThan(flat(m3).indexOf("outline:2px solid var(--crowdpoll-color-on-control); outline-offset:-5px;"));
+    expect(flat(phone)).toContain(".card-face .add-own-btn::before{ box-shadow:none; }");
+    expect(flat(phone).indexOf(".card-face .add-own-btn::before{ box-shadow:none; }")).toBeGreaterThan(flat(phone).indexOf("inset 0 0 0 3px var(--crowdpoll-color-control), inset 0 0 0 5px"));
     const addOwn = (await request(ctx.app).get("/add-own-m3.css")).text;
     expect(rule(addOwn, ".add-own-save")).toContain("outline:2px solid currentColor; outline-offset:-5px;");
     expect(rule(addOwn, ".add-own-save:focus-visible")).toContain("outline:3px solid currentColor; outline-offset:-6px;");
@@ -858,5 +882,66 @@ describe("Dark read more and the floating panel's border (TWEAK114)", () => {
     // TWEAK115: the panel's rules moved to the every-device sheet.
     const css = readFileSync("src/public/pollCard-m3.css", "utf8");
     expect(css).toContain(':root[data-theme="dark"] .voting-instruction-float{ border:1px solid var(--md-sys-color-on-surface); }');
+  });
+});
+
+// TWEAK247: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the administrators' view tabs (TWEAK247)", () => {
+  it("sit closer to Create New Poll, with less space under their labels, on every screen", () => {
+    const card = readFileSync("src/public/admin-card-m3.css", "utf8");
+    expect(card).toContain(".admin-toolbar{ margin-bottom:4px; }");
+    expect(card).toContain(".admin-tab-bar .tab{ height:40px; }");
+    const phone = readFileSync("src/public/phone-admin-m3.css", "utf8");
+    expect(/\.admin-tab-bar \.tab\{([^}]*)\}/.exec(phone)![1]).toContain("min-height:48px;");
+    expect(readFileSync("src/public/manage-card-m3.css", "utf8")).not.toContain(".admin-tab-bar .tab{ height:40px; }");
+  });
+});
+
+// TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the Poll management head (TWEAK248)", () => {
+  for (const [page, card, search, list] of [
+    ["admin.html", "admin-card-m3.css", "admin-search-m3.css", "adminList.js"],
+    ["manage.html", "manage-card-m3.css", "manage-search-m3.css", "manageList.js"],
+  ]) {
+    it(`${page}: holds the toolbar and the view tabs in one sticky head under the site's bars`, () => {
+      const html = readFileSync(`src/public/${page}`, "utf8");
+      const head = html.indexOf('<div class="admin-head" id="adminHead">');
+      expect(head).toBeGreaterThan(-1);
+      expect(html.indexOf('<div class="admin-toolbar">')).toBeGreaterThan(head);
+      const tabsEnd = html.indexOf("</nav>", html.indexOf('id="adminTabBar"'));
+      expect(html.slice(tabsEnd, tabsEnd + 40)).toMatch(/<\/nav>\s*<\/div>/);
+      const css = readFileSync(`src/public/${card}`, "utf8");
+      const rule = /\.admin-head\{([^}]*)\}/.exec(css)![1]!;
+      expect(rule).toContain("position:sticky;");
+      expect(rule).toContain("top:var(--fixed-chrome-height, 0px);");
+      // TWEAK250: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The background is painted the window's width.
+      const backdrop = /\.admin-head::before\{([^}]*)\}/.exec(css)![1]!;
+      expect(rule).not.toContain("background:");
+      expect(backdrop).toContain("width:100vw;");
+      expect(backdrop).toContain("translate:-50% 0;");
+      expect(backdrop).toContain("z-index:-1;");
+      expect(backdrop).toContain("background:var(--page-decor-background), var(--paper);");
+      expect(backdrop).toContain("background-attachment:fixed;");
+      expect(rule).toContain("margin-top:calc(-1 * var(--admin-head-gap));");
+      expect(rule).toContain("padding-top:var(--admin-head-gap);");
+      expect(readFileSync(`src/public/${search}`, "utf8"))
+        .toContain("scroll-margin-top:calc(var(--fixed-chrome-height, 0px) + var(--admin-head-height, 0px) + 8px);");
+      const js = readFileSync(`src/public/${list}`, "utf8");
+      expect(js).toContain('setProperty("--admin-head-height", head.offsetHeight + "px")');
+      expect(js).toMatch(/paintTabs\(\);\s*followHeadHeight\(\);/);
+      // TWEAK249: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No scroll box between the head and the window.
+      const pageSheet = readFileSync(`src/public/${page.replace(".html", ".css")}`, "utf8");
+      expect(pageSheet).toContain(".page { overflow-x: clip; }");
+      expect(pageSheet).not.toMatch(/\.page \{ overflow(-x|-y)?: (auto|scroll|hidden); \}/);
+    });
+  }
+
+  it("paints the page decoration from the same token the head repaints", () => {
+    const tokens = readFileSync("src/public/m3-tokens.css", "utf8");
+    expect(tokens).toContain("--page-decor-background:");
+    expect(tokens).toMatch(/:root \.page-decor\{\s*background:var\(--page-decor-background\);\s*\}/);
+    for (const sheet of ["phone-admin-m3.css", "phone-manage-m3.css"]) {
+      expect(readFileSync(`src/public/${sheet}`, "utf8"), sheet).toContain(".admin-head{ --admin-head-gap:18px; }");
+    }
   });
 });

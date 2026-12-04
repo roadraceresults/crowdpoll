@@ -225,11 +225,11 @@
   justify-content:center;
   gap:12px;
   width:100%;
-  height:44px;
+  height:33px; /* TWEAK223: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. 75% of 44px */
   box-sizing:border-box;
   padding:0 16px;
   border:1px solid transparent;
-  border-radius:22px;
+  border-radius:16.5px;
   font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-label-large-size);
   line-height:var(--md-sys-typescale-label-large-line-height);
@@ -375,3 +375,26 @@
   pointer-events:none;
 }
 :is(.profile-page, .settings-page) .card-shell-subtitle .profile-avatar-wrap{ justify-content:center; }
+
+/* TWEAK215: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+   The Log in card: OR between the provider buttons and the email form at twice its size, and half the space above and
+   below the Stay logged in row that comes before the terms line (35px to 19px above, with the body's 14px kept; 25px to
+   12px below). */
+/* TWEAK218: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. OR at 1.5 times its size, in the title font. */
+.card-shell-body .oauth-divider{ font-family:var(--crowdpoll-branding-title-font); font-size:1.5em; line-height:1.2; }
+/* TWEAK224: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Half again: 19px to 10px above
+   the Stay logged in row, 12px to 6px below; on a phone 26px to 13px above and 19px to 9px below. */
+.card-shell-body > label.checkbox:has(+ .login-terms-line){ margin-top:-6px; }
+.card-shell-body > label.checkbox:has(+ .login-terms-line) input[type="checkbox"]{ margin-block:2px; }
+.card-shell-body > label.checkbox + .login-terms-line{ margin-top:4px; }
+
+/* TWEAK220: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The sign-in cards' subtitle (Log in, Create Account, Accept
+   Terms) at weight 300, on every device. */
+.card-viewport.card-shell-viewport .card-shell-face.card-shell-signin .card-shell-subtitle{ font-weight:400; }
+/* TWEAK226: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The subtitle's lines at the size of its last
+   line, "We do not store passwords."; both at weight 400 (above, in place of TWEAK220's 300). On a phone, phone-m3.css
+   sets both to the same size already. */
+.card-shell-signin .card-shell-subtitle-line{ font-size:var(--md-sys-typescale-body-small-size); line-height:var(--md-sys-typescale-body-small-line-height); }
+
+/* TWEAK221: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The address's refusal under the Email address field's line, from its left edge. */
+.card-shell-body .login-field-error{ margin:4px 0 0; text-align:left; }

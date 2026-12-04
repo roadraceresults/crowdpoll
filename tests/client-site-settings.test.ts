@@ -132,7 +132,7 @@ describe("the avatar menu (C1)", () => {
 
   it("offers Site Settings after Edit Profile to a user without permissions", async () => {
     home = await openStubbedHome({ scripts: ["app.js"], user: PLAIN });
-    expect(items(home)).toEqual(["Home", "Search", "Create Poll", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Logout"]);
+    expect(items(home)).toEqual(["Home", "Search", "Create Poll", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
     const settings = link(home, "Site Settings");
     expect(settings.getAttribute("href")).toBe("/settings");
     expect(settings.hasAttribute("aria-disabled")).toBe(false);
@@ -140,7 +140,7 @@ describe("the avatar menu (C1)", () => {
 
   it("lists Poll Administration after Create Poll for a creator", async () => {
     home = await openStubbedHome({ scripts: ["app.js"], user: CREATOR });
-    expect(items(home)).toEqual(["Home", "Search", "Create Poll", "Poll Administration", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Logout"]);
+    expect(items(home)).toEqual(["Home", "Search", "Create Poll", "Manage Your Polls", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
   });
 
   it("is not in a guest's menu", async () => {
@@ -151,7 +151,7 @@ describe("the avatar menu (C1)", () => {
 
   it("gives Poll Administration a checklist and Site Settings the gear, in theme colours only (FR-003, FR-004)", async () => {
     home = await openStubbedHome({ scripts: ["app.js"], user: CREATOR });
-    const admin = link(home, "Poll Administration").querySelector("svg")!;
+    const admin = link(home, "Manage Your Polls").querySelector("svg")!; // TWEAK197
     const gear = link(home, "Site Settings").querySelector("svg")!;
     expect(admin.querySelector('circle[fill="currentColor"]')).not.toBeNull();
     expect(admin.querySelectorAll('path[stroke="currentColor"]')).toHaveLength(3);

@@ -353,7 +353,7 @@ measure the phone ballot's rows.
   bullet (TWEAK87).
 - **FR-035**: In the phone layout (≤ 640px), a grid card's Voting Instruction box MUST show its 1.5 lines, as on other
   devices, with "read more..." beside the half line when there is more (TWEAK91); "read more..." MUST open the whole instruction in a panel floating over the card, as
-  wide as the viewport, its bottom on the bottom of the card's box (TWEAK98), and again on the new face's box whenever the card turns
+  wide as the viewport, its bottom 4px above the bottom of the card's box (TWEAK98, TWEAK147), and again on the new face's box whenever the card turns
   (TWEAK103), with an X (`--crowdpoll-color-control`, cross in
   `--crowdpoll-color-on-control`) that closes it. The viewer MUST be able to drag it up and down, never above the card's
   top or below its bottom; it MUST scroll with its card, stay open when the card turns to its voting face (its text
@@ -379,11 +379,260 @@ measure the phone ballot's rows.
   and Vote MUST be the card's faces, turned with the flip (leaving Vote settles unsaved choices first); the other tabs
   MUST show in the card's body, under its header, in place of the bars (TWEAK139, TWEAK140). The view MUST open on Vote from a bar, on Articles from the notes line, and on
   Poll Results otherwise; Vote MUST be disabled while the viewer may not vote; the active tab MUST follow the face.
+- **FR-040** (TWEAK143): In the phone layout, Who Voted MUST be a Material 3 list, not a table: Sort by Voter gives
+  each voter a subheader with the vote's date and their choices under it; Sort by Choice gives each choice a subheader
+  with its voter count and its voters, each dated, under it. Names and choices MUST wrap between words, never
+  mid-word. Above phones the table is unchanged; crossing the phone boundary MUST redraw the report in the other form,
+  keeping the sort, without a request.
+- **FR-041** (TWEAK151): The Tab Bar MUST show Home, **Your Polls**, **Popular** and Search. Your Polls MUST open a
+  dropdown of Polls You Voted In, Polls You Created, Private Polls Shared With You, Polls You Are Following and Live
+  Results (while it is on); Popular a dropdown of Trending and Newest. A mouse over a parent MUST NOT open its dropdown
+  (TWEAK159); a click or tap on a parent MUST toggle it, a tap outside or Escape MUST close it, and a
+  parent MUST never open a page. The parent of the tab shown MUST carry the bar's indicator, and its dropdown MUST mark
+  that tab. Tab names in addresses MUST be unchanged; a guest's personal tabs MUST show greyed, leading to Log In. The
+  All tabs menu MUST list the same sections, each group's tabs under a title with no icon, in the labels font. The
+  admin, profile and settings pages MUST show the same bar. The dropdown MUST fade in while sliding down and only fade
+  with reduced motion.
+- **FR-042** (TWEAK153): Every results bar MUST take its height from `--crowdpoll-bar-height` and the space between
+  bars from `--crowdpoll-bar-spacing` (`m3-tokens.css`, 28px and 4px), on the grid card and the maximized card, at every
+  width: the grid card MUST NOT stretch or shrink its bars to its height, and MUST show as many as fit before its More
+  choices row. The voting face's rows are unchanged.
+- **FR-043** (TWEAK154, TWEAK156): The Tab Bar's dropdowns MUST open in 800ms (four times FR-041's 200ms), the chevron
+  turning in the same time, and close in 150ms as before. The header's (hamburger) menu and the All tabs (kebab) menu
+  MUST open with the same 800ms slide and fade and close at once. With reduced motion, each MUST only fade.
+- **FR-044** (TWEAK157): Each menu's opening and closing times MUST be tokens in `m3-tokens.css`:
+  `--crowdpoll-hamburger-menu-open-duration` / `-close-duration` (800ms / 0ms), `--crowdpoll-kebab-menu-*` (800ms / 0ms)
+  and `--crowdpoll-tab-bar-menu-*` (800ms / 150ms, the chevron turning in the same times). A closing time above 0 MUST
+  fade the menu out over that time before it is hidden; 0 MUST close it at once.
+- **FR-045** (TWEAK158): Every menu (the Tab Bar's dropdowns, the hamburger and the All tabs menu) MUST open by swiping
+  down: the menu whole and opaque, uncovered from its top edge to its bottom, not faded in; closing over a time above 0
+  MUST swipe it back up. With reduced motion each MUST only fade.
+- **FR-046** (TWEAK160): The Search tab MUST show no help line ("Enter your search terms in the 'Search CrowdPoll'
+  field above.") before a search or after the search box is cleared; it MUST be empty instead.
+- **FR-047** (TWEAK161): The All tabs (kebab) menu's top row MUST hold Refresh at its left and a Close icon (X) at its
+  right. The header's (hamburger) menu MUST start with a row of icons holding a Close icon at its right, with a line
+  below it. Close MUST close its menu and return focus to the button that opened it.
+- **FR-048** (TWEAK163): On a grid card, on every device, the row that stands for the choices left out (formerly
+  "More choices", with the share they hold on a single-choice poll) MUST read "Show all <n> choices", <n> being the
+  number of the poll's choices, with no share; it MUST still open the poll maximized. Elsewhere this spec's
+  "More choices" row means this row.
+- **FR-049** (TWEAK165): Above phones a grid Poll Card MUST be 400px tall (450px before); its width, phones and the
+  maximized card MUST be unchanged.
+- **FR-050** (TWEAK166): Superseding FR-019's wording, the card's dialog MUST show the "Polls You Voted In" ballot icon
+  left of its headline and the poll's title under it, in the dialog text's green. Its headlines MUST be "Discard your
+  vote?" / "Discard your votes?" and, when the change removes the recorded vote(s), "Discard your changed vote?" /
+  "Discard your changed votes?" (plural when more than one vote is recorded), whose first action MUST read "Discard
+  change" / "Discard changes" instead of "Keep my vote". The poll admin page's "Discard changes?" dialog MUST be unchanged.
+- **FR-051** (TWEAK167): The dialog's ballot icon MUST draw its disc in `--crowdpoll-color-control` and its mark in
+  `--crowdpoll-color-on-control`, in both colour schemes.
+- **FR-126** (TWEAK250): The Poll management head's background MUST span the window's full width.
+- **FR-125** (TWEAK249): No element between the Poll management head and the window MAY be a scroll box, so the head
+  stays fixed as FR-124 requires.
+- **FR-124** (TWEAK248): On /admin and /manage, on every screen, the Back arrow and Create New Poll row, and an
+  administrator's view tabs with it, MUST stay in place under the site's fixed bars while the poll list scrolls, and a
+  row scrolled to the top MUST show below them.
+- **FR-123** (TWEAK247): On /admin, on every screen, the view tabs (Newest, Awaiting Approval, Rejected, Search) MUST
+  sit closer to Create New Poll, with less space under their labels.
+- **FR-122** (TWEAK246): On /admin and /manage, on every screen, Create New Poll MUST look like the editor's other large
+  buttons (fully rounded, their height and Label Large type, black on the light tan), with half the former space between
+  the Tab Bar and it.
+- **FR-121** (TWEAK245): On /admin and /manage, phone and wider alike, Copy poll link MUST sit in the Settings
+  Summary's line right after "Anyone you send the link to can vote.", in the summary text's font (family, size and
+  weight), only a few pixels taller than it; this replaces FR-118's sizes.
+- **FR-120** (TWEAK244): The profile menu's item MUST read "Poll Administration" for an administrator (opening /admin)
+  and "Manage Your Polls" for a regular user who may create polls (opening /manage).
+- **FR-119** (TWEAK242, TWEAK243): On Manage Your Polls, /manage and /admin alike, a row opened by a click or tap MUST scroll to the top of
+  the page, just under the Tab Bar, or as far as the page can scroll, whether or not it was already in view.
+- **FR-118** (TWEAK239): On the regular users' page (/manage), Copy poll link MUST sit in the Settings Summary's line,
+  right after "Anyone you send the link to can vote." (before the link preview sentence), on every screen; on a phone
+  it MUST be 24px tall, and Create New Poll fully rounded.
+- **FR-117** (TWEAK238): On a phone, the regular users' editor (/manage) MUST set its help text (the summary
+  sentences, the radios' and switches' descriptions, the fields' help and counters, and the notes) at 75% of its
+  former line spacing, on every step.
+- **FR-116** (TWEAK237): FR-115's first sentences MUST read "Your Poll has not been Published. Your Poll can not receive
+  votes yet.", and its "Click here" (or "Tap here") MUST be underlined.
+- **FR-115** (TWEAK236): An Initialized poll's card MUST NOT say "Initialized" in its foot; for its creator, the Voting
+  Instructions MUST begin "Your Poll has not been Published and can receive no votes. Click here (Tap here on a touch
+  screen) to complete the Poll configuration.", the usual instructions on the next line. On the grid the floating
+  panel opens on its own, its top at the header's bottom, until its X closes it (read more... opens it again there);
+  a click anywhere on it but its X, and on that line in any box, goes where the card's pencil goes. A maximized card
+  has no floating panel; its box's first line is the link.
+- **FR-114** (TWEAK234): The first-use Show Poll Details hint MUST hide while any tooltip shows or another title-row
+  control is pointed at, so two labels never show at once.
+- **FR-113** (TWEAK233): Show Poll Details' tooltip and its first-use hint MUST open in the same place, to the left of
+  the button and centred on it, in the same type, with no arrow; this replaces FR-109's below-placement of the hint.
+- **FR-112** (TWEAK232): Back to Polls' icon MUST be a left arrow beside a two-by-two grid of rounded squares,
+  replacing TWEAK231's plain grid.
+- **FR-111** (TWEAK231): Show Poll Details MUST show the Material `query_stats` icon (a chart with a magnifying glass),
+  and Back to Polls the `grid_view` icon (four squares), replacing the diagonal arrows.
+- **FR-110** (TWEAK230): The Maximize button MUST read "Show Poll Details" (tooltip, first-use hint and spoken name) and,
+  once open, "Back to Polls"; the view is called the Poll Details view in help text. Code names keep "maximize".
+- **FR-109** (TWEAK229): The first-use "Maximize Poll" hint MUST, like the tooltips (FR-107), open below the Maximize
+  button when the fixed header and Tab Bar would cover it above, its arrow pointing up.
+- **FR-108** (TWEAK228): For regular users, the Link Preview Message's help MUST be in crowdpoll-branding-labels-font,
+  and on a phone its text area MUST start one line tall (three elsewhere), growing with its text.
+- **FR-107** (TWEAK227): A tooltip MUST never open under the fixed header and Tab Bar: for a control below them, it
+  opens below the control when there is no room above it beneath them (e.g. Maximize on a first-row card).
+- **FR-106** (TWEAK226): The Log in card's subtitle lines MUST be the size of its "We do not store passwords." line, and
+  all of them at font weight 400 (replacing TWEAK220's 300).
+- **FR-105** (TWEAK225): The "Log in on this device?" card (a Log in link opened on another browser or device) MUST show
+  the account's address masked (e.g. u•••@crowdpoll.vote), as the invitation and create-account cards do.
+- **FR-104** (TWEAK224): The space above and below the Log in card's Stay logged in row MUST be half again what TWEAK215
+  left: about 10px above and 6px below on desktop, 13px and 9px on a phone.
+- **FR-103** (TWEAK223): The provider log in buttons MUST be 75% of their former height: 33px (was 44px), and 42px on a
+  phone (was 56px, its tap area still 50px), staying pill-shaped.
+- **FR-102** (TWEAK222): On a phone, the Log in card's Email address field MUST be half as tall as before (32px, not
+  64px); the other cards' fields keep 64px.
+- **FR-101** (TWEAK221): When the Log in card's emailed link is refused because CrowdPoll is open to invited testers
+  only, the message MUST show under the Email address field's line, not under Email a Log in link, until the address is
+  edited or sent again.
+- **FR-100** (TWEAK220): On every device, the Log in card's subtitle (and the other sign-in cards', Create Account and
+  Accept Terms) MUST be set at font weight 300.
+- **FR-099** (TWEAK219): With provider buttons, the Log in card's newcomers' hint MUST be three lines: "New to
+  CrowdPoll.vote?", "Use one of the provider buttons above to create an account," and "or enter your email address and
+  we will send you a link to create your account."
+- **FR-098** (TWEAK218): The Log in card's OR MUST be 1.5 times its size (not twice, TWEAK215), in
+  crowdpoll-branding-title-font.
+- **FR-097** (TWEAK217): On a poll card's foot without an Add your own choice button, Your poll MUST still sit at the
+  right end of the first column, the column filling its share of the foot.
+- **FR-096** (TWEAK216): Everywhere a page shows "Login" or "Log In" it MUST read "Log in", and "Logout" or "Log Out"
+  MUST read "Log out" (menu items, header button, card actions, messages, the login page's tab title, the Privacy
+  Policy), except Amazon's own button name "Login with Amazon".
+- **FR-095** (TWEAK215): The Log in card MUST be titled "Log in"; with providers and email it MUST read "Log in with a
+  provider in one step," / "or enter your email address and we will send you a Log in link."; its divider MUST read
+  "OR" at twice its size; the space above and below Stay logged in MUST be half what it was; the newcomers' hint MUST
+  read "New to CrowdPoll.vote?" then "Use one of the provider buttons above to create an account, or enter your email
+  address and we will send you a link to create your account." (without providers: "Enter your email address and we
+  will send you a link to create your account."); the email button MUST read "Email a Log in link".
+- **FR-094** (TWEAK214): On both Manage Your Polls pages and every device, the summary's Notes sentence MUST show on
+  one line ending in an ellipsis, and its "Notes" label, not the notes, MUST be the underlined link to Step 2.
+- **FR-093** (TWEAK213): For regular users (`/manage`), on every device, the Link Preview Message MUST be a plain text
+  area, 3 lines tall to start and growing with its text, with its help text above it; administrators keep the rich text
+  editor.
+- **FR-092** (TWEAK212): On both Manage Your Polls pages and every device, a click or tap anywhere outside an open
+  message editor (Custom Email Message, and likewise Link Preview Message and Notes) MUST close it as Done does,
+  keeping the text; over the limit it stays open, as with Done.
+- **FR-091** (TWEAK211): On both Manage Your Polls pages, the next step to publish (the step and what to do) and the
+  summary's sentences (e.g. "Your poll is a Private Poll. …"), but not its notes, MUST be set in
+  crowdpoll-branding-labels-font.
+- **FR-090** (TWEAK210): On both Manage Your Polls pages, the Link Preview Message's help text MUST read "If you would
+  like a message to be displayed in a messaging app when the poll's link is shared, enter it here. This is optional.";
+  no field (Notes, Link Preview Message, Custom Email Message, Choices) MUST show a "... edit" link, its box opening it by
+  click, Enter or Space; the message editor MUST have no Cancel (Done is the only way out, Escape does nothing), its
+  heading in the labels font, half its bar's and toolbar's top and bottom padding, and a text area 3 lines tall to start.
+- **FR-089** (TWEAK209): Archiving a poll on either Manage Your Polls page (its Archive button or the menu) MUST be
+  confirmed in the same application dialog as deleting ("Archive this poll?", the title, Cancel and Archive This Poll).
+- **FR-088** (TWEAK208): Deleting a poll on either Manage Your Polls page MUST be confirmed in the application's own
+  dialog ("Delete this poll?", the poll's title, Cancel and Delete This Poll), never the browser's `confirm`.
+- **FR-087** (TWEAK207): A poll created by a regular user (not an administrator) MUST start as "Anyone you send the
+  link to" (Private Poll, Anyone With The Link); an administrator's new poll keeps its default (Public).
+- **FR-086** (TWEAK206): On both Manage Your Polls pages, Step 1 (Who can vote) MUST word its answers' support lines
+  and its info dialog as TWEAK206 gives them, e.g. "This is a Public poll. Anyone will be able to view and vote in your
+  poll."
+- **FR-085** (TWEAK205): On a phone, both Manage Your Polls pages' poll list MUST run from edge to edge of the screen
+  (no side margin, border or rounding), and an opened row's card MUST span the row, with no side padding around it.
+- **FR-084** (TWEAK204): A new poll MUST start with an empty title (no "New Poll <timestamp>"), the wizard's Title field
+  showing the hint "enter your new poll title"; the server MUST keep a poll with no title (or an older default one)
+  unpublished, saving its edits, with "Give your poll a title to publish."
+- **FR-083** (TWEAK203): On both Manage Your Polls pages the actions MUST read "Duplicate This Poll" and "Delete This
+  Poll" (menu items), with the tooltips "Duplicate This Poll: <title>", "Copy Link To This Poll: <title>" and "Delete
+  This Poll: <title>"; an INITIALIZED poll's non-edit card MUST say, under Poll State Is, the first step whose value is
+  missing or invalid (Title; enough choices, none repeated; Start before End, End in the future), its name opening
+  editing at that step, or else "Last step: Publish your poll." with a Publish button like the wizard's that publishes
+  the saved answers at once.
+- **FR-082** (TWEAK202): A followed poll's card footer MUST read "Following this poll" (was "You are following"),
+  after the eye.
+- **FR-081** (TWEAK201): On every device, a link or Logout that leaves the page while a ballot holds an uncast change
+  MUST ask with the discard dialog, in its every wording, as flipping the card back does, not with the browser's
+  "Leave site?" prompt; that prompt stays only for leaving that no click reaches (closing the tab, a reload).
+- **FR-080** (TWEAK200): Manage Your Polls MUST have two pages: `/admin` for administrators, unchanged, and `/manage`
+  for regular users (Create Poll and View Polls, not an administrator), a copy of it with its own scripts and sheets
+  whose non-edit card has no Created By and no Banned Voter Count line; the header and menu links open the user's own
+  page, and either page sends the other kind of user to theirs with the same query.
+- **FR-079** (TWEAK198): On a phone, on the grid and maximized, a voting row MUST be tapped where it is drawn, as a
+  results bar is: no transparent tap borders, the rows standing apart by the bar spacing; FR-055's (TWEAK171) 4px
+  borders are gone.
+- **FR-078** (TWEAK199): The Privacy Policy's `admin:tab` row MUST say it "remembers the tab you were on in the
+  "Manage Your Polls" section".
+- **FR-077** (TWEAK197): On every device the profile menu's item that opens Poll Administration MUST read "Manage
+  Your Polls"; the page keeps its name.
+- **FR-076** (TWEAK196): On a phone the ballot's row height and label size on the grid MUST be settable apart from the
+  maximized view's, each starting at the maximized view's value (48px, 1.25 × label-large).
+- **FR-075** (TWEAK195): On a phone the email's header, body and footer MUST have no padding at their sides (FR-074's
+  16px becomes 0), the mail app's own margin being enough; the message box keeps its own.
+- **FR-074** (TWEAK193): On a phone (600px or narrower) every email's card MUST take the whole width, with no page
+  margin and square corners, and keep 16px at its sides.
+- **FR-073** (TWEAK191): Every email's header MUST show the site header's brand, its logo and CrowdPoll™.vote wordmark
+  in their own colours, as one hosted picture (alt "CrowdPoll.vote") on white over a band of the site's green.
+- **FR-072** (TWEAK190): The title row's pencil MUST stand level with Share and Follow (its bottom with theirs), and
+  the footer's pencil MUST stand in for the bullet before "Your poll".
+- **FR-071** (TWEAK189): The reason MUST read "You were sent the Link to this poll", and while it opens Share only
+  "Link" MUST be underlined.
+- **FR-070** (TWEAK188): In the card's footer "You were sent the link to this poll" MUST, while the poll can be
+  shared, be a link (underlined, after its Share icon) that does what the header's Share does.
+- **FR-069** (TWEAK187): The icon before "You have been invited" MUST be just an envelope (FR-063 without Share's
+  mark).
+- **FR-068** (TWEAK186): On every device a maximized card's footer MUST have the grid's two columns: the count (with
+  Your poll and not yet voted) on the left, and You voted (or the vote notice) and why the poll is listed on the
+  right, one a line, each after its icon or bullet; it is no longer one run of text (TWEAK87).
+- **FR-067** (TWEAK185): On the grid, the footer's first column MUST be as wide as its widest line (Add your own
+  choice, as a rule), with "Your poll" and its pencil at its right end and the count at its left.
+- **FR-066** (TWEAK184): A page MUST be served as its file now stands: a page edited while the server runs (the
+  footer's icons, FR-061 to FR-064, live in `index.html`'s sprite) is read again, without a restart.
+- **FR-065** (TWEAK183): On the Your Polls tab, which lists no other reason, every card's footer MUST still say "Your
+  poll" after the count, as a link with the pencil for an account that may use Poll Administration (FR-061), on the
+  grid and maximized.
+- **FR-064** (TWEAK182): In the card's footer the Vote tab's ballot MUST stand in for the bullet before "You voted",
+  and the card's Share icon for the one before "You were sent the link to this poll"; the pencil before "Your poll"
+  (FR-061) MUST show in both colour schemes.
+- **FR-063** (TWEAK181): In the card's footer an envelope with Share's mark MUST stand in for the bullet before "You
+  have been invited".
+- **FR-062** (TWEAK180): In the card's footer the eye before "You are following" MUST stand in for its bullet: no
+  bullet before that item, on the grid or maximized.
+- **FR-061** (TWEAK179): For an account that may use Poll Administration, the card of a poll it created MUST show,
+  on both faces, on the grid and maximized, the Polls You Created pencil just before Share (on the phone's maximized
+  view, in the row with Share and Follow), and its footer's "Your poll" MUST follow the same pencil and be an
+  underlined link; both open `/admin?PID=<pid>&edit=1`, settling a changed ballot first. The admin page MUST then show
+  that poll, even when older than the newest it lists, open it and start editing it (a refusal shows the server's
+  reason), and drop `edit` from the address. Any other account sees neither, and "Your poll" stays plain.
+- **FR-060** (TWEAK178): The foot's right column MUST say "Your vote is queued. It will be cast ASAP." for a queued
+  vote, "You have been invited" and "You were sent the link to this poll" for those reasons, and "You are following"
+  after the Follow button's eye; it MUST NOT say "Trending", so a poll listed only as trending shows no reason.
+- **FR-059** (TWEAK177): Every Back arrow, on every device (the maximized view's, the FAQ, Contact, Privacy and Terms
+  pages' when opened from the site, and the admin page's), MUST have a 1px border in the arrow's colour, inside its
+  size.
+- **FR-058** (TWEAK175): The Add your own choice button MUST have no inner ring at rest, on every device and in every
+  view (the grid and the maximized card); keyboard focus still draws its focus ring. Show all, Show fewer choices and
+  Cast keep their rings.
+- **FR-057** (TWEAK173): Outside the phone layout, in the maximized view, the Search field (on Search) MUST start 4px
+  under the Tab Bar's bottom border (its bevel), the back arrow MUST be centred on the field's line, and the card MUST
+  start 12px under that line, on every tab.
+- **FR-056** (TWEAK172): In the phone layout's maximized view the back arrow (left), the Search field (centre, on
+  Search) and Share and Follow (right) MUST share one line, the 30px line whose top is 8px under the Tab Bar's bevel,
+  each icon centred on it, on every tab; the card MUST start 12px under that line. Share and Follow stay sticky under
+  the Tab Bar.
+- **FR-055** (TWEAK171): In the phone layout a voting row's drawn box MUST have the same round 8px corners at both
+  ends as on other devices.
+- **FR-054** (TWEAK170): Every Search field, on every device and page (the header's, the Search tab's and the admin
+  page's), MUST set its text and placeholder in `--crowdpoll-branding-labels-font`.
+- **FR-053** (TWEAK169): In the phone layout the Search tab's field MUST be half the page wide, 30px high, centred,
+  with 8px between its top and the bottom of the Tab Bar (its bevel). On the grid the cards follow it as before; a
+  maximized card follows it 12px under it (FR-056).
+- **FR-052** (TWEAK168): On the grid, on every device, the front face's foot MUST be two columns, each stacked from the
+  top. The left one holds Add your own choice, then the vote count with "Your poll" after it, then "N not yet voted" on
+  a line of its own. The right one holds Show all <n> choices, then You voted (or the vote notice in its place) and
+  the other reasons the poll is listed, one a line, each after a bullet. A column without its button starts level
+  with the other's button, its first line centred on it. Both buttons leave the bar list, whose bars take the height
+  the foot leaves them. An Initialized poll's foot MUST say "Initialized" and nothing else: no count, no Add your own
+  choice and no Show all. The voting face and the maximized card are unchanged; a maximized card's foot stays one run
+  of text.
 - **FR-034**: The voting face MUST show nothing under its Cast row: no vote count, no ballot rules ("Multiple-choice
   poll · You may change your vote") and no "Votes are anonymous." note; the space between its last bar and the Cast row
   MUST be half what it was (8px, 6px in the phone layout). The front's foot is unchanged.
 - **FR-031**: On a maximized card outside the phone layout, the front MUST list every choice, as the voting face does,
-  with no "Show all", "Show fewer choices" or "More choices" row; the phone's maximized view keeps its rows.
+  with no "Show all", "Show fewer choices" or "More choices" row; the phone's maximized view keeps its rows, and
+  (TWEAK142) opens with every choice, as if "Show all" had been pressed, however it was opened; "Show fewer choices" and
+  "Show all" work as before.
 - **FR-030**: In the maximized view (the panel, or the card's own box on a phone) both faces MUST give one how sentence:
   before a vote "Select one [or more] of the <n> choices. Then <verb> "Cast this vote"."; after a vote "You voted:
   … To change your vote, <verb> one of the other choices, followed by "Cast this vote"." ("one or more of the <n>

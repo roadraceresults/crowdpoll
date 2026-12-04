@@ -40,6 +40,9 @@ devScripts/populate/*
 !devScripts/populate/populate-all-polls.ts
 !devScripts/populate/populate-test-poll.ts
 !devScripts/populate/test-poll.json
+!devScripts/addVotes/
+devScripts/addVotes/*
+!devScripts/addVotes/addVotes.ts
 !devScripts/extract/
 devScripts/extract/*
 !devScripts/extract/extract-all.ts

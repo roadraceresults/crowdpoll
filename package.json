@@ -30,7 +30,8 @@
     "fcaptcha": "tsx devScripts/fcaptcha-dev.ts",
     "file-manifest": "tsx devScripts/file-manifest.ts",
     "prototypes": "tsx devScripts/serve-prototypes.ts",
-    "voting-instructions": "tsx devScripts/generateVotingInstructions.ts"
+    "voting-instructions": "tsx devScripts/generateVotingInstructions.ts",
+    "addVotes": "tsx devScripts/addVotes/addVotes.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1135.0",

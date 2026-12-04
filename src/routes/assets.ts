@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import type { RequestHandler } from "express";
 import express from "express";
@@ -17,7 +17,10 @@ export function createAssetServing(publicDir: string, config: Pick<AppConfig, "s
   const manifestPath = path.join(publicDir, "asset-manifest.json");
   const manifest: Record<string, string> = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : {};
   const cdn = config.spaces ? `${config.spaces.cdnUrl.replace(/\/$/, "")}/assets` : "/assets";
-  const pages = new Map<string, { html: string; etag: string }>();
+  // TWEAK184: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A page is kept with its file's
+  // modification time and read again once the file changes, so an edited page (`npm run dev` restarts only for
+  // TypeScript) is served without a restart.
+  const pages = new Map<string, { html: string; etag: string; mtimeMs: number }>();
 
   function assetUrl(reference: string): string {
     const fingerprinted = manifest[reference];
@@ -27,14 +30,16 @@ export function createAssetServing(publicDir: string, config: Pick<AppConfig, "s
   /** The page with its asset references rewritten; a canonical path adds the page's canonical link. */
   function render(name: string, canonicalPath?: string): { html: string; etag: string } {
     const key = canonicalPath === undefined ? name : `${name} ${canonicalPath}`;
+    const file = path.join(publicDir, name);
+    const mtimeMs = statSync(file).mtimeMs;
     const cached = pages.get(key);
-    if (cached) return cached;
-    const raw = readFileSync(path.join(publicDir, name), "utf8")
+    if (cached && cached.mtimeMs === mtimeMs) return cached;
+    const raw = readFileSync(file, "utf8")
       .replace("{{PRIVACY_UPDATED}}", PRIVACY_UPDATED)
       .replace("{{TERMS_UPDATED}}", TERMS_UPDATED);
     const canonical = canonicalPath !== undefined && config.publicOrigin ? `  <link rel="canonical" href="${config.publicOrigin}${canonicalPath}">\n` : "";
     const html = raw.replace(/<\/head>/, `${canonical}</head>`).replace(/(href|src)="(\/[\w.-]+\.(?:js|css|svg|png|jpg|ico|woff2))"/g, (_m, attr, ref) => `${attr}="${assetUrl(ref)}"`);
-    const rendered = { html, etag: `"${createHash("sha256").update(html).digest("hex").slice(0, 32)}"` };
+    const rendered = { html, etag: `"${createHash("sha256").update(html).digest("hex").slice(0, 32)}"`, mtimeMs };
     pages.set(key, rendered);
     return rendered;
   }

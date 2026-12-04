@@ -93,11 +93,13 @@ function validateEmailList(raw: unknown, label: string): string[] {
 }
 
 /** FR-036 AC1 (004) / FR-002 (011): a brand-new poll's documented defaults. */
+// TWEAK204: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A new poll starts with no title: the
+// wizard's Title field shows "enter your new poll title" until one is typed, and publishing waits for it.
 export function createDefaultPoll(now: Date = new Date()): Poll {
-  const timestamp = now.toISOString().slice(0, 19).replace("T", " ");
+  void now;
   return {
     _id: randomUUID(),
-    title: `New Poll ${timestamp}`,
+    title: "",
     subtitle: "",
     notes: "",
     invitationMessage: "",
@@ -185,7 +187,7 @@ export async function hasEverBeenVotedOn(db: Db, pid: string): Promise<boolean> 
  */
 /** The choice labels a poll is created with. */
 export const DEFAULT_CHOICE_LABELS = ["Choice 1", "Choice 2"] as const;
-/** The title `createDefaultPoll` generates, e.g. "New Poll 2026-01-01 00:00:00". */
+/** The title `createDefaultPoll` generated before TWEAK204, e.g. "New Poll 2026-01-01 00:00:00"; older drafts keep it. */
 export const DEFAULT_TITLE_RE = /^New Poll \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 
 export function hasDefaultChoices(poll: Pick<Poll, "choices">): boolean {
@@ -208,7 +210,7 @@ export function hasDefaultChoices(poll: Pick<Poll, "choices">): boolean {
  */
 export function isAllDefaults(poll: Pick<Poll, "title" | "subtitle" | "choices">): boolean {
   const everythingDefault =
-    DEFAULT_TITLE_RE.test(poll.title) && poll.subtitle === "" && hasDefaultChoices(poll);
+    (poll.title.trim() === "" || DEFAULT_TITLE_RE.test(poll.title)) && poll.subtitle === "" && hasDefaultChoices(poll);
   return everythingDefault || hasDefaultChoices(poll);
 }
 

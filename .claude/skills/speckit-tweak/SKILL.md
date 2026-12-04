@@ -1,7 +1,7 @@
 ---
 name: "speckit-tweak"  
-description: "Methodically request tweaks to the implementation resulting from the most recent speckit-implement run. Reads <feature_directory>/tweaks.md (or a tweak file named on the command line), creating it if absent, then walks the TWEAK### items one at a time: 'Next' shows the next open tweak and a recommendation and, when it is the only one, implements it at once, 'Accept' (or 'Tweak') implements it (code, tests, feature artifacts) and checks it off, 'I resolved it' records a tweak the developer made by hand."  
-argument-hint: "[<tweaks-file.md> | <path/to/tweaks-file.md>] [Next | Accept [option] | I resolved it | TWEAK###]"  
+description: "Methodically request tweaks to the implementation resulting from the most recent speckit-implement run. Reads <feature_directory>/tweaks.md (or a tweak file named on the command line), creating it if absent, then walks the TWEAK### items one at a time: 'Next' shows the first open tweak marked Ready for Implementation and a recommendation and, when it is the only one, implements it at once, 'Accept' (or 'Tweak') implements it (code, tests, feature artifacts) and checks it off, 'I resolved it' records a tweak the developer made by hand, 'New [1-5]' adds that many empty tweaks numbered after the highest one."  
+argument-hint: "[<tweaks-file.md> | <path/to/tweaks-file.md>] [Next | x | Accept [option] | I resolved it | New [1-5] | TWEAK###]"  
 compatibility: "Requires spec-kit project structure with .specify/ directory and a feature_directory recorded in .specify/feature.json"  
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch, WebSearch, Skill
 user-invocable: true  
@@ -17,19 +17,20 @@ corrections, adjustments and follow-ups that surface once `/speckit-implement` h
 the developer has used it — one tweak at a time, with the AI doing the work and recording what it did.
 
 The list lives in a Markdown **tweak file**, by default `tweaks.md` in the current feature's directory. The
-developer writes the tweaks into it as numbered `## TWEAK###` sections, each with an empty checkbox. This
-skill:
+developer writes the tweaks into it as numbered `## TWEAK###` sections, each with an empty checkbox, and ticks
+a tweak's `Ready for Implementation` box when it is ready to be worked on. This skill:
 
 1. **Locates or creates** the tweak file (see *Locating the tweak file*).
-2. **Answers three questions** about it, for as long as open tweaks remain:
-   - **"Next"** — show the next open tweak and a recommendation (with options when there are
-     several).
+2. **Answers four questions** about it, for as long as open tweaks remain:
+   - **"Next"** — show the first open tweak marked `Ready for Implementation` and a recommendation (with options
+     when there are several); a single recommendation is implemented at once.
    - **"Accept"** — implement the recommendation (or chosen recommendation) in the code, update the tests,
      run them only when the tweak's `Run Tests` box is ticked (empty, the default, postpones the run), bring the feature's artifacts
      (`spec.md`, `plan.md`, `tasks.md`, contracts, quickstart) into line, record the resolution in the tweak
      file and check the tweak off with `[X]`.
    - **"I resolved it"** — the developer resolved it by hand; detect what changed, verify it, record it, and mark
      the tweak `[-]` Resolved (manually).
+   - **"New"** — add an empty tweak (or `New 2` … `New 5`: that many) at the end of the file, numbered after the highest TWEAK in it.
 
 The assumption is that the developer has already run `/speckit-specify` — and more usefully
 `/speckit-implement` — so that `.specify/feature.json` names the feature being tweaked.
@@ -52,22 +53,23 @@ order:
      directory (relative paths are resolved from the project root);
    - a token with no separator is **just a filename** — use that file inside the feature directory.
    At most one such token is allowed; two or more → fail with
-   `ERROR: More than one tweak file given: <a>, <b>. Usage: /speckit-tweak [<tweaks-file.md>] [Next | Accept [option] | I resolved it | TWEAK###]`.
+   `ERROR: More than one tweak file given: <a>, <b>. Usage: /speckit-tweak [<tweaks-file.md>] [Next | x | Accept [option] | I resolved it | New [1-5] | TWEAK###]`.
 2. **The remaining text** (match case-insensitively; ignore surrounding punctuation, apostrophes and trailing
    periods) is one of:
 
    | Remaining text | Meaning |
    |---|---|
    | *(empty)* | **Status mode** — locate or create the tweak file and print the status summary; when the file already existed, go on to *Next* (see *Creating the tweak file*). |
-   | `Next` | **Question 1** — show the next open tweak. |
+   | `Next` or `x` | **Question 1** — show the next open tweak. `x` (case-insensitive, alone) is a shorthand for `Next`; it is not an option label. |
    | `Accept` or `Tweak` — optionally followed by an option label, e.g. `Accept B` | **Question 2** — accept the resolution to the next open tweak. |
    | `I resolved it`, `We resolved it` | **Question 3** — the developer resolved the next open tweak by hand. |
    | `Accept as-is` | **Question 3 variant** — the developer consciously leaves the implementation alone (see Question 3). |
-   | `TWEAK###` (e.g. `TWEAK007`, `tweak7`) | **Jump** — act on that tweak instead of the first open one, for whichever question follows it or, alone, as *Next* for that tweak. |
-   | Anything else | Fail with: `ERROR: Unrecognized argument(s): <text>. Usage: /speckit-tweak [<tweaks-file.md>] [Next | Accept [option] | I resolved it | TWEAK###]` |
+   | `New`, optionally followed by a count from 1 to 5, e.g. `New 2` | **Question 4** — add that many new tweak templates (one by default) at the end of the file, numbered after the highest TWEAK in it. |
+   | `TWEAK###` (e.g. `TWEAK007`, `tweak7`) | **Jump** — act on that tweak instead of the first ready one, for whichever question follows it or, alone, as *Next* for that tweak. A jump acts on the named tweak even when its `Ready for Implementation` box is empty: naming it is the developer's go-ahead. |
+   | Anything else | Fail with: `ERROR: Unrecognized argument(s): <text>. Usage: /speckit-tweak [<tweaks-file.md>] [Next | x | Accept [option] | I resolved it | New [1-5] | TWEAK###]` |
 
 **Follow-up turns.** Once this skill has run in a conversation, the same phrases typed as plain chat messages
-— "Next", "Accept", "I resolved it", "TWEAK###" and the synonyms above — are answered exactly as if
+— "Next" (or "x"), "Accept", "I resolved it", "TWEAK###" and the synonyms above — are answered exactly as if
 they had been passed as `$ARGUMENTS`, against the same tweak file. A bare option label ("B", "option 2", "the
 second one") given right after a *Next* answer that offered options records the developer's choice
 for the following *Tweak*.
@@ -98,8 +100,8 @@ Timestamps written to the tweak file are local time in the form `YYYY-MM-DD HH:M
 ### Creating the tweak file
 
 **If `TWEAKS_FILE` does not exist**, create it (creating `tweaks_file_directory` if needed) with exactly this
-content, substituting the two variables and the timestamp. Each of the four `TWEAK01` lines (the heading,
-`[ ] Resolved`, `[ ] Run Tests` and `tweak requirements...`) ends with **two spaces**, a Markdown line break,
+content, substituting the two variables and the timestamp. Each of the five `TWEAK01` lines (the heading,
+`[ ] Ready for Implementation`, `[ ] Resolved`, `[ ] Run Tests` and `tweak requirements...`) ends with **two spaces**, a Markdown line break,
 so each renders on its own line; keep them when writing the file:
 
 ```markdown
@@ -115,9 +117,11 @@ so each renders on its own line; keep them when writing the file:
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
+Tick `Ready for Implementation` when a tweak is written and may be implemented; leave it empty (the default) while you are still writing it.
 Tick `Run Tests` to have this tweak's automated tests written and run; leave it empty (the default) to postpone the run.
 
-"Next" always returns the first `[ ]` item below.
+"Next" always returns the first `[ ]` item below whose `Ready for Implementation` box is ticked.
+"New" adds an empty tweak, numbered after the highest TWEAK in this file, at the end; "New 3" adds three (at most 5).
 
 The developer is expected to create the individual tweak requirements in this file, and then run the `/speckit-tweak` command to have the AI implement them, one at a time.  
 Each tweak requirement initially carries an empty checkbox; tick it when the item is resolved or consciously accepted.  
@@ -126,6 +130,7 @@ Each tweak requirement initially carries an empty checkbox; tick it when the ite
 # Tweaks
 
 ## TWEAK01 <short title here>  
+[ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
@@ -147,8 +152,9 @@ developer's working record. The only permitted changes are:
    unchanged otherwise, if an older file lacks it);
 2. a tweak's **resolution** checkbox — `[ ]` → `[X]` or `[-]` when the developer has indicated, through
    Question 2 or 3 or by naming the tweak, that it is resolved or consciously accepted. Never uncheck a tweak on
-   your own initiative; only the developer can reopen one ("reopen TWEAK003" → `[ ]`). The **`Run Tests`**
-   checkbox is the developer's alone: never tick, untick or add it. When the checkbox is set to `[-]`, the
+   your own initiative; only the developer can reopen one ("reopen TWEAK003" → `[ ]`). The
+   **`Ready for Implementation`** and **`Run Tests`** checkboxes are the developer's alone: never tick, untick or
+   add them (a template this skill appends carries both, empty). When the checkbox is set to `[-]`, the
    line also says how: `[-] Resolved (manually)` for *I resolved it*, `[-] Resolved (accepted as-is)` for *Accept
    as-is*;
 3. a **`### RECOMMENDATION`** subsection appended at the end of a tweak's section whenever a
@@ -156,8 +162,8 @@ developer's working record. The only permitted changes are:
 4. a **`### ACCEPTED RECOMMENDATION`** subsection appended at the end of a tweak's section when Question 2 or 3 resolves it
    (see below);
 5. a tweak's **heading**, only to fill in a missing number or title (see *Completing a tweak's heading*);
-6. a **new-tweak template** appended at the end of the file after a tweak is resolved (see *Appending the next
-   tweak's template*). Nothing else in the tweak's text is edited — the developer's requirement stays as written.
+6. a **new-tweak template** appended at the end of the file after a tweak is resolved, or by *New* (see
+   *Appending the next tweak's template* and Question 4). Nothing else in the tweak's text is edited — the developer's requirement stays as written.
 
 ### The tweak format
 
@@ -166,6 +172,7 @@ A tweak is a level-2 section whose heading starts with `TWEAK`, normally followe
 
 ```markdown
 ## TWEAK007 Bookmark star is clipped on narrow cards
+[X] Ready for Implementation
 [ ] Resolved
 [ ] Run Tests
 <the developer's requirement — any Markdown, any length>
@@ -183,7 +190,14 @@ A tweak is a level-2 section whose heading starts with `TWEAK`, normally followe
 Rules for reading it:
 
 - The **resolution checkbox line** is the first line after the heading that matches `[ ]`, `[X]`, `[x]` or
-  `[-]` and is **not** the `Run Tests` line, optionally followed by a word such as `Resolved`. 
+  `[-]` and is **not** the `Ready for Implementation` or `Run Tests` line, optionally followed by a word such as
+  `Resolved`. 
+- The **`Ready for Implementation` line** is any line of the tweak's section that *starts* with a checkbox followed
+  by the words `Ready for Implementation` (case-insensitive). It is conventionally written directly under the
+  heading. **Ticked** (any character other than a space between the brackets) — the developer has finished writing
+  the tweak and it may be implemented. **Empty** — the developer is still writing it; *Next* passes over it.
+  **Absent** (a tweak written before this line existed) — treated as ticked, so older files keep working.
+  The box is the developer's alone: never tick, untick or add it.
 - The **`Run Tests` line** is any line of the tweak's section that *starts* with a checkbox followed by the
   words `Run Tests` — matched case-insensitively, singular or plural, so `[ ] Run Tests`, `[x] run tests` and
   `[X] run test` are all the same line. It is conventionally written directly under the resolution checkbox,
@@ -212,34 +226,41 @@ Rules for reading it:
   - Rewrite only the heading line, under the file lock, and log the change to the console, e.g.
     `Heading completed: "## TWEAK" → "## TWEAK08 Poll Card Title Wraps"`. Use the completed id and title in
     everything that follows.
-- Tweaks are taken **in file order**, not by number. "The next open tweak" is the first tweak, reading top to
-  bottom, whose **resolution** checkbox is `[ ]`; the `Run Tests` box never decides whether a tweak is open.
+- Tweaks are taken **in file order**, not by number. A tweak is **open** when its **resolution** checkbox is
+  `[ ]`, and **ready** when it is open and its `Ready for Implementation` box is ticked (or it has no such line).
+  "The next open tweak" — the one *Next*, *Accept* and *I resolved it* act on — is the first **ready** tweak,
+  reading top to bottom. An open tweak whose `Ready for Implementation` box is empty is **waiting**: it is
+  skipped, however early in the file it sits, and counted separately in the status summary. The `Run Tests` box
+  never decides whether a tweak is open or ready.
   An **untouched template** — a tweak whose title is still `<short title here>` and whose requirement is still
   just `tweak requirements...` — is not an open tweak: it is skipped, not counted in the status summary, and its
   heading is never completed. Once the developer writes a requirement into it, it is a tweak like any other.
 
+- **The next number** is the highest TWEAK number anywhere in the file plus one, padded to the digits of the tweak
+  holding that highest number (`TWEAK07` → `TWEAK08`, `TWEAK007` → `TWEAK008`; `TWEAK01` in a file with no tweak).
+  It is never the resolved tweak's number plus one, because tweaks are no longer resolved in file order.
 - **Appending the next tweak's template.** When a tweak's `### ACCEPTED RECOMMENDATION` (or resolution line) is
-  appended — by *Accept*, *I resolved it* or *Accept as-is* — and when that tweak is the last tweak in the
-  file and no untouched template already follows it, append a blank line and this template at the end of
-  the file, under the file lock, each line ending with two spaces:
+  appended — by *Accept*, *I resolved it* or *Accept as-is* — and the file does not already end with an untouched
+  template, append a blank line and this template at the end of the file, under the file lock, each line ending
+  with two spaces:
 
   ```markdown
   ## TWEAKnn <short title here>  
+  [ ] Ready for Implementation  
   [ ] Resolved  
   [ ] Run Tests  
   tweak requirements...  
   ```
 
-  `TWEAKnn` is the resolved tweak's number plus one, padded to the same number of digits (`TWEAK07` → `TWEAK08`).
-  Log `Template added: TWEAKnn` to the console. When later tweaks already exist, add nothing — the template
-  belongs only after the last tweak.
+  `TWEAKnn` is the next number. Log `Template added: TWEAKnn` to the console. The *New* command (Question 4)
+  appends the same template on request.
 - A tweak section may carry a `### CLARIFICATIONS` subsection. If a tweak's requirement is too ambiguous to
   resolve, *Next* asks the questions there (see Question 1) rather than guessing.
 - Text outside `## TWEAK` sections (the Overview, the Record, notes, a `# USAGE` section) is left alone.
 
 ### File lock while executing a question
 
-The developers keep editing `TWEAKS_FILE` while this skill works, so every question that may change it — *next*, *accept* (with or without an option label), *I resolved it*, *Accept as-is* and a `TWEAK###` jump to
+The developers keep editing `TWEAKS_FILE` while this skill works, so every question that may change it — *next*, *accept* (with or without an option label), *I resolved it*, *Accept as-is*, *new* and a `TWEAK###` jump to
 any of them — runs under a lock. Status mode and a bare option label, which never write the file, take none; the *Next* that follows
 Status mode on an existing file takes its own.
 
@@ -287,15 +308,20 @@ printed once, when the run stops, never between a recommendation and its impleme
 
 ```
 <tweaks_file_name> — <tweaks_file_directory>
-  Open [ ]: 3   Applied [X]: 5   Manual [-]: 1
+  Open [ ]: 3 (ready 2, waiting 1)   Applied [X]: 5   Manual [-]: 1
 Next open tweak: TWEAK009 — <title, or the first line of the requirement>   [tests postponed]
+Waiting (Ready for Implementation not ticked): TWEAK007
 Type or Say: "I resolved it" if you made the tweak yourself
-Type or Say: "Next" to see the recommendation; a single recommendation is implemented at once
+Type or Say: "Next" (or "x") to see the recommendation; a single recommendation is implemented at once
 Type or Say: "Tweak" to have it implemented without seeing the recommendation first
+Type or Say: "New" (or "New 2" … "New 5") to add new tweaks at the end of the file
 ```
 
+Omit the `Waiting` line when no tweak is waiting. When open tweaks remain but none is ready, the `Next open tweak`
+line reads `Next open tweak: none ready — tick Ready for Implementation on a tweak to have it worked on`.
+
 **Prompt lines.** Every line that asks the developer to type or say something next — the last line of the
-status summary (three lines, one per command), the options prompt, and the `Remaining open tweaks … to continue` line — starts with
+status summary (four lines, one per command), the options prompt, and the `Remaining open tweaks … to continue` line — starts with
 `Type or Say`, never `Type`, `Say` or `Choose`. Print the prompt lines together, after the log (even where a log
 template in this file shows one inside it), in their own `diff` code block with each line starting with `+ `,
 so the console's syntax highlighting shows them in green:
@@ -303,8 +329,9 @@ so the console's syntax highlighting shows them in green:
 ````
 ```diff
 + Type or Say: "I resolved it" if you made the tweak yourself
-+ Type or Say: "Next" to see the recommendation; a single recommendation is implemented at once
++ Type or Say: "Next" (or "x") to see the recommendation; a single recommendation is implemented at once
 + Type or Say: "Tweak" to have it implemented without seeing the recommendation first
++ Type or Say: "New" (or "New 2" … "New 5") to add new tweaks at the end of the file
 ```
 ````
 
@@ -313,11 +340,15 @@ render inside a code block, so the lines are plain text.
 
 ### Question 1 — "Next" 
 
-The tweak to show is **the first `## TWEAK###` section in `TWEAKS_FILE` whose checkbox is `[ ]`** (or the tweak named
-with a `TWEAK###` jump).
+The tweak to show is **the first `## TWEAK###` section in `TWEAKS_FILE` whose resolution checkbox is `[ ]` and whose
+`Ready for Implementation` box is ticked (or absent)** (or the tweak named with a `TWEAK###` jump). Open tweaks
+whose `Ready for Implementation` box is empty are passed over, wherever they sit in the file.
 
-- If there is no such tweak, respond with exactly:
+- If no tweak is open, respond with exactly:
   **All tweaks resolved. Add TWEAK### to `tweaks_file_directory`/`tweaks_file_name` if there are more tweaks.**
+- If tweaks are open but none is ready, respond with:
+  **No tweak is ready for implementation. Tick `Ready for Implementation` on the tweak to work on next: <ids of the
+  waiting tweaks>.** — and stop.
 - Otherwise, first **complete the tweak's heading** if its number or title is missing (see *Completing a tweak's
   heading*); then, before recommending anything, **ground the recommendation**: read the tweak's requirement in full,
   the code it points at (search the repository for the files, selectors, routes or strings it names), the
@@ -462,6 +493,31 @@ Remaining open tweaks: 1 — Type or Say "Next" to continue.   (a prompt line)
 When the last open tweak is closed by either question, add:
 `All tweaks resolved. Add TWEAK### to <tweaks_file_directory>/<tweaks_file_name> if there are more tweaks.`
 
+### Question 4 — "New" / "New <count>"
+
+Adds empty tweaks for the developer to fill in: one for `New`, `<count>` for `New <count>` (e.g. `New 2`). It never
+changes code or artifacts.
+
+1. **Check the count** before taking the lock or touching the file. It must be a positive whole number no greater
+   than 5, written in digits (`1`–`5`); `New` alone means 1. Anything else — `0`, `-1`, `6`, `2.5`, `two`, or more
+   than one word after `New` — fails with, and changes nothing:
+   `ERROR: "New" takes a whole number from 1 to 5 (got "<text>"). Usage: New [1-5]`
+2. Take the file lock (see *File lock while executing a question*) and re-read `TWEAKS_FILE`.
+3. Work out the **next number** (see *The tweak format*): the highest TWEAK number anywhere in the file plus one,
+   whatever position that tweak holds and whether or not it is resolved.
+4. Append `<count>` templates at the end of the file, each preceded by a blank line, using the template from
+   *Appending the next tweak's template* with each line ending with two spaces, numbered consecutively from the
+   next number (`New 3` after `TWEAK12` → `TWEAK13`, `TWEAK14`, `TWEAK15`). Add them even when an untouched template
+   already exists — the developer asked for them. Update `Last updated` once.
+5. Release the lock and log:
+
+```
+Template added: TWEAK13, TWEAK14 — at the end of <tweaks_file_directory>/<tweaks_file_name>
+  Write each requirement, then tick Ready for Implementation when it is ready.
+```
+
+   then print the status summary.
+
 ### Operating Constraints
 
 - **Never overwrite an existing tweak file.** Its only mutable parts are the Record timestamps, the checkbox
@@ -470,12 +526,16 @@ When the last open tweak is closed by either question, add:
   missing number or title.
 - **Lock while writing.** Hold `<tweaks_file_name>.lock` while a question changes the tweak file, make only targeted
   edits, and always release the lock — on success or on error.
-- **One tweak at a time.** The three questions always act on the first open tweak, and each tweak is recommended,
+- **One tweak at a time.** The first three questions always act on the first open tweak marked
+  `Ready for Implementation`, and each tweak is recommended,
   recorded, applied and checked off before the next is read; do not skip ahead unless the developer names a
   different tweak explicitly (`TWEAK###`). A tweak with a single recommendation is applied without waiting; one
   with options or clarification questions always stops the run for the developer.
 - **Surgical changes.** Every changed line traces to the tweak that motivated it. No refactoring of adjacent
-  code, no cleanup, no comments that describe behavior or cite tweak ids.
+  code and no cleanup. A comment may cite the tweak's id, following the codebase's existing habit and the
+  tweak-id exception to Constitution Principle VI; such a comment must also name the spec folder where the tweak
+  is recorded (`tweaks_file_directory`), e.g. `// TWEAK142: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details`,
+  and must not narrate what the code does.
 - **Tests are the proof** — except where the run is postponed. *Tweak* is not done until the tests
   that cover the tweak pass; say so with the numbers, and report failures verbatim rather than paraphrasing
   them. A tweak whose `Run Tests` box is not ticked is the exception: its tests are still written, but no suite
@@ -504,3 +564,7 @@ When the last open tweak is closed by either question, add:
 | `Accept as-is` | Marks the next open tweak `[-] Resolved (accepted as-is)` with an "accepted as-is" resolution line. |
 | `TWEAK007` then `Accept` | Acts on TWEAK007 regardless of its position. |
 | `Next` (nothing open) | `All tweaks resolved. Add TWEAK### to specs/018-TAB-BAR/tweaks.md if there are more tweaks.` |
+| `Next` (TWEAK04 open but not ready, TWEAK06 open and ready) | Passes over TWEAK04 and works on TWEAK06. |
+| `New` (highest tweak TWEAK12, anywhere in the file) | Appends an empty `## TWEAK13 <short title here>` with `Ready for Implementation`, `Resolved` and `Run Tests` unticked at the end of the file. |
+| `New 3` (highest tweak TWEAK12) | Appends `TWEAK13`, `TWEAK14` and `TWEAK15`, each an empty template, at the end of the file. |
+| `New 6`, `New 0`, `New two` | `ERROR: "New" takes a whole number from 1 to 5 (got "6"). Usage: New [1-5]` — nothing is changed. |

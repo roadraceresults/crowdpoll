@@ -474,3 +474,26 @@ describe("source maps", () => {
     expect(existsSync(mapsDir)).toBe(false);
   });
 });
+
+// TWEAK184: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("a page edited while the server runs (TWEAK184)", () => {
+  it("is read again once its file changes, and kept while it does not", async () => {
+    const { mkdtempSync, writeFileSync, utimesSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const dir = mkdtempSync(path.join(tmpdir(), "tweak184-"));
+    try {
+      const page = path.join(dir, "page.html");
+      writeFileSync(page, "<html><head></head><body>first</body></html>");
+      utimesSync(page, new Date(2026, 0, 1), new Date(2026, 0, 1));
+      const serving = createAssetServing(dir, { spaces: undefined });
+      expect(serving.pageHtml("page.html")).toContain("first");
+      writeFileSync(page, "<html><head></head><body>second</body></html>");
+      utimesSync(page, new Date(2026, 0, 1), new Date(2026, 0, 1));
+      expect(serving.pageHtml("page.html")).toContain("first");
+      utimesSync(page, new Date(2026, 0, 2), new Date(2026, 0, 2));
+      expect(serving.pageHtml("page.html")).toContain("second");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

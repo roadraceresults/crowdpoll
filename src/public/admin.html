@@ -67,6 +67,9 @@
           <!-- FIX010: the page is a set of views — Newest, Awaiting Approval, Rejected,
                Search — each with its own list; Create New Poll sits outside them and
                opens the new poll on Newest. -->
+          <!-- TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The toolbar and the view tabs stay
+               under the site's fixed bars while the poll list scrolls. -->
+          <div class="admin-head" id="adminHead">
           <div class="admin-toolbar">
             <a href="/" class="admin-back-link back-arrow" aria-label="Back to the home page">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -83,6 +86,7 @@
             <button class="tab" type="button" data-tab="rejected">Rejected</button>
             <button class="tab" type="button" data-tab="search">Search</button>
           </nav>
+          </div>
 
           <div class="admin-search-toggle-row" hidden>
             <button class="admin-search-toggle" id="adminSearchToggle" type="button" aria-expanded="true" aria-controls="adminSearchForm">

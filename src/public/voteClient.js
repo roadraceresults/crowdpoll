@@ -7,7 +7,8 @@
 (function () {
   "use strict";
 
-  const QUEUED_NOTICE = "Your vote is queued and will be processed as soon as possible.";
+  // TWEAK178: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  const QUEUED_NOTICE = "Your vote is queued. It will be cast ASAP.";
   const RETRY_MESSAGE = "Your vote could not be recorded. Please try again.";
   let nextAllowedAt = 0;
 

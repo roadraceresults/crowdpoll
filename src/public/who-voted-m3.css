@@ -123,3 +123,57 @@
 .who-voted-table tbody:nth-of-type(even){ background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control); }
 .who-voted-table .who-voted-group{ font-weight:var(--md-sys-typescale-title-small-weight); }
 .who-voted-date{ white-space:nowrap; }
+
+/* TWEAK143: the phone's list (https://m3.material.io/components/lists): one group per voter or choice, a subheader
+   (title-small) with the date or the voter count at its end, then its lines (body-medium), a divider between groups.
+   Names and choices take the full width and wrap between words. */
+.who-voted-list,
+.who-voted-list-items{
+  list-style:none;
+  margin:0;
+  padding:0;
+}
+.who-voted-list{
+  font-family:var(--crowdpoll-branding-labels-font);
+  color:var(--md-sys-color-on-surface);
+  overflow-wrap:break-word;
+}
+.who-voted-list-group{
+  padding:8px;
+  border-top:1px solid var(--md-sys-color-outline-variant);
+}
+.who-voted-list-group:nth-child(even){ background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control); }
+.who-voted-list-header{
+  display:flex;
+  align-items:baseline;
+  gap:16px;
+  margin:0 0 4px;
+  font-size:var(--md-sys-typescale-title-small-size);
+  font-weight:var(--md-sys-typescale-title-small-weight);
+  line-height:var(--md-sys-typescale-title-small-line-height);
+  letter-spacing:var(--md-sys-typescale-title-small-tracking);
+}
+.who-voted-list-item{
+  display:flex;
+  align-items:baseline;
+  gap:16px;
+  padding:2px 0 2px 16px;
+  font-size:var(--md-sys-typescale-body-medium-size);
+  line-height:var(--md-sys-typescale-body-medium-line-height);
+  letter-spacing:var(--md-sys-typescale-body-medium-tracking);
+}
+.who-voted-list-title,
+.who-voted-list-text{
+  flex:1;
+  min-width:0;
+}
+.who-voted-list-date,
+.who-voted-list-count{
+  flex:none;
+  white-space:nowrap;
+  font-size:var(--md-sys-typescale-body-small-size);
+  font-weight:var(--md-sys-typescale-body-small-weight);
+  line-height:var(--md-sys-typescale-body-small-line-height);
+  letter-spacing:var(--md-sys-typescale-body-small-tracking);
+  color:var(--md-sys-color-on-surface-variant);
+}

@@ -135,7 +135,7 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
     expect(floatText(card!)).toBe(boxText(card!, ".card-back"));
   });
 
-  it("moves its bottom to the voting face's box when the card turns, and again when the turn ends (TWEAK103)", async () => {
+  it("moves its bottom to 4px above the voting face's box (TWEAK147) when the card turns, and again when the turn ends (TWEAK103)", async () => {
     const [card] = await mountCards([poll(3)]);
     await readMore(card!);
     const panel = floatOf(card!)!;
@@ -150,12 +150,12 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
     await home!.settle();
     const flip = card!.element.querySelector<HTMLElement>(".card-flip")!;
     if (!flip.classList.contains("is-flipped")) return;
-    expect(panel.style.top).toBe("20px");
+    expect(panel.style.top).toBe("16px");
     back.getBoundingClientRect = () => rect(1070, 1130);
     const ended = new home!.window.Event("transitionend") as Event & { propertyName?: string };
     Object.defineProperty(ended, "propertyName", { value: "transform" });
     flip.dispatchEvent(ended);
-    expect(panel.style.top).toBe("30px");
+    expect(panel.style.top).toBe("26px");
   });
 
   it("closes when the card returns from its voting face (TWEAK104)", async () => {
@@ -322,6 +322,7 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
     Object.defineProperty(card!.element, "offsetHeight", { configurable: true, value: 400 });
     Object.defineProperty(panel, "offsetHeight", { configurable: true, value: 100 });
     await readMore(card!);
-    expect(panel.style.top).toBe("50px");
+    // TWEAK147: its bottom 4px above the box's bottom (150 - 100 - 4).
+    expect(panel.style.top).toBe("46px");
   });
 });

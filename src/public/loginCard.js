@@ -32,12 +32,12 @@
   /* What a provider login that came back to /login?error=<code> says (C2). */
   var PROVIDER_ERRORS = {
     "not-launched": NOT_LAUNCHED_MESSAGE,
-    access_denied: "Login was cancelled.",
+    access_denied: "Log in was cancelled.", // TWEAK216
     account_not_linked: "An account already uses this email address. Log in the way you usually do.",
     email_not_found: "CrowdPoll needs your email address to sign you in; try another way.",
     email_is_missing: "CrowdPoll needs your email address to sign you in; try another way."
   };
-  var PROVIDER_FAILED = "Login with that provider failed. Please try again.";
+  var PROVIDER_FAILED = "Log in with that provider failed. Please try again."; // TWEAK216: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 
   var MS_PER_DAY = 86400000;
   var MS_PER_HOUR = 3600000;
@@ -87,13 +87,14 @@
     var mode = config.signinMethod;
     var oauth = mode === "oauth";
 
+    // TWEAK215: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     var card = window.CardShell.mount(main, {
-      title: "Login",
+      title: "Log in",
       signin: true,
       subtitle: oauth
         ? ["Log in with your Google, Apple, Microsoft or Amazon account."]
         : mode === "both"
-          ? ["Log in with a provider,", "or we email you a one-time login link."]
+          ? ["Log in with a provider in one step,", "or enter your email address and we will send you a Log in link."]
           : ["We email you a one-time login link."],
       note: "We do not store passwords.",
       closeHref: "/"
@@ -118,7 +119,7 @@
         kept = null;
         return;
       }
-      card.body.appendChild(el("div", "oauth-divider")).textContent = "or";
+      card.body.appendChild(el("div", "oauth-divider")).textContent = "OR"; // TWEAK215
     }
     renderNative(card, stayChoice, mode !== "both");
   }
@@ -261,15 +262,39 @@
     /* One way in: an address with no account is emailed a link that creates it,
        so the card tells newcomers so instead of leading to Create Account. */
     var newHint = el("p", "card-shell-hint login-new-hint");
-    newHint.textContent = "New to CrowdPoll? Enter your email and we'll send you a link to create your account.";
+    // TWEAK215: its question on a line of its own; the provider buttons are named only when there are some.
+    newHint.append(document.createTextNode("New to CrowdPoll.vote?"), document.createElement("br"));
+    if (emailOnly) {
+      newHint.append(document.createTextNode("Enter your email address and we will send you a link to create your account."));
+    } else {
+      // TWEAK219: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. "or enter …" on a line of its own.
+      newHint.append(document.createTextNode("Use one of the provider buttons above to create an account,"), document.createElement("br"),
+        document.createTextNode("or enter your email address and we will send you a link to create your account."));
+    }
 
     form.append(label, input, newHint);
+
+    // TWEAK221: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The address's refusal ("invited
+    // testers only") shows under the Email address field's line, not under the button; it is placed only while shown,
+    // and goes when the address is edited or sent again.
+    var fieldError = el("p", "card-shell-status error login-field-error");
+    fieldError.setAttribute("role", "alert");
+    function showFieldError(message) {
+      fieldError.textContent = message;
+      input.after(fieldError);
+    }
+    function hideFieldError() {
+      fieldError.textContent = "";
+      fieldError.remove();
+    }
+    input.addEventListener("input", hideFieldError);
     if (emailOnly) form.append(stayLabel);
     var homepage = window.CardShell.hiddenField(form);
     card.body.appendChild(form);
 
     var action;
-    action = card.addAction("Email a login link", function (status) {
+    action = card.addAction("Email a Log in link", function (status) { // TWEAK215
+      hideFieldError(); // TWEAK221
       return fetch("/api/auth/request-login-link", {
         method: "POST",
         headers: Object.assign({ "Content-Type": "application/json" }, checkHeaders()),
@@ -293,6 +318,12 @@
           if (refused(r.body)) {
             kept = { email: input.value, stay: stay.checked };
             gated();
+            return;
+          }
+          if (r.body.code === NOT_LAUNCHED_ERROR) { // TWEAK221: under the field
+            status.textContent = "";
+            status.className = "card-shell-status";
+            showFieldError(r.body.error || NOT_LAUNCHED_MESSAGE);
             return;
           }
           if (r.res.status === 429 && r.body.nextAllowedAt) {

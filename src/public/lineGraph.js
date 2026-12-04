@@ -105,6 +105,7 @@
     state.noteEl.hidden = false;
     state.readoutEl.hidden = true;
     state.legendEl.hidden = true;
+    state.hintEl.hidden = true;
     state.showAllEl.hidden = true;
     state.scalesEl.hidden = true;
     state.graphEl.replaceChildren();
@@ -159,6 +160,7 @@
     const focused = state.legendEl.contains(document.activeElement) ? document.activeElement.dataset.choiceId : null;
     state.readoutEl.hidden = false;
     state.legendEl.hidden = false;
+    state.hintEl.hidden = false;
     // A browser may report the focused entry's removal as focus leaving the graph.
     state.rebuildingLegend = true;
     state.legendEl.replaceChildren();
@@ -585,6 +587,9 @@
     state.readoutEl.append(state.readoutTimeEl, state.totalEl);
     state.legendEl = el('div', 'line-graph-legend');
     state.legendEl.hidden = true;
+    // TWEAK148: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    state.hintEl = el('p', 'line-graph-hint', 'Click any label to highlight that choice');
+    state.hintEl.hidden = true;
     state.showAllEl = el('button', 'line-graph-show-all');
     state.showAllEl.type = 'button';
     state.showAllEl.hidden = true;
@@ -618,6 +623,7 @@
       state.noteEl,
       state.readoutEl,
       state.legendEl,
+      state.hintEl,
       state.graphEl,
       controls,
       state.liveEl

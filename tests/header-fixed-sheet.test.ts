@@ -12,6 +12,19 @@ describe("the header-fixed sheet", () => {
     expect(flat(sheet)).toContain(".tab-bar-wrap{ top:var(--fixed-chrome-height-header,0px);");
   });
 
+  // TWEAK152: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
+  it("lifts the Tab Bar above the maximized card's Share and Follow, the back arrow and the header while its menu or a dropdown is open", () => {
+    expect(sheet).toContain(".tab-bar-wrap:has(> .tab-menu:not([hidden])){ z-index:42; }");
+    const lifted = (css: string) => [...css.matchAll(/z-index:(\d+)/g)].map((m) => Number(m[1]));
+    const others = [
+      ...lifted(readFileSync(path.resolve("src/public/back-arrow-m3.css"), "utf8")),
+      ...lifted(readFileSync(path.resolve("src/public/back-to-top-m3.css"), "utf8"))
+    ];
+    const actions = /\.maximized-actions\{[^}]*z-index:(\d+)/.exec(readFileSync(path.resolve("src/public/phone-card-m3.css"), "utf8"));
+    expect(Number(actions![1])).toBeLessThan(42);
+    for (const value of others) expect(value).toBeLessThan(42);
+  });
+
   it("keeps the header's and the Tab Bar's confined column matching .container's own", () => {
     expect(sheet).toContain("max-width:var(--max-width);");
     expect(sheet).toContain("margin:0 auto;");

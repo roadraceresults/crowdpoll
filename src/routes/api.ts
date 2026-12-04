@@ -560,7 +560,9 @@ export function createApiRouter(deps: ApiDeps): Router {
         res.status(404).json({ error: INVALID_LINK });
         return;
       }
-      res.json({ email: link.email, requestedAt: link.requestedAt.toISOString() });
+      // TWEAK225: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The link is being opened on another
+      // browser or device than the one that asked for it, so the address is masked, as on the other link cards.
+      res.json({ email: mailer.maskAddress(link.email), requestedAt: link.requestedAt.toISOString() });
     })
   );
 

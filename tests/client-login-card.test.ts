@@ -5,6 +5,8 @@
  * a hint tells newcomers that the same field creates their account (an unknown address is emailed a
  * create-account link). In oauth mode there is no email field, so no hint.
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { startTestContext, type TestContext } from "./helpers/setup.js";
 import { openPage, type BrowserPage } from "./helpers/browser.js";
@@ -39,7 +41,10 @@ async function createAccount(ctx: TestContext, query = ""): Promise<BrowserPage>
 const lines = (p: BrowserPage) => [...p.document.querySelectorAll(".card-shell-subtitle-line")].map((n) => n.textContent);
 const note = (p: BrowserPage) => p.document.querySelector(".card-shell-subtitle-note")?.textContent;
 const foot = (p: BrowserPage) => p.document.querySelector(".card-shell-foot");
-const NEW_HINT = "New to CrowdPoll? Enter your email and we'll send you a link to create your account.";
+// TWEAK215: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The question, a line break, then the rest.
+const NEW_HINT = "New to CrowdPoll.vote?Enter your email address and we will send you a link to create your account.";
+// TWEAK219: three lines, so no space after "account,".
+const NEW_HINT_BOTH = "New to CrowdPoll.vote?Use one of the provider buttons above to create an account,or enter your email address and we will send you a link to create your account.";
 const newHint = (p: BrowserPage) => p.document.querySelector("#login-form .login-new-hint");
 
 function expectBadge(p: BrowserPage): void {
@@ -113,7 +118,7 @@ describe("native mode", () => {
   it("the header offers a guest Log In only", async () => {
     page = await login(ctx);
     const header = page.document.getElementById("header-actions") as HTMLElement;
-    expect([...header.querySelectorAll(".btn-header-ghost, .btn-header-primary")].map((b) => b.textContent)).toEqual(["Log In"]);
+    expect([...header.querySelectorAll(".btn-header-ghost, .btn-header-primary")].map((b) => b.textContent)).toEqual(["Log in"]);
   });
 });
 
@@ -129,10 +134,15 @@ describe("both mode", () => {
   it("the Login card names both ways in two lines and has the newcomers' hint, no Create account line", async () => {
     page = await login(ctx);
     expectBadge(page);
-    expect(lines(page)).toEqual(["Log in with a provider,", "or we email you a one-time login link."]);
+    expect(lines(page)).toEqual(["Log in with a provider in one step,", "or enter your email address and we will send you a Log in link."]);
     expect(note(page)).toBe("We do not store passwords.");
     expect(foot(page)).toBeNull();
-    expect(newHint(page)?.textContent).toBe(NEW_HINT);
+    expect(newHint(page)?.textContent).toBe(NEW_HINT_BOTH);
+    expect(newHint(page)?.querySelectorAll("br")).toHaveLength(2); // TWEAK219
+    // TWEAK215
+    expect(page.document.querySelector("h1")?.textContent).toBe("Log in");
+    expect(page.document.querySelector(".oauth-divider")?.textContent).toBe("OR");
+    expect([...page.document.querySelectorAll(".card-shell-actions button")].map((b) => b.textContent)).toContain("Email a Log in link");
   });
 });
 
@@ -152,5 +162,63 @@ describe("oauth mode", () => {
     expect(note(page)).toBe("We do not store passwords.");
     expect(foot(page)).toBeNull();
     expect(page.document.querySelector(".login-new-hint")).toBeNull();
+  });
+});
+
+// TWEAK215: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the Log in card's sheet (TWEAK215)", () => {
+  it("sets OR larger, in the title font (TWEAK218), and halves the space around the Stay logged in row, twice (TWEAK224)", () => {
+    const css = readFileSync(path.join(process.cwd(), "src/public/card-shell-m3.css"), "utf8");
+    expect(css).toContain(".card-shell-body .oauth-divider{ font-family:var(--crowdpoll-branding-title-font); font-size:1.5em; line-height:1.2; }"); // TWEAK218
+    expect(css).toContain(".card-shell-body > label.checkbox:has(+ .login-terms-line){ margin-top:-6px; }");
+    expect(css).toContain('.card-shell-body > label.checkbox:has(+ .login-terms-line) input[type="checkbox"]{ margin-block:2px; }');
+    expect(css).toContain(".card-shell-body > label.checkbox + .login-terms-line{ margin-top:4px; }");
+    const phone = readFileSync(path.join(process.cwd(), "src/public/phone-m3.css"), "utf8");
+    expect(phone).toContain(".card-shell-body > label.checkbox:has(+ .login-terms-line){ min-height:34px; }");
+  });
+});
+
+// TWEAK220: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the Log in card's subtitle weight (TWEAK220)", () => {
+  it("sets the sign-in cards' subtitle at weight 400 (TWEAK226; 300 before), and no phone rule changes it", () => {
+    const css = readFileSync(path.join(process.cwd(), "src/public/card-shell-m3.css"), "utf8");
+    expect(css).toContain(".card-viewport.card-shell-viewport .card-shell-face.card-shell-signin .card-shell-subtitle{ font-weight:400; }");
+    const phone = readFileSync(path.join(process.cwd(), "src/public/phone-m3.css"), "utf8");
+    expect(phone).not.toMatch(/card-shell-subtitle[^{]*\{[^}]*font-weight/);
+  });
+});
+
+// TWEAK222: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the Log in card's Email address field on a phone (TWEAK222)", () => {
+  it("is half as tall as the phone's other card fields, after their rule", () => {
+    const phone = readFileSync(path.join(process.cwd(), "src/public/phone-m3.css"), "utf8");
+    const rule = '.card-shell-body #login-form input[type="email"]{ min-height:32px; }';
+    expect(phone).toContain(rule);
+    expect(phone.indexOf(rule)).toBeGreaterThan(phone.indexOf("min-height:64px;"));
+  });
+});
+
+// TWEAK223: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the provider buttons' height (TWEAK223)", () => {
+  it("is 75% of what it was: 33px, and 42px on a phone, which still reaches 50px to tap", () => {
+    const css = readFileSync(path.join(process.cwd(), "src/public/card-shell-m3.css"), "utf8");
+    const button = css.slice(css.indexOf(".card-shell-body .oauth-button{")).split("}")[0]!;
+    expect(button).toContain("height:33px;");
+    expect(button).toContain("border-radius:16.5px;");
+    const phone = readFileSync(path.join(process.cwd(), "src/public/phone-m3.css"), "utf8");
+    expect(phone).toContain(".card-shell-body .oauth-button{ position:relative; height:42px; border-radius:21px; }");
+    expect(phone).toContain(".card-shell-body .oauth-button::after{ content:''; position:absolute; inset:-4px 0; }");
+  });
+});
+
+// TWEAK226: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the Log in card's subtitle lines (TWEAK226)", () => {
+  it("are the size of the passwords line, and a phone sets both alike", () => {
+    const css = readFileSync(path.join(process.cwd(), "src/public/card-shell-m3.css"), "utf8");
+    expect(css).toContain(".card-shell-signin .card-shell-subtitle-line{ font-size:var(--md-sys-typescale-body-small-size); line-height:var(--md-sys-typescale-body-small-line-height); }");
+    const note = css.slice(css.indexOf(".card-shell-subtitle-note{")).split("}")[0]!;
+    expect(note).toContain("font-size:var(--md-sys-typescale-body-small-size);");
+    const phone = readFileSync(path.join(process.cwd(), "src/public/phone-m3.css"), "utf8");
+    expect(phone).toMatch(/\.card-shell-face \.card-shell-subtitle-line,\s*\.card-shell-face \.card-shell-subtitle-note\{/);
   });
 });

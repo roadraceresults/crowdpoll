@@ -73,6 +73,17 @@
   color:var(--md-sys-color-on-surface);
 }
 .line-graph-legend[hidden]{ display:none; }
+
+/* TWEAK148: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details. */
+.line-graph-hint{
+  margin:2px 0 0;
+  font-family:var(--crowdpoll-branding-labels-font);
+  font-size:var(--md-sys-typescale-label-small-size);
+  line-height:var(--md-sys-typescale-label-small-line-height);
+  font-style:italic;
+  color:var(--md-sys-color-on-surface-variant);
+}
+.line-graph-hint[hidden]{ display:none; }
 /* While lineGraph.js reads the entries' own widths: one row, nothing shrunk. */
 .line-graph-legend.is-measuring{
   grid-template-rows:auto;

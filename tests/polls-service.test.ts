@@ -232,7 +232,7 @@ describe("replaceChoices (006-poll-choices-editor FR-004-008)", () => {
 describe("createDefaultPoll (FR-036 AC1)", () => {
   it("matches the documented defaults", () => {
     const poll = createDefaultPoll(new Date("2026-01-01T00:00:00Z"));
-    expect(poll.title).toBe("New Poll 2026-01-01 00:00:00");
+    expect(poll.title).toBe(""); // TWEAK204: no title until one is given
     expect(poll.subtitle).toBe("");
     expect(poll.choiceMode).toBe("Single-Choice Poll");
     expect(poll.voteMutability).toBe("Dynamic-Vote Poll");

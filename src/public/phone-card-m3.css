@@ -48,6 +48,17 @@
   .card-face .poll-title-row:is(.has-share, .has-bookmark){ min-height:40px; }
   .card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle{ padding-right:48px; }
   .card-face .poll-title-row.has-share.has-bookmark + .poll-subtitle{ padding-right:112px; }
+  /* TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The pencil, 48px, one 64px step inside
+     Share (and Follow). */
+  .card-face .poll-title-wrap .poll-title-row .edit-poll-link{ top:calc(100% + 2px + (var(--subtitle-line) - 48px) / 2); right:-8px; width:48px; height:48px; }
+  .card-face .poll-title-wrap .poll-title-row:is(.has-share, .has-bookmark) .edit-poll-link{ right:56px; }
+  .card-face .poll-title-wrap .poll-title-row.has-share.has-bookmark .edit-poll-link{ right:120px; }
+  .card-face .poll-title-row .edit-poll-icon{ width:28px; height:28px; }
+  .card-face .poll-title-row.has-edit{ min-height:40px; }
+  .card-face .poll-title-row.has-edit + .poll-subtitle{ padding-right:48px; }
+  .card-face .poll-title-row.has-edit:is(.has-share, .has-bookmark) + .poll-subtitle{ padding-right:112px; }
+  .card-face .poll-title-row.has-edit.has-share.has-bookmark + .poll-subtitle{ padding-right:176px; }
+  .card-face .poll-title-row.has-edit + .poll-subtitle:empty{ display:block; }
   .card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle:empty{ display:block; }
   .card-face .bookmark-btn svg,
   .card-face .share-btn svg,
@@ -87,14 +98,18 @@
   .maximized-card-flip .card-face .result-row.is-phone{ cursor:default; }
   .maximized-card-flip .card-face .result-row.is-phone.is-votable{ cursor:pointer; }
   .card-face .result-row.is-phone .result-fill{ border-radius:10px; }
-  .card-face .result-row.is-phone{ --bar-font-size:calc(var(--md-sys-typescale-label-large-size) * 1.25); }
-  .maximized-card-flip .card-face .result-row.is-phone{ --bar-font-size:calc(var(--md-sys-typescale-label-large-size) * 1.125); }
+  .card-face .result-row.is-phone{ --bar-font-size:calc(var(--md-sys-typescale-label-large-size) * 1.2); }
   .card-face .result-row.is-phone > .result-label,
   .card-face .result-row.is-phone > .result-pct,
   .card-face .result-row.is-phone .result-ink-on-fill > *{ line-height:var(--md-sys-typescale-label-large-line-height); }
   .card-face .vote-row.is-phone > .vote-label{
     font-size:calc(var(--md-sys-typescale-label-large-size) * 1.25);
     line-height:var(--md-sys-typescale-label-large-line-height);
+  }
+  /* TWEAK196: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The ballot's label size on the grid; the
+     rule above stays the maximized view's. */
+  .card-flip:not(.maximized-card-flip) .card-face .vote-row.is-phone > .vote-label{
+    font-size:calc(var(--md-sys-typescale-label-large-size) * 1);
   }
   .card-face .result-row.is-phone .result-label.is-truncated,
   .card-face .vote-row.is-phone .vote-label.is-truncated{ line-height:inherit; align-content:center; }
@@ -104,6 +119,8 @@
   .card-face .more-item > .add-own-btn{ margin-right:auto; }
   .card-face :is(.results-list, .voting-list) > .more-item.is-top-row{ margin-block:-8px -4px; }
   .card-face .more-item.is-top-row > .add-own-btn{ margin-right:0; }
+  /* TWEAK168: in the grid's foot, the drawn 32px button starts at its column's top and stands 4px over the line under it. */
+  .card-flip:not(.maximized-card-flip) .card-face .card-foot :is(.add-own-btn, .more-row){ margin:-8px 0 -4px; }
   .card-viewport > .add-own-float{ padding-left:32px; }
   /* TWEAK108: a 48px tap target drawing a Log In shaped button 32px tall, as wide as its label, at the row's right. */
   .card-face .more-row,
@@ -142,6 +159,9 @@
     box-shadow:inset 0 0 0 3px var(--crowdpoll-color-control), inset 0 0 0 5px var(--crowdpoll-color-on-control);
     pointer-events:none;
   }
+  /* TWEAK175: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Add your own choice has no white inner ring
+     at rest, on the grid and maximized; keyboard focus still draws its ring (below). */
+  .card-face .add-own-btn::before{ box-shadow:none; }
   .card-face .more-row:focus-visible,
   .card-face .show-all-row:focus-visible,
   .card-face .add-own-btn:focus-visible{ outline:none; }
@@ -149,12 +169,11 @@
   .card-face .show-all-row:focus-visible::before,
   .card-face .add-own-btn:focus-visible::before{ box-shadow:inset 0 0 0 2px var(--crowdpoll-color-control), inset 0 0 0 5px var(--crowdpoll-color-on-control); }
 
-  .card-face .vote-row.is-phone{
-    border-block:4px solid transparent;
-    border-radius:14px;
-    background-clip:padding-box;
-  }
-  .card-face .vote-row.is-phone::before{ inset:0; border-radius:10px; }
+  /* TWEAK171: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The row has the same round 8px corners as
+     on other devices. TWEAK198: and no transparent tap borders: as a results bar, the row is tapped where it is drawn,
+     the rows standing apart by the bar spacing (pollCard.js phoneVoteLayout). */
+  .card-face .vote-row.is-phone{ border-radius:8px; }
+  .card-face .vote-row.is-phone::before{ inset:0; border-radius:8px; }
 
   .card-face .actions{ gap:16px; min-height:48px; }
   .card-front .actions:not(:has(> :not([hidden]))){ display:none; }
@@ -194,16 +213,22 @@
 
   .card-face .card-foot{ margin-top:0px; }
   .card-face .poll-totals,
+  .card-face .poll-not-yet-voted,
+  .card-face .poll-initialized-message,
   .card-face .poll-voted,
   .card-face .poll-vote-notice,
   .card-flip:not(.maximized-card-flip) .card-face .poll-totals,
+  .card-flip:not(.maximized-card-flip) .card-face .poll-not-yet-voted,
   .card-flip:not(.maximized-card-flip) .card-face .poll-voted{
     margin:0;
     font-size:var(--md-sys-typescale-body-small-size);
     line-height:var(--md-sys-typescale-body-small-line-height);
   }
 
-  .maximized-card-grid{ display:block; padding-top:12px; }
+  /* TWEAK172: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The card 12px under the icon row's 30px
+     line (the Search field's, 8px under the Tab Bar's bevel), the content's top being 18px under the fixed chrome. */
+  .maximized-card-grid{ display:block; margin-top:calc(var(--fixed-chrome-height-tabs, 0px) + var(--tab-bar-bevel-height) + 8px + 30px + 12px - var(--fixed-chrome-height, 0px) - 18px); padding-top:0; }
+  .search-tab-form ~ .maximized-card-grid{ margin-top:0; }
   .maximized-card-viewport{ min-width:0; perspective-origin:50% 320px; }
   .maximized-card-flip:not(.is-flipped) .card-back,
   .maximized-card-flip.is-flipped .card-front{ position:absolute; inset:0 0 auto 0; height:auto; }
@@ -222,17 +247,20 @@
   .maximized-graph{ background:var(--paper-raised); border-radius:var(--md-sys-shape-corner-medium); }
   .maximized-actions{
     position:sticky;
-    top:calc(var(--fixed-chrome-height-tabs, 0px) + 15px);
+    /* TWEAK172: centred on the icon row's line (8px under the bevel, then half the 30px field, less half its 50px), and
+       out of the flow: it starts 52px above the card, whose top is the line's bottom plus 12px. */
+    top:calc(var(--fixed-chrome-height-tabs, 0px) + var(--tab-bar-bevel-height) + 8px + 15px - 25px);
     z-index:40;
     display:flex;
     align-items:center;
     justify-content:flex-end;
     gap:4px;
-    min-height:50px;
-    margin:calc(var(--fixed-chrome-height-tabs, 0px) - var(--fixed-chrome-height, 0px) - 15px) -8px 12px 54px;
+    height:50px;
+    margin:-52px -8px 2px 54px;
     pointer-events:none;
   }
-  .maximized-actions > button{
+  .maximized-actions > button,
+  .maximized-actions > .maximized-edit{
     display:inline-flex;
     align-items:center;
     justify-content:center;
@@ -246,16 +274,19 @@
     cursor:pointer;
     pointer-events:auto;
   }
-  .maximized-actions > button[hidden]{ display:none; }
-  .maximized-actions > button svg{ width:28px; height:28px; }
-  .maximized-actions > button:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:-3px; }
+  .maximized-actions > button[hidden],
+  .maximized-actions > .maximized-edit[hidden]{ display:none; }
+  .maximized-actions > button svg,
+  .maximized-actions > .maximized-edit svg{ width:28px; height:28px; }
+  .maximized-actions > button:focus-visible,
+  .maximized-actions > .maximized-edit:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:-3px; }
   .maximized-follow .watch-icon--on,
   .maximized-follow[aria-pressed="true"] .watch-icon--off{ display:none; }
   .maximized-follow[aria-pressed="true"] .watch-icon--on{ display:block; }
-  .maximized-card-viewport .maximized-card-flip .card-face .poll-title-row :is(.share-btn, .bookmark-btn){ display:none; }
-  .maximized-card-flip .card-face .poll-title-row:is(.has-share, .has-bookmark){ min-height:0; }
-  .maximized-card-flip .card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle{ padding-right:0; }
-  .maximized-card-flip .card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle:empty{ display:none; }
+  .maximized-card-viewport .maximized-card-flip .card-face .poll-title-row :is(.share-btn, .bookmark-btn, .edit-poll-link){ display:none; }
+  .maximized-card-flip .card-face .poll-title-row:is(.has-share, .has-bookmark, .has-edit){ min-height:0; }
+  .maximized-card-flip .card-face .poll-title-row:is(.has-share, .has-bookmark, .has-edit) + .poll-subtitle{ padding-right:0; }
+  .maximized-card-flip .card-face .poll-title-row:is(.has-share, .has-bookmark, .has-edit) + .poll-subtitle:empty{ display:none; }
   .maximized-card-flip .card-face .poll-title-wrap:has(> .extras-tabs){ padding-bottom:0; border-bottom:2px solid var(--md-sys-color-on-surface); }
   .extras-tabs{
     display:flex;

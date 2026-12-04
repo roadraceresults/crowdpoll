@@ -117,7 +117,7 @@ describe("the accept page (C5)", () => {
     const accept = actionButton(page, "Accept");
     expect(accept.getAttribute("aria-disabled") === "true" || accept.disabled).toBe(true);
     expect(accept.classList.contains("btn-text")).toBe(false);
-    expect(actionButton(page, "Log Out").classList.contains("btn-text")).toBe(true);
+    expect(actionButton(page, "Log out").classList.contains("btn-text")).toBe(true);
     tick(page);
     expect(accept.getAttribute("aria-disabled") === "true" || accept.disabled).toBe(false);
     const sent = capture(page, "/api/legal/accept-terms");

@@ -93,7 +93,7 @@ describe("the Create Account card opened from the emailed link", () => {
     await page.settle();
     expect(page.document.body.textContent).toContain("Log in as j•••@gmail.com.");
     expect(page.document.getElementById("terms")).toBeNull();
-    expect(actionButton(page).textContent).toBe("Log In");
+    expect(actionButton(page).textContent).toBe("Log in");
     expect(actionButton(page).disabled).toBe(false);
   });
 

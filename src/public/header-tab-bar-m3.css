@@ -35,7 +35,8 @@
   gap:0;
   align-items:stretch;
 }
-.tab-bar .tab{
+.tab-bar .tab,
+.tab-bar .tab-group-btn{
   position:relative;
   overflow:hidden;
   height:48px;
@@ -50,12 +51,14 @@
   line-height:var(--md-sys-typescale-title-small-line-height);
   letter-spacing:var(--md-sys-typescale-title-small-tracking);
 }
-.tab-bar .tab.is-active{
+.tab-bar .tab.is-active,
+.tab-bar .tab-group-btn.is-active{
   background:none;
   color:var(--tab-active-text);
 }
 .tab-bar .tab:hover:not(.is-active):not(:disabled):not([aria-disabled="true"]){ background:none; }
-.tab-bar .tab.is-active::after{
+.tab-bar .tab.is-active::after,
+.tab-bar .tab-group-btn.is-active::after{
   content:'';
   position:absolute;
   left:0;
@@ -81,14 +84,16 @@
   scroll-padding:0 16px;
   overscroll-behavior-x:contain;
 }
-#tabBar .tab{
+#tabBar .tab,
+#tabBar .tab-group-btn{
   flex-direction:column;
   justify-content:center;
   min-width:90px;
   height:64px;
   gap:2px;
 }
-#tabBar .tab .tab-icon{ width:24px; height:24px; }
+#tabBar .tab .tab-icon,
+#tabBar .tab-group-btn .tab-icon{ width:24px; height:24px; }
 .tab-bar-wrap.has-tabs-before #tabBar{
   -webkit-mask-image:linear-gradient(to right, transparent 0, #000 var(--tab-fade, 24px));
   mask-image:linear-gradient(to right, transparent 0, #000 var(--tab-fade, 24px));
@@ -320,6 +325,11 @@
 .avatar-menu-divider{ height:1px; margin:4px 16px; background:var(--line); }
 .avatar-menu a:hover,
 .avatar-menu button:hover{ background:none; }
+/* TWEAK161: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A row of icons above the items, as in the
+   All tabs menu: for now Close, at its right. */
+.avatar-menu-actions{ display:flex; justify-content:flex-end; gap:8px; padding:4px 12px 8px; }
+.avatar-menu .avatar-menu-close{ display:inline-flex; align-items:center; justify-content:center; gap:0; width:30px; height:30px; min-height:0; padding:0; border:0; border-radius:50%; background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control); cursor:pointer; }
+.avatar-menu .avatar-menu-close svg{ width:18px; height:18px; }
 
 /* ---------- 8. Logo and wordmark: dark scheme inks; the wordmark has no ground ---------- */
 .brand svg [fill="#EC0606" i]{ fill:var(--crowdpoll-red); }
@@ -438,6 +448,7 @@
 
 /* ---------- 10. State layers and focus ---------- */
 .tab-bar .tab::before,
+.tab-bar .tab-group-btn::before,
 .tab-refresh--icon::before,
 .search-icon-btn::before,
 .header-search-clear::before,
@@ -457,6 +468,8 @@
   transition:opacity 0.15s ease;
 }
 .tab-bar .tab:hover::before,
+.tab-bar .tab-group-btn:hover::before,
+.tab-bar .tab-group-btn[aria-expanded="true"]::before,
 .tab-refresh--icon:hover::before,
 .search-icon-btn:hover::before,
 .header-search-clear:hover::before,
@@ -468,6 +481,7 @@
 .tab-notice-close:hover::before{ opacity:var(--md-sys-state-hover-state-layer-opacity); }
 
 .tab-bar .tab:focus-visible::before,
+.tab-bar .tab-group-btn:focus-visible::before,
 .tab-refresh--icon:focus-visible::before,
 .search-icon-btn:focus-visible::before,
 .header-search-clear:focus-visible::before,
@@ -479,6 +493,7 @@
 .tab-notice-close:focus-visible::before{ opacity:var(--md-sys-state-focus-state-layer-opacity); }
 
 .tab-bar .tab:active::before,
+.tab-bar .tab-group-btn:active::before,
 .tab-refresh--icon:active::before,
 .search-icon-btn:active::before,
 .header-search-clear:active::before,
@@ -506,8 +521,45 @@
 }
 
 .tab-bar .tab:focus-visible,
+.tab-bar .tab-group-btn:focus-visible,
 .avatar-menu a:focus-visible,
 .avatar-menu button:focus-visible{
   outline:3px solid var(--crowdpoll-color-control);
   outline-offset:-3px;
+}
+
+/* ---------- 11. Menus opening and closing: TWEAK154/TWEAK156/TWEAK157/TWEAK158: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details ---------- */
+/* The hamburger (avatar) menu and the All tabs (kebab) menu swipe down as the Tab Bar's dropdowns do, and back up;
+   each takes its own times from m3-tokens.css, and while it closes (.is-closing) the script waits before hiding it. */
+.avatar-menu:not([hidden]),
+.tab-menu:not(.tab-group-menu):not([hidden]){
+  animation:m3-menu-open var(--crowdpoll-kebab-menu-open-duration, 800ms) var(--md-sys-motion-easing-emphasized-decelerate);
+}
+.avatar-menu:not([hidden]){ animation-duration:var(--crowdpoll-hamburger-menu-open-duration, 800ms); }
+.avatar-menu.is-closing:not([hidden]),
+.tab-menu.is-closing:not(.tab-group-menu):not([hidden]){
+  animation:m3-menu-close var(--crowdpoll-kebab-menu-close-duration, 0ms) cubic-bezier(0.3, 0, 0.8, 0.15) forwards;
+}
+.avatar-menu.is-closing:not([hidden]){ animation-duration:var(--crowdpoll-hamburger-menu-close-duration, 0ms); }
+@keyframes m3-menu-open{
+  from{ clip-path:inset(-4px -16px 100% -16px); }
+  to{ clip-path:inset(-4px -16px -16px -16px); }
+}
+@keyframes m3-menu-close{
+  from{ clip-path:inset(-4px -16px -16px -16px); }
+  to{ clip-path:inset(-4px -16px 100% -16px); }
+}
+@keyframes m3-menu-fade-in{
+  from{ opacity:0; }
+  to{ opacity:1; }
+}
+@keyframes m3-menu-fade-out{
+  from{ opacity:1; }
+  to{ opacity:0; }
+}
+@media (prefers-reduced-motion: reduce){
+  .avatar-menu:not([hidden]),
+  .tab-menu:not(.tab-group-menu):not([hidden]){ animation-name:m3-menu-fade-in; }
+  .avatar-menu.is-closing:not([hidden]),
+  .tab-menu.is-closing:not(.tab-group-menu):not([hidden]){ animation-name:m3-menu-fade-out; }
 }

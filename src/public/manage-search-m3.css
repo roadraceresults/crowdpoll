@@ -1,0 +1,495 @@
+/* TWEAK200: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. manage.html's copy of admin-search-m3.css (Manage Your Polls for regular users);
+   changed apart from it. */
+/* Material 3 text fields: https://m3.material.io/components/text-fields/specs */
+
+/* ---------- 1. The panel: one column of fields, then the actions ---------- */
+.admin-search{
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+  font-family:var(--crowdpoll-branding-labels-font);
+  color:var(--md-sys-color-on-surface);
+}
+.admin-search :is(button, input, select){
+  font-family:var(--crowdpoll-branding-labels-font);
+  filter:none;
+}
+
+/* ---------- 2. Outlined fields: the label sits in the border and floats ---------- */
+.admin-search .m3-outlined{
+  position:relative;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.admin-search .m3-outlined :is(input, select){
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  height:56px;
+  box-sizing:border-box;
+  margin:0;
+  padding:0 16px;
+  border:1px solid var(--md-sys-color-outline);
+  border-radius:var(--md-sys-shape-corner-extra-small);
+  background:transparent;
+  color:var(--md-sys-color-on-surface);
+  font-size:var(--md-sys-typescale-body-large-size);
+  line-height:var(--md-sys-typescale-body-large-line-height);
+  font-weight:var(--md-sys-typescale-body-large-weight);
+  letter-spacing:var(--md-sys-typescale-body-large-tracking);
+}
+.admin-search .m3-outlined :is(input, select):hover{ border-color:var(--md-sys-color-on-surface); }
+.admin-search .m3-outlined :is(input, select):focus{
+  outline:none;
+  border-color:var(--crowdpoll-color-control);
+  box-shadow:0 0 0 1px var(--crowdpoll-color-control);
+}
+.admin-search .m3-outlined label{
+  position:absolute;
+  left:12px;
+  top:50%;
+  max-width:calc(100% - 24px);
+  padding:0 4px;
+  overflow:hidden;
+  transform:translateY(-50%);
+  background:var(--paper-raised);
+  color:var(--md-sys-color-on-surface-variant);
+  font-size:var(--md-sys-typescale-body-large-size);
+  line-height:var(--md-sys-typescale-body-large-line-height);
+  font-weight:var(--md-sys-typescale-body-large-weight);
+  letter-spacing:var(--md-sys-typescale-body-large-tracking);
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  pointer-events:none;
+}
+.admin-search .m3-outlined :is(input:focus, input:not(:placeholder-shown), input[type="date"], select) ~ label{
+  top:0;
+  font-size:var(--md-sys-typescale-body-small-size);
+  line-height:var(--md-sys-typescale-body-small-line-height);
+  letter-spacing:var(--md-sys-typescale-body-small-tracking);
+}
+.admin-search .m3-outlined :is(input, select):focus ~ label{ color:var(--crowdpoll-color-control); }
+
+/* An operator beside its value, in equal columns so the longer labels fit, stacked under 320px. */
+.admin-search .admin-field-pair{
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) minmax(0, 1fr);
+  gap:12px;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+/* ---------- 3. Actions: a text button and a filled button ---------- */
+.admin-search .admin-search-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+}
+.admin-search .admin-search-btn,
+.admin-search .admin-search-clear{
+  position:relative;
+  overflow:hidden;
+  width:auto;
+  height:auto;
+  min-width:64px;
+  min-height:48px;
+  margin:0;
+  padding:0 24px;
+  border:0;
+  border-radius:var(--md-sys-shape-corner-full);
+  font-size:var(--md-sys-typescale-label-large-size);
+  line-height:var(--md-sys-typescale-label-large-line-height);
+  font-weight:var(--md-sys-typescale-label-large-weight);
+  letter-spacing:var(--md-sys-typescale-label-large-tracking);
+  cursor:pointer;
+}
+/* Filled like the admin card's buttons: the light CrowdPoll tan with black text, in both schemes. */
+.admin-search .admin-search-btn{
+  background:var(--crowdpoll-tan-light);
+  color:#000000;
+}
+.admin-search .admin-search-clear{
+  padding:0 12px;
+  background:transparent;
+  color:var(--crowdpoll-color-control);
+}
+.admin-search .admin-search-clear{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+}
+.admin-search .admin-search-clear svg{
+  flex:0 0 auto;
+  width:24px;
+  height:24px;
+}
+.admin-search .admin-search-clear svg path{ stroke:var(--crowdpoll-color-on-control); }
+.admin-search .admin-search-btn::before,
+.admin-search .admin-search-clear::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:currentColor;
+  opacity:0;
+  pointer-events:none;
+}
+.admin-search .admin-search-btn:hover::before,
+.admin-search .admin-search-clear:hover::before{ opacity:var(--md-sys-state-hover-state-layer-opacity); }
+.admin-search .admin-search-btn:focus-visible::before,
+.admin-search .admin-search-clear:focus-visible::before{ opacity:var(--md-sys-state-focus-state-layer-opacity); }
+.admin-search .admin-search-btn:active::before,
+.admin-search .admin-search-clear:active::before{ opacity:var(--md-sys-state-pressed-state-layer-opacity); }
+.admin-search .admin-search-btn:focus-visible,
+.admin-search .admin-search-clear:focus-visible{
+  outline:2px solid var(--crowdpoll-color-control);
+  outline-offset:2px;
+}
+
+/* ---------- 4. Radio groups: Any, then the two choices, in one row ---------- */
+.admin-search .admin-radio-group{
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+  gap:0 8px;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.admin-search .admin-radio{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  min-height:48px;
+  box-sizing:border-box;
+  padding:0 4px;
+  border-radius:var(--md-sys-shape-corner-medium);
+  color:var(--md-sys-color-on-surface);
+  font-size:var(--md-sys-typescale-body-medium-size);
+  line-height:var(--md-sys-typescale-body-medium-line-height);
+  font-weight:var(--md-sys-typescale-body-medium-weight);
+  letter-spacing:var(--md-sys-typescale-body-medium-tracking);
+  cursor:pointer;
+}
+.admin-search .admin-radio input{
+  appearance:none;
+  -webkit-appearance:none;
+  flex:0 0 auto;
+  box-sizing:border-box;
+  width:20px;
+  height:20px;
+  margin:0;
+  padding:0;
+  border:2px solid var(--md-sys-color-on-surface-variant);
+  border-radius:var(--md-sys-shape-corner-full);
+  background:transparent;
+  display:grid;
+  place-content:center;
+  cursor:pointer;
+}
+.admin-search .admin-radio input::before{
+  content:"";
+  width:10px;
+  height:10px;
+  border-radius:var(--md-sys-shape-corner-full);
+  background:var(--crowdpoll-color-control);
+  transform:scale(0);
+  transition:transform 0.12s ease-in-out;
+}
+.admin-search .admin-radio input:checked{ border-color:var(--crowdpoll-color-control); }
+.admin-search .admin-radio input:checked::before{ transform:scale(1); }
+.admin-search .admin-radio input:focus-visible{
+  outline:2px solid var(--crowdpoll-color-control);
+  outline-offset:2px;
+}
+@media (prefers-reduced-motion: reduce){
+  .admin-search .admin-radio input::before{ transition:none; }
+}
+
+/* ---------- 4a. Checkbox row: Line graph enabled, Custom colors set (on the radio groups' grid) ---------- */
+.admin-search .admin-checkbox-row{
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+  gap:0 8px;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+.admin-search .admin-checkbox{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  min-height:48px;
+  box-sizing:border-box;
+  padding:0 4px;
+  border-radius:var(--md-sys-shape-corner-medium);
+  color:var(--md-sys-color-on-surface);
+  font-size:var(--md-sys-typescale-body-medium-size);
+  line-height:var(--md-sys-typescale-body-medium-line-height);
+  font-weight:var(--md-sys-typescale-body-medium-weight);
+  letter-spacing:var(--md-sys-typescale-body-medium-tracking);
+  cursor:pointer;
+}
+.admin-search .admin-checkbox input{
+  appearance:none;
+  -webkit-appearance:none;
+  flex:0 0 auto;
+  box-sizing:border-box;
+  width:18px;
+  height:18px;
+  margin:0;
+  padding:0;
+  border:2px solid var(--md-sys-color-on-surface-variant);
+  border-radius:var(--md-sys-shape-corner-extra-small);
+  background:transparent;
+  display:grid;
+  place-content:center;
+  cursor:pointer;
+}
+/* The check mark: a short L, rotated, in the on-primary color. */
+.admin-search .admin-checkbox input::before{
+  content:"";
+  width:4px;
+  height:9px;
+  margin-top:-2px;
+  border:solid var(--crowdpoll-color-on-control);
+  border-width:0 2px 2px 0;
+  transform:rotate(45deg) scale(0);
+  transition:transform 0.12s ease-in-out;
+}
+.admin-search .admin-checkbox input:checked{
+  border-color:var(--crowdpoll-color-control);
+  background:var(--crowdpoll-color-control);
+}
+.admin-search .admin-checkbox input:checked::before{ transform:rotate(45deg) scale(1); }
+.admin-search .admin-checkbox input:focus-visible{
+  outline:2px solid var(--crowdpoll-color-control);
+  outline-offset:2px;
+}
+@media (prefers-reduced-motion: reduce){
+  .admin-search .admin-checkbox input::before{ transition:none; }
+}
+
+/* ---------- 5. The status line: supporting text under the view tabs ---------- */
+.admin-search-notice{
+  font-family:var(--crowdpoll-branding-labels-font);
+  font-size:var(--md-sys-typescale-body-small-size);
+  line-height:var(--md-sys-typescale-body-small-line-height);
+  font-weight:var(--md-sys-typescale-body-small-weight);
+  letter-spacing:var(--md-sys-typescale-body-small-tracking);
+  color:var(--md-sys-color-on-surface-variant);
+}
+
+/* ---------- 6. Collapsing the panel: a text button above it, outside it ---------- */
+.admin-search[data-collapsed]{ display:none; }
+.admin-search-toggle-row{
+  display:flex;
+  justify-content:flex-end;
+  width:min(420px, 100%);
+  margin:0 auto 4px;
+}
+.admin-search-toggle-row[hidden]{ display:none; }
+.admin-search-toggle{
+  position:relative;
+  overflow:hidden;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-height:48px;
+  margin:0;
+  padding:0 12px 0 16px;
+  border:0;
+  border-radius:var(--md-sys-shape-corner-full);
+  background:transparent;
+  color:var(--crowdpoll-color-control);
+  font-family:var(--crowdpoll-branding-labels-font);
+  font-size:var(--md-sys-typescale-label-large-size);
+  line-height:var(--md-sys-typescale-label-large-line-height);
+  font-weight:var(--md-sys-typescale-label-large-weight);
+  letter-spacing:var(--md-sys-typescale-label-large-tracking);
+  cursor:pointer;
+  filter:none;
+}
+.admin-search-toggle::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:currentColor;
+  opacity:0;
+  pointer-events:none;
+}
+.admin-search-toggle:hover::before{ opacity:var(--md-sys-state-hover-state-layer-opacity); }
+.admin-search-toggle:focus-visible::before{ opacity:var(--md-sys-state-focus-state-layer-opacity); }
+.admin-search-toggle:active::before{ opacity:var(--md-sys-state-pressed-state-layer-opacity); }
+.admin-search-toggle:focus-visible{
+  outline:2px solid var(--crowdpoll-color-control);
+  outline-offset:2px;
+}
+.admin-search-toggle svg{ width:24px; height:24px; }
+.admin-search-toggle[aria-expanded="false"] svg{ transform:rotate(180deg); }
+
+/* ---------- 7. Result rows: one disclosure button per poll in a shared frame, its card under it ---------- */
+/* Material 3 lists: https://m3.material.io/components/lists/specs */
+.admin-result{ position:relative; }
+/* Every other result, and an open one with its admin card, are the 30% green with black text, in both schemes. */
+.admin-result:nth-child(even){ background:var(--admin-row-alternate); color:var(--on-admin-row-alternate); }
+.admin-result.admin-result--open{
+  background:var(--admin-row-alternate);
+  color:var(--on-admin-row-alternate);
+}
+/* In Dark those rows take the Light text and surface colours, so the row and the admin card inside it read as they
+   do in Light: black text, green rings, white fields and 10% green panels on the 30% green. */
+:root[data-theme="dark"] :is(.admin-result:nth-child(even), .admin-result.admin-result--open){
+  color-scheme:light;
+  --md-sys-color-surface:#FFFFFF;
+  --md-sys-color-on-surface:#000000;
+  --md-sys-color-on-surface-variant:var(--crowdpoll-green-100-percent);
+  --md-sys-color-outline-variant:var(--crowdpoll-green-50-percent);
+  --muted:var(--crowdpoll-green-100-percent);
+  --line:var(--crowdpoll-green-50-percent);
+  --paper-raised:#FFFFFF;
+  --crowdpoll-color-light-control:var(--crowdpoll-green-10-percent);
+  --crowdpoll-color-on-light-control:var(--crowdpoll-green-100-percent);
+}
+.admin-result-row{
+  position:relative;
+  overflow:hidden;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  box-sizing:border-box;
+  width:100%;
+  min-height:64px;
+  margin:0;
+  padding:12px 12px 12px 72px;
+  border:0;
+  border-radius:inherit;
+  background:transparent;
+  color:var(--md-sys-color-on-surface);
+  font-family:var(--crowdpoll-branding-labels-font);
+  font-size:var(--md-sys-typescale-body-medium-size);
+  line-height:var(--md-sys-typescale-body-medium-line-height);
+  font-weight:var(--md-sys-typescale-body-medium-weight);
+  letter-spacing:var(--md-sys-typescale-body-medium-tracking);
+  text-align:left;
+  cursor:pointer;
+  filter:none;
+  /* TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Below the fixed head too. */
+  scroll-margin-top:calc(var(--fixed-chrome-height, 0px) + var(--admin-head-height, 0px) + 8px);
+}
+.admin-result-row::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:currentColor;
+  opacity:0;
+  pointer-events:none;
+}
+.admin-result-row:hover::before{ opacity:var(--md-sys-state-hover-state-layer-opacity); }
+.admin-result-row:focus-visible::before{ opacity:var(--md-sys-state-focus-state-layer-opacity); }
+.admin-result-row:active::before{ opacity:var(--md-sys-state-pressed-state-layer-opacity); }
+.admin-result-row:focus-visible{
+  outline:2px solid var(--crowdpoll-color-control);
+  outline-offset:-2px;
+}
+.admin-result-row:disabled{
+  opacity:0.38;
+  cursor:default;
+}
+.admin-result-row:disabled::before{ opacity:0; }
+.admin-result--open .admin-result-row{
+  border-bottom-left-radius:0;
+  border-bottom-right-radius:0;
+  color:var(--on-admin-row-alternate);
+}
+.admin-result--open .admin-result-row:disabled{ opacity:1; }
+.admin-result-main{
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.admin-result-heading,
+.admin-result-facts{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+}
+.admin-result-heading{ column-gap:12px; }
+.admin-result-title,
+.admin-result-subtitle{
+  overflow-wrap:anywhere;
+  font-size:var(--md-sys-typescale-body-large-size);
+  line-height:var(--md-sys-typescale-body-large-line-height);
+  letter-spacing:var(--md-sys-typescale-body-large-tracking);
+}
+.admin-result-title{
+  color:var(--md-sys-color-on-surface);
+  font-weight:var(--md-sys-typescale-title-medium-weight);
+}
+.admin-result:is(:nth-child(even), .admin-result--open) :is(.admin-result-row, .admin-result-title){ color:var(--on-admin-row-alternate); }
+.admin-result-subtitle{ font-weight:var(--md-sys-typescale-body-large-weight); }
+.admin-result-facts > span{ overflow-wrap:anywhere; }
+.admin-result-facts > span:not(:first-child)::before{
+  content:'';
+  display:inline-block;
+  width:6px;
+  height:6px;
+  margin:0 10px;
+  border-radius:var(--md-sys-shape-corner-full);
+  background:var(--crowdpoll-color-control);
+  vertical-align:middle;
+}
+.admin-result-subtitle:empty,
+.admin-result-facts > span:empty{ display:none; }
+.admin-result-chevron{
+  flex:0 0 auto;
+  width:24px;
+  height:24px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  transition:transform 150ms;
+}
+.admin-result-row[aria-expanded="true"] .admin-result-chevron{ transform:rotate(180deg); }
+.admin-result--open .admin-result-row:disabled .admin-result-chevron{ visibility:hidden; }
+.admin-result-open{
+  position:absolute;
+  z-index:1;
+  top:8px;
+  left:12px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:48px;
+  height:48px;
+  border-radius:var(--md-sys-shape-corner-full);
+}
+.admin-result-open svg{ width:36px; height:36px; }
+.admin-result-open:hover .admin-result-open-disc{ opacity:0.92; }
+.admin-result-open:focus-visible{
+  outline:2px solid var(--crowdpoll-color-control);
+  outline-offset:2px;
+}
+.admin-result-open-disc{ fill:var(--crowdpoll-color-control); }
+.admin-result-open-mark{ fill:var(--crowdpoll-color-on-control); }
+.admin-result-open-stroke{
+  fill:none;
+  stroke:var(--crowdpoll-color-on-control);
+  stroke-width:2.4;
+}
+.admin-result-panel{ padding:4px 12px 20px; }
+.admin-result-panel[hidden]{ display:none; }
+@media (prefers-reduced-motion: reduce){
+  .admin-result-chevron{ transition:none; }
+}
+.admin-search .admin-search-btn:disabled,
+.admin-search .admin-search-clear:disabled{
+  opacity:0.38;
+  cursor:default;
+}

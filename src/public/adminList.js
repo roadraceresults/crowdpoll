@@ -123,24 +123,54 @@
     else reportOnCard(poll, "Could not re-attempt screening for this poll.");
   }
 
+  // TWEAK208: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The deletion is confirmed in the
+  // application's own dialog (discardDialog.js), as the page's other confirmations are, not the browser's.
+  function askToDeletePoll(poll) {
+    return window.DiscardDialog.ask({
+      headline: "Delete this poll?",
+      subtitle: (poll.title || "").trim() || "(untitled)",
+      text: "This poll will be deleted. This cannot be undone.",
+      actions: [
+        { label: "Cancel", value: false, className: "modal-keep" },
+        { label: "Delete This Poll", value: true, className: "modal-discard" }
+      ],
+      escapeValue: false,
+      backdropValue: false
+    });
+  }
+
   async function actDelete(poll) {
     selectItem();
-    if (!window.confirm("Are you sure you want to delete this poll?")) return;
+    if (!(await askToDeletePoll(poll))) return;
     const res = await fetch("/api/admin/polls/" + encodeURIComponent(poll.pid), { method: "DELETE" });
     if (res.ok) loadList();
     else reportOnCard(poll, "Could not delete this poll.");
   }
 
+  // TWEAK209: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Archiving is confirmed in the same
+  // dialog as deleting (TWEAK208), not the browser's.
+  function askToArchivePoll(poll) {
+    return window.DiscardDialog.ask({
+      headline: "Archive this poll?",
+      subtitle: (poll.title || "").trim() || "(untitled)",
+      text: "This poll will be archived. This cannot be undone.",
+      actions: [
+        { label: "Cancel", value: false, className: "modal-keep" },
+        { label: "Archive This Poll", value: true, className: "modal-discard" }
+      ],
+      escapeValue: false,
+      backdropValue: false
+    });
+  }
+
   async function actArchive(poll) {
     selectItem();
-    if (!window.confirm("Archive this poll? This cannot be undone.")) return;
+    if (!(await askToArchivePoll(poll))) return;
     await changeState(poll, "ARCHIVED");
   }
 
   async function changeState(poll, target, button) {
-    if (target === "ARCHIVED" && button && !window.confirm("Archive this poll? Archiving cannot be undone.")) {
-      return;
-    }
+    if (target === "ARCHIVED" && button && !(await askToArchivePoll(poll))) return; // TWEAK209
     if (button) button.disabled = true;
     const res = await fetch("/api/admin/polls/" + encodeURIComponent(poll.pid), {
       method: "PATCH",
@@ -416,6 +446,16 @@
     openPid = pid;
   }
 
+  // TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The fixed head's height, which the rows'
+  // scroll margin adds to the site's bars so a row scrolled to the top shows below it.
+  function followHeadHeight() {
+    const head = document.getElementById("adminHead");
+    if (!head || typeof ResizeObserver !== "function") return;
+    const publish = () => document.documentElement.style.setProperty("--admin-head-height", head.offsetHeight + "px");
+    new ResizeObserver(publish).observe(head);
+    publish();
+  }
+
   function revealRow(row) {
     const box = row.getBoundingClientRect();
     const chromeBottom = parseFloat(getComputedStyle(row).scrollMarginTop) || 0;
@@ -440,7 +480,9 @@
       return;
     }
     openResult(pid);
-    revealRow(resultRows.get(pid).button);
+    // TWEAK243: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. As on /manage (TWEAK242), a row opened by a click
+    // or tap always moves to the top, just under the Tab Bar, or as far as the page scrolls.
+    resultRows.get(pid).button.scrollIntoView({ block: "start" });
   }
 
   function forgetResults() {
@@ -525,9 +567,15 @@
     asks nothing until a search has been submitted.
   */
   const TAB_KEY = "admin:tab";
+  // TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A card's Edit link opens this page on its
+  // poll (`?PID=<pid>`, with `&edit=1` to start editing it); the list then always includes that poll.
+  const linkParams = new URLSearchParams(window.location.search);
+  const linkedPid = linkParams.get("PID") || null;
+  const linkedEdit = linkedPid !== null && linkParams.get("edit") === "1";
+  const newestUrl = () => "/api/admin/polls" + (linkedPid ? "?" + new URLSearchParams({ pid: linkedPid }).toString() : "");
   const VIEWS = {
     newest: {
-      url: () => "/api/admin/polls",
+      url: newestUrl,
       empty: "No polls yet.",
       cutOff: (n) => "Only the newest " + n + " polls are shown. Use Search to find others."
     },
@@ -549,7 +597,7 @@
     }
   };
   const CREATOR_VIEW = {
-    url: () => "/api/admin/polls",
+    url: newestUrl,
     empty: "You haven't created any polls yet.",
     cutOff: (n) => "Only your newest " + n + " polls are shown."
   };
@@ -560,6 +608,7 @@
   } catch {
     // storage unavailable: the page opens on Newest
   }
+  if (linkedPid) activeTab = "newest";
 
   function listUrl() {
     return VIEWS[activeTab].url();
@@ -754,6 +803,23 @@
     activeTab = "newest";
   }
 
+  // TWEAK179: the linked poll opened and scrolled to; with `&edit=1`, its editing started as a click on its summary
+  // starts it (a refusal shows the server's reason on the card). The address drops `edit`, so a reload does not start
+  // a second edit.
+  function openLinkedPoll() {
+    if (linkedEdit) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("edit");
+      history.replaceState(history.state, "", url.href);
+    }
+    const result = resultRows.get(linkedPid);
+    if (!result) return;
+    openResult(linkedPid);
+    revealRow(result.button);
+    const controller = controllers.get(linkedPid);
+    if (linkedEdit && editingPid === null && controller) void controller.openWizard();
+  }
+
   function startAutoRefresh(intervalMs) {
     setInterval(() => void loadList({ preserve: true }), intervalMs);
   }
@@ -762,7 +828,9 @@
     const intervalMs = await loadRuntimeConfig();
     if (!(await isAdministrator())) becomeCreatorView();
     paintTabs();
+    followHeadHeight();
     await loadList({ fresh: true });
+    if (linkedPid) openLinkedPoll();
     guardNavigation();
     startAutoRefresh(intervalMs);
     document.getElementById("adminTabBar")?.addEventListener("click", (event) => {

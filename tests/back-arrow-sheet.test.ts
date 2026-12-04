@@ -39,6 +39,18 @@ describe("the back-arrow sheet", () => {
     expect(rule(".back-arrow svg")).toContain("width:26px; height:26px;");
   });
 
+  // TWEAK177: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("borders the arrow's button in the arrow's colour, inside its size, wherever a Back arrow is drawn", () => {
+    const button = rule(".back-arrow");
+    expect(button).toContain("box-sizing:border-box;");
+    expect(button).toContain("border:1px solid currentColor;");
+    expect(button).not.toContain("border:none;");
+    for (const name of ["legal-m3.css", "phone-m3.css", "single-column-m3.css", "admin.css", "pollCard-m3.css"]) {
+      const css = readFileSync(path.resolve("src/public", name), "utf8");
+      expect(css, name).not.toMatch(/back-arrow[^{]*\{[^}]*border(-width|-color|-style)?:/);
+    }
+  });
+
   it("gives the arrow M3 state layers and a visible focus outline", () => {
     expect(rule(".back-arrow:hover::before")).toContain("opacity:var(--md-sys-state-hover-state-layer-opacity);");
     expect(rule(".back-arrow:focus-visible::before")).toContain("opacity:var(--md-sys-state-focus-state-layer-opacity);");

@@ -10,7 +10,8 @@ import { afterEach, describe, expect, it } from "vitest";
 const publicDir = path.resolve("src/public");
 const read = (name: string) => readFileSync(path.join(publicDir, name), "utf8");
 
-const TAB_ORDER = ["home", "your-polls", "shared-with-you", "your-votes", "trending", "newest", "watching", "live", "search"];
+// TWEAK151: the tabs in the Tab Bar's order, Your Polls' and Popular's inside their dropdowns.
+const TAB_ORDER = ["home", "your-votes", "your-polls", "shared-with-you", "watching", "live", "trending", "newest", "search"];
 const PERSONAL = ["your-polls", "shared-with-you", "your-votes", "watching", "live"];
 
 let dom: JSDOM | null = null;
@@ -82,6 +83,21 @@ describe("the Tab Bar on the pages without tabs", () => {
       expect(tab(doc, name).textContent!.trim(), `${name} label`).toBe(label);
       expect(tab(doc, name).querySelector(".tab-icon")!.outerHTML, `${name} icon`).toBe(icon);
     }
+  });
+
+  it("groups the tabs under Your Polls and Popular as index.html does, with the same buttons and icons (TWEAK151)", async () => {
+    const doc = await open({ signedIn: true });
+    const index = new JSDOM(read("index.html")).window.document;
+    const shape = (d: Document) =>
+      [...d.querySelectorAll("#tabBar .tab-group")].map((group) => ({
+        group: (group as HTMLElement).dataset.group,
+        tabs: [...group.querySelectorAll(".tab")].map((tab) => (tab as HTMLElement).dataset.tab),
+        button: group.querySelector(".tab-group-btn")!.outerHTML.replace(/>\s+</g, "><").replace(/\s+tabindex="-?\d"/, "").replace(/ is-active/, "")
+      }));
+    expect(shape(doc)).toEqual(shape(index));
+    expect(shape(doc).map((group) => group.group)).toEqual(["yours", "popular"]);
+    const row = [...doc.getElementById("tabBar")!.children].map((child) => (child as HTMLElement).dataset.tab ?? (child as HTMLElement).dataset.group ?? child.id);
+    expect(row).toEqual(["home", "yours", "popular", "search", "tabMoreBtn"]);
   });
 
   it("sits right under the site header and marks the page as having a Tab Bar", async () => {

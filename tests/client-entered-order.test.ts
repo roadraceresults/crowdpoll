@@ -96,14 +96,13 @@ async function mount(poll: Detail, layout: Layout, scripts: string[] = ["discard
   });
   const el = card.element;
   if (layout.heights) {
-    for (const wrap of [".results-scroll-wrap", ".voting-scroll-wrap"]) {
-      // As the stylesheet does (TWEAK112), an area reaches 12px further down while More choices shows.
-      const area = el.querySelector(wrap)!;
-      Object.defineProperty(area, "clientHeight", { configurable: true, get: () => layout.heights! + (area.classList.contains("has-more-row") ? 12 : 0) });
-    }
+    // TWEAK168: a button in the card's foot leaves the results area 24px less (its 32px and 4px, less the foot's 12px).
+    const foot = el.querySelector(".card-front .card-foot")!;
+    Object.defineProperty(el.querySelector(".results-scroll-wrap")!, "clientHeight", { configurable: true, get: () => layout.heights! - (foot.matches(".has-show-all, .has-add-own") ? 24 : 0) });
+    Object.defineProperty(el.querySelector(".voting-scroll-wrap")!, "clientHeight", { configurable: true, get: () => layout.heights! });
   }
   card.applyPoll(poll);
-  const lastRow = () => el.querySelector<HTMLElement>(".results-list .more-row, .results-list .show-all-row");
+  const lastRow = () => el.querySelector<HTMLElement>(".card-front .card-foot .more-row, .results-list .show-all-row");
   return {
     card,
     el,
@@ -199,22 +198,29 @@ describe("a poll too long to draw whole", () => {
         return;
       }
 
+      // TWEAK142: the phone's maximized view opens with every choice; Show fewer choices brings the ranking's few.
+      expect(offLast).toEqual(["show-all-row", "Show fewer choices"]);
+      off.lastRow()!.click();
+      await off.settle();
+      const fewLabels = off.results();
+      const fewLast = off.last();
+      expect(fewLast![1]).toMatch(/^Show all 30 choices/);
+
       const on = await mount(detail(choices, { choicesInEnteredOrder: true }), layout);
       on.card.setMaximized(true);
-      await on.settle();
-      expect(on.results()).toEqual(byPosition(offLabels, choices));
-      expect(on.last()).toEqual(offLast);
-      expect(on.last()![1]).toMatch(/^Show all 30 choices/);
-
-      on.lastRow()!.click();
       await on.settle();
       expect(on.results()).toEqual(choices.map((choice) => choice.label));
       expect(on.last()).toEqual(["show-all-row", "Show fewer choices"]);
 
       on.lastRow()!.click();
       await on.settle();
-      expect(on.results()).toEqual(byPosition(offLabels, choices));
-      expect(on.last()).toEqual(offLast);
+      expect(on.results()).toEqual(byPosition(fewLabels, choices));
+      expect(on.last()).toEqual(fewLast);
+
+      on.lastRow()!.click();
+      await on.settle();
+      expect(on.results()).toEqual(choices.map((choice) => choice.label));
+      expect(on.last()).toEqual(["show-all-row", "Show fewer choices"]);
     });
   }
 });

@@ -87,13 +87,14 @@ describe("login links bound to the requesting browser (FR-016–FR-020)", () => 
     expect(res.headers.location).toBe("/login?error=invalid-link");
   });
 
-  it("link-info names the account and the request time, and 404s for a bad token", async () => {
+  it("link-info names the account, masked (TWEAK225), and the request time, and 404s for a bad token", async () => {
     const email = freshEmail();
     const { link } = await requestLink(email);
     const res = await request(ctx.app).get(`/api/auth/link-info?token=${tokenOf(link)}`);
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("no-store");
-    expect(res.body.email).toBe(email);
+    expect(res.body.email).toBe(email[0] + "•••" + email.slice(email.lastIndexOf("@"))); // TWEAK225
+    expect(res.body.email).not.toBe(email);
     expect(Number.isNaN(Date.parse(res.body.requestedAt))).toBe(false);
     expect((await request(ctx.app).get("/api/auth/link-info?token=nope")).status).toBe(404);
   });

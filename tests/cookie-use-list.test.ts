@@ -58,3 +58,12 @@ describe("the Cookie Use list matches what the site stores (FR-024, R13)", () =>
     expect(storageKeys("sessionStorage")).toEqual(listed("session"));
   });
 });
+
+// TWEAK199: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the admin:tab row names the menu item (TWEAK199)", () => {
+  it("says the tab you were on in the Manage Your Polls section", () => {
+    const html = readFileSync("src/public/privacy.html", "utf8");
+    expect(html).toContain('<tr data-storage="session" data-name="admin:tab"><td><code>admin:tab</code></td><td>session storage</td><td>remembers the tab you were on in the &quot;Manage Your Polls&quot; section</td>');
+    expect(html).not.toContain("tab you were on in Poll Administration");
+  });
+});

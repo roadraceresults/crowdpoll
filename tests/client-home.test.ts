@@ -57,13 +57,15 @@ describe("the first tab render's session wait (TWEAK05)", () => {
 });
 
 describe("the home page in a browser", () => {
-  it("shows nine tabs in order with Title Case labels, Home hidden for a guest, Trending open and every other panel hidden", async () => {
+  it("shows nine tabs in order with Title Case labels (TWEAK151), Home hidden for a guest, Trending open under Popular and every other panel hidden", async () => {
     page = await openPage(ctx, "index.html");
     const tabs = Array.from(page.document.querySelectorAll("#tabBar .tab"));
-    expect(tabs.map((t) => t.getAttribute("data-tab"))).toEqual(["home", "your-polls", "shared-with-you", "your-votes", "trending", "newest", "watching", "live", "search"]);
-    expect(tabs.map((t) => t.textContent!.replace(/\u00a0/g, " ").trim())).toEqual(["Home", "Your Polls", "Shared With You", "Your Votes", "Trending", "Newest", "Following", "Live Results", "Search"]);
+    expect(tabs.map((t) => t.getAttribute("data-tab"))).toEqual(["home", "your-votes", "your-polls", "shared-with-you", "watching", "live", "trending", "newest", "search"]);
+    expect(tabs.map((t) => t.textContent!.replace(/\u00a0/g, " ").trim())).toEqual(["Home", "Polls You Voted In", "Polls You Created", "Private Polls Shared With You", "Polls You Are Following", "Live Results", "Trending", "Newest", "Search"]);
     expect((tabs[0] as HTMLElement).hidden).toBe(true);
-    expect(tabs[4]!.classList.contains("is-active")).toBe(true);
+    expect(tabs[6]!.classList.contains("is-active")).toBe(true);
+    expect(page.document.getElementById("tabGroup-popular")!.classList.contains("is-active")).toBe(true);
+    expect(page.document.getElementById("tabGroup-yours")!.classList.contains("is-active")).toBe(false);
     const panels = Array.from(page.document.querySelectorAll(".tab-panel"));
     expect(panels.map((s) => s.getAttribute("data-panel"))).toEqual(["home", "your-polls", "shared-with-you", "your-votes", "trending", "newest", "watching", "live", "search"]);
     expect(panels.map((s) => s.hasAttribute("hidden"))).toEqual([true, true, true, true, false, true, true, true, true]);
@@ -74,7 +76,7 @@ describe("the home page in a browser", () => {
     await page.settle(50);
     const actions = page.document.getElementById("header-actions")!;
     const buttons = Array.from(actions.querySelectorAll("button"));
-    expect(buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Search", "Log In", "Menu"]);
+    expect(buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Search", "Log in", "Menu"]);
     const search = buttons[0]!;
     expect(search.classList.contains("header-search-tab-btn")).toBe(true);
     // The header draws the tab's magnifier on its own, without the tab icon's disc.
@@ -89,7 +91,7 @@ describe("the home page in a browser", () => {
 
   it("each tab's icon is decorative and the label alone is the accessible name", async () => {
     page = await openPage(ctx, "index.html");
-    const labels = ["Home", "Your Polls", "Shared With You", "Your Votes", "Trending", "Newest", "Following", "Live Results", "Search"];
+    const labels = ["Home", "Polls You Voted In", "Polls You Created", "Private Polls Shared With You", "Polls You Are Following", "Live Results", "Trending", "Newest", "Search"];
     const tabs = Array.from(page.document.querySelectorAll("#tabBar .tab"));
     tabs.forEach((tab, i) => {
       const icon = tab.firstElementChild!;
@@ -1629,7 +1631,7 @@ describe("two visible windows on Live Results (FIX019)", () => {
 });
 
 describe("why a poll is listed in a personal tab (FIX020)", () => {
-  it("Watching cards say You are following, and You voted when they did", async () => {
+  it("Watching cards say Following this poll, and You voted when they did", async () => {
     const me = "why-listed@example.com";
     const { cookie } = await forgeSession(ctx, me);
     const voted = makePoll({ title: "Voted one", currentVotes: [{ emailAddress: me, userName: "", choiceIds: ["c1"], votedAt: new Date() }] });
@@ -1649,10 +1651,10 @@ describe("why a poll is listed in a personal tab (FIX020)", () => {
     const lineOf = (title: string) => cardOf(title).querySelector(".poll-listed-because") as HTMLElement;
     expect(votedOf("Voted one").textContent).toBe("You voted");
     expect(votedOf("Voted one").hidden).toBe(false);
-    expect(lineOf("Voted one").textContent).toBe("You are following");
+    expect(lineOf("Voted one").textContent).toBe("Following this poll");
     expect(lineOf("Voted one").hidden).toBe(false);
     expect(votedOf("Marked one").hidden).toBe(true);
-    expect(lineOf("Marked one").textContent).toBe("You are following");
+    expect(lineOf("Marked one").textContent).toBe("Following this poll");
     // TRENDING cards carry no such line.
     expect(page.document.querySelector('.tab-panel[data-panel="trending"] .poll-voted')!.hasAttribute("hidden")).toBe(true);
     expect(page.document.querySelector('.tab-panel[data-panel="trending"] .poll-listed-because')!.hasAttribute("hidden")).toBe(true);
@@ -1703,11 +1705,11 @@ describe("the header's Create Poll link and the vote grant (025)", () => {
 
   const createPollLink = (p: BrowserPage) => p.document.querySelector(".header-nav-link") as HTMLAnchorElement | null;
 
-  function expectLive(link: HTMLAnchorElement | null) {
+  function expectLive(link: HTMLAnchorElement | null, href = "/admin") {
     if (!link) throw new Error("no Create Poll link");
     expect(link.classList.contains("is-inert")).toBe(false);
     expect(link.hasAttribute("aria-disabled")).toBe(false);
-    expect(link.getAttribute("href")).toBe("/admin");
+    expect(link.getAttribute("href")).toBe(href);
   }
 
   it("is absent for a guest and for a user missing either creator grant", async () => {
@@ -1721,9 +1723,10 @@ describe("the header's Create Poll link and the vote grant (025)", () => {
     expect(createPollLink(page)).toBeNull();
   });
 
-  it("goes to /admin for a creator and for an administrator", async () => {
+  // TWEAK200: a creator who is not an administrator goes to their own page, /manage.
+  it("goes to /manage for a creator and to /admin for an administrator", async () => {
     page = await signedInWith("link-creator@example.com");
-    expectLive(createPollLink(page));
+    expectLive(createPollLink(page), "/manage");
     page.close();
     page = await signedInWith(ctx.config.admins[0]!, []);
     expectLive(createPollLink(page));
@@ -1736,17 +1739,17 @@ describe("the header's Create Poll link and the vote grant (025)", () => {
     expect(menuLinks(page)).toEqual([
       ["Home", "/?tab=home"],
       ["Search", "/?tab=search"],
-      ["Create Poll", "/admin"],
-      ["Poll Administration", "/admin"],
+      ["Create Poll", "/manage"], // TWEAK200: a regular user's page
+      ["Manage Your Polls", "/manage"], // TWEAK197, TWEAK200
       ["Edit Profile", "/profile"],
       ["Site Settings", "/settings"],
       ["FAQ", "/faq"],
       ["Contact Us", "/contact"],
-      ["Logout", "#"]
+      ["Log out", "#"]
     ]);
     page.close();
     page = await signedInWith("menu-no-create@example.com", ["View Polls", "Vote on Polls"]);
-    expect(menuLinks(page).map(([text]) => text)).toEqual(["Home", "Search", "Create Poll", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Logout"]);
+    expect(menuLinks(page).map(([text]) => text)).toEqual(["Home", "Search", "Create Poll", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
     expect(page.document.querySelector(".avatar-menu-create-poll")!.getAttribute("aria-disabled")).toBe("true");
   });
 

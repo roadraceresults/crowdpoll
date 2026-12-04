@@ -81,9 +81,12 @@ describe("landing", () => {
     expect(homeTab(page).hidden).toBe(false);
     expect(page.document.querySelector("#tabBar .tab")!.getAttribute("data-tab")).toBe("home");
     expect(page.cardTitles("home")).toEqual(["Shared and watched", "My own", "Popular"]);
-    expect(reasonOf(homeCard(page, "Shared and watched"))).toBe("You were invited · You are following");
-    expect(reasonOf(homeCard(page, "My own"))).toBe("Your poll");
-    expect(reasonOf(homeCard(page, "Popular"))).toBe("Trending");
+    expect(reasonOf(homeCard(page, "Shared and watched"))).toBe("You have been invited · Following this poll");
+    // TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Your poll follows the count.
+    expect(reasonOf(homeCard(page, "My own"))).toBe("");
+    expect(homeCard(page, "My own").querySelector(".card-front .poll-totals")!.textContent).toContain("Your poll");
+    // TWEAK178: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Trending is not a reason shown.
+    expect(reasonOf(homeCard(page, "Popular"))).toBe("");
 
     await page.click('.tab[data-tab="your-polls"]');
     const own = page.document.querySelector('.tab-panel[data-panel="your-polls"] .card-front .poll-listed-because') as HTMLElement;
@@ -206,7 +209,7 @@ describe("keeping Home's order while the user acts on it", () => {
     const card = homeCard(page!, "Watch me");
     (card.querySelector(".card-front .bookmark-btn") as HTMLButtonElement).click();
     await page!.settle(50);
-    expect(reasonOf(card)).toBe("Trending · You are following");
+    expect(reasonOf(card)).toBe("Following this poll");
     expect(lastHomeBody(page!).keepOrder).toBe(true);
     expect(page!.cardTitles("home")).toEqual(before);
   });
@@ -234,7 +237,7 @@ describe("keeping Home's order while the user acts on it", () => {
     const card = homeCard(page, "Watched");
     (card.querySelector(".card-front .bookmark-btn") as HTMLButtonElement).click();
     await page.settle(50);
-    expect(reasonOf(card)).not.toContain("You are following");
+    expect(reasonOf(card)).not.toContain("Following this poll");
     expect(lastHomeBody(page).keepOrder).toBe(true);
     expect(page.cardTitles("home")).toEqual(before);
   });

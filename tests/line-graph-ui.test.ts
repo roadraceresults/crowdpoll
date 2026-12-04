@@ -346,6 +346,8 @@ describe("placeholders and unmount (C6, C9, C1)", () => {
     const side = await maximize(page, "Sparse");
     expect(noteText(side)).toBe("Not enough voting data to graph yet");
     expect(side.querySelector("svg.line-graph-svg")).toBeNull();
+    // TWEAK148: no legend, so no hint.
+    expect((side.querySelector(".line-graph-hint") as HTMLElement).hidden).toBe(true);
     expect((side.querySelector(".line-graph-readout") as HTMLElement).hidden).toBe(true);
     expect(side.querySelector(".line-graph-title")!.textContent).toBe("Sparse");
   });

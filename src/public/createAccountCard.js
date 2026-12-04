@@ -57,7 +57,7 @@
 
     var terms = info.hasAccount ? null : window.CardShell.termsBox(card.body, function () { sync(); });
 
-    var action = card.addAction(info.hasAccount ? "Log In" : "Create Account", function (status) {
+    var action = card.addAction(info.hasAccount ? "Log in" : "Create Account", function (status) { // TWEAK216: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       var tab = window.CardShell.sharedTab();
       var body = tab ? { token: token, tab: tab } : { token: token };
       if (terms) {

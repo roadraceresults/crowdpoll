@@ -143,7 +143,10 @@ describe("U8: the display-order switch", () => {
 
 const labels = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `c${i + 1}`, label: `Option ${i + 1}`, position: i }));
 const preview = (p: BrowserPage) => wizardCard(p).querySelector<HTMLElement>(".wizard-choices-preview");
-const editLink = (p: BrowserPage) => preview(p)!.querySelector<HTMLButtonElement>("button.wizard-notes-edit")!;
+// TWEAK210: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The preview box itself opens the list.
+const editLink = (p: BrowserPage) => preview(p)!;
+const pressEnter = (p: BrowserPage, target: HTMLElement) =>
+  target.dispatchEvent(new p.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 const box = (p: BrowserPage) => wizardCard(p).querySelector<HTMLTextAreaElement>('textarea[aria-label="Choices"]');
 const previewLines = (p: BrowserPage) =>
   Array.from(preview(p)!.querySelectorAll(".wizard-choices-lines > div")).map((d) => d.textContent);
@@ -169,11 +172,12 @@ async function typeChoices(p: BrowserPage, text: string) {
 }
 
 describe("U13: the Choices field", () => {
-  it("opens as a preview of the first five choices, with ... edit and no textarea", async () => {
+  it("opens as a preview of the first five choices, the preview being the button, with no ... edit and no textarea", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", choices: labels(7) });
     expect(box(p)).toBeNull();
     expect(previewLines(p)).toEqual(["Option 1", "Option 2", "Option 3", "Option 4", "Option 5"]);
-    expect(editLink(p).textContent).toContain("... edit");
+    expect(preview(p)!.querySelector(".wizard-notes-edit")).toBeNull();
+    expect(editLink(p).getAttribute("role")).toBe("button");
     expect(editLink(p).getAttribute("aria-label")).toBe("Edit choices");
     expect(choicesField(p).querySelector(".m3-field-counter")!.textContent).toMatch(/^7 \/ \d+ choices$/);
   });
@@ -183,12 +187,12 @@ describe("U13: the Choices field", () => {
     expect(preview(p)!.querySelector(".wizard-choices-lines")!.textContent).toBe("Enter your choices here");
   });
 
-  for (const how of ["the lines", "the box around them", "... edit"]) {
+  for (const how of ["the lines", "the box around them", "Enter on the box"]) {
     it(`opens the list from ${how}: every choice in a focused textarea under Cancel and Done`, async () => {
       const p = await stepThree({ pollState: "INITIALIZED", choices: labels(7) });
       if (how === "the lines") preview(p)!.querySelector<HTMLElement>(".wizard-choices-lines")!.click();
       else if (how === "the box around them") preview(p)!.click();
-      else editLink(p).click();
+      else pressEnter(p, editLink(p));
       await p.settle();
       expect(preview(p)).toBeNull();
       expect(box(p)!.value).toBe(labels(7).map((c) => c.label).join("\n"));
@@ -197,9 +201,10 @@ describe("U13: the Choices field", () => {
     });
   }
 
-  it("does not open the list from the box or its lines while ... edit is disabled", async () => {
+  it("does not open the list from the box, its lines or Enter while the box is disabled", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", choices: labels(3) });
-    editLink(p).disabled = true;
+    editLink(p).setAttribute("aria-disabled", "true");
+    pressEnter(p, editLink(p));
     preview(p)!.click();
     preview(p)!.querySelector<HTMLElement>(".wizard-choices-lines")!.click();
     await p.settle();
@@ -207,7 +212,7 @@ describe("U13: the Choices field", () => {
     expect(previewLines(p)).toEqual(["Option 1", "Option 2", "Option 3"]);
   });
 
-  it("keeps the text on Done and returns focus to ... edit", async () => {
+  it("keeps the text on Done and returns focus to the preview", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
     await openList(p);
     await typeChoices(p, "Red\nBlue\nGreen");
@@ -309,9 +314,9 @@ describe("U13: the Choices field", () => {
     expect(box(p)!.value).toBe("Kept text");
   });
 
-  it("reads ... edit and lets the list change on a poll with votes", async () => {
+  it("leaves the preview enabled and lets the list change on a poll with votes", async () => {
     const p = await stepThree({ pollState: "OPEN" }, true);
-    expect(editLink(p).disabled).toBe(false);
+    expect(editLink(p).getAttribute("aria-disabled")).toBeNull();
     await openList(p);
     expect(box(p)!.disabled).toBe(false);
   });

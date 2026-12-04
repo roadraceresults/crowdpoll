@@ -79,7 +79,7 @@ async function mount(detail: Detail, options: { phoneLayout?: boolean; signedIn?
     resultRows: () => Array.from(el.querySelectorAll<HTMLElement>(".results-list > .result-row")),
     resultLabels: () => Array.from(el.querySelectorAll(".results-list > .result-row > .result-label")).map((label) => label.textContent),
     voteRows: () => Array.from(el.querySelectorAll<HTMLElement>(".voting-list > .vote-row")),
-    moreRow: () => el.querySelector<HTMLElement>(".results-list .more-row"),
+    moreRow: () => el.querySelector<HTMLElement>(".card-front .card-foot .more-row"),
     showAllRow: () => el.querySelector<HTMLElement>(".results-list .show-all-row"),
     isFlipped: () => el.querySelector(".card-flip")!.classList.contains("is-flipped"),
     click: async (selector: string) => {
@@ -98,25 +98,27 @@ describe("the compact card in the phone layout", () => {
     expect(view.moreRow()).toBeNull();
   });
 
-  it("shows six bars of a twelve-choice single-choice poll, then the share left out", async () => {
+  // TWEAK163: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
+  it("shows six bars of a twelve-choice single-choice poll, then Show all 12 choices, with no share", async () => {
     const detail = poll(12);
     const view = await mount(detail);
     expect(view.resultLabels()).toEqual(["Choice 1", "Choice 2", "Choice 3", "Choice 4", "Choice 5", "Choice 6"]);
-    const hiddenShare = detail.choices.slice(6).reduce((sum, choice) => sum + choice.pct, 0);
-    expect(view.moreRow()!.textContent).toBe(`More choices · ${hiddenShare}%`);
+    expect(view.moreRow()!.textContent).toBe("Show all 12 choices");
     expect(view.moreRow()!.tagName).toBe("BUTTON");
-    expect(view.moreRow()!.parentElement!.parentElement).toBe(view.el.querySelector(".results-list"));
+    // TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
+    expect(view.moreRow()!.parentElement).toBe(view.el.querySelector(".card-front .card-foot-end"));
+    expect(view.el.querySelector(".results-list > .more-item")).toBeNull();
   });
 
-  it("gives no share on a multiple-choice poll", async () => {
+  it("reads the same on a multiple-choice poll", async () => {
     const view = await mount(poll(12, { choiceMode: "Multiple-Choice Poll" }));
-    expect(view.moreRow()!.textContent).toBe("More choices");
+    expect(view.moreRow()!.textContent).toBe("Show all 12 choices");
   });
 
   it("adds the viewer's own choice after the leaders and counts it out of the rest", async () => {
     const view = await mount(poll(12, { myChoiceIds: ["c9"] }));
     expect(view.resultLabels()).toEqual(["Choice 1", "Choice 2", "Choice 3", "Choice 4", "Choice 5", "Choice 6", "Choice 9"]);
-    expect(view.moreRow()!.textContent).toBe("More choices · 64%");
+    expect(view.moreRow()!.textContent).toBe("Show all 12 choices");
   });
 
   it("draws 28px bars 4px apart, with the label and percentage in the label-large size", async () => {
@@ -172,7 +174,7 @@ describe("the compact card in the phone layout", () => {
 
   it("opens the maximized view on the choices with votes from the more-choices row", async () => {
     const view = await mount(poll(12));
-    await view.click(".results-list .more-row");
+    await view.click(".card-front .card-foot .more-row");
     expect(view.maximizeCalls).toEqual([["pid-1", { choices: "voted" }]]);
   });
 
@@ -208,7 +210,7 @@ describe("the compact card in the phone layout", () => {
     view.card.applyPoll(next);
     await home!.settle();
     expect(view.resultLabels()).toEqual(["Choice 7", "Choice 1", "Choice 2", "Choice 3", "Choice 4", "Choice 5"]);
-    expect(view.moreRow()!.textContent).toMatch(/^More choices · /);
+    expect(view.moreRow()!.textContent).toBe("Show all 7 choices");
   });
 
   it("changes nothing outside the phone layout", async () => {
@@ -326,18 +328,19 @@ describe("the maximized card in the phone layout", () => {
     expect(view.moreRow()).toBeNull();
   });
 
-  it("shows ten bars of a 37-choice poll, all of them on request, and ten again", async () => {
+  it("opens with every bar of a 37-choice poll (TWEAK142), ten on Show fewer choices, and all again on Show all", async () => {
     const view = await mount(poll(37));
     view.card.setMaximized(true);
+    expect(view.resultRows()).toHaveLength(37);
+    expect(view.showAllRow()!.textContent).toBe("Show fewer choices");
+    expect(view.showAllRow()!.getAttribute("aria-expanded")).toBe("true");
+    await view.click(".results-list .show-all-row");
     expect(view.resultRows()).toHaveLength(10);
     expect(view.showAllRow()!.textContent).toBe("Show all 37 choices · 30%");
     expect(view.showAllRow()!.getAttribute("aria-expanded")).toBe("false");
     await view.click(".results-list .show-all-row");
     expect(view.resultRows()).toHaveLength(37);
     expect(view.showAllRow()!.textContent).toBe("Show fewer choices");
-    expect(view.showAllRow()!.getAttribute("aria-expanded")).toBe("true");
-    await view.click(".results-list .show-all-row");
-    expect(view.resultRows()).toHaveLength(10);
     expect(view.maximizeCalls).toEqual([]);
   });
 
@@ -419,12 +422,14 @@ describe("the maximized card in the phone layout", () => {
       return focus.call(this, options);
     };
     try {
-      await view.click(".results-list .show-all-row");
-      expect(view.el.ownerDocument.activeElement).toBe(view.showAllRow());
-      expect(scrolls).toEqual([]);
-      // Scrolled down the long list, the card's top is far above the window.
+      // TWEAK142: the view opens with every bar; scrolled down the long list, the card's top is far above the window.
       cardTop.top = -900;
       await view.click(".results-list .show-all-row");
+      expect(view.showAllRow()!.textContent).toMatch(/^Show all 37 choices/);
+      expect(scrolls).toEqual([win.scrollY - 900 - 16]);
+      cardTop.top = 0;
+      await view.click(".results-list .show-all-row");
+      expect(view.el.ownerDocument.activeElement).toBe(view.showAllRow());
     } finally {
       proto.focus = focus;
     }
@@ -439,6 +444,9 @@ describe("the maximized card in the phone layout", () => {
     });
     const view = await mount(detail);
     view.card.setMaximized(true);
+    // TWEAK142: the view opens with every bar.
+    expect(view.resultRows()).toHaveLength(12);
+    await view.click(".results-list .show-all-row");
     expect(view.resultLabels()).toEqual(["Choice 1", "Choice 2", "Choice 3"]);
     expect(view.showAllRow()!.textContent).toBe("Show all 12 choices · 0%");
     await view.click(".results-list .show-all-row");
@@ -452,6 +460,9 @@ describe("the maximized card in the phone layout", () => {
     });
     const view = await mount(detail);
     view.card.setMaximized(true);
+    // TWEAK142: the view opens with every bar.
+    expect(view.resultRows()).toHaveLength(37);
+    await view.click(".results-list .show-all-row");
     expect(view.resultLabels()).toEqual(["Choice 1", "Choice 2", "Choice 3", "Choice 4"]);
     expect(view.showAllRow()!.textContent).toBe("Show all 37 choices · 3%");
     await view.click(".results-list .show-all-row");
@@ -461,19 +472,16 @@ describe("the maximized card in the phone layout", () => {
   it("gives no share on a multiple-choice poll's show-all row", async () => {
     const view = await mount(poll(37, { choiceMode: "Multiple-Choice Poll" }));
     view.card.setMaximized(true);
+    await view.click(".results-list .show-all-row");
     expect(view.showAllRow()!.textContent).toBe("Show all 37 choices");
   });
 
-  it("opened from the more-choices row, shows every choice at 1% or more, then the rest, then the default again", async () => {
+  it("opened from the more-choices row, shows every choice too (TWEAK142), then the default on Show fewer choices", async () => {
     const view = await mount(poll(37, { myChoiceIds: ["c27"] }));
     view.card.setMaximized(true, { choices: "voted" });
-    expect(view.resultRows()).toHaveLength(16);
-    expect(view.resultLabels()[15]).toBe("Choice 27");
-    expect(view.showAllRow()!.textContent).toBe("Show all 37 choices · 0%");
-    expect(view.showAllRow()!.getAttribute("aria-expanded")).toBe("false");
-    await view.click(".results-list .show-all-row");
     expect(view.resultRows()).toHaveLength(37);
     expect(view.showAllRow()!.textContent).toBe("Show fewer choices");
+    expect(view.showAllRow()!.getAttribute("aria-expanded")).toBe("true");
     await view.click(".results-list .show-all-row");
     expect(view.resultRows()).toHaveLength(11);
     expect(view.showAllRow()!.textContent).toBe("Show all 37 choices · 30%");
@@ -497,43 +505,46 @@ describe("the maximized card in the phone layout", () => {
     expect(view.showAllRow()).toBeNull();
   });
 
-  it("opened from the more-choices row, starts at the default when reopened another way", async () => {
+  it("opened from the more-choices row, shows every choice again when reopened another way", async () => {
     const view = await mount(poll(37));
     view.card.setMaximized(true, { choices: "voted" });
     view.card.setMaximized(false);
     view.card.setMaximized(true);
-    expect(view.resultRows()).toHaveLength(10);
+    expect(view.resultRows()).toHaveLength(37);
   });
 
   it("adds the viewer's own choice to the ten", async () => {
     const view = await mount(poll(37, { myChoiceIds: ["c27"] }));
     view.card.setMaximized(true);
+    await view.click(".results-list .show-all-row");
     expect(view.resultRows()).toHaveLength(11);
     expect(view.resultLabels()[10]).toBe("Choice 27");
   });
 
-  it("starts at ten again when the view is reopened", async () => {
+  it("starts with every bar again when the view is reopened after Show fewer choices (TWEAK142)", async () => {
     const view = await mount(poll(37));
     view.card.setMaximized(true);
     await view.click(".results-list .show-all-row");
+    expect(view.resultRows()).toHaveLength(10);
     view.card.setMaximized(false);
     expect(view.resultRows()).toHaveLength(4);
     view.card.setMaximized(true);
-    expect(view.resultRows()).toHaveLength(10);
+    expect(view.resultRows()).toHaveLength(37);
+    expect(view.showAllRow()!.textContent).toBe("Show fewer choices");
   });
 
-  it("draws a maximized card's bars 26px tall, 2px shorter than the grid's 28px, 4px apart (TWEAK133)", async () => {
+  it("draws a maximized card's bars as the grid's, 28px tall and 4px apart (TWEAK149, undoing TWEAK133's 26px)", async () => {
     const view = await mount(poll(37));
     expect(view.resultRows()[0]!.style.height).toBe("28px");
     view.card.setMaximized(true);
     expect(view.el.querySelector<HTMLElement>(".results-list")!.style.rowGap).toBe("4px");
-    expect(view.resultRows()[0]!.style.height).toBe("26px");
+    expect(view.resultRows()[0]!.style.height).toBe("28px");
   });
 
-  it("shows the same ten bars and show-all row outside the phone layout", async () => {
+  it("lists every choice outside the phone layout, with no show-all row", async () => {
     const view = await mount(poll(37), { phoneLayout: false });
     view.card.setMaximized(true);
-    expect(view.resultRows()).toHaveLength(10);
-    expect(view.showAllRow()!.textContent).toBe("Show all 37 choices · 30%");
+    expect(view.resultRows()).toHaveLength(37);
+    expect(view.showAllRow()).toBeNull();
   });
 });

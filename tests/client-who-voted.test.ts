@@ -51,7 +51,7 @@ const report = (voters: Voter[], extra: Record<string, unknown> = {}): Reply => 
  * One section, the script, a fetch whose replies the test hands out in turn
  * (or holds back), and timers the test runs by hand.
  */
-function panelPage() {
+function panelPage(options: { phone?: boolean } = {}) {
   const dom = new JSDOM('<section class="maximized-voters" aria-labelledby="maximizedVotersHeading" hidden></section>', {
     url: "http://localhost/",
     runScripts: "outside-only"
@@ -78,6 +78,17 @@ function panelPage() {
     if (holding) return new Promise((resolve) => held.push((reply) => resolve(answer(reply))));
     return Promise.resolve(answer(replies.shift() ?? { status: 500 }));
   }) as unknown as typeof window.fetch;
+  // TWEAK143: the phone layout's media query, which the test can flip.
+  const layout = { matches: Boolean(options.phone), listeners: [] as (() => void)[] };
+  (window as unknown as { matchMedia: unknown }).matchMedia = (query: string) => {
+    expect(query).toBe("(max-width: 640px)");
+    return {
+      get matches() {
+        return layout.matches;
+      },
+      addEventListener: (_type: string, fn: () => void) => layout.listeners.push(fn)
+    };
+  };
   window.eval(readFileSync(path.join(publicDir, "whoVoted.js"), "utf8"));
 
   const section = window.document.querySelector<HTMLElement>(".maximized-voters")!;
@@ -87,6 +98,16 @@ function panelPage() {
   return {
     window,
     section,
+    setPhone(phone: boolean) {
+      layout.matches = phone;
+      layout.listeners.forEach((fn) => fn());
+    },
+    listGroups() {
+      return Array.from(section.querySelectorAll(".who-voted-list-group")).map((group) => ({
+        header: Array.from(group.querySelector(".who-voted-list-header")!.children).map((child) => child.textContent),
+        lines: Array.from(group.querySelectorAll(".who-voted-list-item")).map((row) => Array.from(row.children).map((child) => child.textContent))
+      }));
+    },
     requests,
     replies,
     timers,
@@ -421,5 +442,87 @@ describe("structure", () => {
     expect(css).not.toContain("max-height");
     const section = css.slice(css.indexOf(".maximized-voters{"), css.indexOf("}", css.indexOf(".maximized-voters{")));
     expect(section).not.toMatch(/height|overflow/);
+  });
+});
+
+describe("the phone layout (TWEAK143)", () => {
+  const day = (at: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(at));
+  const LATER = "2026-11-11T09:00:00.000Z";
+  const voters = () =>
+    report([
+      { name: "bob", choiceIds: ["c4", "c2"], votedAt: AT },
+      { name: "Ann", choiceIds: ["c3"], votedAt: LATER }
+    ]);
+
+  it("lists each voter under a subheader with the vote's date, their choices in bar order under it, and no table", async () => {
+    const page = panelPage({ phone: true });
+    page.replies.push(voters());
+    await page.show("p1", detailOf());
+    const { section } = page;
+    expect(section.querySelector("table")).toBeNull();
+    expect(section.querySelector("h2")!.textContent).toBe("Who voted");
+    expect(page.segment("Sort by Voter").getAttribute("aria-pressed")).toBe("true");
+    expect(section.querySelector("ul.who-voted-list > li.who-voted-list-group > h3.who-voted-list-header")).not.toBeNull();
+    expect(page.listGroups()).toEqual([
+      { header: ["Ann", day(LATER)], lines: [["Option 3"]] },
+      { header: ["bob", day(AT)], lines: [["Option 2"], ["Option 4"]] }
+    ]);
+    const time = section.querySelector<HTMLTimeElement>(".who-voted-list-header time.who-voted-list-date")!;
+    expect(time.getAttribute("datetime")).toBe(LATER);
+    expect(time.getAttribute("title")).toBe(new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(LATER)));
+  });
+
+  it("on Sort by Choice, lists each choice under a subheader with its voter count, each voter dated", async () => {
+    const page = panelPage({ phone: true });
+    page.replies.push(
+      report([
+        { name: "bob", choiceIds: ["c4", "c2"], votedAt: AT },
+        { name: "Ann", choiceIds: ["c2"], votedAt: LATER }
+      ])
+    );
+    await page.show("p1", detailOf());
+    page.segment("Sort by Choice").click();
+    expect(page.requests).toHaveLength(1);
+    expect(page.section.querySelector("table")).toBeNull();
+    expect(page.listGroups()).toEqual([
+      { header: ["Option 2", "2 voters"], lines: [["Ann", day(LATER)], ["bob", day(AT)]] },
+      { header: ["Option 4", "1 voter"], lines: [["bob", day(AT)]] }
+    ]);
+  });
+
+  it("redraws as a table, keeping the sort, once the layout leaves the phone, and as a list again on return", async () => {
+    const page = panelPage({ phone: true });
+    page.replies.push(voters());
+    await page.show("p1", detailOf());
+    page.segment("Sort by Choice").click();
+    page.setPhone(false);
+    expect(page.section.querySelector(".who-voted-list")).toBeNull();
+    expect(page.headers()).toEqual(["Choice", "Voter", "Vote Cast Date"]);
+    page.setPhone(true);
+    expect(page.section.querySelector("table")).toBeNull();
+    expect(page.listGroups()[0]!.header[0]).toBe("Option 2");
+    expect(page.requests).toHaveLength(1);
+  });
+
+  it("draws nothing on a layout change once hidden", async () => {
+    const page = panelPage({ phone: true });
+    page.replies.push(voters());
+    await page.show("p1", detailOf());
+    page.hide();
+    page.setPhone(false);
+    expect(page.section.hidden).toBe(true);
+    expect(page.section.children).toHaveLength(0);
+  });
+
+  it("styles the list in M3 tokens: title-small subheaders, body-medium lines, body-small dates, a divider between groups, wrapping between words", () => {
+    const css = readFileSync(path.join(publicDir, "who-voted-m3.css"), "utf8");
+    const rule = (selector: string) => css.slice(css.indexOf(selector + "{"), css.indexOf("}", css.indexOf(selector + "{")));
+    expect(rule(".who-voted-list-header")).toContain("font-size:var(--md-sys-typescale-title-small-size);");
+    expect(rule(".who-voted-list-item")).toContain("font-size:var(--md-sys-typescale-body-medium-size);");
+    expect(css).toContain(".who-voted-list-date,\n.who-voted-list-count{");
+    expect(rule(".who-voted-list-count")).toContain("font-size:var(--md-sys-typescale-body-small-size);");
+    expect(rule(".who-voted-list-group")).toContain("border-top:1px solid var(--md-sys-color-outline-variant);");
+    expect(rule(".who-voted-list")).toContain("overflow-wrap:break-word;");
+    expect(css).not.toMatch(/\.who-voted-list[^{]*\{[^}]*font-size:\s*\d/);
   });
 });

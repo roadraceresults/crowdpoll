@@ -58,7 +58,8 @@
     ensureGrid().render(state);
     await window.Tabs.select(TAB);
     window.Tabs.showSearchTerms("");
-    window.Tabs.emptyState(TAB, "Enter your search terms in the 'Search CrowdPoll' field above.");
+    // TWEAK160: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
+    window.Tabs.emptyState(TAB, "");
   }
 
   /* Enter is a search-kind request; the tab's Refresh re-runs the query as a
@@ -144,7 +145,7 @@
     get grid() { return grid; },
     async activate() {
       ensureGrid().render(state);
-      if (state.order.length === 0 && !lastQuery) window.Tabs.emptyState(TAB, "Enter your search terms in the 'Search CrowdPoll' field above.");
+      if (state.order.length === 0 && !lastQuery) window.Tabs.emptyState(TAB, "");
     },
     async refresh() {
       if (!lastQuery || !window.Tabs.canRequest(TAB, "refresh")) return;

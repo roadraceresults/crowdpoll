@@ -125,7 +125,8 @@
 }
 .card-face .bookmark-btn,
 .card-face .share-btn,
-.card-face .maximize-btn{ margin:-6px -6px 0 0; }
+.card-face .maximize-btn,
+.card-face .poll-title-row .edit-poll-link{ margin:-6px -6px 0 0; }
 .card-face .share-btn{ display:flex; align-items:center; justify-content:center; cursor:pointer; }
 .card-face .share-btn[hidden]{ display:none; }
 .card-face .share-btn svg{ width:22px; height:22px; display:block; }
@@ -181,6 +182,7 @@
 }
 .card-face .poll-title-row .bookmark-btn,
 .card-face .poll-title-row .share-btn,
+.card-face .poll-title-row .edit-poll-link,
 .card-face .poll-title-row .maximize-btn{
   position:absolute;
   top:0;
@@ -199,6 +201,33 @@
 .card-face .poll-title-row.has-bookmark .share-btn{ right:calc(var(--title-icon-size) - 4px); }
 .card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle{ min-height:var(--subtitle-line); padding-right:calc(var(--title-icon-size) + 2px); }
 .card-face .poll-title-row.has-share.has-bookmark + .poll-subtitle{ padding-right:calc(2 * var(--title-icon-size) + 4px); }
+/* TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The pencil (Edit poll) on the subtitle's
+   line, just before Share (and Follow), one step of theirs further in; the subtitle keeps its width clear too.
+   TWEAK190: it takes their -6px margin too (above), so its bottom is level with theirs and the steps are even. */
+.card-face .poll-title-row .edit-poll-link{
+  top:calc(100% + 4px + (var(--subtitle-line) - var(--title-icon-size)) / 2 + 6px);
+  right:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--crowdpoll-color-control);
+}
+.card-face .poll-title-row .edit-poll-link[hidden]{ display:none; }
+.card-face .poll-title-row .edit-poll-icon{ width:22px; height:22px; display:block; }
+.card-face .poll-title-row:is(.has-share, .has-bookmark) .edit-poll-link{ right:calc(var(--title-icon-size) - 4px); }
+.card-face .poll-title-row.has-share.has-bookmark .edit-poll-link{ right:calc(2 * (var(--title-icon-size) - 4px)); }
+.card-face .poll-title-row.has-edit{ min-height:var(--title-icon-size); }
+.card-face .poll-title-row.has-edit + .poll-subtitle{ min-height:var(--subtitle-line); padding-right:calc(var(--title-icon-size) + 2px); }
+.card-face .poll-title-row.has-edit:is(.has-share, .has-bookmark) + .poll-subtitle{ padding-right:calc(2 * var(--title-icon-size) + 4px); }
+.card-face .poll-title-row.has-edit.has-share.has-bookmark + .poll-subtitle{ padding-right:calc(3 * var(--title-icon-size)); }
+.card-face .poll-title-row .edit-poll-link:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:-3px; border-radius:var(--md-sys-shape-corner-full); }
+/* TWEAK179: the footer's Your poll, a link after the pencil: the words underlined, in the footer's colours. */
+.card-face .card-foot .card-foot-link{ color:inherit; text-decoration:none; }
+.card-face .card-foot .card-foot-link-text{ text-decoration:underline; }
+/* TWEAK188: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. You were sent the link, a button that opens
+   Share, looks like the footer's other link. */
+.card-face .card-foot button.card-foot-share{ margin:0; padding:0; border:0; background:none; font:inherit; color:inherit; text-align:left; cursor:pointer; }
+.card-face .card-foot .card-foot-share:focus-visible{ outline:2px solid var(--crowdpoll-color-control); outline-offset:2px; }
 .card-face .poll-title-row .poll-title::before{
   content:'';
   float:right;
@@ -288,6 +317,8 @@
 .card-face .voting-list.is-multi .vote-row.is-selected .vote-radio::after{ background:none; border-color:var(--vote-selected-fill); }
 
 .card-face .poll-totals,
+.card-face .poll-not-yet-voted,
+.card-face .poll-initialized-message,
 .card-face .poll-voted,
 .card-face .poll-listed-because,
 .card-face .poll-closed-message,
@@ -300,42 +331,86 @@
   letter-spacing:var(--md-sys-typescale-body-small-tracking);
   color:var(--md-sys-color-on-surface);
 }
-.card-face .poll-totals{ font-family:var(--crowdpoll-branding-title-font); }
+.card-face .poll-totals,
+.card-face .poll-not-yet-voted{ font-family:var(--crowdpoll-branding-title-font); }
 .card-face .poll-voted,
 .card-face .poll-vote-notice,
 .card-face .poll-listed-because{ color:var(--md-sys-color-outline); }
 /* The front's foot (the count and the notes beside and under it) is in the card's text colour, as its title and
    subtitle are, in both schemes. The voting face has no foot. */
 .card-face .card-foot .poll-totals,
+.card-face .card-foot .poll-not-yet-voted,
 .card-face .card-foot .poll-voted,
 .card-face .card-foot .poll-vote-notice,
 .card-face .card-foot .poll-listed-because{ color:var(--md-sys-color-on-surface); }
-/* TWEAK87: on every device the foot is one run of text, wrapping only when it must: the count, You voted (or the vote
-   notice) and why the poll is listed, each in its own colour, face and style, separated by bullets (pollCard.js marks
-   every shown part after the first .is-foot-follower). */
 .card-face .card-foot{ text-align:left; }
-.card-face .card-foot-row{ display:contents; }
-.card-face .card-foot .poll-totals,
-.card-face .card-foot .poll-voted,
-.card-face .card-foot .poll-vote-notice,
-.card-face .card-foot .poll-listed-because{
-  display:inline;
+.card-face .card-foot :is(.poll-initialized-message, .poll-totals, .poll-not-yet-voted, .poll-voted, .poll-vote-notice, .poll-listed-because){
   margin:0;
   text-align:left;
   white-space:normal;
 }
-.card-face .card-foot .poll-totals[hidden],
-.card-face .card-foot .poll-voted[hidden],
-.card-face .card-foot .poll-vote-notice[hidden],
-.card-face .card-foot .poll-listed-because[hidden],
+/* TWEAK186: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A maximized card's foot is no longer one
+   run of text (TWEAK87): it has the grid's two columns, the count on the left and the descriptors one a line on the
+   right, on every device (the column rules below are the grid's, for both views). */
+.card-face .card-foot :is(.poll-initialized-message, .poll-totals, .poll-not-yet-voted, .poll-voted, .poll-vote-notice, .poll-listed-because)[hidden],
 .card-face .card-foot .poll-totals:empty{ display:none; }
-.card-face .card-foot .is-foot-follower::before,
 .card-face .card-foot .card-foot-item + .card-foot-item::before{
   content:'\2022';
   display:inline-block;
   margin:0 0.4em;
   font-style:normal;
 }
+/* TWEAK178: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Follow button's eye before You are
+   following, the item's colour, sized to its text. */
+.card-face .card-foot .card-foot-icon{ display:inline-block; width:1.25em; height:1.25em; margin-right:0.25em; vertical-align:-0.3em; }
+/* TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. On the grid, on every device, the foot is
+   two columns, each stacked from the top: Add your own choice, then the count (with Your poll) and not yet voted under
+   it; Show all, then the descriptors, one a line, each after a bullet. A column without its button starts level with
+   the other's button, its first line centred on it. An Initialized poll's foot says so and nothing else. */
+.card-flip .card-face .card-foot{
+  --foot-line:var(--md-sys-typescale-body-small-line-height);
+  --foot-button-height:32px;
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) minmax(0, auto);
+  column-gap:12px;
+  align-items:start;
+  line-height:var(--foot-line);
+}
+.card-flip .card-face .card-foot p{ line-height:var(--foot-line); }
+.card-flip:not(.maximized-card-flip) .card-face .card-foot:is(.has-add-own, .has-show-all){ margin-top:4px; }
+.card-flip .card-face :is(.card-foot-start, .card-foot-end){
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  min-width:0;
+}
+.card-flip:not(.maximized-card-flip) .card-face .card-foot.has-show-all:not(.has-add-own) .card-foot-start,
+.card-flip:not(.maximized-card-flip) .card-face .card-foot.has-add-own:not(.has-show-all) .card-foot-end{
+  padding-top:calc((var(--foot-button-height) - var(--foot-line)) / 2);
+}
+.card-flip:not(.maximized-card-flip) .card-face .card-foot :is(.add-own-btn, .more-row){ flex:0 0 auto; margin-bottom:4px; }
+.card-flip .card-face .card-foot-end .card-foot-item{ display:block; }
+.card-flip .card-face .card-foot-end :is(.card-foot-item, .poll-vote-notice)::before{
+  content:'\2022';
+  display:inline-block;
+  margin:0 0.4em 0 0;
+  font-style:normal;
+}
+/* TWEAK180: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The eye before Following this poll is its
+   bullet: no bullet before that item, on the grid or maximized, nor before its part when it leads the part. */
+.card-flip .card-face .card-foot :is(.card-foot-start, .card-foot-end) .card-foot-item.has-icon-bullet::before{ content:none; }
+.card-face .card-foot.is-initialized .card-foot-start > :not(.poll-initialized-message),
+.card-face .card-foot.is-initialized .card-foot-end{ display:none; }
+/* TWEAK185: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. On the grid the first column is as wide
+   as its widest line (Add your own choice, as a rule), and Your poll, with its pencil, sits at its right end, the
+   count at its left. */
+.card-flip .card-face .card-foot-start{ justify-self:start; align-items:stretch; }
+.card-flip .card-face .card-foot-start > .add-own-btn{ align-self:flex-start; }
+.card-flip .card-face .card-foot:not(.is-initialized) .poll-totals:not(:empty){ display:flex; flex-wrap:wrap; }
+.card-flip .card-face .card-foot .poll-totals > .card-foot-item + .card-foot-item{ margin-left:auto; }
+/* TWEAK217: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. With no Add your own choice button to set
+   its width, the first column fills its track, so Your poll still sits at its right end, before the second column. */
+.card-flip .card-face .card-foot:not(.has-add-own) .card-foot-start{ justify-self:stretch; }
 .card-face .poll-vote-error{
   font-family:var(--crowdpoll-branding-labels-font);
   font-weight:500;
@@ -427,9 +502,8 @@
   .card-face .more-item > .add-own-btn{ margin-right:auto; }
   /* TWEAK126: on a maximized card, alone above the first bar, at the right. */
   .card-face .more-item.is-top-row > .add-own-btn{ margin-right:0; }
-  /* TWEAK112: with More choices shown, the bar area ends 4px above the foot (-4px here + the foot's 8px); pollCard.js
-     (MORE_ROW_FOOT_GAIN) counts the 12px this gives. */
-  .card-front .bar-scroll-wrap.has-more-row{ margin-bottom:-4px; }
+  /* TWEAK168: in the grid's foot the buttons are 32px tall, the foot's column being no height to take a share of. */
+  .card-flip:not(.maximized-card-flip) .card-face .card-foot :is(.add-own-btn, .more-row){ height:var(--foot-button-height); }
   .card-face .more-row,
   .card-face .show-all-row,
   .card-face .add-own-btn{
@@ -457,6 +531,9 @@
     outline-offset:-5px;
     cursor:pointer;
   }
+  /* TWEAK175: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Add your own choice has no inner ring at
+     rest, on the grid and maximized; keyboard focus still draws its thicker ring (below). */
+  .card-face .add-own-btn{ outline:none; }
   .card-face .more-row::before,
   .card-face .show-all-row::before,
   .card-face .add-own-btn::before{
@@ -486,8 +563,9 @@
   }
 }
 
-/* On trial: 450px in all, no longer 500px plus room for two lines of notes (556px). */
-.card-flip{ min-height:450px; }
+/* TWEAK165: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. 400px in all on the grid above phones
+   (450px before, 500px plus room for two lines of notes before that). */
+.card-flip{ min-height:400px; }
 /* The line spacing of the notes and Voting Instruction boxes: a multiple of their font size, one token each for the
    poll grid and for the maximized card, set in each box's rule and overridden on the maximized card below the
    Voting Instruction's rule. The read more cut-outs are one such line tall. */
@@ -717,6 +795,19 @@
 
 .maximized-card-grid{ padding-top:32px; }
 .maximized-back-bar[hidden]{ display:none; }
+/* TWEAK173: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Outside the phone layout the maximized view
+   has one line 4px under the Tab Bar's bevel, 40px high: the Search field on it (on Search), the back arrow centred on
+   it, and the card 12px under it on every tab. The content's top is 14px and the bevel under the fixed chrome. */
+@media not all and (max-width:640px){
+  .tab-bar-wrap:has(> #maximizedBack:not([hidden])) ~ .all-markets .search-tab-form{ margin-top:calc(var(--fixed-chrome-height-tabs, 0px) + 4px - var(--fixed-chrome-height, 0px) - 14px); }
+  .maximized-card-grid{ margin-top:calc(var(--fixed-chrome-height-tabs, 0px) + 4px + 40px + 12px - var(--fixed-chrome-height, 0px) - 14px); padding-top:0; }
+  .search-tab-form ~ .maximized-card-grid{ margin-top:0; }
+  .tab-bar-wrap .maximized-back-bar .maximized-back{ position:relative; top:calc(var(--tab-bar-bevel-height) + 4px + 20px - 18px - 2px); }
+}
+@media not all and (max-width:900px){
+  .tab-bar-wrap .maximized-back-bar{ top:calc(var(--fixed-chrome-height-tabs, 0px) + var(--tab-bar-bevel-height) + 4px); }
+  .tab-bar-wrap .maximized-back-bar .maximized-back{ top:0; }
+}
 
 /* The right column is a stack of panels, one per item (Voting Instructions, Who voted, the graph, the notes); so is the
    full-width space under the card that panels move to. */
@@ -809,33 +900,35 @@
     color:var(--crowdpoll-color-control);
     animation:maximize-pulse 1.8s ease-out infinite;
   }
+  /* TWEAK233: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Left of the button, centred on it, exactly where
+     its tooltip opens (tooltip-m3.js), and in the tooltip's type, so the two lie one over the other. */
   .card-flip:not(.maximized-card-flip) .card-face:hover .maximize-hint{
     display:block;
     position:absolute;
-    top:-14px;
-    translate:0 -100%;
-    right:calc(var(--title-icon-size) / 2 - 22px);
+    top:calc(var(--title-icon-size) / 2);
+    translate:0 -50%;
+    right:calc(var(--title-icon-size) + 4px);
     z-index:2;
+    box-sizing:border-box;
+    min-height:24px;
     padding:4px 8px;
     border-radius:var(--md-sys-shape-corner-extra-small);
     background:var(--md-sys-color-inverse-surface);
     color:var(--md-sys-color-inverse-on-surface);
     font-family:var(--crowdpoll-branding-labels-font);
-    font-weight:var(--md-sys-typescale-label-medium-weight);
-    font-size:var(--md-sys-typescale-label-medium-size);
+    font-weight:var(--md-sys-typescale-body-small-weight);
+    font-size:var(--md-sys-typescale-body-small-size);
+    line-height:var(--md-sys-typescale-body-small-line-height);
+    letter-spacing:var(--md-sys-typescale-body-small-tracking);
     white-space:nowrap;
     pointer-events:none;
     animation:maximize-hint-in .35s ease-out both;
   }
   .card-flip:not(.maximized-card-flip) .card-face .maximize-btn:hover + .maximize-hint{ display:none; }
-}
-.maximize-hint::after{
-  content:'';
-  position:absolute;
-  top:100%;
-  right:11px;
-  border:5px solid transparent;
-  border-top-color:var(--md-sys-color-inverse-surface);
+  /* TWEAK234: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. One label at a time: the hint hides while
+     another title-row control is pointed at, and while any tooltip shows (tooltip-m3.js). */
+  .card-flip:not(.maximized-card-flip) .card-face .poll-title-row :is(button, a):hover ~ .maximize-hint,
+  :root.m3-tooltip-open .card-flip:not(.maximized-card-flip) .card-face .maximize-hint{ display:none; }
 }
 @keyframes maximize-pulse{
   0%{ box-shadow:0 0 0 0 color-mix(in srgb, var(--crowdpoll-color-control) 55%, transparent); }
@@ -843,7 +936,7 @@
   100%{ box-shadow:0 0 0 0 color-mix(in srgb, var(--crowdpoll-color-control) 0%, transparent); }
 }
 @keyframes maximize-hint-in{
-  from{ opacity:0; transform:translateY(4px); }
+  from{ opacity:0; }
 }
 @media (prefers-reduced-motion: reduce){
   .card-flip:not(.maximized-card-flip) .card-face:hover .maximize-btn{
@@ -1015,3 +1108,12 @@
   outline:3px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
+
+/* TWEAK236: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The unpublished line ends its own line, and is a link
+   (pollCard.js); so is the whole floating panel that carries it. */
+.card-face .voting-instruction-line.is-unpublished + .voting-instruction-line::before,
+.voting-instruction-float .voting-instruction-line.is-unpublished + .voting-instruction-line::before{ content:'\A'; white-space:pre; }
+.is-unpublished[role="link"],
+.voting-instruction-float.is-unpublished{ cursor:pointer; }
+/* TWEAK237: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. */
+.voting-instruction-link-words{ text-decoration:underline; }

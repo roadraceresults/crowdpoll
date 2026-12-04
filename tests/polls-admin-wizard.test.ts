@@ -206,6 +206,18 @@ describe("POST /api/admin/polls/:pid/save", () => {
     expect((await polls(ctx).findOne({ _id: poll._id }))!.pollState).toBe("INITIALIZED");
   });
 
+  // TWEAK204: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("keeps a new poll with no title unpublished, saving its edits", async () => {
+    const poll = await draft({ title: "" });
+    const res = await request(ctx.app).post(`/api/admin/polls/${poll._id}/publish`).set("Cookie", cookie)
+      .send({ clientGuid: "tab-1", subtitle: "Sub", labels: ["Red", "Blue"] });
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe("Give your poll a title to publish.");
+    const stored = (await polls(ctx).findOne({ _id: poll._id }))!;
+    expect(stored.pollState).toBe("INITIALIZED");
+    expect(stored.subtitle).toBe("Sub");
+  });
+
   it("saves a poll that is not being edited, as /publish allows", async () => {
     const poll = makePoll({ pollState: "INITIALIZED" });
     await polls(ctx).insertOne(poll);

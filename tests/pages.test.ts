@@ -73,8 +73,12 @@ describe("Admin pages ignore the isAdmin hint (012 FR-053)", () => {
 
   it("serves the page to a creator holding Create Poll and View Polls", async () => {
     const { cookie } = await forgeWithPermissions();
-    const res = await request(ctx.app).get("/admin").set("Cookie", cookie);
+    // TWEAK200: a creator who is not an administrator has their own page, /manage; /admin sends them there.
+    const res = await request(ctx.app).get("/manage").set("Cookie", cookie);
     expect(res.status).toBe(200);
+    const sent = await request(ctx.app).get("/admin").set("Cookie", cookie);
+    expect(sent.status).toBe(302);
+    expect(sent.headers.location).toBe("/manage");
   });
 });
 
@@ -88,7 +92,7 @@ describe("Admin pages ignore the isAdmin hint (012 FR-053)", () => {
  */
 describe("Unauthorized access to an admin page (013 FR-042/FR-044)", () => {
   // 014 FR-004: /admin/poll and /admin/poll/update are removed; editing is on the card.
-const ADMIN_PAGES = ["/admin"];
+const ADMIN_PAGES = ["/admin", "/manage"]; // TWEAK200
 
   it("answers every admin page route with the card, at 403", async () => {
     for (const page of ADMIN_PAGES) {
@@ -130,13 +134,14 @@ describe("Avatar menu carries Poll Administration (012 FR-052)", () => {
   it("renders it only when isAdmin is true, between Edit Profile and Logout", async () => {
     const res = await request(ctx.app).get("/app.js");
     expect(res.status).toBe(200);
-    expect(res.text).toContain("Poll Administration");
+    // TWEAK197: the item reads Manage Your Polls.
+    expect(res.text).toContain("Manage Your Polls");
     expect(res.text).toMatch(/if \(canCreatePolls\(me\)\)/);
 
     // Position is part of the requirement, so it is asserted rather than assumed.
     const edit = res.text.indexOf('"Edit Profile"');
-    const admin = res.text.indexOf('"Poll Administration"');
-    const logout = res.text.indexOf('"Logout"');
+    const admin = res.text.indexOf('"Manage Your Polls"');
+    const logout = res.text.indexOf('"Log out"'); // TWEAK216
     expect(edit).toBeGreaterThan(-1);
     expect(admin).toBeGreaterThan(edit);
     expect(logout).toBeGreaterThan(admin);
@@ -239,7 +244,7 @@ describe("The site favicon (FR-010)", () => {
       ["/login", undefined, 200],
       ["/create-account", undefined, 200],
       ["/profile", signedIn.cookie, 200],
-      ["/admin", creator.cookie, 200],
+      ["/manage", creator.cookie, 200], // TWEAK200: a creator's own page
       ["/admin", undefined, 403],
     ];
     for (const [url, cookie, status] of pages) {
@@ -317,6 +322,13 @@ describe("The site favicon (FR-010)", () => {
 
   it("GET /email-logo.png answers with the email logo", async () => {
     const res = await request(ctx.app).get("/email-logo.png");
+    expect(res.status).toBe(200);
+    expect(res.headers["content-type"]).toMatch(/^image\/png/);
+  });
+
+  // TWEAK191: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("GET /email-brand.png answers with the emails' brand", async () => {
+    const res = await request(ctx.app).get("/email-brand.png");
     expect(res.status).toBe(200);
     expect(res.headers["content-type"]).toMatch(/^image\/png/);
   });

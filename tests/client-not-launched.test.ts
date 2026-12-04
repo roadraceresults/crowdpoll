@@ -56,3 +56,32 @@ describe("the not-launched notice in oauth mode", () => {
     expect(page.document.querySelector(".card-shell-status.error")?.textContent).toBe(NOT_LAUNCHED_MESSAGE);
   });
 });
+
+// TWEAK221: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the not-launched refusal of an emailed link (TWEAK221)", () => {
+  let invitedOnly: TestContext;
+  beforeAll(async () => {
+    invitedOnly = await startTestContext({ ENV_ALLOWED_EMAILS: "tester@example.org" });
+  });
+  afterAll(async () => {
+    await invitedOnly.stop();
+  });
+
+  it("shows under the Email address field, not under the button, and goes when the address is edited", async () => {
+    page = await openPage(invitedOnly, "login.html", { url: "http://localhost/login", scripts: ["app.js", "cardShell.js", "loginCard.js"] });
+    await page.settle();
+    const input = page.document.getElementById("email") as HTMLInputElement;
+    input.value = "stranger@example.com";
+    input.dispatchEvent(new page.window.Event("input", { bubbles: true }));
+    page.document.getElementById("login-form")!.dispatchEvent(new page.window.Event("submit", { bubbles: true, cancelable: true }));
+    await page.settle(200);
+    const fieldError = page.document.querySelector(".login-field-error");
+    expect(fieldError?.textContent).toBe(NOT_LAUNCHED_MESSAGE);
+    expect(input.nextElementSibling).toBe(fieldError);
+    expect(page.document.querySelector(".card-shell-action .card-shell-status")?.textContent).toBe("");
+
+    input.value = "tester@example.org";
+    input.dispatchEvent(new page.window.Event("input", { bubbles: true }));
+    expect(page.document.querySelector(".login-field-error")).toBeNull();
+  });
+});

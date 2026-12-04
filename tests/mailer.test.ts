@@ -122,8 +122,9 @@ describe("branded layout and messages (US2)", () => {
       createAccountMessage(`${ORIGIN}/create-account`),
       emailChangeVerificationMessage(`${ORIGIN}/api/me/email-change/verify?token=t`)
     ]) {
-      expect(message.html).toContain(`src="${ORIGIN}/email-logo.png"`);
-      expect(message.html).toContain('alt="CrowdPoll"');
+      // TWEAK191: the site header's brand.
+      expect(message.html).toContain(`src="${ORIGIN}/email-brand.png"`);
+      expect(message.html).toContain('alt="CrowdPoll.vote"');
       expect(message.html).toContain("support@crowdpoll.vote");
       expect(message.html).toContain("Or copy this link:");
       expect(message.text).toContain("support@crowdpoll.vote");
@@ -192,13 +193,13 @@ describe("logo origin (ENV_EMAIL_ASSET_ORIGIN)", () => {
       { ENV_EMAIL_ASSET_ORIGIN: "https://crowdpoll.vote" },
       "http://localhost:8080/api/auth/verify?token=t&stay=0"
     );
-    expect(html).toContain('src="https://crowdpoll.vote/email-logo.png"');
+    expect(html).toContain('src="https://crowdpoll.vote/email-brand.png"');
     expect(html).toContain('href="http://localhost:8080/api/auth/verify?token=t&amp;stay=0"');
   });
 
   it("loads the logo from the link's origin when it is not", async () => {
     const html = await sentHtml({}, "http://localhost:8080/api/auth/verify?token=t&stay=0");
-    expect(html).toContain('src="http://localhost:8080/email-logo.png"');
+    expect(html).toContain('src="http://localhost:8080/email-brand.png"');
   });
 
   it("uses the setting for the change notice too", async () => {
@@ -210,6 +211,6 @@ describe("logo origin (ENV_EMAIL_ASSET_ORIGIN)", () => {
       return { messageId: "notice" };
     });
     await sendEmailChangeNotice("http://localhost:8080", "old@example.org", "new@example.org");
-    expect(html).toContain('src="https://crowdpoll.vote/email-logo.png"');
+    expect(html).toContain('src="https://crowdpoll.vote/email-brand.png"');
   });
 });

@@ -67,7 +67,7 @@
   cursor:pointer;
   font-family:var(--crowdpoll-branding-title-font);
   font-weight:500;
-  font-size:calc(var(--md-sys-typescale-title-small-size) * var(--tab-label-scale, 1));
+  font-size:calc(var(--md-sys-typescale-title-small-size) * var(--tab-label-scale, 1.0));
   color:var(--md-sys-color-on-surface);
 }
 .tab-menu-item .tab-icon{ width:24px; height:24px; flex:0 0 auto; }
@@ -84,13 +84,40 @@
   color:color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
   cursor:not-allowed;
 }
-.tab-menu-actions{ display:flex; justify-content:flex-end; gap:8px; padding:4px 12px 8px; }
+/* TWEAK161: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details */
+.tab-menu-actions{ display:flex; justify-content:flex-start; gap:8px; padding:4px 12px 8px; }
+.tab-menu-action[data-action="close"]{ margin-left:auto; }
 .tab-menu-action{ display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border:0; border-radius:50%; background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control); cursor:pointer; }
 .tab-menu-action svg{ width:18px; height:18px; }
 .tab-menu-action:hover{ background:color-mix(in srgb, var(--crowdpoll-color-on-light-control) 8%, var(--crowdpoll-color-light-control)); }
 .tab-menu-action:focus-visible{ outline:2px solid var(--crowdpoll-color-on-light-control); outline-offset:2px; }
 .tab-menu-action[aria-disabled="true"]{ opacity:0.38; cursor:not-allowed; }
 .tab-menu-divider{ height:1px; margin:4px 16px; background:var(--line); }
+/* TWEAK151: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details */
+.tab-menu-group-title{
+  padding:8px 16px 2px;
+  font-family:var(--crowdpoll-branding-labels-font);
+  font-weight:600;
+  font-size:calc(var(--md-sys-typescale-title-small-size) * var(--tab-label-scale, 1.15));
+  color:var(--md-sys-color-on-surface-variant);
+}
+.tab-menu-item.tab-menu-item--nested{ padding-left:40px; }
+.tab-menu.tab-group-menu{
+  right:auto;
+  min-width:260px;
+  /* TWEAK154/TWEAK156/TWEAK157/TWEAK158: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+     The dropdown swipes down: whole and opaque, uncovered from its top edge (its shadow included), and swipes back up. */
+  clip-path:inset(-4px -16px 100% -16px);
+  transition:clip-path var(--crowdpoll-tab-bar-menu-close-duration, 150ms) cubic-bezier(0.3, 0, 0.8, 0.15), opacity var(--crowdpoll-tab-bar-menu-close-duration, 150ms) cubic-bezier(0.3, 0, 0.8, 0.15);
+}
+.tab-menu.tab-group-menu.is-open{
+  clip-path:inset(-4px -16px -16px -16px);
+  transition:clip-path var(--crowdpoll-tab-bar-menu-open-duration, 800ms) var(--md-sys-motion-easing-emphasized-decelerate), opacity var(--crowdpoll-tab-bar-menu-open-duration, 800ms) var(--md-sys-motion-easing-emphasized-decelerate);
+}
+@media (prefers-reduced-motion: reduce){
+  .tab-menu.tab-group-menu{ clip-path:none; opacity:0; }
+  .tab-menu.tab-group-menu.is-open{ clip-path:none; opacity:1; }
+}
 .tab-menu-btn::before{ left:4px; }
 
 
@@ -115,6 +142,8 @@
   outline:none;
   background:transparent;
   font:inherit;
+  /* TWEAK170: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Every Search field's face. */
+  font-family:var(--crowdpoll-branding-labels-font);
   color:var(--md-sys-color-on-surface);
 }
 .search-tab-form input::placeholder{ color:var(--md-sys-color-on-surface-variant); }
@@ -181,12 +210,16 @@
   #tabBar.is-dragging{ cursor:grabbing; scroll-behavior:auto; }
   @media (prefers-reduced-motion: reduce){ #tabBar{ scroll-behavior:auto; } }
   #tabBar .tab{ flex-direction:row; width:min-content; min-width:0; height:auto; min-height:48px; gap:2px; padding:0px 10px 2px 0px; white-space:normal; font-size:var(--md-sys-typescale-label-small-size); line-height:var(--md-sys-typescale-label-small-line-height); font-weight:var(--md-sys-typescale-label-small-weight); letter-spacing:var(--md-sys-typescale-label-small-tracking); text-align:left; }
+  #tabBar .tab-group-btn{ flex-direction:row; width:min-content; min-width:0; height:auto; min-height:48px; gap:2px; padding:0px 10px 2px 0px; white-space:normal; font-size:var(--md-sys-typescale-label-small-size); line-height:var(--md-sys-typescale-label-small-line-height); font-weight:var(--md-sys-typescale-label-small-weight); letter-spacing:var(--md-sys-typescale-label-small-tracking); text-align:left; }
   #tabBar .tab .tab-icon{ width:16px; height:16px; }
+  #tabBar .tab-group-btn .tab-icon{ width:16px; height:16px; }
   #tabBar .tab-more{ display:inline-flex; flex:0 0 auto; flex-direction:row; align-items:center; min-height:48px; gap:2px; padding:0px 10px 2px 0px; border:0; background:none; cursor:pointer; color:var(--md-sys-color-on-surface); font-family:var(--crowdpoll-branding-title-font); font-size:var(--md-sys-typescale-label-small-size); line-height:var(--md-sys-typescale-label-small-line-height); font-weight:var(--md-sys-typescale-label-small-weight); letter-spacing:var(--md-sys-typescale-label-small-tracking); }
   #tabBar .tab-more .tab-icon{ width:16px; height:16px; }
   @media (min-width:641px){
     #tabBar .tab{ flex-direction:column; align-items:center; gap:2px; padding:0 12px; height:50px; font-size:var(--md-sys-typescale-body-medium-size); line-height:var(--md-sys-typescale-body-medium-line-height); white-space:nowrap; }
+    #tabBar .tab-group-btn{ flex-direction:column; align-items:center; gap:2px; padding:0 12px; height:50px; font-size:var(--md-sys-typescale-body-medium-size); line-height:var(--md-sys-typescale-body-medium-line-height); white-space:nowrap; }
     #tabBar .tab .tab-icon{ width:20px; height:20px; }
+    #tabBar .tab-group-btn .tab-icon{ width:20px; height:20px; }
     #tabBar .tab-more{ display:none; }
   }
 

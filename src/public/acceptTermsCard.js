@@ -85,7 +85,7 @@
     });
     accept.setEnabled(false);
 
-    var signOut = card.addAction("Log Out", function () {
+    var signOut = card.addAction("Log out", function () { // TWEAK216: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       return fetch("/api/auth/logout", { method: "POST" })
         .catch(function () { return null; })
         .then(function () { location.href = "/"; });

@@ -101,10 +101,12 @@ describe("the home page's address names the tab shown (C2)", () => {
 });
 
 describe("a tab named in the address is shown on load", () => {
-  it("keeps the name watching for the tab labelled Following", async () => {
+  it("keeps the name watching for the tab labelled Polls You Are Following, under Your Polls (TWEAK151)", async () => {
     const p = await open("?tab=watching", { cookie: await login() });
     expect(activeTab(p)).toBe("watching");
-    expect(p.document.querySelector('#tabBar .tab[data-tab="watching"]')!.textContent!.trim()).toBe("Following");
+    expect(p.document.querySelector('#tabBar .tab[data-tab="watching"]')!.textContent!.trim()).toBe("Polls You Are Following");
+    expect(p.document.getElementById("tabGroup-yours")!.classList.contains("is-active")).toBe(true);
+    expect(p.document.getElementById("tabGroup-popular")!.classList.contains("is-active")).toBe(false);
   });
 
   for (const name of TAB_NAMES) {

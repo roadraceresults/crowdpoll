@@ -17,7 +17,9 @@
     return node;
   }
 
-  function ask({ headline, text, actions, escapeValue, backdropValue }) {
+  // TWEAK166: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. `icon` is a constant SVG string drawn
+  // before the headline; `subtitle` is plain text shown under it.
+  function ask({ headline, icon, subtitle, text, actions, escapeValue, backdropValue }) {
     if (pendingAnswer) return pendingAnswer;
     pendingAnswer = new Promise((resolve) => {
       const id = ++dialogsBuilt;
@@ -26,9 +28,22 @@
       box.setAttribute("role", "alertdialog");
       box.setAttribute("aria-modal", "true");
       box.setAttribute("aria-labelledby", "discard-headline-" + id);
-      box.setAttribute("aria-describedby", "discard-text-" + id);
-      const head = el("h2", "modal-headline", headline);
+      box.setAttribute("aria-describedby", (subtitle ? "discard-subtitle-" + id + " " : "") + "discard-text-" + id);
+      const head = el("h2", "modal-headline");
       head.id = "discard-headline-" + id;
+      if (icon) {
+        const mark = el("span", "modal-headline-icon");
+        mark.setAttribute("aria-hidden", "true");
+        mark.innerHTML = icon;
+        head.appendChild(mark);
+      }
+      head.appendChild(document.createTextNode(headline));
+      const parts = [head];
+      if (subtitle) {
+        const line = el("p", "modal-subtitle", subtitle);
+        line.id = "discard-subtitle-" + id;
+        parts.push(line);
+      }
       const body = el("p", "modal-text", text);
       body.id = "discard-text-" + id;
       const row = el("div", "modal-actions");
@@ -42,7 +57,7 @@
         row.appendChild(button);
         return button;
       });
-      box.append(head, body, row);
+      box.append(...parts, body, row);
       backdrop.appendChild(box);
       const opener = document.activeElement;
 

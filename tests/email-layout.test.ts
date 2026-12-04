@@ -38,6 +38,7 @@ describe("layout() headingLine2", () => {
     expect(text.startsWith('CrowdPoll\n\nHeading:\n"Title"\n\nBody\n\n')).toBe(true);
   });
 
+  // TWEAK191/TWEAK193: the saved messages carry the brand header and the phone layout since; the rest is as before.
   it("leaves every existing message exactly as it was before the change", () => {
     const now = {
       loginLink: loginLinkMessage(url),
@@ -54,12 +55,29 @@ describe("layout() headingLine2", () => {
   });
 });
 
-describe("layout() header logo", () => {
-  it("shows the hosted logo at 56 × 56 with its alt text", () => {
+// TWEAK193: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("layout() on a phone", () => {
+  // TWEAK195: no padding at the card's sides.
+  it("lets the card take the whole width, square, with no padding at its sides", () => {
     const { html } = layout({ origin: "https://crowdpoll.vote", preheader: "p", heading: "H", paragraphs: ["B"] });
     expect(html).toContain(
-      '<img src="https://crowdpoll.vote/email-logo.png" width="56" height="56" alt="CrowdPoll" style="vertical-align:middle;border:0;">'
+      "</title><style>@media only screen and (max-width:600px){.cp-page{padding:0 !important;}.cp-card{border-radius:0 !important;}.cp-pad{padding-left:0 !important;padding-right:0 !important;}}</style></head>"
     );
+    expect(html).toContain('<td class="cp-page" align="center" style="padding:24px 12px;">');
+    expect(html).toContain('<table class="cp-card" role="presentation" width="600"');
+    expect(html.match(/<td class="cp-pad" /g)).toHaveLength(3);
+  });
+});
+
+// TWEAK191: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("layout() header brand", () => {
+  it("shows the site header's brand, hosted, at 234 × 40 on white over the site's green, with its alt text", () => {
+    const { html } = layout({ origin: "https://crowdpoll.vote", preheader: "p", heading: "H", paragraphs: ["B"] });
+    expect(html).toContain(
+      '<img src="https://crowdpoll.vote/email-brand.png" width="234" height="40" alt="CrowdPoll.vote" style="display:block;border:0;">'
+    );
+    expect(html).toContain('<tr><td class="cp-pad" style="background:#FFFFFF;padding:16px 24px;border-bottom:3px solid #');
+    expect(html).not.toContain("email-logo.png");
   });
 });
 

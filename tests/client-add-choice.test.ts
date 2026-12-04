@@ -539,39 +539,43 @@ describe("filling the poll from the panel", () => {
 
 describe("Add your own choice on the results face (TWEAK116)", () => {
   const bars = (p: BrowserPage) => Array.from(card(p).querySelectorAll(".results-list > .result-row")) as HTMLElement[];
-  const footRow = (p: BrowserPage) => card(p).querySelector(".results-list > .more-item") as HTMLLIElement | null;
-  // As the stylesheet does (TWEAK112), the results area reaches 12px further down while the foot row shows.
+  // TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. On the grid the buttons head the
+  // card foot's columns, Add your own choice the left one.
+  const footStart = (p: BrowserPage) => card(p).querySelector(".card-front .card-foot-start") as HTMLElement;
+  const footEnd = (p: BrowserPage) => card(p).querySelector(".card-front .card-foot-end") as HTMLElement;
+  // A button in the foot leaves the bar area 24px less (its 32px and 4px, less the 12px the foot gives back).
   const roomForTen = (p: BrowserPage) => {
     const area = card(p).querySelector(".results-scroll-wrap")!;
-    Object.defineProperty(area, "clientHeight", { configurable: true, get: () => 259 + (area.classList.contains("has-more-row") ? 12 : 0) });
+    const foot = card(p).querySelector(".card-front .card-foot")!;
+    Object.defineProperty(area, "clientHeight", { configurable: true, get: () => 259 - (foot.matches(".has-show-all, .has-add-own") ? 24 : 0) });
   };
   const redraw = async (p: BrowserPage) => {
     p.window.dispatchEvent(new p.window.Event("resize"));
     await p.settle(150);
   };
 
-  it("shares the foot row with More choices, at its left, and stands alone above the first bar maximized", async () => {
+  it("heads the foot's left column, Show all the right one, and stands alone above the first bar maximized", async () => {
     const voter = await person();
     await seed(voter, { choices: many(11) });
     page = await openShared(voter.cookie);
     roomForTen(page);
     await redraw(page);
     const button = addButton(page, "front")!;
-    const row = footRow(page)!;
-    expect(card(page).querySelector(".results-list")!.lastElementChild).toBe(row);
-    expect(row.firstElementChild).toBe(button);
-    expect(row.lastElementChild!.classList.contains("more-row")).toBe(true);
+    expect(footStart(page).firstElementChild).toBe(button);
+    expect(footEnd(page).firstElementChild!.classList.contains("more-row")).toBe(true);
+    expect(card(page).querySelector(".results-list > .more-item")).toBeNull();
 
     (card(page).querySelector(".card-front .maximize-btn") as HTMLButtonElement).click();
     await page.settle();
     expect(addButton(page, "front")).toBe(button);
-    // TWEAK126: maximized, alone in a row of its own above the first bar; restored, back in the foot row.
+    // TWEAK126: maximized, alone in a row of its own above the first bar; restored, back in the foot.
     const list = card(page).querySelector(".results-list")!;
     expect(list.firstElementChild!.matches("li.more-item.is-top-row")).toBe(true);
     expect(list.firstElementChild!.firstElementChild).toBe(button);
     expect(list.firstElementChild!.nextElementSibling!.classList.contains("result-row")).toBe(true);
     expect(list.querySelectorAll(".result-row")).toHaveLength(11);
     expect(card(page).querySelector(".results-list .more-row")).toBeNull();
+    expect(card(page).querySelector(".card-front .card-foot .more-row, .card-front .card-foot .add-own-btn")).toBeNull();
   });
 
   it("shows as many bars as a viewer who may not add, the button taking no bar's place", async () => {
@@ -590,16 +594,15 @@ describe("Add your own choice on the results face (TWEAK116)", () => {
     await redraw(page);
     expect(addButton(page, "front")).toBeNull();
     expect(bars(page)).toHaveLength(9);
-    expect(card(page).querySelector(".results-list .more-row")).not.toBeNull();
+    expect(card(page).querySelector(".card-front .card-foot .more-row")).not.toBeNull();
   });
 
-  it("keeps its own row when every choice fits", async () => {
+  it("stays in the foot when every choice fits, with no Show all", async () => {
     const voter = await person();
     await seed(voter);
     page = await openShared(voter.cookie);
-    const row = footRow(page)!;
-    expect(row.children).toHaveLength(1);
-    expect(row.firstElementChild).toBe(addButton(page, "front"));
+    expect(footStart(page).firstElementChild).toBe(addButton(page, "front"));
+    expect(footEnd(page).querySelector(".more-row")).toBeNull();
   });
 
   it("neither turns nor maximizes the card when it or its panel is clicked", async () => {

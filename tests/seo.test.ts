@@ -50,6 +50,7 @@ describe("robots.txt", () => {
       "Allow: /terms",
       "Disallow: /api/",
       "Disallow: /admin",
+      "Disallow: /manage", // TWEAK200
       "Disallow: /profile",
       "Disallow: /login",
       "Disallow: /create-account",
@@ -63,6 +64,7 @@ describe("robots.txt", () => {
       "Allow: /login",
       "Disallow: /api/",
       "Disallow: /admin",
+      "Disallow: /manage", // TWEAK200
       "Disallow: /profile",
       "Disallow: /create-account",
       "Disallow: /invite",
@@ -364,7 +366,7 @@ describe("the login page of a published poll", () => {
     expect(res.headers.etag).toMatch(/^W\//);
     const html = res.text;
     expectPollTags(html, pid, SUBTITLE);
-    expect(html).not.toContain("<title>Login</title>");
+    expect(html).not.toContain("<title>Log in</title>"); // TWEAK216
     expect(html).toContain('<meta name="robots" content="noindex">');
     expect(html).toContain("loginCard");
     expect(html).not.toContain('<link rel="canonical"');
@@ -539,7 +541,7 @@ describe("the login page of a published poll", () => {
       for (const query of queries) {
         const res = await request(ctx.app).get(`/login${query}`);
         expect(res.status, query).toBe(200);
-        expect(res.text, query).toContain("<title>Login</title>");
+        expect(res.text, query).toContain("<title>Log in</title>"); // TWEAK216
         expect(res.text, query).not.toContain("og:title");
         expect(res.headers.etag, query).toBeDefined();
         expect((await request(ctx.app).get(`/login${query}`).set("If-None-Match", res.headers.etag!)).status, query).toBe(304);

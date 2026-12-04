@@ -374,7 +374,8 @@
   text-align:left;
   cursor:pointer;
   filter:none;
-  scroll-margin-top:calc(var(--fixed-chrome-height, 0px) + 8px);
+  /* TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Below the fixed head too. */
+  scroll-margin-top:calc(var(--fixed-chrome-height, 0px) + var(--admin-head-height, 0px) + 8px);
 }
 .admin-result-row::before{
   content:'';

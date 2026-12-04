@@ -95,6 +95,7 @@
   .admin-search{ padding:20px; border-radius:20px; }
 
   #tabBar .tab,
+  #tabBar .tab-group-btn,
   #tabBar .tab-more{
     min-height:50px;
     gap:6px;
@@ -104,7 +105,9 @@
     letter-spacing:-0.02em;
   }
   #tabBar .tab .tab-icon,
+  #tabBar .tab-group-btn .tab-icon,
   #tabBar .tab-more .tab-icon{ width:20px; height:20px; }
+  #tabBar .tab-chevron{ width:14px; height:14px; }
   .tab-scroll-arrow:not([hidden]){ position:relative; width:32px; min-height:50px; bottom:0; overflow:visible; }
   .tab-scroll-arrow:not([hidden]){ height:32px; min-height:0; align-self:center; }
   .tab-scroll-arrow.is-idle{ animation-name:tab-arrow-pulse-small; }
@@ -137,19 +140,25 @@
   .tab-bar-wrap .tab-menu-btn svg{ width:24px; height:24px; }
   .tab-bar-wrap .tab-menu-btn::before{ left:4px; width:32px; height:32px; margin-top:-16px; }
   .tab-bar-wrap .maximized-back-bar{ left:16px; top:100%; padding:0; }
-  .tab-bar-wrap .maximized-back-bar .maximized-back{ position:relative; top:22px; }
+  /* TWEAK172: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The 36px arrow centred on the icon row's
+     line: the 30px Search field's middle, the field's top 8px under the Tab Bar's bevel. */
+  .tab-bar-wrap .maximized-back-bar .maximized-back{ position:relative; top:calc(var(--tab-bar-bevel-height) + 8px + 15px - 18px); }
   .tab-bar-wrap:has(> #maximizedBack:not([hidden])) .tab-refresh--icon{ left:auto; right:72px; }
   .tab-menu{ top:100%; right:16px; min-width:280px; }
   .tab-menu-item .tab-icon{ width:28px; height:28px; }
   .tab-menu-action{ width:36px; height:36px; }
   .tab-menu-action svg{ width:22px; height:22px; }
+  .avatar-menu .avatar-menu-close{ width:36px; height:36px; min-height:0; }
+  .avatar-menu .avatar-menu-close svg{ width:22px; height:22px; }
   .back-arrow-bar{ padding-inline:16px; }
   .back-arrow{ width:48px; height:48px; overflow:visible; }
   .back-arrow svg{ width:28px; height:28px; }
   .tab-notice,
   .tab-empty{ font-size:var(--md-sys-typescale-body-medium-size); line-height:var(--md-sys-typescale-body-medium-line-height); }
   .tab-notice-close{ width:48px; height:48px; }
-  .search-tab-form{ height:64px; padding:0 8px; }
+  /* TWEAK169: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Half the page wide (the panel and the
+     container's 14px each side), 30px high, centred, 8px under the Tab Bar's bevel. A maximized card follows it 12px under it (TWEAK172). */
+  .search-tab-form{ width:calc((100% + 28px) / 2); max-width:none; height:30px; margin-top:calc(var(--fixed-chrome-height-tabs, 0px) + var(--tab-bar-bevel-height) + 8px - var(--fixed-chrome-height, 0px) - 18px); padding:0 8px; }
   .search-tab-form input{ align-self:stretch; font-size:var(--md-sys-typescale-body-large-size); }
   .search-tab-form .search-icon-btn,
   .search-tab-form .header-search-clear{ width:48px; height:48px; }
@@ -200,12 +209,14 @@
     font-size:var(--md-sys-typescale-body-large-size);
     line-height:var(--md-sys-typescale-body-large-line-height);
   }
+  .card-shell-body #login-form input[type="email"]{ min-height:32px; }
   .card-shell-body label.checkbox,
   .card-shell-body .settings-group label{ min-height:64px; gap:12px; margin-top:0; }
   .card-shell-body .settings-group input[type="radio"]{ width:24px; height:24px; }
   .card-shell-body .settings-group input[type="radio"]::before{ width:48px; height:48px; }
   .card-shell-body label.checkbox input[type="checkbox"]{ width:24px; height:24px; }
   .card-shell-body label.checkbox input[type="checkbox"]::before{ width:48px; height:48px; }
+  .card-shell-body > label.checkbox:has(+ .login-terms-line){ min-height:34px; }
   .card-shell-face .card-shell-hint,
   .card-shell-face .card-shell-status,
   .card-shell-body .oauth-sharing{
@@ -228,7 +239,7 @@
   .card-shell-face .btn-vote::after,
   .card-shell-face .card-shell-close::after{ content:''; position:absolute; inset:-8px; }
   .card-shell-body .oauth-provider + .oauth-provider{ margin-top:16px; }
-  .card-shell-body .oauth-button{ position:relative; height:56px; }
+  .card-shell-body .oauth-button{ position:relative; height:42px; border-radius:21px; }
   .card-shell-body .oauth-button::after{ content:''; position:absolute; inset:-4px 0; }
   .card-shell-body .oauth-logo{ width:24px; height:24px; flex-basis:24px; }
   .card-shell-face a:not(.btn-vote):not(.card-shell-close):not(.oauth-button){ padding-block:22px; }

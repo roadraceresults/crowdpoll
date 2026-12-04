@@ -22,7 +22,7 @@ const SITEMAP_CACHE_CONTROL = "public, max-age=300";
 export const SITEMAP_CACHE_KEY = "seo:sitemap";
 
 /** The paths no crawler may read; `/login` is added for every crawler but Meta's preview fetchers. */
-const CRAWLER_DISALLOWS = ["/api/", "/admin", "/profile", "/create-account", "/invite", "/confirm-signin", "/accept-terms"];
+const CRAWLER_DISALLOWS = ["/api/", "/admin", "/manage", "/profile", "/create-account", "/invite", "/confirm-signin", "/accept-terms"];
 
 /**
  * Meta's server-side preview crawler (Facebook Messenger, Instagram) obeys robots.txt and reads a shared link's

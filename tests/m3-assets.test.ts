@@ -30,6 +30,8 @@ const LAYER_ORDER = [
   "site-settings-m3.css",
   "admin-card-m3.css",
   "admin-search-m3.css",
+  "manage-card-m3.css",
+  "manage-search-m3.css",
   "single-column-m3.css",
   "tab-bar-scroll-arrows-m3.css",
   "snackbar-m3.css",
@@ -39,7 +41,8 @@ const LAYER_ORDER = [
   "who-voted-m3.css",
   "phone-m3.css",
   "phone-card-m3.css",
-  "phone-admin-m3.css"
+  "phone-admin-m3.css",
+  "phone-manage-m3.css"
 ];
 
 interface PageAssets {
@@ -118,6 +121,12 @@ const PAGES: Record<string, PageAssets> = {
     sheets: ["styles.css", "tabs.css", "pollCard.css", "admin.css", "site.css"],
     scripts: ["app.js", "pageTabBar.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "notesEditor.js", "deviceEvidence.js", "sharePoll.js", "discardDialog.js", "adminCard.js", "adminList.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
     layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "tabs-modal-m3.css", "discard-dialog-m3.css", "admin-card-m3.css", "admin-search-m3.css", "single-column-m3.css", "tab-bar-scroll-arrows-m3.css", "snackbar-m3.css", "footer-m3.css", "phone-m3.css", "phone-admin-m3.css"]
+  },
+  // TWEAK200: the regular users' copy of admin.html, with its own copies of its scripts and sheets.
+  "manage.html": {
+    sheets: ["styles.css", "tabs.css", "pollCard.css", "manage.css", "site.css"],
+    scripts: ["app.js", "pageTabBar.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "notesEditor.js", "deviceEvidence.js", "sharePoll.js", "discardDialog.js", "manageCard.js", "manageList.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
+    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "tabs-modal-m3.css", "discard-dialog-m3.css", "manage-card-m3.css", "manage-search-m3.css", "single-column-m3.css", "tab-bar-scroll-arrows-m3.css", "snackbar-m3.css", "footer-m3.css", "phone-m3.css", "phone-manage-m3.css"]
   }
 };
 
@@ -227,7 +236,9 @@ describe("Material 3 page assets", () => {
       expect(tokens).toContain(declaration);
     }
     expect(tokens).not.toMatch(/--page-glow-\d-color:#/);
-    const decor = tokens.match(/:root \.page-decor\{([^}]*)\}/)![1];
+    // TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The glows live in one token, which .page-decor paints.
+    expect(tokens.match(/:root \.page-decor\{([^}]*)\}/)![1]).toContain("background:var(--page-decor-background);");
+    const decor = tokens.match(/--page-decor-background:([^;]*);/)![1];
     for (const glow of [1, 2, 3, 4]) {
       expect(decor).toContain(
         `radial-gradient(var(--page-glow-${glow}-size) at var(--page-glow-${glow}-at), color-mix(in srgb, var(--page-glow-${glow}-color) var(--page-glow-${glow}-strength), transparent), transparent 100%)`
@@ -344,6 +355,31 @@ describe("Material 3 page assets", () => {
     expect(read("phone-m3.css")).toMatch(/\.search-tab-form \.search-icon-btn,\s*\.search-tab-form \.header-search-clear\{ width:48px; height:48px; \}/);
   });
 
+  // TWEAK169: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("makes the phone's Search tab field half the page wide, 30px high, centred and 8px under the Tab Bar", () => {
+    const phone = read("phone-m3.css");
+    const field = /\n\s*\.search-tab-form\{([^}]*)\}/.exec(phone)![1]!;
+    expect(field).toContain("width:calc((100% + 28px) / 2);");
+    expect(field).toContain("max-width:none;");
+    expect(field).toContain("height:30px;");
+    expect(field).toContain("margin-top:calc(var(--fixed-chrome-height-tabs, 0px) + var(--tab-bar-bevel-height) + 8px - var(--fixed-chrome-height, 0px) - 18px);");
+    expect(field).not.toContain("margin:");
+    // TWEAK172: a maximized card follows the field 12px under it, so the field keeps its own bottom margin.
+    expect(phone).not.toContain("~ .all-markets .search-tab-form");
+    expect(read("header-fixed-m3.css")).toContain(".container{ padding-top:calc(18px + var(--fixed-chrome-height,0px)); }");
+  });
+
+  // TWEAK170: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("sets every Search field in the labels font: the header's, the Search tab's and the admin page's", () => {
+    const tab = /\.search-tab-form input\{([^}]*)\}/.exec(read("single-column-m3.css"))![1]!;
+    expect(tab).toMatch(/font:inherit;[^}]*font-family:var\(--crowdpoll-branding-labels-font\);/);
+    expect(read("header-tab-bar-m3.css")).toMatch(/\.header-search input,[^{]*\{\s*font-family:var\(--crowdpoll-branding-labels-font\);/);
+    expect(read("admin-search-m3.css")).toMatch(/\.admin-search :is\(button, input, select\)\{\s*font-family:var\(--crowdpoll-branding-labels-font\);/);
+    for (const sheet of ["phone-m3.css", "phone-admin-m3.css"]) {
+      expect(read(sheet)).not.toMatch(/search[^{]*input[^{]*\{[^}]*font-family/);
+    }
+  });
+
   it("paints the header's two horizontal glows across the header and the Tab Bar from tokens, colour and strength set per scheme", () => {
     const tokens = read("m3-tokens.css");
     const scheme = (selector: string) => {
@@ -404,23 +440,23 @@ describe("Material 3 page assets", () => {
     }
   });
 
-  it("draws the Settings Summary's Copy poll link as a 20px Label Medium pill, right-aligned under the sharing sentence (TWEAK04)", () => {
-    const css = read("admin-card-m3.css");
-    const rule = /\.poll-admin-card \.wizard-summary-copy-link\{([^}]*)\}/.exec(css);
-    expect(rule).not.toBeNull();
-    const body = rule![1];
-    expect(body).toContain("height:20px;");
-    expect(body).toContain("padding:0 8px;");
-    // A line of its own, at the right.
-    expect(body).toContain("display:block;");
-    expect(body).toContain("width:fit-content;");
-    expect(body).toContain("margin:4px 0 0 auto;");
-    // Outlined like the state buttons (Open, Close, Archive).
-    expect(body).toContain("border:1px solid var(--md-sys-color-outline);");
-    for (const property of ["size", "weight", "line-height", "tracking"]) {
-      expect(body, property).toContain(`var(--md-sys-typescale-label-medium-${property})`);
+  // TWEAK245: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("draws the Settings Summary's Copy poll link in the summary's own font, in the sharing sentence's line (TWEAK245)", () => {
+    for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
+      const css = read(sheet);
+      const rule = /\.poll-admin-card \.wizard-summary-copy-link\{([^}]*)\}/.exec(css);
+      expect(rule, sheet).not.toBeNull();
+      const body = rule![1];
+      expect(body).toContain("display:inline-block;");
+      expect(body).toContain("height:auto;");
+      expect(body).toContain("padding:1px 8px;");
+      expect(body).toContain("margin:0 0 0 4px;");
+      expect(body).toContain("font:inherit;");
+      expect(body).toContain("line-height:1.2;");
+      // Outlined like the state buttons (Open, Close, Archive).
+      expect(body).toContain("border:1px solid var(--md-sys-color-outline);");
+      expect(body).not.toContain("label-medium");
     }
-    expect(body).not.toMatch(/font-size:\s*\d/);
   });
 
   it("lifts the snackbar above the cookie banner, in its own sheet", () => {
@@ -515,7 +551,7 @@ describe("Material 3 page assets", () => {
     expect(card).toContain(".card-face .result-pct{ font-family:var(--crowdpoll-bar-pct-font);");
     expect(card).toContain(".card-face .vote-label{ " + title + " color:var(--md-sys-color-on-surface); }");
     expect(card).toContain(".card-face .poll-state-message{ " + labels);
-    expect(card).toContain(".card-face .poll-totals{ " + title + " }");
+    expect(card).toContain(".card-face .poll-totals, .card-face .poll-not-yet-voted{ " + title + " }");
     // The page default is the title font; the footer and the legal pages take the labels font.
     expect(flatSheet("pollCard.css")).toContain("html,body{ margin:0; padding:0;");
     expect(flatSheet("pollCard.css")).toMatch(/html,body\{[^}]*font-family:var\(--crowdpoll-branding-title-font\);/);
@@ -722,8 +758,9 @@ describe("Material 3 page assets", () => {
     expect(css).toContain(".maximize-hint{ display:none; }");
     const hover = css.slice(css.indexOf("@media (hover:hover){"));
     expect(hover).toContain(".card-flip:not(.maximized-card-flip) .card-face:hover .maximize-btn{ color:var(--crowdpoll-color-control); animation:maximize-pulse 1.8s ease-out infinite; }");
-    expect(hover).toContain(".card-flip:not(.maximized-card-flip) .card-face:hover .maximize-hint{ display:block; position:absolute; top:-14px; translate:0 -100%; right:calc(var(--title-icon-size) / 2 - 22px);");
-    expect(css).toContain(".maximize-hint::after{ content:''; position:absolute; top:100%; right:11px; border:5px solid transparent; border-top-color:var(--md-sys-color-inverse-surface); }");
+    // TWEAK233: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Left of the button, centred, no arrow.
+    expect(hover).toContain(".card-flip:not(.maximized-card-flip) .card-face:hover .maximize-hint{ display:block; position:absolute; top:calc(var(--title-icon-size) / 2); translate:0 -50%; right:calc(var(--title-icon-size) + 4px);");
+    expect(css).not.toContain(".maximize-hint::after");
     expect(hover).toContain(".card-flip:not(.maximized-card-flip) .card-face .maximize-btn:hover + .maximize-hint{ display:none; }");
     expect(css).toContain("@keyframes maximize-pulse{");
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\{ \.card-flip:not\(\.maximized-card-flip\) \.card-face:hover \.maximize-btn\{ animation:none; box-shadow:/);
@@ -933,7 +970,12 @@ describe("Material 3 page assets", () => {
 describe("the Tab Bar menu's icon row and lines", () => {
   it("draws the Refresh icon in the light control colours and the lines in --line", () => {
     const css = read("single-column-m3.css");
-    expect(css).toContain(".tab-menu-actions{ display:flex; justify-content:flex-end;");
+    expect(css).toContain(".tab-menu-actions{ display:flex; justify-content:flex-start;");
+    // TWEAK161: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
+    expect(css).toContain('.tab-menu-action[data-action="close"]{ margin-left:auto; }');
+    const header = read("header-tab-bar-m3.css");
+    expect(header).toContain(".avatar-menu-actions{ display:flex; justify-content:flex-end;");
+    expect(header).toMatch(/\.avatar-menu \.avatar-menu-close\{[^}]*width:30px; height:30px;[^}]*background:var\(--crowdpoll-color-light-control\); color:var\(--crowdpoll-color-on-light-control\);/);
     expect(css).toContain("background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control);");
     expect(css).toContain(".tab-menu-action svg{ width:18px; height:18px; }");
     expect(css).toContain(".tab-menu-divider{ height:1px; margin:4px 16px; background:var(--line); }");
@@ -949,5 +991,16 @@ describe("the read more buttons' letter spacing", () => {
       const rule = css.slice(start, css.indexOf("}", start));
       expect(rule, cls).toContain("letter-spacing:calc(var(--md-sys-typescale-label-medium-tracking) * 0.75);");
     }
+  });
+});
+
+// TWEAK165: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
+describe("a grid card's height above phones", () => {
+  it("is 400px, while phones and the maximized card keep no minimum", () => {
+    expect(read("pollCard.css")).toMatch(/\.card-flip\{[^}]*min-height:400px;/);
+    expect(read("pollCard-m3.css")).toContain(".card-flip{ min-height:400px; }");
+    expect(read("pollCard-m3.css")).toContain(".maximized-card-flip{ min-height:0; }");
+    expect(read("single-column-m3.css")).toContain(".card-flip:not(.maximized-card-flip){ min-height:0; }");
+    for (const file of ["pollCard.css", "pollCard-m3.css"]) expect(read(file), file).not.toMatch(/min-height:450px/);
   });
 });

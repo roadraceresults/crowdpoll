@@ -112,10 +112,10 @@ describe("oauth mode", () => {
   it("shows each refusal's message (C2)", async () => {
     const cases: [string, string][] = [
       ["not-launched", NOT_LAUNCHED_MESSAGE],
-      ["access_denied", "Login was cancelled."],
+      ["access_denied", "Log in was cancelled."],
       ["account_not_linked", "An account already uses this email address. Log in the way you usually do."],
       ["email_not_found", "CrowdPoll needs your email address to sign you in; try another way."],
-      ["invalid_code", "Login with that provider failed. Please try again."]
+      ["invalid_code", "Log in with that provider failed. Please try again."]
     ];
     for (const [code, message] of cases) {
       page = await login(ctx, `?error=${code}`);

@@ -376,5 +376,27 @@
 .card-readonly-header .card-state { flex: 1 1 auto; }
 .card-readonly-header .card-actions { gap: 0; }
 
-.page { overflow-x: auto; }
+/* TWEAK249: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Clipped, as on every other page, not scrolled:
+   overflow-x:auto made .page a scroll box of its own, which the sticky Poll management head
+   (TWEAK248) then stuck to instead of the window, so it scrolled away with the list. */
+.page { overflow-x: clip; }
 
+/* TWEAK203: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The next step to publish, on its own line under
+   Poll State Is (after the actions); its step name is a text link. */
+.card-readonly-header .card-publish-step {
+  order: 1;
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.card-publish-step-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

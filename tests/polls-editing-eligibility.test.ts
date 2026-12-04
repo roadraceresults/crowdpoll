@@ -425,8 +425,9 @@ describe("Action menu is rendered from the server's booleans (011 T095/T096)", (
   });
 
   it("confirms before deleting and before archiving — both are irreversible", () => {
-    expect(js).toMatch(/Are you sure you want to delete this poll\?/);
-    expect(js).toMatch(/Archive this poll\? This cannot be undone\./);
+    expect(js).toMatch(/headline: "Delete this poll\?"/); // TWEAK208: the application's dialog
+    expect(js).toMatch(/headline: "Archive this poll\?"/); // TWEAK209: the application's dialog
+    expect(js).not.toContain("window.confirm(");
   });
 
   it("does not re-derive the action rules client-side", () => {
