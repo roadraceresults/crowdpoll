@@ -32,12 +32,12 @@ sentence differs between the front face and the voting face.
 
 | Condition | Line |
 |---|---|
-| `WAITING TO OPEN`, no `endAt` | `Voting opens on <start>.` |
-| `WAITING TO OPEN`, `endAt` | `Voting opens on <start>, and closes on <end>.` |
-| `OPEN` or `EDITING`, `startAt` and `endAt` | `Voting opened on <start>, and closes on <end>.` |
-| `OPEN` or `EDITING`, no `startAt`, `endAt` | `Voting closes on <end>.` |
+| `WAITING TO OPEN`, no `endAt` | `Voting starts <start>.` |
+| `WAITING TO OPEN`, `endAt` | `Voting starts <start>, and ends <end>.` |
+| `OPEN` or `EDITING`, `startAt` and `endAt` | `Voting started <start>, and ends <end>.` |
+| `OPEN` or `EDITING`, no `startAt`, `endAt` | `Voting ends <end>.` |
 | `OPEN` or `EDITING`, no `endAt` | *(none)* |
-| `CLOSED` | `Voting has closed.` (the only sentence: a closed poll gets no how or who sentence) |
+| `CLOSED` | `Voting has ended.` (the only sentence: a closed poll gets no how or who sentence) |
 
 `<start>` / `<end>`: `Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })`.
 An `EDITING` poll shows its published (stashed) state, which is open; the card's editing message says voting is
@@ -47,7 +47,7 @@ paused.
 
 | Condition | Line |
 |---|---|
-| `Private Poll` + `Invitation Only`, viewer is not the creator | `This is a Private Poll: you have been invited. Only people who have been invited may vote in or view this poll.` |
+| `Private Poll` + `Invitation Only`, viewer is not the creator | `This is a Private Poll: you have been invited. Only people who have been invited may view this poll or vote.` |
 | `Private Poll` + `Invitation Only`, `ownPoll` | `This is a Private Poll: only people you invite may vote in or view this poll.` |
 | `Private Poll` + `Anyone With The Link` | `This is a Private Poll: only those who have been sent the link may vote in or view this poll.` |
 | `Public Poll` | `This is a Public Poll: anybody may vote in or view this poll.` |
@@ -63,12 +63,12 @@ paused.
 | 2 | not `signedIn` | `Log in to vote.` | `Log in to vote.` |
 | 3 | not `mayVote` | *(none)* | *(none)* |
 | 4 | `Final-Vote Poll` and `myChoiceIds` not empty | `You voted: <voted>. This poll does not allow a vote to be changed.` | `You voted: <voted>. This poll does not allow a vote to be changed.` |
-| 4a | `myChoiceIds` not empty (a changeable vote) | `You voted: <voted>. To change your vote, <verb> a bar below. Then change your selection[s] followed by "Cast this vote". You may change your vote any number of times until voting closes.` On a `Single-Choice Poll` whose front shows every bar (no **More choices** row): `You voted: <voted>. To change this, select a choice below, followed by "Cast this vote". You may change your vote any number of times until voting closes.`: the bar is the new selection (TWEAK79, TWEAK84). | *(rows 5 and 6)* |
+| 4a | `myChoiceIds` not empty (a changeable vote) | `You voted: <voted>. To change your vote, <verb> a bar below. Then change your selection[s] followed by "Cast this vote". You may change your vote any number of times until voting ends.` On a `Single-Choice Poll` whose front shows every bar (no **More choices** row): `You voted: <voted>. To change this, select a choice below, followed by "Cast this vote". You may change your vote any number of times until voting ends.`: the bar is the new selection (TWEAK79, TWEAK84). | *(rows 5 and 6)* |
 | 5 | `Single-Choice Poll` | `Select one of the <n> choices below. Then <verb> "Cast this vote".` | `Select one of the <n> choices below. Then <verb> "Cast this vote".` |
 | 6 | `Multiple-Choice Poll` | `Select one of the <n> choices below. Then <verb> "Cast this vote". <rule>` | `Select one or more of the <n> choices below. Then <verb> "Cast these votes". <rule>` |
 
 `<rule>` is `You may select more than one choice. After voting you may not change your vote.` on a `Final-Vote Poll`, and
-`You may select more than one choice. You may change your vote any number of times until voting closes.` otherwise.
+`You may select more than one choice. You may change your vote any number of times until voting ends.` otherwise.
 The front face names "Cast this vote" because a click there opens the ballot with that one choice selected.
 `<voted>` names the recorded choices in the poll's order, each label in double quotes and in italics (`em.voting-instruction-choice`):
 `"A"`, `"A" and "B"` or `"A", "B" and "C"`. A recorded choice no longer in the poll is skipped; with none left, ` for <voted>` is left out.

@@ -1040,22 +1040,24 @@ function votingDate(iso){
 function votingDatesLine(poll){
   const start = poll.startAt ? votingDate(poll.startAt) : '';
   const end = poll.endAt ? votingDate(poll.endAt) : '';
-  if (poll.pollState === 'CLOSED') return 'Voting has closed.';
+  // TWEAK253, TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Start and end, not open and close.
+  if (poll.pollState === 'CLOSED') return 'Voting has ended.';
   if (poll.pollState === 'WAITING TO OPEN'){
-    return end ? 'Voting opens on ' + start + ', and closes on ' + end + '.' : 'Voting opens on ' + start + '.';
+    return end ? 'Voting starts ' + start + ', and ends ' + end + '.' : 'Voting starts ' + start + '.';
   }
   // An open poll with no end date needs no sentence: the card already reads as open.
   if (!end) return '';
-  return start ? 'Voting opened on ' + start + ', and closes on ' + end + '.' : 'Voting closes on ' + end + '.';
+  return start ? 'Voting started ' + start + ', and ends ' + end + '.' : 'Voting ends ' + end + '.';
 }
 
 // The words a Voting Instruction shows in bold, in any case: the buttons' names, what to pick, "You voted",
-// "Private Poll", the "vote" of "may vote in" and "view". Longer phrases come first, so they win over their beginnings.
+// "Private Poll", the "vote" of "may vote in" or "this poll or vote", and "view". Longer phrases come first, so they
+// win over their beginnings.
 const INSTRUCTION_BOLD = new RegExp([
   'Cast these votes', 'Cast this vote', 'Remove these votes', 'Remove this vote',
   '\\b(?:click|tap) a bar\\b', '\\b(?:click|tap) one of the other choices\\b',
   '\\bselect one or more of the \\d+ choices\\b', '\\bselect one of the \\d+ choices\\b', '\\bselect a choice\\b',
-  '\\byou voted\\b', 'Private Poll', 'Public Poll', '\\bview\\b', '(?<=\\bmay )vote(?= in\\b)'
+  '\\byou voted\\b', 'Private Poll', 'Public Poll', '\\bview\\b', '(?<=\\bmay )vote(?= in\\b)', '(?<=\\bthis poll or )vote\\b'
 ].join('|'), 'gi');
 
 // A sentence's text as runs, each bold or not.
@@ -1097,7 +1099,7 @@ function instructionCloseButton(className){
 // A sentence's text as text nodes, with its bold words in strong elements; never innerHTML.
 // TWEAK237: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The unpublished line's "Click here" (or "Tap here") in
 // an underlined span, to read as a link.
-const UNPUBLISHED_LINK_WORDS = /((?:Click|Tap) here)(?= to complete the Poll configuration)/;
+const UNPUBLISHED_LINK_WORDS = /((?:Click|Tap) here)(?= to finish setting up your poll)/;
 function instructionTextNodes(text){
   return instructionTextRuns(text).flatMap((run) => {
     if (!run.bold){
@@ -1128,10 +1130,11 @@ function votingInstructionRuns(poll, viewer, face, place){
 // TWEAK236: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. An Initialized poll's creator reads first that it is
 // not published, and that the line leads to its configuration (the pencil's page).
 // TWEAK237: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Reworded; its "Click here" is underlined.
-const UNPUBLISHED_LINE = /^(?:Your Poll has not been Published|Your Poll can not receive votes yet|(?:Click|Tap) here to complete the Poll configuration)/;
+// TWEAK253: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+const UNPUBLISHED_LINE = /^(?:Your Poll can not receive votes|It needs to "Go Live"|(?:Click|Tap) here to finish setting up your poll)/;
 function unpublishedSentence(viewer){
-  return 'Your Poll has not been Published. Your Poll can not receive votes yet. ' + (viewer && viewer.touchOnly ? 'Tap' : 'Click') +
-    ' here to complete the Poll configuration.';
+  return 'Your Poll can not receive votes. It needs to "Go Live". ' + (viewer && viewer.touchOnly ? 'Tap' : 'Click') +
+    ' here to finish setting up your poll.';
 }
 function markUnpublishedLine(element, line){
   const on = UNPUBLISHED_LINE.test(sentenceText(line));
@@ -1151,7 +1154,7 @@ function votingWhoLine(poll, viewer){
   if (viewer && viewer.blockedReason) return '';
   if (poll.pollVisibility !== 'Private Poll') return 'This is a Public Poll: anybody may vote in or view this poll.';
   if (poll.pollSharingMode === 'Invitation Only'){
-    return poll.ownPoll === true ? 'This is a Private Poll: only people you invite may vote in or view this poll.' : 'This is a Private Poll: you have been invited. Only people who have been invited may vote in or view this poll.';
+    return poll.ownPoll === true ? 'This is a Private Poll: only people you invite may vote in or view this poll.' : 'This is a Private Poll: you have been invited. Only people who have been invited may view this poll or vote.';
   }
   return 'This is a Private Poll: only those who have been sent the link may vote in or view this poll.';
 }
@@ -1175,7 +1178,7 @@ function votingHowLine(poll, viewer, face, place){
     return ['You voted'].concat(votedForParts(poll, ': '), '. This poll does not allow a vote to be changed.');
   }
   const verb = viewer.touchOnly ? 'tap' : 'click';
-  const change = finalVote ? 'After voting you may not change your vote.' : 'You may change your vote any number of times until voting closes.';
+  const change = finalVote ? 'After voting you may not change your vote.' : 'You may change your vote any number of times until voting ends.';
   if (place === 'panel' || place === 'maximized'){
     const multiple = poll.choiceMode === 'Multiple-Choice Poll';
     const select = 'Select one' + (multiple ? ' or more' : '') + ' of the ' + n + ' choices';
@@ -1884,7 +1887,7 @@ function initPollCard(viewport, opts){
     that moment — the closed message returns when editing ends.
   */
   var EDITING_MESSAGE =
-    'This poll is momentarily unavailable to cast a vote. Please try again shortly.';
+    'This poll is momentarily unavailable for voting. Please try again shortly.';
 
   function isEditing(){
     return !!poll && poll.pollState === 'EDITING';
@@ -1942,14 +1945,14 @@ function initPollCard(viewport, opts){
     if (liveLink && !removeMode) liveLink.hidden = closed;
     if (closedMessageFront){
       closedMessageFront.hidden = !closed;
-      closedMessageFront.textContent = closed ? 'Poll closed on ' + dateText : '';
+      closedMessageFront.textContent = closed ? 'Voting ended ' + dateText : '';   // TWEAK274
     }
 
     if (votingWrap) votingWrap.hidden = closed;
     if (submitBtn) submitBtn.hidden = closed;
     if (closedMessageBack){
       closedMessageBack.hidden = !closed;
-      closedMessageBack.textContent = closed ? 'This Poll closed on ' + dateText : '';
+      closedMessageBack.textContent = closed ? 'Voting ended ' + dateText : '';   // TWEAK274
     }
     // A viewer who may not vote is told so whatever the poll's state; the editing
     // message still outranks everything, so it is applied last.
@@ -1963,11 +1966,12 @@ function initPollCard(viewport, opts){
     vote, no Live Results and no Watch, on any tab.
   */
   var STATE_TITLES = {
-    'INITIALIZED': 'Initialized',
-    'EDITING': 'Editing',
-    'AWAITING APPROVAL': 'Awaiting Approval',
+    // TWEAK253: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    'INITIALIZED': 'Waiting to "Go Live"',
+    'EDITING': 'Setting up',
+    'AWAITING APPROVAL': 'Being approved',
     'REJECTED': 'Rejected',
-    'ARCHIVED': 'Archived'
+    'ARCHIVED': 'Hidden'
   };
   var NOT_VOTABLE_STATES = ['INITIALIZED', 'AWAITING APPROVAL', 'REJECTED', 'ARCHIVED'];
 

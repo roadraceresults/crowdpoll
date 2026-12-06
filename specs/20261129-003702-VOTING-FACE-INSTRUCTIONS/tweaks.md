@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261129-003702-VOTING-FACE-INSTRUCTIONS` |
 | Tweak file created | 2026-11-29 18:48 |
-| Last updated | 2026-12-04 16:09 |
+| Last updated | 2026-12-06 01:20 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -1769,31 +1769,2333 @@ Implemented as recommended.
 
 2026-12-04 16:09  
 
-## TWEAK251 <short title here>  
+## TWEAK251 Poll Management Head Bevel  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+The image below shows the Poll management page on non-phone device.  
+![alt text](image-163.png)  
+
+As marked on the image, eliminate the region marked by a red rectangle.  
+Then render the bottom border of the Poll Management Tab menu to match the bottom border of the Tab Menu that is part of the main app.
+
+This also applies to the phone devices:  
+![alt text](image-164.png)  
+
+### RECOMMENDATION
+
+On `/admin` and `/manage`, on every screen:  
+- the space marked in red is the view tabs' 16px bottom margin, inside the head;  
+  remove it, so the head ends at the tabs (or, without tabs, at Create New Poll);  
+- draw the main Tab Bar's bevel (`--tab-bar-bevel`, `--tab-bar-bevel-height`) along the head's foot, the window's full width, as a layer like TWEAK250's background;  
+  the head keeps that height as bottom padding, so the bevel never covers the first row at rest and the rows pass beneath it when scrolled;  
+- on a phone the tabs' 1px outline border goes, as the bevel replaces it.  
+
+Tests (written, not run): `tests/poll-card-assets.test.ts`, the Poll management head block.  
+Artifacts: spec FR-127, contracts V152, tasks T274.  
+
+2026-12-04 19:24  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/admin-card-m3.css`, `src/public/manage-card-m3.css`: the head's last row has no bottom margin;  
+  the head keeps the bevel's height as bottom padding;  
+  `.admin-head::after` paints `--tab-bar-bevel` across the window at its foot.  
+- `src/public/phone-admin-m3.css`, `src/public/phone-manage-m3.css`: the view tabs' 1px outline border is gone.  
+- On `/manage` for a regular user (no view tabs) the head now ends at Create New Poll, with the bevel under it.  
+- Tests (not run, Run Tests is empty): `tests/poll-card-assets.test.ts` (the head's padding, last-row margin and bevel), `tests/phone-sheets.test.ts` (no line of the tabs' own, both phone sheets);  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-127, contracts V152, tasks T274.  
+- Not seen in a browser.  
+
+2026-12-04 19:24  
+
+## TWEAK252 Where Poll States Are Shown  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Please enumerate the places in the webapp where the states fo a poll are displayed to the user.  
+
+For example, 
+the Poll Management Poll list says "Poll state: OPEN"  
+
+![alt text](image-165.png)  
+
+### RECOMMENDATION
+
+Answer with the list (below), recorded here;  
+no code, test or artifact changes, since nothing changes.  
+
+2026-12-04 19:28  
+
+### ACCEPTED RECOMMENDATION
+
+The places a poll's state reaches the user.  
+The stored states are INITIALIZED, EDITING, AWAITING APPROVAL, REJECTED, WAITING TO OPEN, OPEN, CLOSED, ARCHIVED.  
+
+**Poll management (`/manage`, and `/admin` for administrators): the state word itself, upper case**  
+
+1. The poll list row's facts: `Poll state: OPEN` (`manageList.js:368`, `adminList.js:366`, `paintResult`).  
+2. The opened poll's header: `Poll State Is:` and the state (`.card-state-value`, `buildReadOnlyHeader`, `manageCard.js:2905`, `adminCard.js:2857`);  
+   - beside it a detail: the time queued for AWAITING APPROVAL, the rejection reason for REJECTED, "changes pending review" or "changes rejected: …" (`stateDetailText`);  
+   - on an INITIALIZED poll, a line under it naming the next step (TWEAK203).  
+3. The Open / Close / Archive buttons' tooltips when disabled: "Close is not available while the poll is AWAITING APPROVAL" (`stateButton`).  
+4. The status line when the poll is open for editing in another tab: "Your poll is being edited in this tab. Poll State Is: EDITING." (`manageCard.js:3540`, `adminCard.js:3496`).  
+5. The administrators' Search view: the State drop-down (Any state, INITIALIZED … ARCHIVED; `admin.html:111`).  
+
+**Poll management: the state put into words**  
+
+6. The Summary Text's when-sentence, worded by the state (an EDITING poll as the state it came from, `wordedState`):  
+   "Voting is open now" / "Voting opened …", "Voting opens as soon as your poll is published" (INITIALIZED), "… as soon as your poll is approved" (AWAITING APPROVAL, REJECTED), "… and closed …" / "has closed" (CLOSED, ARCHIVED) (`whenPhrases`, `adminCard.js:782`, and the same in `manageCard.js`).  
+
+**Poll cards (Home, Your Polls, Popular, Search, `/poll/<pid>`): title case or sentences**  
+
+7. Your Polls tab only, the front face's state message: Editing, Awaiting Approval, Rejected (with " — <reason>"), Archived (`STATE_TITLES`, `updateStateMessage`, `pollCard.js:1965`);  
+   Initialized is not shown there (TWEAK168), the Voting Instruction says it instead.  
+8. The Voting Instruction (both faces):  
+   - INITIALIZED, to its creator: "Your Poll has not been Published. Your Poll can not receive votes yet. Click (Tap) here to complete the Poll configuration." (`unpublishedSentence`, TWEAK236/237);  
+   - WAITING TO OPEN: "Voting opens on <date>[, and closes on <date>]." (`votingDatesLine`);  
+   - OPEN: "Voting opened on …, and closes on …." or "Voting closes on …." (nothing when there is no end date);  
+   - CLOSED: "Voting has closed." alone.  
+9. CLOSED: "Poll closed on <date>" on the front and "This Poll closed on <date>" on the back (`updateClosedState`, `pollCard.js:1945`, `:1952`).  
+10. EDITING: "This poll is momentarily unavailable to cast a vote. Please try again shortly." (`EDITING_MESSAGE`).  
+
+**Not shown, only acted on**  
+
+- A state that is not votable (INITIALIZED, AWAITING APPROVAL, REJECTED, ARCHIVED) hides Cast, Live Results and Follow and keeps the bars from opening the ballot; Share shows only in the shareable states; Who Voted only in its listed states (`whoVoted.js`).  
+- Emails and invitations read the state (only OPEN polls are sent) but never print it.  
+
+No code, tests or artifacts changed; nothing to test.  
+
+2026-12-04 19:28  
+
+
+## TWEAK253 Poll States In Words  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I am creating a mapping from internal poll states to friendlier and more descriptive messages for users,  
+whenever the actual internal state is currently displayed to the users and regular users in the Poll Management interface:    
+INITIALIZED -> Waiting to "Go Live"  
+EDITING -> Setting up  
+AWAITING APPROVAL -> Being approved  
+REJECTED -> Rejected  
+WAITING TO OPEN -> Waiting to open for voting  
+OPEN -> Open for voting  
+CLOSED -> Closed for voting  
+ARCHIVED -> Hidden  
+  
+The strings that are rendered in the UI will be changed as follows (based on the internal poll states):   
+"Close is not available while the poll is AWAITING APPROVAL" -> "The poll may not be closed for voting while being approved."  
+"Your poll is being edited in this tab. Poll State Is: EDITING." -> "Your poll is being edited."  
+"Voting is open now" -> "Open for voting"  
+"Voting opened …" -> "Voting opened …"  
+"Voting opens as soon as your poll is published" -> 'Voting opens after "Go Live"'  
+"… as soon as your poll is approved" -> "… after your poll is approved"  
+"… and closed …" -> "and voting closed …"  
+"has closed" -> "voting closed"  
+"Your Poll has not been Published. Your Poll can not receive votes yet. Click (Tap) here to complete the Poll configuration." -> 'Your Poll can not receive votes. It needs to "Go Live". Click (Tap) here to finish setting up your poll.'  
+'Voting opens on <date>[, and closes on <date>].' -> 'Open for voting  <date>[, and closes on <date>].'  
+"Voting opened on …, and closes on …." -> "Opened for voting on …, and closes …."  
+"Voting closes on …." -> "Closing for voting …."  
+"Voting has closed." -> "Closed for voting."  
+'Poll closed on <date>' -> 'Closed for voting <date>'   
+'This Poll closed on <date>' ->  'Closed for voting <date>'  
+"This poll is momentarily unavailable to cast a vote. Please try again shortly." -> "This poll is momentarily unavailable for voting. Please try again shortly." 
+"Publish" -> "Go Live"  
+
+For all user-facing messages, not including the Poll Management Interface for Administrator users.   
+To be clear, this includes the Poll Management Interface for regular users.  
+And this includes the UI OUTSIDE the Poll Management for all user types.  
+
+### RECOMMENDATION
+
+Apply the mapping and the rewordings everywhere a user reads them, except `/admin` (`adminCard.js`, `adminList.js`), which keeps the state names:  
+- `/manage`: one state-to-words table in `manageCard.js` (`stateWords`, also used by `manageList.js`) for the row's "Poll state: …", the card's "Poll State Is: …" and the disabled Open / Close / Archive tooltips;  
+  the tooltip generalizes the example to "The poll may not be <opened for voting | closed for voting | hidden> while <the state in words>.";  
+- `/manage`: the Summary Text's when-sentence, the edit status line, and every Publish to "Go Live" (button, its aria-label and tooltips, "Next step to "Go Live":", "Last step: "Go Live".", the When to vote help and note, "Could not "Go Live".");  
+- every card (Home, Your Polls, Popular, Search, `/poll/<pid>`): the Voting Instruction's dates and unpublished sentences, the closed messages, the editing message, and the Your Polls state message;  
+- the vote route's editing refusal (`src/polls/service.ts`), which the card shows.  
+
+Tests (written, not run): `tests/client-admin-creator.test.ts` (new), the instruction, card-foot, home, remove-vote, tabs-026 and instructions-script suites updated;  
+`devScripts/VOTING-INSTRUCTIONS.md` regenerated.  
+Artifacts: spec FR-128 and the dates rows, data-model, `voting-instructions.md`, contracts V153, tasks T275, README.  
+
+2026-12-04 21:01  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/manageCard.js`: `STATE_WORDS`, `stateWords` (on `window.AdminCard`) and `STATE_ACTIONS`;  
+  the state value, the tooltips, `whenPhrases`, the When to vote texts, Publish to "Go Live", the edit status.  
+- `src/public/manageList.js`: "Poll state: " in words.  
+- `src/public/pollCard.js`: `votingDatesLine`, `unpublishedSentence` with `UNPUBLISHED_LINE` and `UNPUBLISHED_LINK_WORDS` (so "Click here" stays underlined and the line stays a link), the closed messages, `EDITING_MESSAGE`, `STATE_TITLES`.  
+- `src/polls/service.ts`: the POLL_EDITING refusal.  
+- `README.md`;  
+  `devScripts/VOTING-INSTRUCTIONS.md` regenerated with `npm run voting-instructions`.  
+- Taken as written:  
+  'Open for voting <date>' for a poll that has not opened yet, and "…, and closes <date>." / 'Closing for voting <date>.' without "on".  
+- Left alone: the server's refusals that name a state ("A poll in the CLOSED state cannot be opened.", "This poll is archived and cannot be changed.", "… to publish." from the publish route), the Archive button's name, and `/admin`.  
+- Tests (not run, Run Tests is empty): `tests/client-admin-creator.test.ts` (4 new: the words for every state, the row, card and tooltip, `/admin` unchanged, Go Live), `tests/client-home.test.ts` (closed messages), `tests/client-voting-instruction.test.ts`, `tests/client-card-foot.test.ts`, `tests/client-remove-vote.test.ts`, `tests/client-tabs-026.test.ts`, `tests/voting-instructions-script.test.ts` updated;  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-128 and the dates sentences, `data-model.md`, `voting-instructions.md`, contracts V153, tasks T275.  
+- This changes what FR-010 and FR-116 say; the requirements document may want the same wording.  
+- Not seen in a browser.  
+
+2026-12-04 21:01  
+
+## TWEAK254 Archived Poll Is Final  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I want to confirm,  
+after a poll has been ARCHIVED,  
+there is no way to return it to any other state.  
+
+So, from the a user who is a regular user, who has transitioned a poll they created to ARCHIVED,  
+the poll is for all intents and purposes DELETED.
+Correct?
+
+### RECOMMENDATION
+
+Answer the question from the code, recorded here;  
+no code, test or artifact changes.  
+
+2026-12-04 20:03  
+
+### ACCEPTED RECOMMENDATION
+
+The first part is correct: ARCHIVED is final, for everyone, administrators included.  
+- `src/polls/service.ts:761`: a state change on an ARCHIVED poll answers 409 "This poll is archived and cannot be changed." (011 FR-050);  
+- editing or updating it is refused: "This poll is archived and cannot be changed." (`service.ts:232`).  
+
+The second part is correct for everyone else, but not for its creator: it is hidden, not deleted.  
+What is gone:  
+- it is on no tab, the creator's Your Polls included (`userPolls.ts:47`), and on no public list, search or sitemap (`PUBLIC_STATES`);  
+- nobody can open its card or results, by link or otherwise (`mayViewResults` needs a published state; `sharedLink.ts:134`);  
+- Copy Poll Link is gone (`canCopyLink`), invitations stop (`tokens.ts:38`), and the bookmark sweep removes its Favorites (`bookmarks.ts:57`).  
+
+What remains:  
+- the poll, its choices, votes and history stay in the database;  
+- it still shows in its creator's Poll Management list (`/manage`) as "Poll state: ARCHIVED", read-only;  
+- from there the creator can Duplicate This Poll (a new INITIALIZED copy with the same title, subtitle and choices, no votes, to be published and screened again; `duplicatePoll`, `service.ts:1192`);  
+- or Delete This Poll, which removes it for good (`DELETABLE_STATES`: INITIALIZED, REJECTED, ARCHIVED).  
+
+So for a regular user, archiving is "retired, kept for my records";  
+deleting is the only true removal.  
+
+No code, tests or artifacts changed; nothing to test.  
+
+2026-12-04 20:03  
+
+## TWEAK255 Manage Buttons And Go Live Date  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I forgot to mention some buttons and labels. 
+
+Buttons:  
+Open -> Open for voting  
+Archive -> Hide Poll  
+(note: Close button will not change the label)
+
+Labels:  
+Launched -> Go Live date 
+not launched -> not Live
+
+### RECOMMENDATION
+
+As in TWEAK253, on `/manage` (`manageCard.js`, `manageList.js`) only; `/admin` keeps its names:  
+- the state buttons read "Open for voting", "Close" and "Hide Poll";  
+  their tooltips and aria-labels follow ("Open your poll for voting", "Hide your poll", 'Hide Poll: title');  
+- Archive is "Hide Poll" in the actions menu too, and its confirmation dialog reads "Hide this poll?", "This poll will be hidden. This cannot be undone.", Cancel / Hide Poll;  
+- the card's Launched field reads "Go Live date", and "not Live" before the poll goes live.  
+
+Tests (written, not run): `tests/client-admin-creator.test.ts`.  
+Artifacts: spec FR-129, contracts V154, tasks T276, README.  
+
+2026-12-04 21:23  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/manageCard.js`: the three state buttons, `STATE_BUTTON_TITLES`, `STATE_ACTIONS` now keyed by the target state, the Hide Poll menu item, the Go Live date field and "not Live".  
+- `src/public/manageList.js`: the Hide this poll? dialog.  
+- `README.md`.  
+- Tests (not run, Run Tests is empty): `tests/client-admin-creator.test.ts` (1 new: the buttons, the field, `/admin` unchanged;  
+  the TWEAK209 archive test now expects Hide Poll on `/manage`);  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-129, contracts V154, tasks T276.  
+- Not seen in a browser.  
+
+2026-12-04 21:23  
+
+## TWEAK256 Who Can Vote Support Wording  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+A couple changes to Voting Instructions text:  
+
+"Only people you send the link to will be able to view and vote in your poll." 
+-> 
+"Only people you send the link to will be able to view your poll and vote."
+
+"You will enter their email addresses after the poll is created. An invitation email will be sent to them. Nobody else will be able to view or vote in your poll." 
+-> 
+"You will enter their email addresses after the poll is created. An invitation email will be sent to them. Nobody else will be able to view your poll or vote."
+
+### RECOMMENDATION
+
+These are Step 1's (Who can vote) support lines under the "Anyone you send the link to" and "Only people you invite" answers in the poll wizard, not the Voting Instruction on the cards.  
+Reword both, word for word as given, in `WHO_OPTIONS` of `manageCard.js` and `adminCard.js` (the tweak names no page, and they share the wording since TWEAK206);  
+the info dialog's longer texts and the Public line stay as they are.  
+
+Tests (written, not run): `tests/client-admin-wizard.test.ts` (TWEAK206's support-line test).  
+Artifacts: spec FR-130, contracts V155, tasks T277.  
+
+2026-12-04 21:29  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/manageCard.js`, `src/public/adminCard.js`: the `support` of `link` and `invite`.  
+- Tests (not run, Run Tests is empty): `tests/client-admin-wizard.test.ts` expects the new sentences.  
+- Artifacts: spec FR-130, contracts V155, tasks T277.  
+- Not seen in a browser.  
+
+2026-12-04 21:29  
+
+
+
+## TWEAK257 One Or More Choices  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Change the label:  
+More than one
+-> 
+One of more choices  
+
+Is there anywhere in the UI where the user sees "multiple-choice" , 
+besides the Poll Search for Administators?
+
+### RECOMMENDATION
+
+- Rename Step 5's (How to vote) answer "More than one" to "One or more choices" (read "One of more" as a typo for "One or more"), with its heading in the How to vote info dialog, on `/manage` and `/admin`.  
+- The question: no, a user sees "multiple-choice" nowhere else in the pages (answer below).  
+
+Tests (written, not run): `tests/client-admin-info.test.ts`, `tests/client-admin-creator.test.ts`.  
+Artifacts: spec FR-131, contracts V156, tasks T278.  
+
+2026-12-04 21:32  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/manageCard.js`, `src/public/adminCard.js`: the radio's label, its info button and the `HOW_HELP` heading.  
+- Tests (not run, Run Tests is empty): `tests/client-admin-info.test.ts` updated;  
+  `tests/client-admin-creator.test.ts` (1 new: both pages).  
+- Artifacts: spec FR-131, contracts V156, tasks T278.  
+- Not seen in a browser.  
+
+Where a user sees "multiple-choice":  
+- the administrators' Search form only: its Choice mode radio "Multiple Choice" (`admin.html:122`);  
+  `manage.html:123` has the same form, but `manageList.js` removes it for a regular user, so they never see it;  
+- elsewhere the pages say it in words: "One or more choices" in the wizard, and the Voting Instruction's "select one or more of the <n> choices … You may select more than one choice.";  
+- not on screen, but readable: the stored value "Multiple-Choice Poll" in the API's JSON (`postman/openapi.json`), and one API refusal, "choiceMode cannot be changed back to single-choice after the poll has received a vote." (`service.ts:536`), which the wizard prevents by disabling One choice after a vote.  
+
+2026-12-04 21:32  
+
+
+## TWEAK258 This Poll Tooltips  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+"The poll may not be closed for voting while being approved."  
+->  
+"This poll may not be closed for voting while being approved."  
+
+`The poll may not be <hidden> while <the state in words>.`  
+->  
+`This poll may not be <hidden> while <the state in words>. Close it first.`
+
+### RECOMMENDATION
+
+In `manageCard.js` `stateButton` (`/manage` only, as TWEAK253):  
+- every disabled state button's tooltip starts "This poll may not be …";  
+- Hide Poll's ends " Close it first.", since only a closed poll can be hidden;  
+  not on a poll that is already hidden, where it would make no sense.  
+
+Tests (written, not run): `tests/client-admin-creator.test.ts`.  
+Artifacts: spec FR-132, contracts V157, tasks T279.  
+
+2026-12-04 21:39  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/manageCard.js`: `stateButton`.  
+- Tests (not run, Run Tests is empty): `tests/client-admin-creator.test.ts`, TWEAK253's tooltip test now asserts it outright (it was conditional, and still looked for the old "Open" label) and checks Hide Poll's tooltip on an open poll;  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-132, contracts V157, tasks T279.  
+- Not seen in a browser.  
+
+2026-12-04 21:39  
+
+
+
+
+## TWEAK259 Line Graph For Regular Users  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I can't remember whether a regular user is permitted to configure a poll to have a line graph.  
+Please investigate.
+
+### RECOMMENDATION
+
+Answer the question from the code, recorded here;  
+no code, test or artifact changes.  
+
+2026-12-04 21:40  
+
+### ACCEPTED RECOMMENDATION
+
+No: only an Administrator may switch a poll's line graph on or off (line-graph-toggle spec, Q1: "Any Administrator").  
+- In the wizard, the View step's "Show the line graph" switch is built only when the viewer is an administrator (`manageCard.js:2044`, `if (viewerIsAdmin)`), and its value is sent only then (`manageCard.js:2681`);  
+  a regular user's page is `/manage`, so they never see the switch.  
+- The server refuses it too: any create, save or publish carrying `lineGraphEnabled` from a non-administrator answers 403 "Only an Administrator can change the line graph." (`refusesLineGraphSetting`, `pollsApi.ts:514`, on all three routes), asserted by `tests/line-graph-setting.test.ts:271`.  
+- A new poll starts with the line graph off, so a regular user's poll shows none unless an administrator turns it on from `/admin`;  
+  once on, its creator's Summary Text says "The line graph is shown."  
+- `README.md:352` says the same: an administrator also sees Show the line graph.  
+
+No code, tests or artifacts changed; nothing to test.  
+
+2026-12-04 21:40  
+
+## TWEAK260 Line Graph For Every Creator  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I am going to reverse that decision and allow regular users to configure a poll to have a line graph.  
+
+### RECOMMENDATION
+
+Let a poll's creator switch its line graph on and off, as an administrator can (reversing TWEAK259's answer):  
+- `manageCard.js`: the View step always shows "Show the line graph", and the wizard always sends its value;  
+  the `/api/me` lookup that only served this check goes;  
+- `pollsApi.ts`: drop `refusesLineGraphSetting` (the 403 "Only an Administrator can change the line graph.") from the create, save and colors routes;  
+  who may edit the poll is already checked there;  
+- `postman/openapi.json` and `README.md` follow.  
+
+Tests (written, not run): `tests/line-graph-setting.test.ts` (the 403 test becomes "a creator's save stores it"), `tests/client-admin-creator.test.ts`.  
+Artifacts: spec FR-133, contracts V158, tasks T280.  
+
+2026-12-04 21:43  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/manageCard.js`: `viewerIsAdmin` and `lookupViewer` removed;  
+  the switch and the field are unconditional.  
+- `src/routes/pollsApi.ts`: `refusesLineGraphSetting` and its three calls removed.  
+- `postman/openapi.json`: the field's description now says anyone who may edit the poll may change it;  
+  the three line-graph 403 responses removed.  
+- `README.md`: the View step and the graph's description.  
+- Tests (not run, Run Tests is empty): `tests/line-graph-setting.test.ts`, `tests/client-admin-creator.test.ts` (1 new);  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-133, contracts V158, tasks T280.  
+- This reverses a decision of the line-graph-toggle feature (its spec's Q1); its requirements may want the same note.  
+- Not seen in a browser.  
+
+2026-12-04 21:43  
+
+## TWEAK261 View Your Poll Or Vote Wording  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+"Only people you send the link to will be able to view and vote in your poll."  
+->  
+"Only people you send the link to will be able to view your poll and vote."  
+
+"You will enter their email addresses after the poll is created. An invitation email will be sent to them. Nobody else will be able to view or vote in your poll."   
+->  
+"You will enter their email addresses after the poll is created. An invitation email will be sent to them. Nobody else will be able to view your poll or vote."  
+
+"Only people who have been invite may vote in or view this poll."  
+->  
+"Only people who have been invited may view this poll or vote."  
+
+Voting Instructions
+"**Voting Instructions:** You have been removed from this poll and cannot vote in it."  
+->  
+"**Voting Instructions:** You have been removed from this poll and cannot vote."   
+
+"**Voting Instructions:** You have been removed from this poll and cannot vote in it. Open for voting Dec 1, 2026, 3:00 PM."  
+->  
+"**Voting Instructions:** You have been removed from this poll and cannot vote. Open for voting Dec 1, 2026, 3:00 PM."   
+
+"**Voting Instructions:** You have been removed from this poll and cannot vote in it."  
+->  
+"**Voting Instructions:** You have been removed from this poll and cannot vote."  
+
+"**Voting Instructions:** You have been removed from this poll and cannot vote in it. Open for voting Dec 1, 2026, 3:00 PM."  
+->  
+"**Voting Instructions:** You have been removed from this poll and cannot vote. Open for voting Dec 1, 2026, 3:00 PM."
+
+### RECOMMENDATION
+
+- Step 1's link help in `src/public/adminCard.js` and `src/public/manageCard.js`:  
+  "Only people you send the link to will be able to view your poll and vote."  
+- The invite support line already reads "Nobody else will be able to view your poll or vote." (TWEAK256);  
+  nothing to change.  
+- `votingWhoLine()` in `src/public/pollCard.js`, invited viewer only:  
+  "This is a Private Poll: you have been invited. Only people who have been invited may view this poll or vote."  
+  The other three who sentences keep "may vote in or view this poll", as the tweak names only this one.  
+- The removed viewer's reason, in `src/votes/votePath.ts`, `src/polls/service.ts` and `src/routes/tabsApi.ts`:  
+  "You have been removed from this poll and cannot vote."  
+- `devScripts/generateVotingInstructions.ts`, then `npm run voting-instructions` to regenerate `devScripts/VOTING-INSTRUCTIONS.md`.  
+- Tests (written, not run): `tests/client-admin-info.test.ts`, `tests/client-admin-wizard.test.ts`, `tests/client-voting-instruction.test.ts`, `tests/voting-instructions-script.test.ts`.  
+- Artifacts: spec FR-033, `data-model.md`, `voting-instructions.md`, tasks T281.  
+
+2026-12-05 08:19  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended, plus the bold "vote".  
+- `src/public/adminCard.js`, `src/public/manageCard.js`: Step 1's link help reads "Only people you send the link to will be able to view your poll and vote."  
+- `src/public/pollCard.js`:  
+  - `votingWhoLine()`: the invited viewer reads "Only people who have been invited may view this poll or vote.";  
+  - `INSTRUCTION_BOLD` gains `this poll or vote`, so this sentence's "vote" stays bold like the other who sentences'.  
+- `src/votes/votePath.ts`, `src/polls/service.ts`, `src/routes/tabsApi.ts`: "You have been removed from this poll and cannot vote."  
+- `devScripts/generateVotingInstructions.ts`, and `devScripts/VOTING-INSTRUCTIONS.md` regenerated (`npm run voting-instructions`).  
+- Tests (not run, Run Tests is empty): `tests/client-admin-info.test.ts`, `tests/client-admin-wizard.test.ts`, `tests/client-voting-instruction.test.ts` (1 new assertion: the invited sentence's bold words), `tests/voting-instructions-script.test.ts`, `tests/polls-vote.test.ts` (the removed voter's refusal now checked word for word);  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-011 and FR-033, `data-model.md`, `voting-instructions.md`, tasks T281.  
+- The help lines "Only the people whose email addresses you enter will be able to view and vote in your poll." and "Nobody else will be able to view or vote in your poll." were not named and are unchanged.  
+- Not seen in a browser.  
+
+2026-12-05 08:20  
+
+
+## TWEAK262 Room Below The Poll List  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Regrading the Poll Manaegement Poll List,  
+the feature that scrolls the clicked item to the top if there is enough of the list below it to allow it to scroll:  
+Is it possible to get it to scroll to the top by adding space wither below the list, or below the footer to enable enough scolling?  
+
+The reason is the when it can't be scolled to the top, as seen in this image...:   
+![alt text](image-167.png)   
+
+the poll "Trump approval..." was opened.  
+And then when the item is clicked again, it gets "lost" below in a different location.   
+![alt text](image-169.png)  
+
+As compared to when it is scrolled and then clicked to close the item remains at the top.  
+
+### RECOMMENDATION
+
+Add blank room below the list (above the footer, so the footer stays at the page's end), sized only as large as needed.  
+- `src/public/manageList.js` and `src/public/adminList.js` (as TWEAK243 mirrored TWEAK242):  
+  - a new `makeRoomFor(y)` keeps an `aria-hidden` `div.admin-list-room` right after `#pollList`;  
+    its height is just enough for the page to scroll to `y`, and 0 when it already can;  
+  - opening a row by a click or tap makes room for the row to reach the top under the head, then scrolls it there as before;  
+  - closing it by a click or tap makes room for the page's current scroll, so the closed row stays where it is instead of being lost below;  
+  - emptying the list (a view change) takes the room away.  
+- Tests (written, not run): `tests/client-admin-creator.test.ts`, on `/manage` and `/admin`: the room after a last row opened near the page's end, and the same room kept when it is closed.  
+- Artifacts: spec FR-119, contracts V159, tasks T282.  
+
+2026-12-05 08:35  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/manageList.js`, `src/public/adminList.js`:  
+  - `makeRoomFor(y)` keeps an `aria-hidden` `div.admin-list-room` right after `#pollList`, as tall as the page needs to scroll to `y` and no taller;  
+  - `toggleResult` makes room for an opened row's top (less its `scroll-margin-top`) before scrolling it there, and for the current `scrollY` after closing a row, so it stays in place;  
+  - `emptyList` takes the room away.  
+- The room sits inside `<main>`, so the footer stays at the end of the page, below it.  
+- Tests (not run, Run Tests is empty): `tests/client-admin-creator.test.ts`, 2 new (`/manage` and `/admin`): 400px of room for a last row at 1200 on a page reaching 800, kept when the row closes;  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-119, contracts V159, tasks T282.  
+- Not seen in a browser.  
+
+2026-12-05 08:36  
+
+## TWEAK263 Schedule Error Follows The Edited Date  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Poll Management edit-mode
+All devices
+all user types:  
+
+When the user enters a Poll end_at that is before the start_at,  
+the message will say "End must be after start."  
+rather than "Start must be before end."  
+![alt text](image-170.png)  
+
+When the user enters a Poll start_at that is after the end_at,  
+the red error message will be rendered after the "Poll starts on" field,  
+rather than after the "Poll ends on" field.  
+![alt text](image-171.png)  
+
+### RECOMMENDATION
+
+Step 6 remembers which date was changed last, and words and places the order error for it.  
+- `src/public/adminCard.js` and `src/public/manageCard.js` (both pages, every user type):  
+  - the wizard state gains `lastDateEdited` (`"end"` when the step opens);  
+    the start's date field and its "Poll starts on" row set it to `"start"`, the end's to `"end"`;  
+  - `scheduleProblem()`: a start not before the end reads "End must be after start." after an end was changed, and "Start must be before end." after a start was changed;  
+  - `buildStep6()`: "Start must be before end." is shown right after the "Poll starts on" field (its `aria-describedby` and `aria-invalid` on the start field);  
+    every other schedule error stays after "Poll ends on".  
+- Tests (written, not run): `tests/client-admin-wizard.test.ts` (an end before the start, then a start after the end), `tests/polls-editing-eligibility.test.ts` (the source check of the message).  
+- Artifacts: spec FR-134, contracts V160, tasks T283.  
+
+2026-12-05 09:55  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/adminCard.js`, `src/public/manageCard.js`:  
+  - `lastDateEdited` in the wizard state, set by the start field and `pickStart`, the end field and `pickEnd`;  
+  - `START_AFTER_END` / `END_BEFORE_START` returned by `scheduleProblem()` for the date changed last;  
+  - `buildStep6()` shows "Start must be before end." right after the "Poll starts on" field, through a shared `scheduleError(text, input)` that sets the field's `aria-describedby` and `aria-invalid`.  
+- The old "Start must be before End." becomes "Start must be before end.", as the tweak quotes it.  
+- Tests (not run, Run Tests is empty): `tests/client-admin-wizard.test.ts` (1 new: an end before the start, then a start after the end), `tests/polls-editing-eligibility.test.ts` (the source check updated);  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-134, contracts V160, tasks T283.  
+- Not seen in a browser.  
+
+2026-12-05 09:56  
+
+## TWEAK264 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+
+Regular users  
+all devices:    
+
+
+
+![alt text](image-172.png)
+
+## TWEAK265 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+
+All devices
+all user types
+
+when the card-publish-step  
+reads:  
+"Last step: Publish your poll."  
+change it to:  
+"Final step: Click 
+
+![alt text](image-173.png)
+
+## TWEAK266 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+
+Regular users  
+all devices:  
+
+When the state is INITIALIZED  
+the user currently sees  
+![alt text](image-174.png)    
+"Poll State is: Waiting to "Go Live"   
+
+Change the mapping from 
+INITIALIZED -> Waiting to "Go Live"  
+To:
+INITIALIZED -> Completing Poll Setup  
+
+## TWEAK267 Where State Words Are Used  
+[x] Ready for Implementation  
+[-] Resolved (accepted as-is)  
+[ ] Run Tests  
+
+A question about the "EDITING" entry:  
+  const STATE_WORDS = {
+    "INITIALIZED": ['Waiting to "Go Live"', 'waiting to "Go Live"'],
+    "EDITING": ["Setting up", "being set up"],
+    "AWAITING APPROVAL": ["Being approved", "being approved"],
+    "REJECTED": ["Rejected", "rejected"],
+    "WAITING TO OPEN": ["Waiting to open for voting", "waiting to open for voting"],
+    "OPEN": ["Open for voting", "open for voting"],
+    "CLOSED": ["Closed for voting", "closed for voting"],
+    "ARCHIVED": ["Hidden", "hidden"]
+  };  
+
+Where is the "being set up" used?  
+And related, where are the lower case versions used?   
+I'm asking because all the 2nd array elements are just the lower case versions of the 1st array elements.  
+
+### RECOMMENDATION
+
+The answer, from `src/public/manageCard.js` (only `/manage` uses `STATE_WORDS`;  
+`/admin` shows the raw states):  
+- The first element is the state shown on its own, through `stateWords()`:  
+  - the card's "Poll State is:" value (`manageCard.js` `card-state-value`);  
+  - the row's "Poll state: …" in the list (`manageList.js`, through `window.AdminCard.stateWords`).  
+- The second element is used in one place only, a disabled state button's tooltip (`stateButton()`), after "while":  
+  "This poll may not be opened for voting while open for voting." (TWEAK258);  
+  so "being set up" appears in "This poll may not be closed for voting while being set up." on a poll in EDITING whose card shows its state buttons.  
+- The second elements are not all lower-case copies:  
+  - EDITING is "Setting up" but "being set up", because "while setting up" would say the viewer is setting it up;  
+  - INITIALIZED keeps the capital in "Go Live", which a plain `toLowerCase()` would lose.  
+
+Options:  
+- **Option A (recommended): leave the code as it is.**  
+  Pros: EDITING needs its own words, and the table shows each tooltip's wording at a glance;  
+  Cons: seven of the eight second elements repeat the first with a small letter.  
+- **Option B: keep only the first element, derive the tooltip's words by lowering the first letter, with an exception for EDITING ("being set up").**  
+  Pros: one string per state;  
+  Cons: a special case in code instead of in data, and a change to FR-128's contract and the TWEAK253/TWEAK258 tests for no visible difference.  
+
+2026-12-05 10:42  
+
+### ACCEPTED RECOMMENDATION
+
+Resolution: accepted as-is by the developer (2026-12-05 13:18)  
+
+
+## TWEAK268 New Poll State Words  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For regular users,  
+all devices:  
+
+Change this:  
+  const STATE_WORDS = {
+    "INITIALIZED": ['Waiting to "Go Live"', 'waiting to "Go Live"'],
+    "EDITING": ["Setting up", "being set up"],
+    "AWAITING APPROVAL": ["Being approved", "being approved"],
+    "REJECTED": ["Rejected", "rejected"],
+    "WAITING TO OPEN": ["Waiting to open for voting", "waiting to open for voting"],
+    "OPEN": ["Open for voting", "open for voting"],
+    "CLOSED": ["Closed for voting", "closed for voting"],
+    "ARCHIVED": ["Hidden", "hidden"]
+  };
+
+  to this:  
+  const STATE_WORDS = {
+    "INITIALIZED": ['Completing setup', 'completing setup'],
+    "EDITING": ["Setting up", "setting up"],
+    "AWAITING APPROVAL": ["Being approved", "being approved"],
+    "REJECTED": ["Rejected", "rejected"],
+    "WAITING TO OPEN": ["Waiting for voting to start", "waiting for voting to start"],
+    "OPEN": ["Voting is open", "voting is open"],
+    "CLOSED": ["Voting has closed", "voting has closed"],
+    "ARCHIVED": ["Hidden", "hidden"]
+  };   
+
+![alt text](image-175.png)
+
+### RECOMMENDATION
+
+Replace the table as written; nothing else changes.  
+- `src/public/manageCard.js` `STATE_WORDS`: the eight pairs as given;  
+  the list row's "Poll state: …", the card's "Poll State is:" value and a disabled state button's tooltip ("… while voting is open.") follow.  
+- The state buttons' own names ("Open for voting", "Close", "Hide Poll") and the voting card's "Closed for voting <date>" are not state words and stay.  
+- Tests (written, not run): `tests/client-admin-creator.test.ts` (TWEAK253's state words, row, card value and tooltips).  
+- Artifacts: spec FR-128, contracts V153, `README.md`, tasks T284.  
+
+2026-12-05 13:24  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/manageCard.js` `STATE_WORDS`: the table as written in the tweak.  
+- Tests (not run, Run Tests is empty): `tests/client-admin-creator.test.ts`, the two TWEAK253 tests (the eight words, "Poll state: Voting is open", the card's "Voting is open", and the tooltips "… while voting is open.");  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-128, contracts V161 (new, beside V153), `README.md`, tasks T284.  
+- Not seen in a browser.  
+- This record was first written at 2026-12-05 13:25, lost when an older copy of this file was saved over it, and written again.  
+
+2026-12-05 13:25  
+
+## TWEAK269 Go Live For Administrators  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I am going to change a previous requirement for
+Admin Users
+All devices:  
+
+Replace the use of Publish with "Go Live"  
+same as regular users.  
+On buttons, help text, labels...  
+  
+For example  
+"Next step to publish:"  
+is  
+'Next step to "Go Live":'  
+
+### RECOMMENDATION
+
+Give `src/public/adminCard.js` the same "Go Live" wording `src/public/manageCard.js` already has (TWEAK253), string for string;  
+`/admin` keeps its state names (INITIALIZED, OPEN …), which this tweak does not mention.  
+- The Publish buttons (wizard footer and the card's last step) read "Go Live", their `aria-label` "Go Live: title";  
+- the footer's reasons: 'Visit all six steps to "Go Live".', 'Give your poll a title to "Go Live".', and the choices and schedule reasons ending 'to "Go Live".';  
+- the card's step line: 'Next step to "Go Live":' and 'Last step: "Go Live".';  
+- 'Could not "Go Live".';  
+- Step 6 and the Summary: 'Voting opens after "Go Live".', 'This is in the past: voting opens after "Go Live".', the time help, and the when-line 'Voting opens after "Go Live"' / 'Voting opened after "Go Live"'.  
+- The server's "Give your poll a title to publish." (`src/routes/pollsApi.ts`) is left alone, as it was for regular users: the wizard stops an untitled poll first.  
+- Tests (written, not run): `tests/client-admin-wizard.test.ts`, `tests/client-admin-info.test.ts`, `tests/client-admin-creator.test.ts`, `tests/polls-editing-eligibility.test.ts`.  
+- Artifacts: spec FR-128 (no longer "`/manage` only" for Go Live), contracts, `README.md`, tasks T285.  
+
+2026-12-05 13:31  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/adminCard.js`: every "Publish" a person reads is now "Go Live", word for word as on `/manage`:  
+  the two buttons and their `aria-label`, the footer's reasons, the card's step line, the failure message, Step 6's start line, its past-date note, its help and the Summary's when-line.  
+  The routes (`/publish`) and class names (`card-publish-step`) keep their names;  
+  the state names stay as they were on `/admin`.  
+- Also fixed: TWEAK263's comment in `adminCard.js` and `manageCard.js` had its folder name mangled into a control character;  
+  it now names `specs` / `20261129-003702-VOTING-FACE-INSTRUCTIONS` again.  
+- Tests (not run, Run Tests is empty): `tests/client-admin-wizard.test.ts` (8 footer-button lookups, the reasons, the step line, the when-lines), `tests/client-admin-info.test.ts`, `tests/client-admin-creator.test.ts` (the source checks now require "Go Live" on `/admin` and no "Publish"), `tests/polls-editing-eligibility.test.ts`;  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-128, contracts V162, `README.md` (the wizard's buttons and the Manage Your Polls paragraph), tasks T285.  
+- This changes a requirement (FR-128 had kept "Publish" on `/admin`); the high-level requirements may want the same note.  
+- Not seen in a browser.  
+
+2026-12-05 13:32  
+
+
+## TWEAK270 Remove The Poll State Label  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+For all user types,
+all devices:  
+
+Remove "Poll state:  
+![alt text](image-176.png)
+
+### RECOMMENDATION
+
+The text names "Poll state:", but the picture boxes two labels:  
+the list row's "Poll state: …" (`src/public/manageList.js`, `src/public/adminList.js`) and the card's "Poll State Is:" (`src/public/manageCard.js`, `src/public/adminCard.js`, `card-field-label`).  
+
+- **Option A (recommended): remove both labels, on `/manage` and `/admin`.**  
+  The row reads "Private (shared link) • Completing setup • Created by: …", and the card's head shows the state alone.  
+  Pros: matches both boxes in the picture;  
+  Cons: on `/admin` a bare "OPEN" or "INITIALIZED" in the row and the card says less on its own.  
+- **Option B: remove only the row's "Poll state:".**  
+  Pros: matches the text exactly; the card keeps its label;  
+  Cons: leaves the card's boxed label.  
+
+Either way, the "Poll State Is: EDITING." status message (`adminCard.js`) is a sentence, not a label, and stays.  
+Tests (written, not run): `tests/client-admin-creator.test.ts`, `tests/client-admin-search.test.ts` (the row's parts), and for A `tests/client-admin-wizard.test.ts` (the card's label).  
+Artifacts: spec, contracts, `README.md` if it quotes the label, tasks T286.  
+
+2026-12-05 13:32  
+
+### ACCEPTED RECOMMENDATION
+
+Option A, chosen by the developer: both labels removed, on `/manage` and `/admin`.  
+- `src/public/manageList.js`, `src/public/adminList.js`: the row's state cell is the state alone ("Voting is open" on `/manage`, "OPEN" on `/admin`).  
+- `src/public/manageCard.js`, `src/public/adminCard.js`: no "Poll State Is:" label before the card's state;  
+  the status sentence "… Poll State Is: EDITING." stays.  
+- Tests (not run, Run Tests is empty): `tests/client-admin-creator.test.ts` (the row's state cell on both pages, no label in the row or the card), `tests/client-admin-search.test.ts` (the row's parts);  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-135 (new) and the FR that placed the next step "under Poll State Is", contracts V163, `README.md`, tasks T286.  
+- Not seen in a browser.  
+
+2026-12-05 13:36  
+
+
+## TWEAK271 Click Before The Go Live Button  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+A special case for 
+card-publish-step-lead 
+
+Some of the steps will be preceded with "Click" when the required action is a button that follows. 
+
+For example:  
+Last step: "Go Live": (Go Live)  
+will change to:  
+Last step: Click "Go Live": (Go Live)
+
+
+![alt text](image-177.png)
+
+### RECOMMENDATION
+
+Only the last step's lead is followed by a button;  
+the other leads ('Next step to "Go Live":') are followed by the step's name as a text link, so they stay.  
+- `src/public/manageCard.js` and `src/public/adminCard.js` `buildPublishStep()`: the lead becomes 'Last step: Click "Go Live":', followed by the Go Live button as now.  
+- Tests (written, not run): `tests/client-admin-wizard.test.ts` (the last step's line), `tests/client-admin-creator.test.ts` (the source check on `/manage`).  
+- Artifacts: spec (the TWEAK203 FR still quoting "Last step: Publish your poll."), contracts, tasks T287.  
+
+2026-12-05 13:39  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/manageCard.js`, `src/public/adminCard.js` `buildPublishStep()`: 'Last step: Click "Go Live":' before the Go Live button.  
+- Tests (not run, Run Tests is empty): `tests/client-admin-wizard.test.ts` (the lead's exact text), `tests/client-admin-creator.test.ts` (the `/manage` source check);  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-083 (it still quoted "Last step: Publish your poll."), contracts V164, tasks T287.  
+- Not seen in a browser.  
+
+2026-12-05 13:40  
+
+## TWEAK272 Half-Height Phone Buttons  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+For all user types  
+phone device: 
+
+In the Poll Management/ Poll Administration interface  
+
+Reduce the height off all buttons that are currently full height by 50%.  
+
+### RECOMMENDATION
+
+On a phone (`phone-manage-m3.css`, `phone-admin-m3.css`, under 640px) the full-height buttons are 48px tall, each with an invisible touch area 8px beyond its edges (`::after`, `inset:-8px`).  
+Halved, they are 24px tall and the touch area 40px, still above the 24px accessibility minimum.  
+
+- **Option A (recommended): the text buttons only, 48px → 24px.**  
+  Create New Poll, the state buttons (Open for voting, Close, Hide Poll) and Re-attempt Screening, the wizard's and card's buttons (Cancel, Save, Go Live, Save changes, Paste choices …), and the dialogs' buttons.  
+  The round icon buttons (copy, link, delete, ⋮, the invitee pages), the chips, the fields and the search form's Clear stay 48px.  
+  Pros: the buttons that read as bars shrink, the round icons keep their shape;  
+  Cons: the icon buttons are now taller than the text buttons beside them.  
+- **Option B: every 48px button, icon buttons included (48 × 48 → 24 × 24, their icons 28px → 20px).**  
+  Pros: everything matches;  
+  Cons: very small icons and the most cramped touch targets.  
+
+Either way, the text inside keeps its size, and the 8px touch area stays.  
+Tests (written, not run): `tests/phone-sheets.test.ts`, which pins these 48px heights.  
+Artifacts: spec, contracts, tasks T288.  
+
+2026-12-05 13:43  
+
+### ACCEPTED RECOMMENDATION
+
+Option A, chosen by the developer: the text buttons only.  
+- `src/public/phone-manage-m3.css`, `src/public/phone-admin-m3.css` (under 640px), 48px → 24px:  
+  Create New Poll, the state buttons and Re-attempt Screening, the filled, tonal and header buttons of the wizard and the card, the dialogs' buttons (`height`);  
+  the Notes editor's Cancel and Done, Invite, and the invitee confirmation's buttons (`min-height`).  
+- Their `::after` halo (8px beyond the button) is unchanged, so each touch area is 40px tall;  
+  the base rules have no vertical padding, so the buttons are exactly 24px.  
+- The round icon buttons, the Notes editor's B / I / U, the chips, the fields and the search form's Clear stay 48px.  
+- Tests (not run, Run Tests is empty): `tests/phone-sheets.test.ts` (the existing 48px check now 24px, and 1 new test over both sheets);  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-136, contracts V165, tasks T288.  
+- Not seen on a phone.  
+
+2026-12-05 13:46  
+
+## TWEAK273 Who Can Vote Words In The Poll List  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For regular users
+all devices
+
+a change to the text on the zebra-striped poll list  
+
+Change
+"public"  
+to:  
+"Open to everybody" 
+
+Change  
+"Private (shared link)"  
+to:  
+"Open to those who have been sent the link."  
+
+Change
+"Private (invitation)
+to:
+"Open to people you invite"
+
+![alt text](image-178.png)
+
+### RECOMMENDATION
+
+- `src/public/manageList.js` `resultVisibility()` (`/manage` only; `/admin` keeps Public / Private (…)):  
+  "Public" → "Open to everybody", "Private (shared link)" → "Open to those who have been sent the link", "Private (invitation)" → "Open to people you invite".  
+- The second has no final period, like the others, since it sits mid-row between "•" separators.  
+- Tests (written, not run): `tests/client-admin-creator.test.ts` (the row's visibility on `/manage`, the three cases).  
+- Artifacts: `README.md`, spec, contracts, tasks T289.  
+
+2026-12-05 13:52  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/manageList.js` `resultVisibility()`: "Open to everybody", "Open to those who have been sent the link" (no final period), "Open to people you invite";  
+  `/admin`'s rows are unchanged.  
+- Tests (not run, Run Tests is empty): `tests/client-admin-creator.test.ts`, 1 new (the three cases on `/manage`);  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-137, contracts V166, `README.md`, tasks T289.  
+- Not seen in a browser.  
+
+2026-12-05 13:53  
+
+## TWEAK274 Start And End Voting Words  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All user types  
+all devices  
+
+The feedback I am getting is that "Open" and "Close" doesn't make as much sense to users as "Voting has started" and "Voting has ended".  
+Or "Start voting" and "End voting"  
+
+Here are some of the changes:  
+
+Change:  
+"Voting opens on Sun, Dec 6 at 10:00 AM and stays open until you close it."  
+to  
+"Voting starts Sun, Dec 6 at 10:00 AM and continues until you end it."  
+
+Change:  
+"Open for voting and stays open until you close it."  
+to
+"Voting has started and continues until you end it."  
+
+Change:
+"Voting opened after "Go Live" and voting closed on Sat, Dec 5 at 1:58 PM."  
+to  
+"Voting ended Sat, Dec 5 at 1:58 PM."  
+
+The new internal state mapping to "friendly names" is:   
+INITIALIZED -> Completing poll setup  
+EDITING -> Setting up  
+AWAITING APPROVAL -> Being approved  
+REJECTED -> Rejected  
+WAITING TO OPEN -> Waiting for voting to start
+OPEN -> Voting has started    
+CLOSED -> Voting has ended  
+ARCHIVED -> Hidden  
+
+A new requirement is that the "friendly" states will even be used in the Admin Search dialog.  
+![alt text](image-179.png)  
+
+The label of the State field will  
+change from:  
+"State (Initiualized, Open, Closed, etc. )"  
+to:  
+"Poll State"   
+
+
+I plan to go through the endire webapp to find all strings that need to change based on the new "friendly" state names.  
+However, if you can reduce the tediousness of this task please proceed to make changes,  
+and ask for clarification if needed. 
+
+### RECOMMENDATION
+
+Every "open / close" a person reads about voting becomes "start / end";  
+the stored states, routes and class names keep their names.  
+The inventory, as I would change it:  
+
+- **The state words** (`STATE_WORDS`): your table as written ("Completing poll setup", "Voting has started", "Voting has ended" …);  
+  `/admin` gets the same table, so its rows and card stop showing INITIALIZED, OPEN … ("all user types").  
+- **The search dialog** (`manage.html`, `admin.html`): the label "Poll State";  
+  the options read "Any state", "Completing poll setup", "Setting up" … "Hidden", their values unchanged.  
+- **The card's when-line** (`whenPhrases`, both cards), with no "on" before a date:  
+  - 'Voting starts after "Go Live"', 'Voting starts Sun, Dec 6 at 10:00 AM', "Voting starts after your poll is approved";  
+  - "Voting has started" (no start date), "Voting started Sun, Dec 6 at 10:00 AM";  
+  - "… and ends Sat, Dec 5 at 1:58 PM", "… and continues until you end it";  
+  - a closed poll: "Voting ended Sat, Dec 5 at 1:58 PM." alone, as in your example, even when it had a start date.  
+- **The state buttons**: "Open for voting" / "Close" become "Start voting" / "End voting" (on `/admin` "Open" / "Close" too);  
+  "Hide Poll" stays;  
+  their tooltips "Start voting on your poll", "End voting on your poll", and when disabled "Voting may not start while being approved." / "Voting may not end while setting up.";  
+  the hide button's "Close it first." becomes "End voting first.".  
+- **The wizard's Step 4 and Step 6** (both cards):  
+  "Yes, as often as they like until voting ends", "Voters can change their vote until voting ends.";  
+  'Voting starts after "Go Live".', "Voting starts at the date and time you choose.", "Voting continues until you end it.", "Voting ends at the date and time you choose.", and the help texts to match;  
+  "Voting has started, so the start can't change.", "Voting has ended, so its dates can't change.".  
+- Not changed: the server's messages (`pollsApi.ts`, never read on these screens in normal use), "Close" on dialogs, and "Finish editing the open poll first" (an open card, not voting).  
+
+Options for the voting card itself (`pollCard.js`):  
+- **Option A (recommended): include the voting card.**  
+  "Closed for voting Dec 5" becomes "Voting ended Dec 5";  
+  the Voting Instruction's schedule line becomes "Voting started …, and ends …" / "Voting has ended.", and "until voting closes" becomes "until voting ends";  
+  `devScripts/VOTING-INSTRUCTIONS.md` is regenerated.  
+  Pros: one vocabulary everywhere, as "all user types" asks;  
+  Cons: the largest change (FR-011 and the voting-instruction tests too).  
+- **Option B: the management pages only (`/manage`, `/admin`, both search dialogs).**  
+  Pros: smaller;  
+  Cons: voters still read "Closed for voting" until a later tweak.  
+
+Tests (written, not run): `tests/client-admin-creator.test.ts`, `tests/client-admin-wizard.test.ts`, `tests/client-admin-info.test.ts`, `tests/client-admin-search.test.ts`, `tests/polls-editing-eligibility.test.ts`, and for A `tests/client-voting-instruction.test.ts`, `tests/client-card-foot.test.ts`, `tests/voting-instructions-script.test.ts`.  
+Artifacts: spec (FR-128, FR-135 and a new FR), contracts, `README.md`, tasks T290.  
+Answer "A" or "B", and name any line above you want worded differently.  
+
+2026-12-05 15:25  
+
+### ACCEPTED RECOMMENDATION
+
+Option A, chosen by the developer: the management pages and the voting card.  
+- `src/public/manageCard.js`, `src/public/adminCard.js`:  
+  - the state words as in your table, now on `/admin` too (`adminCard.js` has its own `STATE_WORDS` and exposes `stateWords`);  
+  - the when-line in start / end words with no "on" before a date;  
+    a closed or hidden poll reads only "Voting ended Sat, Dec 5 at 1:58 PM.";  
+  - the state buttons "Start voting" and "End voting" ("Hide Poll" and `/admin`'s "Archive" stay), their tooltips, and "End voting first.";  
+  - Step 4 ("Yes, as often as they like until voting ends"), the "Voters may add choices" switch, Step 6 and its help, and the two locked-dates lines;  
+  - on `/admin`, the editing status line now ends "Poll state: Setting up." instead of "Poll State Is: EDITING.".  
+- `src/public/adminList.js`: the row's state in words.  
+- `src/public/manage.html`, `src/public/admin.html`: the search field is labelled "Poll State", and its options read "Completing poll setup" … "Hidden";  
+  the values searched are unchanged.  
+- `src/public/pollCard.js`: "Voting ended <date>" on a closed card;  
+  the Voting Instruction's dates sentences "Voting starts …, and ends …", "Voting started …, and ends …", "Voting ends …", "Voting has ended.";  
+  "until voting ends".  
+  `devScripts/VOTING-INSTRUCTIONS.md` is regenerated.  
+- Not changed: the server's messages (`pollsApi.ts`, `votePath.ts`, such as "Voting has closed."), "Close" on dialogs, and the stored states.  
+- Tests (not run, Run Tests is empty): `tests/client-admin-creator.test.ts` (1 new: the search dialog on both pages;  
+  the /admin row and card in words), `tests/client-admin-wizard.test.ts`, `tests/client-admin-info.test.ts`, `tests/client-admin-search.test.ts`, `tests/client-admin-invitees.test.ts`, `tests/client-admin-choices-field.test.ts`, `tests/client-home.test.ts`, `tests/client-voting-instruction.test.ts`, `tests/client-maximized.test.ts`, `tests/client-wide-card.test.ts`, `tests/voting-instructions-script.test.ts`;  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-138 (superseding FR-128's words, FR-129's buttons and FR-132's tooltips) and the dates sentences of FR-010, contracts V167, `voting-instructions.md`, `data-model.md`, `README.md`, tasks T290.  
+- Not seen in a browser.  
+
+2026-12-05 15:53  
+
+
+## TWEAK275 Space Below Create New Poll  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Regular user
+non-phone device: 
+
+As the same padding below the "back" icon and "Create New Poll" button  
+as there is above it.  
+This is shown in the screenshot below.  
+![alt text](image-180.png)  
+
+### RECOMMENDATION
+
+Above the toolbar there is 10px (TWEAK246);  
+below it there is none, because on `/manage` the view tabs are removed, which makes the toolbar the head's last row, and the head's last row loses its bottom margin (TWEAK251).  
+- `src/public/manage-card-m3.css`, wider than a phone only: `.admin-head > .admin-toolbar:last-child{ margin-bottom:10px; }`, so the back arrow and Create New Poll have 10px below them as above, before the head's bevel.  
+- `/admin` (its view tabs follow the toolbar) and the phone layout are unchanged.  
+- Tests (written, not run): `tests/poll-card-assets.test.ts`.  
+- Artifacts: spec, contracts, tasks T291.  
+
+2026-12-05 15:56  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/manage-card-m3.css`, wider than a phone: `.admin-head > .admin-toolbar:last-child{ margin-bottom:10px; }`;  
+  the back arrow and Create New Poll now have 10px below them, as above, before the head's bevel.  
+- `/admin` and the phone layout are unchanged.  
+- Tests (not run, Run Tests is empty): `tests/poll-card-assets.test.ts`, 1 new;  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-139, contracts V168, tasks T291.  
+- Not seen in a browser.  
+
+2026-12-05 15:57  
+
+## TWEAK276 Half-Size Phone Back Arrow  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Phone device  
+all user types  
+
+The Back icon can be reduced to 50% the size:  
+![alt text](image-181.png)  
+
+![alt text](image-182.png)  
+
+### RECOMMENDATION
+
+On a phone the round back arrow is 48 × 48px with a 28px arrow (`src/public/phone-m3.css`), and its invisible touch area reaches 8px beyond it.  
+Halved, it is 24 × 24px with a 14px arrow;  
+the touch area stays 8px beyond it, 40px across, as for TWEAK272's buttons.  
+The same `.back-arrow` is on every page that has one (`/manage`, `/admin`, Home, FAQ, Contact, Privacy, Terms).  
+
+- **Option A (recommended): every page's back arrow, on a phone.**  
+  Pros: one back arrow across the site;  
+  Cons: changes pages the screenshots don't show.  
+- **Option B: only the back arrow beside Create New Poll on `/manage` and `/admin` (`phone-manage-m3.css`, `phone-admin-m3.css`).**  
+  Pros: exactly the two screenshots;  
+  Cons: the other pages keep the larger arrow.  
+
+Either way, wider screens are unchanged.  
+Tests (written, not run): `tests/phone-sheets.test.ts`.  
+Artifacts: spec, contracts, tasks T292.  
+
+2026-12-05 16:02  
+
+### ACCEPTED RECOMMENDATION
+
+Option A, chosen by the developer: every page's back arrow, on a phone.  
+- `src/public/phone-m3.css` (under 640px): `.back-arrow` 48px → 24px, its arrow 28px → 14px;  
+  the `::after` halo still reaches 8px beyond it, a 40px touch area.  
+- Wider screens are unchanged (40px).  
+- Tests (not run, Run Tests is empty): `tests/phone-sheets.test.ts` (the back arrow leaves the 48px touch-target list, the old 48px check is now 24px, and 1 new test);  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-140, contracts V169, tasks T292.  
+- Not seen on a phone.  
+
+2026-12-05 16:03  
+
+
+## TWEAK277 30px Phone Back Arrow  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Looks like I went to small with the Back icon.  
+The tap area seems to be good at 30X30,  
+but the icon itself can also be 30X30:  
+![alt text](image-183.png)
+
+### RECOMMENDATION
+
+Make the round back arrow 30 × 30px on a phone, on every page as TWEAK276 did, with its arrow 18px (the same share of the circle as the 26px arrow in the wider screens' 40px circle).  
+- `src/public/phone-m3.css`: `.back-arrow` 24px → 30px, `.back-arrow svg` 14px → 18px.  
+- The invisible touch area still reaches 8px beyond the circle, so it grows to 46px across;  
+  the tap area you measured stays inside it.  
+- Wider screens are unchanged.  
+- Tests (written, not run): `tests/phone-sheets.test.ts` (TWEAK276's size checks).  
+- Artifacts: spec FR-140, contracts V169, tasks T293.  
+
+2026-12-05 16:18  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/phone-m3.css` (under 640px): `.back-arrow` 30 × 30px, its arrow 18px, on every page;  
+  the touch area reaches 8px beyond it, 46px across.  
+- Tests (not run, Run Tests is empty): `tests/phone-sheets.test.ts` (TWEAK276's two checks now 30px and 18px);  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-140 and contracts V169 rewritten for 30px, tasks T293.  
+- Not seen on a phone.  
+
+2026-12-05 16:18  
+
+## TWEAK278 Less Space Above The Admin Tabs On A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Phone device  
+admin user  
+I'm working to make the phone palyout as dense as possible.  
+Next request,  
+reduce the padding between the "Create New Poll" button and the Poll Administration Tab menu,  
+as shown in the screenshot below.  
+![alt text](image-184.png)
+
+### RECOMMENDATION
+
+The space comes from two 48px minimum heights in `src/public/phone-admin-m3.css`:  
+the toolbar's (the 24px Create New Poll and 30px back arrow are centred in it, leaving about 9px under the arrow) and each tab's (its label centred in 48px, leaving about 16px above the words).  
+
+- **Option A (recommended): shrink the toolbar to its tallest control, 48px → 30px.**  
+  `margin-top` -5px → 4px, so the space above the back arrow stays as it is;  
+  about 9px less space above the tabs.  
+  Pros: no touch target shrinks;  
+  Cons: the smaller saving.  
+- **Option B: A, plus the tabs 48px → 36px tall, each with an invisible touch area reaching 6px above and below (48px, as now).**  
+  About 15px less space in all, and the line under the active tab moves up with it.  
+  Pros: the densest;  
+  Cons: the touch areas of the tabs reach into the toolbar's space and the list's top edge.  
+
+Either way, `/manage` (no tabs) and wider screens are unchanged.  
+Tests (written, not run): `tests/poll-card-assets.test.ts` (TWEAK247's toolbar check), `tests/phone-sheets.test.ts` for B.  
+Artifacts: spec, contracts, tasks T294.  
+
+2026-12-05 16:29  
+
+### ACCEPTED RECOMMENDATION
+
+Option B, chosen by the developer, done another way for the tabs.  
+- `src/public/phone-admin-m3.css` (under 640px):  
+  - the toolbar's `min-height` 48px → 30px, `margin-top` -5px → 4px, so the space above the back arrow is unchanged and about 9px less is left under it;  
+  - the tab bar's margin `0 0 16px` → `-6px 0 10px`: it sits 6px higher, and 6px less is left below it.  
+- The tabs could not take an invisible touch area: their `::after` draws the line under the active tab, their `::before` the hover layer, and they clip what overflows.  
+  So each tab keeps its 48px box (the touch target), and the bar overlaps the toolbar's foot by 6px instead;  
+  the words sit about 15px higher in all and the list 21px higher, as with 36px tabs, but the active line is 6px further below the words than it would be on a 36px tab.  
+- `/manage` and wider screens are unchanged.  
+- Tests (not run, Run Tests is empty): `tests/poll-card-assets.test.ts` (TWEAK247's toolbar check), `tests/phone-sheets.test.ts` (1 new);  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-141, contracts V170, tasks T294.  
+- Not seen on a phone.  
+
+2026-12-05 16:32  
+
+## TWEAK279 Title And Voting Notes  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I made a change to a font-size for
+Regular and Admin users:  
+  .poll-admin-card .m3-datetime{
+    font-size:max(16px, var(--md-sys-typescale-body-medium-size));
+    line-height:24px;
+  }
+
+I would also like to make some changes to the 
+Poll Administration/Poll Management 
+"Step 2 - Title & Tags" page,
+all user types
+all devices: 
+
+Change  
+"Step 2 - Title & Tags"   
+to:
+"Step 2 - Title and Notes"
+
+Also, referring to this image:  
+![alt text](image-185.png) 
+
+A: Change the label 
+"Notes"  
+to  
+"Voting Notes"  
+
+B: change the font to  
+--crowdpoll-branding-labels-font  
+and make the size match the title and subtitle fields.  
+
+c: change the help text to: 
+"Optional notes to guide the voters"  
+
+d: change the limit from 6000 to 300 characters
+
+### RECOMMENDATION
+
+Your `.m3-datetime` font-size change is already in the phone sheets and needs nothing more.  
+In both cards (`src/public/manageCard.js`, `src/public/adminCard.js`):  
+- Step 2's name becomes "Title and Notes", so its heading reads "Step 2 · Title and Notes" (the heading keeps its "·"), and the next-step line "Step 2, Title and Notes: …".  
+- A: the field's label, its ⓘ dialog's heading and the Summary's link read "Voting Notes".  
+- B: the notes, shown and while being edited, use `--crowdpoll-branding-labels-font` at the Title's size (17px wider than a phone;  
+  on a phone the sheets already give both the same size), through a new class `m3-field--poll-notes` so the Custom Email Message keeps its font.  
+- C: the help under the field reads "Optional notes to guide the voters".  
+- D: the limit is 300 characters in the editor (`notesEditor.js`) and on the server (`src/polls/notes.ts` `NOTES_MAX`).  
+  Notes already longer than 300 stay as they are until their owner edits them;  
+  the editor then refuses Done, Next and Save until they are cut to 300, as it does now above 6000.  
+- Tests (written, not run): `tests/client-admin-wizard.test.ts`, `tests/client-admin-choices-field.test.ts`, `tests/client-admin-info.test.ts`, `tests/client-admin-field-click.test.ts`, and a server test for the 300 limit.  
+- Artifacts: spec, contracts, `README.md`, `postman/openapi.json` if it states the limit, tasks T295.  
+
+2026-12-05 16:40  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+- `src/public/manageCard.js`, `src/public/adminCard.js`:  
+  - Step 2 is "Title and Notes" ("Step 2 · Title and Notes", and "Step 2, Title and Notes: …" in the next-step line);  
+  - the field, its ⓘ dialog and the Summary's link read "Voting Notes", and the help under it "Optional notes to guide the voters";  
+  - the field carries the new class `m3-field--poll-notes` (a `fieldClass` option of `m3RichTextField`), so the Custom Email Message is untouched.  
+- `src/public/manage-card-m3.css`, `src/public/admin-card-m3.css`: the notes, shown and being edited, in `--crowdpoll-branding-labels-font`, 17px / 1.4 wider than a phone, as the Title;  
+  on a phone the phone sheets already size both alike.  
+- `src/polls/notes.ts` and `src/public/notesEditor.js`: `NOTES_MAX` 6000 → 300;  
+  the populate script follows it.  
+  Notes already longer than 300 stay until edited, and the editor then refuses Done, Next and Save above 300.  
+- Your `.m3-datetime` change in the phone sheets was left as you made it.  
+- No API document or README line stated the 6000 limit.  
+- Tests (not run, Run Tests is empty): `tests/client-admin-wizard.test.ts`, `tests/client-admin-choices-field.test.ts`, `tests/client-admin-info.test.ts`, `tests/client-admin-field-click.test.ts`, `tests/client-notes-editor.test.ts`, `tests/poll-notes.test.ts` and `tests/field-limits.test.ts` (300 on the server and in the editor), `tests/populate-poll.test.ts`, `tests/poll-card-assets.test.ts` (1 new: the font);  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-142, contracts V171, tasks T295.  
+- Not seen in a browser.  
+
+2026-12-05 17:20  
+
+## TWEAK280 One-Line Message And Notes Fields  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I made some changes to fonts in:  
+admin-card-m3.css  
+tabs-modal-m3.css  
+manage-card-m3.css  
+phone-manage-m3.css  
+phone-admin-m3.css
+admin.css
+
+For all devices  
+add user types:  
+![alt text](image-186.png)  
+
+Set the height of the fields shown with a red rectable to one line height.
+
+### RECOMMENDATION
+
+Read "add user types" as "as the user types": each field starts one line tall and grows with its text.  
+Your font changes stay as they are.  
+
+- Link Preview Message, Custom Email Message and Voting Notes, shown and while being edited, start one line tall on every device;  
+  on `/manage` the Link Preview Message text area starts with one row on larger screens too.  
+- On a phone the shown field is 24px tall, with a halo that keeps its 48px touch target.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/manage-card-m3.css`, `src/public/admin-card-m3.css`: `.wizard-notes-preview` and `.notes-editor-text` start at one line (`--md-sys-typescale-body-large-line-height`) instead of two and three;  
+  the Choices preview keeps its two lines.  
+- `src/public/phone-manage-m3.css`, `src/public/phone-admin-m3.css`: both `min-height:24px`, and a `::after` halo (`inset:-12px 0`) on the shown field.  
+- `src/public/manageCard.js`: the Link Preview Message text area has `rows = 1` on every device.  
+- Tests: `tests/phone-sheets.test.ts` (updated) and `tests/client-admin-creator.test.ts` (a new larger-screen test);  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-143, contracts V172, tasks T296.  
+- Not seen in a browser.  
+
+2026-12-05 18:36  
+
+## TWEAK281 Link Preview Help Under The Label On A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+![alt text](image-187.png)  
+
+### RECOMMENDATION
+
+On a phone, put the Link Preview Message's help directly under its label on `/admin`, as `/manage` already does;  
+on both pages set that help at `/admin`'s size, letter spacing and line height for the help below a field.  
+Larger screens are unchanged.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/adminCard.js`: the Link Preview Message passes `fieldClass: "m3-field--link-preview"`;  
+  on a phone `m3RichTextField` moves that field's help into the field box, under the label;  
+  the counter stays below the field.  
+- `src/public/admin-card-m3.css`: the moved help gets `margin:0 0 4px` and the labels font, as on `/manage`.  
+- `src/public/phone-admin-m3.css`, `src/public/phone-manage-m3.css`: `.m3-field--link-preview .m3-field-box > .m3-field-support` uses the body-small size, line height `* .8` and letter spacing `* .6`;  
+  this replaces `/manage`'s `line-height:0.75lh`.  
+- Tests: a new `/admin` phone and larger-screen test in `tests/client-admin-creator.test.ts`, a new CSS test and an updated one in `tests/phone-sheets.test.ts`;  
+  the TWEAK213 test now expects one row (left over from TWEAK280).  
+  Written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-144, contracts V173, tasks T297.  
+- Not seen in a browser.  
+
+2026-12-05 19:00  
+
+
+
+## TWEAK282 Message Help Under The Label On Every Device  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All device types 
+All user types
+
+Ensure that the support text for Link Preview Message  
+and Custom Email Message is rendered under the label,  
+not under the field.  
+
+![alt text](image-188.png)  
+
+### RECOMMENDATION
+
+On every device, on `/manage` and `/admin`, put the Link Preview Message's and Custom Email Message's help directly under the label;  
+keep the help at the size, letter spacing and line height of the help below a field, and leave the character counter alone at the right below the field.  
+This extends TWEAK281, which did it on phones only.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/adminCard.js`, `src/public/manageCard.js`: `m3RichTextField` takes a new `supportAbove` option;  
+  it adds `m3-field--support-above` and moves the help into the field box on every device.  
+  The Link Preview Message (`/admin`) and the Custom Email Message (both pages) pass it;  
+  `/manage`'s Link Preview text area, whose help was already above, carries the class too.  
+  TWEAK281's phone-only move is replaced.  
+- `src/public/admin-card-m3.css`, `src/public/manage-card-m3.css`: `.m3-field--support-above .m3-field-box > .m3-field-support` in the labels font, body-small size, line height `* .8`, letter spacing `* .6`, `margin:0 0 4px`;  
+  `.m3-field--support-above .m3-field-below` puts the counter at the right.  
+- `src/public/phone-admin-m3.css`, `src/public/phone-manage-m3.css`: TWEAK281's phone rules are removed, the card sheets now covering every device.  
+- Tests: `tests/client-admin-creator.test.ts` checks both fields on both pages, on a phone and a larger screen;  
+  `tests/phone-sheets.test.ts` checks the card-sheet rules.  
+  Written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-145, contracts V174, tasks T298.  
+- Not seen in a browser.  
+
+2026-12-05 19:11  
+
+## TWEAK283 Shorter Title Fields And Keyword Chips On A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+for phone device,  
+all user types:  
+
+![alt text](image-190.png)  
+
+### RECOMMENDATION
+
+On a phone, on `/manage` and `/admin`, make the Title and Subtitle fields 36px tall instead of 48px (25% less), and the keyword chips 24px instead of 48px (half);  
+the keyword input beside the chips shrinks with them, and the remove (×) button keeps a 48px touch target through its halo.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/phone-manage-m3.css`, `src/public/phone-admin-m3.css`:  
+  `textarea[id^="pollTitle-"]` and `textarea[id^="pollSubtitle-"]` take `min-height:36px; padding-block:6px` (the other fields keep 48px);  
+  `.m3-chip` and `.m3-chip-input` are `height:24px`;  
+  `.m3-chip-remove` is 24px square with `line-height:24px`, and its `::after` halo is `inset:-12px`.  
+- Tests: `tests/phone-sheets.test.ts` checks both phone sheets;  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-146, contracts V175, tasks T299.  
+- Not seen in a browser.  
+
+2026-12-05 19:22  
+
+## TWEAK284 Narrower Card Icons And Full-Width Panels On A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Phone device,  
+all user types  
+
+reduce the left and right padding of the icons to 50% of what it is now  
+as shown by the red lines in the image below.    
+This will free up space for the state label so that they can all be on the same line.  
+
+Eliminate the margin/padding marked by the red rectangle in the image
+
+![alt text](image-192.png)
+
+### RECOMMENDATION
+
+On a phone, on `/manage` and `/admin`, make the icon buttons in a poll card's head 38px wide instead of 48px;  
+that halves the space on each side of the 28px icon (10px to 5px), and their halo keeps the touch target.  
+Remove the card's 20px side padding around its Summary, dates and other panels, so they reach the card's sides;  
+the card's head (state and icons) keeps its padding.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/phone-manage-m3.css`, `src/public/phone-admin-m3.css`:  
+  `.card-readonly-header .card-actions .admin-icon-btn` and `.actions-menu-trigger` are `width:38px`;  
+  the ⋮ buttons in the invitee rows keep 48px.  
+  `.card-readonly` takes `margin-inline:-20px`, cancelling the card's 20px phone padding (`phone-m3.css`) for the panels only.  
+- Tests: a new test in `tests/phone-sheets.test.ts` for both phone sheets;  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-147, contracts V176, tasks T300.  
+- Not seen in a browser.  
+
+2026-12-05 19:35  
+
+## TWEAK285 Full-Width Step Panels On A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Eliminate the  margin/padding to the left and right of the Step panels  
+as indicated by the red rectangles in the image.  
+![alt text](image-194.png)
+
+### RECOMMENDATION
+
+On a phone, on `/manage` and `/admin`, remove the card's 20px side padding around the wizard's Step panel, so the panel reaches the card's sides, as TWEAK284 did for the read-only panels;  
+the stepper, Cancel and Save changes keep the card's padding.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/phone-manage-m3.css`, `src/public/phone-admin-m3.css`: `.wizard-panel` takes `margin-inline:-20px`.  
+- Tests: `tests/phone-sheets.test.ts` checks both phone sheets;  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-148, contracts V177, tasks T301.  
+- Not seen in a browser.  
+
+2026-12-05 19:43  
+
+## TWEAK286 Padded Message Fields In The Labels Font On A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Phone device,  
+all user types:  
+
+Previously, I requested one line of text for the  
+Custom email message  
+Link preview message
+fields.  
+
+That is too small in height.  
+Let's make it still one line of text, but 8px padding above and below the text.  
+
+![alt text](image-195.png)  
+
+Also, the font for 
+Custom email message  
+Link preview message
+Voting notes
+will be 
+--crowdpoll-branding-labels-font  
+
+### RECOMMENDATION
+
+On a phone, on `/manage` and `/admin`, keep the Link Preview Message and Custom Email Message one line tall, with 8px above and below the text (40px);  
+their halo grows the touch target to 48px.  
+Set those two and the Voting Notes in `--crowdpoll-branding-labels-font`, shown and while being edited.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/phone-admin-m3.css`, `src/public/phone-manage-m3.css`:  
+  `.m3-field--support-above .wizard-notes-preview` takes `padding-block:8px`, its `::after` halo `inset:-4px 0`;  
+  `.m3-field--notes .wizard-notes-preview` and `.notes-editor-text` take the labels font.  
+- `src/public/phone-manage-m3.css`: `/manage`'s Link Preview text area (`.m3-field--link-preview .m3-field-input`) is `min-height:40px; padding-block:8px`;  
+  it was already in the labels font.  
+- The editor, once open, keeps its 12px padding.  
+- Tests: `tests/phone-sheets.test.ts` checks both phone sheets;  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-149, contracts V178, tasks T302.  
+- Not seen in a browser.  
+
+2026-12-05 19:58  
+
+## TWEAK287 Prev Button Beside The Step Heading  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+A new requirement for the 
+Poll Setup Steps.  
+All user types  
+all devices  
+
+There will now be a "<< Prev" button.  
+Of course, it navigates to the previous step,  
+similar to how the "Next >>" button navigates to the next step.  
+
+The Stepnumber and name will be centerd between the two buttons,  
+of in the equivalent location when the buttons are not present on 
+Step 1 (Prev)  and Step 6 (Next) steps.  
+
+![alt text](image-196.png)
+
+### RECOMMENDATION
+
+On every device, on `/manage` and `/admin`, give each step a top row of "<< Prev", the centred "Step N · name" heading and "Next >>";  
+Prev goes back one step and is never blocked;  
+Step 1 has no Prev and Step 6 no Next, an empty spacer keeping the heading centred.  
+The Next under the step stays as it is.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/manageCard.js`, `src/public/adminCard.js`: a new `prevButton()` (`m3-filled-btn wizard-prev`, aria-label "Previous step") calls `goToStep(wizard.step - 1)`, which keeps its usual checks (an open editor over its limit, duplicate choices, choice deletions);  
+  `buildStepPanel` always builds the top row, which was phone-only and held Next alone.  
+- `src/public/manage-card-m3.css`, `src/public/admin-card-m3.css`: `.wizard-panel-top` is a grid of `1fr auto 1fr`, with the heading centred, Prev at the start and Next at the end.  
+- `src/public/phone-manage-m3.css`, `src/public/phone-admin-m3.css`: their flex rules for the row are removed.  
+- Larger screens now show Next beside the heading as well as under the step.  
+- Tests: `tests/client-admin-wizard.test.ts` has one updated test and two new ones (Prev and Next on larger screens, going back;  
+  Step 6's spacer);  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-150, contracts V179, tasks T303.  
+- Not seen in a browser.  
+
+2026-12-05 20:06  
+
+## TWEAK288 Copy Link Room, Narrower Icons And Step Name Link On A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For phone device,  
+regular users  
+Add padding above the "Copy poll link" button,  
+![alt text](image-197.png)
+
+Just as there is for phone device, admin users:  
+![alt text](image-198.png)  
+
+For phone devices  
+all user types  
+
+Refer top this image:  
+![alt text](image-199.png)  
+
+A: reduce the left and right padding for the icons even further.  
+75% of what it is now.  
+
+B: Do not make the Step number a link. 
+
+C: add space between the text and the underline for the Step N text,  
+Just as there is in the Summary text.  
+
+### RECOMMENDATION
+
+On a phone:  
+
+- Copy poll link (`/manage`): add 6px above it, the extra height `/admin`'s 24px summary lines give over `/manage`'s 18px, without changing `/manage`'s line spacing.  
+- A (both pages): make the card head's icon buttons 36px wide;  
+  4px each side of the 28px icon, 75% of 5px (3.75px) rounded to a whole pixel so the icons stay sharp.  
+- B (both pages): "Step N, " becomes plain text;  
+  only the step's name stays a link, and it still opens editing at that step.  
+- C (both pages): set the step name's underline 3px below the text, as the Summary's links are.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/phone-manage-m3.css`: `.wizard-summary .wizard-summary-copy-link{ margin-top:6px; }`.  
+- `src/public/phone-manage-m3.css`, `src/public/phone-admin-m3.css`: card head icons `width:36px`;  
+  `.card-publish-step-link{ text-underline-offset:3px; }`.  
+- `src/public/manageCard.js`, `src/public/adminCard.js` (`buildPublishStep`): "Step N, " is a text node before the link, which holds the step's name;  
+  its aria-label is unchanged.  
+- Tests: `tests/phone-sheets.test.ts` (updated) and `tests/client-admin-wizard.test.ts` (the link holds only the name);  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-151, contracts V180, tasks T304.  
+- Not seen in a browser.  
+
+2026-12-05 20:18  
+
+
+## TWEAK289 Taller Custom Email Preview On A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Phone devices 
+all user types  
+Double the height of the Custom Email field preview field:  
+![alt text](image-200.png)
+
+### RECOMMENDATION
+
+On a phone, on `/manage` and `/admin`, make the Custom Email Message preview 80px tall, twice TWEAK286's 40px (one line and 8px above and below);  
+the Link Preview Message keeps 40px.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/manageCard.js`, `src/public/adminCard.js`: the Custom Email Message field gets the class `m3-field--email-message`.  
+- `src/public/phone-manage-m3.css`, `src/public/phone-admin-m3.css`: `.m3-field--email-message .wizard-notes-preview{ box-sizing:border-box; min-height:80px; }`.  
+- Tests: `tests/phone-sheets.test.ts` and `tests/client-admin-creator.test.ts` (the class);  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-152, contracts V181, tasks T305.  
+- Not seen in a browser.  
+
+2026-12-05 20:27  
+
+## TWEAK290 Custom Email Preview Text At The Bottom On A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Phone device  
+all user types  
+
+Position the the Custom email Message preview  
+down to just 2px above the black line  
+as shown in this image:  
+![alt text](image-201.png)
+
+### RECOMMENDATION
+
+On a phone, on `/manage` and `/admin`, set the Custom Email Message preview's text at the bottom, 2px above the field's line;  
+the preview keeps the 40px height you set after TWEAK289 (one line and its padding), so the space moves above the text.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/phone-manage-m3.css`, `src/public/phone-admin-m3.css`: `.m3-field--email-message .wizard-notes-preview` is a column flexbox with `justify-content:flex-end` and `padding-bottom:2px`;  
+  text running past two lines is still cut off, as before.  
+- Tests: `tests/phone-sheets.test.ts`, which also now expects your 40px instead of TWEAK289's 80px;  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-153, contracts V182, tasks T306.  
+- Not seen in a browser.  
+
+2026-12-05 20:42  
+
+## TWEAK291 Manage Step 1 Styled As On Admin  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Phone user  
+all user types  
+
+I am getting the styling of the Step 1 panel  
+for regular users messed up.  
+Rescue me from this issue.  
+
+This image shows it for regular users:  
+![alt text](image-203.png)  
+
+This shows it for admin users:  
+![alt text](image-202.png)  
+
+Ask if you need clarification,  
+but the fonts and font sizes,  
+and line heights  
+all seem to be branding-label font etc.
+
+### RECOMMENDATION
+
+`/manage`'s card and phone sheets differ from `/admin`'s in three uncommitted values;  
+set each back to `/admin`'s, and leave everything else as it is:  
+
+1. `manage-card-m3.css` `.poll-admin-card` was in `--crowdpoll-branding-labels-font`, so every heading, radio label, field label and switch label lost the title font;  
+   `/admin` uses `--crowdpoll-branding-title-font`.  
+2. `phone-manage-m3.css` set the fields' and previews' text on 16px lines, so a second line of the Custom Email Message overlapped;  
+   `/admin` uses 24px.  
+3. `phone-manage-m3.css` set the Link Preview and Custom Email Message previews' padding to 0px;  
+   `/admin` uses 8px.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/manage-card-m3.css`: `.poll-admin-card{ font-family:var(--crowdpoll-branding-title-font); }`;  
+  the support text, Summary sentences and message fields keep the labels font from their own rules.  
+- `src/public/phone-manage-m3.css`: the fields' text `line-height:24px`;  
+  `.m3-field--support-above .wizard-notes-preview{ padding-block:8px; }`.  
+- Kept as you set them: the Custom Email preview's 30px minimum (both pages), and `/manage`'s older, tighter line heights for radio and switch support text.  
+- Tests: `tests/phone-sheets.test.ts` now expects your 30px Custom Email preview (it expected TWEAK290's 40px);  
+  the existing tests for the 24px line height and 8px padding pass again with the values restored.  
+  Written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-154, contracts V183, tasks T307.  
+- Not seen in a browser.  
+
+2026-12-05 20:52  
+
+
+
+## TWEAK292 Tighter Card Head On A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Phone device  
+all user types  
+
+Refer top this image:  
+![alt text](image-204.png)  
+
+A: reduce this margin/padding by 50%  
+
+B: reduce the padding between icons even further to 50% of what it is now  
+
+C: reduce the margin/padding by 50% 
+
+### RECOMMENDATION
+
+On a phone, on `/manage` and `/admin`, for a poll card's head:  
+
+- A: halve the card's padding above the head, 20px to 10px.  
+- B: halve the space between the icons, 24px to 12px:  
+  each button 32px wide (2px each side of the 28px icon, from 4px) and the buttons 8px apart (from 16px).  
+  The touch halos now overlap a little, so a tap between two icons goes to the nearer one.  
+- C: halve the gap between the head's top row and the next-step line, 16px to 8px.  
+  Part of the space that remains is the 48px-tall icon buttons, which are taller than the state text.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/phone-manage-m3.css`, `src/public/phone-admin-m3.css`:  
+  card head icons `width:32px`;  
+  `.card-readonly-header .card-actions{ gap:8px; }`;  
+  `.poll-admin-card:has(> .card-readonly-header){ padding-top:10px; }`, so the setup wizard keeps its 20px;  
+  `.card-readonly-header{ row-gap:8px; }`.  
+- Tests: `tests/phone-sheets.test.ts` (the TWEAK284 test updated);  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-155, contracts V184, tasks T308.  
+- Not seen in a browser.  
+
+2026-12-05 21:04  
+
+## TWEAK293 Poll Query Tab And Poll Setup Incomplete State  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Refer to this image:  
+![alt text](image-205.png)  
+
+For all devices  
+
+For Admin user:
+A: Change the Poll Administration Tab item  
+from  
+"Search"  
+to  
+"Poll Query"  
+
+For All user types,  
+All devices:  
+B: Change the state Friendly Name  
+From  
+Completing poll setup  
+TO  
+Poll setup incomplete  
+
+### RECOMMENDATION
+
+- A: on `/admin` (the administrator's page), rename the tab "Search" to "Poll Query";  
+  `/manage`'s tab, the panel's own Search button and the site's Search tab keep "Search".  
+- B: on every page, for every user type, the INITIALIZED state reads "Poll setup incomplete" instead of "Completing poll setup":  
+  the card head, the result rows and the search dialog's Poll State list.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/admin.html`: the search tab reads "Poll Query";  
+  the INITIALIZED option reads "Poll setup incomplete".  
+- `src/public/manage.html`: the INITIALIZED option reads "Poll setup incomplete".  
+- `src/public/adminCard.js`, `src/public/manageCard.js`: `STATE_WORDS.INITIALIZED` is "Poll setup incomplete" ("poll setup incomplete" mid-sentence).  
+- `README.md`: the state list.  
+- Tests: `tests/client-admin-creator.test.ts` (the state words updated, a new test for the tab's name);  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-156, contracts V185, tasks T309.  
+- Not seen in a browser.  
+
+2026-12-05 22:03  
+
+
+## TWEAK294 Sentence Case Button Labels  
+[x] Ready for Implementation  
+[-] Resolved (accepted as-is)  
+[ ] Run Tests  
+
+Material 3 button labels are to be Capitalized first word and lower case subsequent words.  
+
+Enumerate all buttons where where this guideline is not followed,  
+then I will decide if the text should change. 
+
+### RECOMMENDATION
+
+These labels are not in sentence case;  
+each line gives the label, where it is, and the sentence-case form.  
+Tell me which to change ("all", "all but 1d, 2", a list of numbers), and I will change the code, the tests and every instruction text that quotes the label.  
+
+1. Buttons with visible text:  
+   - a. "Create New Poll": `/manage`, `/admin` header → "Create new poll"  
+   - b. "Awaiting Approval": `/manage`, `/admin` list buttons → "Awaiting approval"  
+   - c. "Collapse Search" / "Expand Search": `/manage`, `/admin` → "Collapse search" / "Expand search"  
+   - d. "Go Live": the card head, the wizard and the Summary, `/manage`, `/admin` → "Go live";  
+     it is also quoted in the state names and instructions (`Waiting to "Go Live"`, `after "Go Live"`), which would change with it.  
+   - e. "Re-attempt Screening": `/admin` card → "Re-attempt screening"  
+   - f. "Hide Poll": `/manage` state button and its confirm dialog → "Hide poll"  
+   - g. "Delete This Poll", "Archive This Poll": the confirm dialogs, `/manage`, `/admin` → "Delete this poll", "Archive this poll"  
+   - h. "I Understand": the cookie banner → "I understand"  
+   - i. "Create Account": create-account and invite cards → "Create account"  
+   - j. "Save User Name", "Send Verification Link", "Delete Account": `/profile` → "Save user name", "Send verification link", "Delete account"  
+   - k. "Email a Log in link": `/login` → "Email a log in link"  
+2. Menu items (M3 menus use sentence case too):  
+   - a. the card's actions menu, `/manage`, `/admin`: "Duplicate This Poll", "Copy Poll Link", "Re-attempt Screening", "Archive Poll", "Hide Poll", "Delete This Poll"  
+   - b. the site menu: "Create Poll", "Edit Profile", "Site Settings", "Contact Us";  
+     and the "Create Poll" link in an empty tab's notice.  
+3. Tabs (not buttons, but M3 tabs use sentence case too):  
+   - a. home tabs: "Your Polls", "Polls You Voted In", "Polls You Created", "Private Polls Shared With You", "Polls You Are Following", "Live Results"  
+   - b. the poll's extras tabs (names shown as tooltips): "Poll Results", "Voting Trend", "Who Voted"  
+4. Tooltips and screen-reader names of icon buttons only: "Show Poll Details", "Clear Search Terms", "View Poll", "Add to Live Results".  
+
+Left out because they already follow the guideline or are names: "Sign in with Google" (and Apple, Microsoft), "Login with Amazon" (Amazon's own wording), "FAQ", "OK", "<< Prev", "Next >>", "Copy poll link", "Paste choices", "Save changes", "Cast this vote".  
+If "Live Results" is the tab's proper name, it would stay capitalized in "Add to Live Results".  
+
+2026-12-05 22:01  
+
+### ACCEPTED RECOMMENDATION
+
+Accepted as-is by the developer: no label changes.  
+The list above stays as the record of the labels not in sentence case.  
+
+2026-12-05 22:07  
+
+## TWEAK295 Step Change Scrolls Back To The Poll On A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For all user types  
+phone device  
+
+When a poll enters edit mode with the interface that has numbered tabs for each step,  
+currently, the intial position is with the zebra-striped entry for that poll at the top, just under the 
+row with Back icon and "Create New Poll"button.  
+
+The new requirement is that every time the Step changes,  
+either by clicking "<< Prev" or "Next >>" or by clicking a numbered icon,  
+the edit panel is scrolled back to the initial position.  
+
+### RECOMMENDATION
+
+On a phone, on `/manage` and `/admin`, after each step change ("<< Prev", "Next >>" or a numbered circle), scroll the page back to where editing opened:  
+the poll's zebra-striped row at the top, just under the row with the Back icon and "Create New Poll".  
+Wider screens keep their position.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/manageCard.js`, `src/public/adminCard.js` (`goToStep`): after the new step is drawn, on a phone, call `deps.onStepChange(pid)`;  
+  a step change refused (a duplicate choice, a declined deletion) does not scroll.  
+- `src/public/manageList.js`, `src/public/adminList.js`: `rowToTop(pid)` makes room after the list and scrolls the row to the top, as a click on the row does.  
+- Tests: `tests/client-admin-wizard.test.ts` (Next and Prev each scroll the row on a phone, none on wider screens);  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-157, contracts V186, tasks T310.  
+- Not seen in a browser.  
+
+2026-12-05 22:08  
+
+
+## TWEAK296 Sentence Case For The Listed Buttons  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For TWEAK294,  
+change all the items in 1. except Go Live.  
+Go Live is a special case and should not be changed.  
+
+Do not change 2., 3. or 4. 
+
+### RECOMMENDATION
+
+Put every button of TWEAK294's list 1 in sentence case except "Go Live" (1d):  
+
+- a. "Create new poll";  
+  b. "Awaiting approval";  
+  c. "Collapse search" / "Expand search";  
+  e. "Re-attempt screening" (the card's button);  
+  f. "Hide poll" (the `/manage` state button and its dialog);  
+  g. "Delete this poll", "Archive this poll" (the dialogs);  
+  h. "I understand";  
+  i. "Create account" (the button; the card's and page's title stays "Create Account");  
+  j. "Save user name", "Send verification link", "Delete account" (the dialog's button; the footer link stays);  
+  k. "Email a log in link".  
+- The menu items, tabs, tooltips and screen-reader names (lists 2–4) keep their wording, so the actions menu still reads "Hide Poll", "Delete This Poll" and "Re-attempt Screening".  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/admin.html`, `src/public/manage.html`: Create new poll, Awaiting approval, Collapse search.  
+- `src/public/adminList.js`, `src/public/manageList.js`: Expand search / Collapse search;  
+  the dialogs' Delete this poll, Archive this poll (`/admin`), Hide poll (`/manage`).  
+- `src/public/adminCard.js`, `src/public/manageCard.js`: the Re-attempt screening button;  
+  `/manage`'s Hide poll state button.  
+- `src/public/app.js` (I understand), `src/public/createAccountCard.js` (Create account), `src/public/profileCard.js` (Save user name, Send verification link, Delete account), `src/public/loginCard.js` (Email a log in link).  
+- Docs: `README.md` and `devScripts/COLOR-CONTRAST.md` where they name these buttons.  
+- Tests updated to find the buttons by their new text: `client-admin-creator`, `client-admin-search`, `client-create-account-link`, `client-delete-account`, `client-honeypot`, `client-login-card`, `client-profile-snackbar`, `client-terms-box`;  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-158, contracts V187, tasks T311.  
+- Not seen in a browser.  
+
+2026-12-05 22:09  
+
+## TWEAK297 Admin Search Panel Worded As A Query  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Admin users,  
+all devices
+
+
+As shown in the image below,  
+rename "search" button to "Run query".  
+
+Rename "Reset search fields"  
+to "Reset query fields".  
+
+Rename "Collapse search" to "Collapse query form".  
+
+![alt text](image-206.png)  
+
+And, not shown in image,  
+rename "Expand search" to "Expand query form".  
+
+### RECOMMENDATION
+
+On `/admin` only (the administrators' page, as with TWEAK293's Poll Query tab), on every device:  
+
+- "Search" → "Run query" (both copies, above and below the fields);  
+- "Reset search fields" → "Reset query fields" (both copies);  
+- "Collapse search" → "Collapse query form";  
+  "Expand search" → "Expand query form".  
+
+`/manage` keeps its Search wording.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/admin.html`: the two submit buttons, the two reset labels and the toggle's first label.  
+- `src/public/adminList.js`: the toggle's text after folding and unfolding.  
+- `README.md`: the Search entry names `/admin`'s wording.  
+- Tests: `tests/client-admin-search.test.ts`, `tests/phone-sheets.test.ts` (the new wording), `tests/client-admin-creator.test.ts` (a new test: `/admin` worded as a query, `/manage` unchanged);  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-159, contracts V188, tasks T312.  
+- Not seen in a browser;  
+  on a phone, "Reset query fields" still wraps beside its icon as "Reset search fields" did.  
+
+2026-12-06 00:17  
+
+
+## TWEAK298 Shorter Add-Choices And Link Poll Summary Sentences  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+I changed some text in the  
+    const WHO_OPTIONS = [ 
+in  
+      `src/public/manageCard.js`
+      `src/public/adminCard.js`  
+
+For all devices,  
+all user types, 
+In the Summary Text for a poll, 
+change  the summary sentence:  
+"Voters may add choices: Yes"  
+to   
+"Voters may add choices."  
+
+Remove the summary sentence:  
+"Voters may add choices: No."
+
+
+For all devices,  
+all user types:  
+Change Summary Text.  
+Change the following sentence:  
+"Your poll is a Private Poll. Votes are anonymous. Anyone you send the link to can vote."  
+to:  
+"Anyone you send the link to can vote. Votes are anonymous."   
+
+### RECOMMENDATION
+
+On every device, for every user type, in the Summary Text on `/manage` and `/admin`:  
+
+- Voters may add choices: say "Voters may add choices." (a link to Step 3) when the switch is on;  
+  say nothing when it is off.  
+- An *Anyone you send the link to* poll: "Anyone you send the link to can vote. Votes are anonymous.";  
+  with who-voted-for-what shown, "Anyone you send the link to can vote. Users can see who voted for what.".  
+  Copy poll link and the link preview sentence still follow.  
+- Invitation and public polls keep "Your poll is a Private Poll. …" and "Your poll is a Public Poll. …".  
+- Your `WHO_OPTIONS` text edits are kept as you made them.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/manageCard.js`, `src/public/adminCard.js` (`buildSummary`): the add-choices line only when on;  
+  a link poll's line starts with its sharing sentence, then the anonymity sentence.  
+- `README.md`: the summary and Voters may add choices entries.  
+- Tests: `tests/client-admin-wizard.test.ts` and `tests/client-admin-choices-field.test.ts` (the new sentences, no line when off;  
+  the voted-poll test reaches Step 3 through the choices link instead of "No");  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-160, contracts V189, tasks T313.  
+- Not seen in a browser.  
+
+2026-12-06 00:52  
+
+
+
+## TWEAK299 One-Line Choices Preview Without Cancel  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All user types,  
+all devices  
+
+I am making changes to the Enter Choices UI/UX.  
+
+This image shows the Before and After of the Enter Choices field.
+![alt text](image-208.png)  
+
+The new requirement is to have devault help text in the field:  
+"enter your choices here" in italics.  
+
+There will be a green line above the field as there currently is below the field. 
+
+When the field is entered (tap or click)
+
+The current method of add choices will still be used.  
+The "cancel" button at the top of the edit area will be removed.  
+The help text "Emoji are welcome." will be deleted.
+![alt text](image-209.png)
+
+### RECOMMENDATION
+
+On every device, for every user type, on `/manage` and `/admin`, Step 3's Choices field:  
+
+- At rest: every choice on one line, separated by commas ("one, two, three, four, five"), cut off with an ellipsis when it runs past the field;  
+  a line above the field like the one under it;  
+  with no choices, "Enter your choices here" in italics (kept with a capital E, sentence case, as the textarea's placeholder has it).  
+- A tap or click still opens the one-choice-per-line list as now;  
+  its bar keeps "Done" and loses "Cancel".  
+  Done, Next, a step circle, Save or Go Live keeps the list, as before.  
+- The help under the field loses "Emoji are welcome.";  
+  on a computer with an emoji shortcut it still says "For emoji press …".  
+- The choice counter and Paste choices stay.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/manageCard.js`, `src/public/adminCard.js`: the preview lists every choice;  
+  the list's bar has Done only (`cancelChoicesList` removed);  
+  `emojiHint` takes `welcome`, which the Choices field sets to `false`.  
+- `src/public/manage-card-m3.css`, `src/public/admin-card-m3.css`: the preview is one line, centred in its height, with a 1px on-surface line above;  
+  choices inline with ", " between them;  
+  the placeholder in italics.  
+  The phone sheets keep the preview 48px tall, so the line sits centred between the two rules.  
+- `README.md`: the Choices entry.  
+- Tests: `tests/client-admin-choices-field.test.ts` (every choice in the preview, no Emoji line, Done only, the sheets' rules;  
+  the two Cancel tests replaced by a Done test);  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-161, contracts V190, tasks T314.  
+- Not seen in a browser.  
+
+2026-12-06 01:13  
+
+
+## TWEAK300 Wrapped Choices Preview, No Help Or Paste Button  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Followup to TWEAK299  
+
+The comma separed list of choices in the non-edit field should grow to as manuy lines as necessary to display all choices without the ellipsis.  
+
+Remove the help text under the field entirely: "One choice per line. Press enter after each choice."
+
+![alt text](image-210.png)  
+
+Remove the 
+"Paste choices" button.  
+Remove the help text:  
+"Adds choices copied from another app, one per line. Repeats are removed."
+
+### RECOMMENDATION
+
+On every device, for every user type, on `/manage` and `/admin`, Step 3:  
+
+- The comma-separated choices wrap onto as many lines as they need, with no ellipsis.  
+- No help text under the field ("One choice per line. Press Enter after each choice." and the emoji shortcut hint);  
+  the place stays for an error such as a repeated choice, and the counter stays.  
+- No "Paste choices" button and no caption under it;  
+  pasting into the open list (Ctrl+V or a long press) still drops repeats.  
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/manageCard.js`, `src/public/adminCard.js`: the Choices field has empty help;  
+  the Paste choices button, its caption and `pasteIntoPreview` are removed;  
+  `emojiHint` is back to one argument (only the Title uses it).  
+- `src/public/manage-card-m3.css`, `src/public/admin-card-m3.css`: `.wizard-choices-lines` wraps (`overflow-wrap:anywhere`), no ellipsis.  
+- `README.md`: the Choices entry.  
+- Tests: `tests/client-admin-choices-field.test.ts` (no help, no button, the wrap rule;  
+  the two paste tests removed;  
+  the order switch now follows the field) and `tests/client-admin-wizard.test.ts` (the paste steps removed);  
+  written, not run (Run Tests not ticked).  
+  `npx tsc --noEmit` passes.  
+- Artifacts: spec FR-162, contracts V191, tasks T315.  
+- Not seen in a browser.  
+
+2026-12-06 01:20  
+
+## TWEAK301 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+
+For all devices  
+all user types  
+in the Summary Text,  
+remove the sentence:  
+"Votes are anonymous." 
+
+In the Summary Text,  
+change:  
+"continues until you end it"  
+to:  
+"continues until you "End voting".   
+
+Change:  
+"Your poll is a Public Poll. Everyone on CrowdPoll can find it and vote."  
+to:  
+"Everyone on CrowdPoll can vote in and view your poll."  
+
+Remove:  
+"Your poll is a Private Poll"  
+
+Change:  
+"Only people you invite by email can vote."  
+to:  
+"Only people you invite by email can vote in or view your poll."  
+
+Change:  
+"Anyone you send the link to can vote."  
+to:  
+"Anyone you send the link to can vote in and view your poll."  
+
+
+
+
+## TWEAK302 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+
+For Admin users  
+all devices:  
+
+
+
+## TWEAK303 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK252 <short title here>  
+## TWEAK304 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK253 <short title here>  
+## TWEAK305 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK254 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
-
-## TWEAK255 <short title here>  
+## TWEAK306 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  

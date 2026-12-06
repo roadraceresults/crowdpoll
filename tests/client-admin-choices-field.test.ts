@@ -6,6 +6,8 @@ import { forgeSession, startTestContext, type TestContext } from "./helpers/setu
 import { makePoll, polls, voteHistory } from "./helpers/poll-fixtures.js";
 import { openPage, type BrowserPage } from "./helpers/browser.js";
 import type { Poll } from "../src/polls/store.js";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
 const ADMIN = "admin-choices-field@example.com";
 const OFF = "Off: choices are displayed from most votes to least votes.";
@@ -90,14 +92,14 @@ const orderSwitch = (p: BrowserPage) => {
 };
 
 describe("U8: the display-order switch", () => {
-  it("follows the Paste choices caption, off for a poll set to the ranking, described by its Off line", async () => {
+  it("follows the Choices field, off for a poll set to the ranking, described by its Off line", async () => {
     const p = await stepThree({ pollState: "INITIALIZED" });
     const input = orderSwitch(p)!;
     expect(input).not.toBeNull();
     expect(input.getAttribute("role")).toBe("switch");
     expect(input.checked).toBe(false);
     const row = input.closest(".m3-switch-row")!;
-    expect(row.previousElementSibling!.classList.contains("wizard-paste")).toBe(true);
+    expect(row.previousElementSibling!.classList.contains("m3-field--choices")).toBe(true); // TWEAK300: no Paste choices
     const support = p.document.getElementById(input.getAttribute("aria-describedby")!)!;
     expect(support.textContent).toBe(OFF);
   });
@@ -152,8 +154,6 @@ const previewLines = (p: BrowserPage) =>
   Array.from(preview(p)!.querySelectorAll(".wizard-choices-lines > div")).map((d) => d.textContent);
 const barButton = (p: BrowserPage, text: string) =>
   Array.from(wizardCard(p).querySelectorAll<HTMLButtonElement>(".notes-editor-bar button")).find((b) => b.textContent === text)!;
-const pasteButton = (p: BrowserPage) =>
-  Array.from(wizardCard(p).querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent === "Paste choices")!;
 const snackbar = (p: BrowserPage) => p.document.querySelector(".m3-snackbar")?.textContent ?? "";
 const choicesField = (p: BrowserPage) => wizardCard(p).querySelector<HTMLElement>(".m3-field--choices")!;
 const circle = (p: BrowserPage, i: number) =>
@@ -172,10 +172,14 @@ async function typeChoices(p: BrowserPage, text: string) {
 }
 
 describe("U13: the Choices field", () => {
-  it("opens as a preview of the first five choices, the preview being the button, with no ... edit and no textarea", async () => {
+  // TWEAK299: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("opens as a one-line preview of every choice, the preview being the button, with no ... edit and no textarea", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", choices: labels(7) });
     expect(box(p)).toBeNull();
-    expect(previewLines(p)).toEqual(["Option 1", "Option 2", "Option 3", "Option 4", "Option 5"]);
+    expect(previewLines(p)).toEqual(labels(7).map((c) => c.label));
+    expect(choicesField(p).querySelector(".m3-field-support")!.textContent).toBe(""); // TWEAK300: no help under the field
+    expect(Array.from(wizardCard(p).querySelectorAll("button")).some((b) => b.textContent === "Paste choices")).toBe(false); // TWEAK300
+    expect(wizardCard(p).textContent).not.toContain("Adds choices copied from another app");
     expect(preview(p)!.querySelector(".wizard-notes-edit")).toBeNull();
     expect(editLink(p).getAttribute("role")).toBe("button");
     expect(editLink(p).getAttribute("aria-label")).toBe("Edit choices");
@@ -188,7 +192,7 @@ describe("U13: the Choices field", () => {
   });
 
   for (const how of ["the lines", "the box around them", "Enter on the box"]) {
-    it(`opens the list from ${how}: every choice in a focused textarea under Cancel and Done`, async () => {
+    it(`opens the list from ${how}: every choice in a focused textarea under Done, with no Cancel (TWEAK299)`, async () => {
       const p = await stepThree({ pollState: "INITIALIZED", choices: labels(7) });
       if (how === "the lines") preview(p)!.querySelector<HTMLElement>(".wizard-choices-lines")!.click();
       else if (how === "the box around them") preview(p)!.click();
@@ -197,7 +201,7 @@ describe("U13: the Choices field", () => {
       expect(preview(p)).toBeNull();
       expect(box(p)!.value).toBe(labels(7).map((c) => c.label).join("\n"));
       expect(p.document.activeElement).toBe(box(p));
-      expect(Array.from(wizardCard(p).querySelectorAll(".notes-editor-bar button")).map((b) => b.textContent)).toEqual(["Cancel", "Done"]);
+      expect(Array.from(wizardCard(p).querySelectorAll(".notes-editor-bar button")).map((b) => b.textContent)).toEqual(["Done"]);
     });
   }
 
@@ -232,31 +236,25 @@ describe("U13: the Choices field", () => {
     expect(choicesField(p).textContent).toContain("“Red” is already a choice.");
   });
 
-  it("closes without asking on Cancel when nothing changed", async () => {
+  // TWEAK299: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The list's bar has Done only.
+  it("closes the unchanged list on Done without asking", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
     await openList(p);
-    barButton(p, "Cancel").click();
+    expect(barButton(p, "Cancel")).toBeUndefined();
+    barButton(p, "Done").click();
     await p.settle();
     expect(p.document.querySelector('.modal[role="alertdialog"]')).toBeNull();
     expect(previewLines(p)).toEqual(["Option 1", "Option 2"]);
   });
 
-  it("asks on Cancel after a change: Keep editing keeps the list, Discard restores the text", async () => {
-    const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
-    await openList(p);
-    await typeChoices(p, "Changed");
-    barButton(p, "Cancel").click();
-    await p.settle();
-    p.document.querySelector<HTMLButtonElement>('.modal[role="alertdialog"] .modal-keep')!.click();
-    await p.settle();
-    expect(box(p)!.value).toBe("Changed");
-
-    barButton(p, "Cancel").click();
-    await p.settle();
-    p.document.querySelector<HTMLButtonElement>('.modal[role="alertdialog"] .modal-discard')!.click();
-    await p.settle();
-    expect(box(p)).toBeNull();
-    expect(previewLines(p)).toEqual(["Option 1", "Option 2"]);
+  it("draws the preview on one line with commas, an italic placeholder and a line above, on both pages (TWEAK299)", () => {
+    for (const sheet of ["src/public/manage-card-m3.css", "src/public/admin-card-m3.css"]) {
+      const css = readFileSync(path.resolve(sheet), "utf8");
+      expect(css, sheet).toContain(".poll-admin-card .wizard-choices-lines > div:not(:last-child)::after{ content:\", \"; }");
+      expect(css, sheet).toContain("font-style:italic;");
+      expect(css, sheet).toMatch(/\.wizard-choices-lines\{\s*flex:1;\s*min-width:0;\s*overflow-wrap:anywhere;\s*\}/); // TWEAK300: wraps, no ellipsis
+      expect(css, sheet).toContain("border-top:1px solid var(--md-sys-color-on-surface);");
+    }
   });
 
   it("keeps the text and closes the list before Next, a step circle and Save", async () => {
@@ -274,7 +272,7 @@ describe("U13: the Choices field", () => {
     await typeChoices(p, "Red\nBlue\nGreen");
     circle(p, 1).click();
     await p.settle(50);
-    expect(stepHeading(p)).toBe("Step 2 · Title & Tags");
+    expect(stepHeading(p)).toBe("Step 2 · Title and Notes");
 
     circle(p, 2).click();
     await p.settle(50);
@@ -284,25 +282,6 @@ describe("U13: the Choices field", () => {
     footerButton(wizardCard(p), "Save").click();
     await p.settle(150);
     expect(sent("/save").at(-1)!.body!.labels).toEqual(["Red", "Blue", "Green", "Gold"]);
-  });
-
-  it("pastes into the preview, removing repeats, and stays a preview", async () => {
-    const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
-    clipboardText = "Option 2\nNew one\nNew one";
-    pasteButton(p).click();
-    await p.settle(50);
-    expect(box(p)).toBeNull();
-    expect(previewLines(p)).toEqual(["Option 1", "Option 2", "New one"]);
-    expect(snackbar(p)).toBe("2 duplicates were removed.");
-  });
-
-  it("pastes into the open list as before", async () => {
-    const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
-    await openList(p);
-    clipboardText = "Pasted";
-    pasteButton(p).click();
-    await p.settle(50);
-    expect(box(p)!.value).toBe("Option 1\nOption 2\nPasted");
   });
 
   it("keeps the list open, with its text, when a switch is toggled", async () => {
@@ -336,7 +315,7 @@ describe("U9 and U10: Voters may add choices on step 3, and the summary", () => 
     await p.settle();
     expect(p.document.activeElement).toBe(addSwitch(p));
     expect(p.document.getElementById(addSwitch(p)!.getAttribute("aria-describedby")!)!.textContent).toBe(
-      "On: voters can add a choice while the poll is open."
+      "On: voters can add a choice until voting ends."
     );
     while (stepHeading(p) !== "Step 5 · How to vote") {
       wizardCard(p).querySelector<HTMLButtonElement>(".wizard-next")!.click();
@@ -364,7 +343,7 @@ describe("U9 and U10: Voters may add choices on step 3, and the summary", () => 
     await p.settle(100);
     const card = p.document.querySelector<HTMLElement>("#pollList .poll-admin-card")!;
     const add = card.querySelector(".card-readonly .wizard-summary-add-choices")!;
-    expect(add.textContent).toBe("Voters may add choices: Yes.");
+    expect(add.textContent).toBe("Voters may add choices."); // TWEAK298
     expect(add.previousElementSibling!.classList.contains("wizard-summary-choices")).toBe(true);
     const order = card.querySelector(".card-readonly .wizard-summary-entered-order")!;
     expect(order.textContent).toBe("Choices are shown in the order entered.");
@@ -379,7 +358,7 @@ describe("U9 and U10: Voters may add choices on step 3, and the summary", () => 
     const p = await open();
     await p.settle(100);
     const card = p.document.querySelector<HTMLElement>("#pollList .poll-admin-card")!;
-    expect(card.querySelector(".wizard-summary-add-choices")!.textContent).toBe("Voters may add choices: No.");
+    expect(card.querySelector(".wizard-summary-add-choices")).toBeNull(); // TWEAK298: nothing said when voters may not add choices
     expect(card.querySelector(".wizard-summary-entered-order")).toBeNull();
   });
 });

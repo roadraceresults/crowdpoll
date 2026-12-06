@@ -187,7 +187,7 @@ measure the phone ballot's rows.
 ### Edge Cases
 
 - A poll with no end date that is open: the instruction has no dates sentence.
-- A poll waiting to open that also has an end date: "Voting opens on <start>, and closes on <end>."
+- A poll waiting to open that also has an end date: "Voting starts <start>, and ends <end>."
 - The creator viewing their own invitation-only poll is not told "You have been invited"; they read "Only the people
   you invite may vote in this poll."
 - A voter on a Final-Vote poll who has voted opens the voting face: the instruction says they have already voted and
@@ -240,22 +240,22 @@ measure the phone ballot's rows.
   with the avatar menu's FAQ question-mark icon and "Voting Instructions:" in bold, followed on the same line by the
   sentences of FR-010 – FR-012 as one flowing paragraph (no forced line breaks), in the order how to vote (FR-012),
   dates (FR-010), who may vote (FR-011); an empty sentence is left out. The dates sentence:
-  - waiting to open: "Voting opens on <start>." or, with an end, "Voting opens on <start>, and closes on <end>.";
-  - open with an end: "Voting opened on <start>, and closes on <end>." or, with no start, "Voting closes on <end>.";
+  - waiting to open: "Voting starts <start>." or, with an end, "Voting starts <start>, and ends <end>.";
+  - open with an end: "Voting started <start>, and ends <end>." or, with no start, "Voting ends <end>.";
   - open with no end: none;
-  - closed: "Voting has closed.", and nothing else: a closed poll's paragraph has no other sentence.
+  - closed: "Voting has ended.", and nothing else: a closed poll's paragraph has no other sentence.
   
   Dates MUST be written as a short date and time in the viewer's locale and time zone (e.g. "Dec 3, 2026, 5:00 PM").
 - **FR-011**: A sentence MUST say who may vote:
-  - invitation-only: "This is a Private Poll: you have been invited. Only people who have been invited may vote in or
-    view this poll.", and to the poll's creator "This is a Private Poll: only people you invite may vote in or view
+  - invitation-only: "This is a Private Poll: you have been invited. Only people who have been invited may view this poll
+    or vote." (TWEAK261), and to the poll's creator "This is a Private Poll: only people you invite may vote in or view
     this poll.";
   - private, shared by link: "This is a Private Poll: only those who have been sent the link may vote in or view this
     poll.";
   - public: "This is a Public Poll: anybody may vote in or view this poll." (TWEAK89, TWEAK93: "may")
 
   Wherever a Voting Instruction is shown (the card's box, the maximized panel, the phone's floating panel), "Cast this
-  vote", "Cast these votes", "Private Poll", the "vote" of "may vote in" and the word "view" MUST be bold; a voted
+  vote", "Cast these votes", "Private Poll", the "vote" of "may vote in" or "this poll or vote" (TWEAK261) and the word "view" MUST be bold; a voted
   choice's label is never searched (TWEAK92). So MUST, in any case, "click a bar" / "tap a bar", "click one of the
   other choices" / "tap one of the other choices", "select a choice", "select one of the <n> choices", "select one
   or more of the <n> choices", "Remove this vote", "Remove these votes", "You voted" (TWEAK99) and "Public Poll" (TWEAK105).
@@ -267,7 +267,7 @@ measure the phone ballot's rows.
   - may vote, multiple choice: on the front face "Select one of the <n> choices below. Then press|click "Cast this
     vote".", on the voting face "Select one or more of the <n> choices below. Then press|click "Cast these votes".";
     either followed by "You may select more than one choice." and, on a Final-Vote poll, "After voting you may not change
-    your vote.", otherwise "You may change your vote any number of times until voting closes.";
+    your vote.", otherwise "You may change your vote any number of times until voting ends.";
   - has voted on a Final-Vote poll: "You voted: <voted>. This poll does not allow a vote to be changed." (TWEAK105)
     (no count of the choices, on either face, anywhere);
   - a guest (not signed in) on a poll open for voting: "Log in to vote.";
@@ -279,7 +279,7 @@ measure the phone ballot's rows.
 - **FR-013**: The paragraph MUST appear above the choices on every voting face (under the title), and above the bars
   on the front face (below the notes, when there are notes), before and after the viewer votes. After a vote, the
   front face's "how" sentence is "You voted: <voted>. To change your vote, <verb> a bar below.
-  Then change your selection[s] followed by "Cast this vote". You may change your vote any number of times until voting closes."
+  Then change your selection[s] followed by "Cast this vote". You may change your vote any number of times until voting ends."
   (on a single-choice poll whose front shows every bar, "You voted: <voted>. To change this, select a choice below,
   followed by "Cast this vote". You may change your vote …", as the bar tapped is the new selection) or, on a
   Final-Vote poll, "You voted: <voted>. This poll does not allow a vote to be changed." (TWEAK105), where <voted>
@@ -341,7 +341,7 @@ measure the phone ballot's rows.
   arrangement MUST follow the card's and the panels' heights as they change, and minimizing MUST put every panel back.
 - **FR-033**: A logged-in viewer who may not vote MUST read why as the Voting Instructions' first sentence, on both
   faces and in the maximized panel, on any poll that has not closed: "You do not have permission to vote.", "You have
-  been removed from this poll and cannot vote in it." or "You are not invited to this poll."; the card's separate
+  been removed from this poll and cannot vote." (TWEAK261) or "You are not invited to this poll."; the card's separate
   blocked message is gone. Such a viewer MUST get no who sentence: the reason takes its place.
 - **FR-032**: On a grid card (not maximized) whose front leaves choices out under a "More choices" row, before a vote, the
   front's how sentence MUST read "<Verb> a bar below. Then select one [or more] of the <n> choices. Followed
@@ -426,6 +426,42 @@ measure the phone ballot's rows.
 - **FR-051** (TWEAK167): The dialog's ballot icon MUST draw its disc in `--crowdpoll-color-control` and its mark in
   `--crowdpoll-color-on-control`, in both colour schemes.
 - **FR-126** (TWEAK250): The Poll management head's background MUST span the window's full width.
+- **FR-127** (TWEAK251): The Poll management head MUST end at its last row, with no space under it, and MUST carry the main Tab Bar's bottom bevel across the window's full width, on every screen.
+- **FR-128** (TWEAK253): Every user-facing message outside the administrators' Poll management page (`/admin`) MUST word a poll's state as: INITIALIZED "Completing setup", EDITING "Setting up", AWAITING APPROVAL "Being approved", REJECTED "Rejected", WAITING TO OPEN "Waiting for voting to start", OPEN "Voting is open", CLOSED "Voting has closed", ARCHIVED "Hidden" (TWEAK268; in a disabled state button's tooltip, after "while", with a small first letter); on `/manage` and, since TWEAK269, on `/admin` the Publish button and its messages MUST read "Go Live". The card's closed messages read "Closed for voting <date>" on both faces, the editing message "This poll is momentarily unavailable for voting. Please try again shortly." (the vote route's refusal too), and FR-116's unpublished sentence "Your Poll can not receive votes. It needs to "Go Live". Click (Tap) here to finish setting up your poll.". `/admin` keeps the state names.
+- **FR-129** (TWEAK255): On `/manage` the state buttons MUST read "Open for voting", "Close" and "Hide Poll" (Archive, also in the actions menu and its confirmation dialog: "Hide this poll?", "This poll will be hidden. This cannot be undone.", Cancel / Hide Poll), and the card's Launched field "Go Live date" ("not Live" before it). `/admin` is unchanged.
+- **FR-130** (TWEAK256): Step 1's support lines MUST read "Only people you send the link to will be able to view your poll and vote." (Anyone you send the link to) and "… Nobody else will be able to view your poll or vote." (Only people you invite), on both Manage Your Polls pages; FR-086's other texts are unchanged.
+- **FR-131** (TWEAK257): Step 5's multiple-choice answer, and its heading in the How to vote info dialog, MUST read "One or more choices" (was "More than one"), on both Manage Your Polls pages.
+- **FR-132** (TWEAK258): On `/manage` a disabled state button's tooltip MUST read "This poll may not be <opened for voting | closed for voting | hidden> while <the state in words>.", and Hide Poll's adds " Close it first." (not on a poll already hidden).
+- **FR-137** (TWEAK273): On `/manage`, a poll's row MUST say who may vote as "Open to everybody" (public), "Open to those who have been sent the link" (private, shared by link) or "Open to people you invite" (private, invitation only); `/admin` keeps "Public", "Private (shared link)" and "Private (invitation)".
+- **FR-138** (TWEAK274): Every page, for every user type, MUST word voting as starting and ending, never opening and closing: the states read INITIALIZED "Completing poll setup", EDITING "Setting up", AWAITING APPROVAL "Being approved", REJECTED "Rejected", WAITING TO OPEN "Waiting for voting to start", OPEN "Voting has started", CLOSED "Voting has ended", ARCHIVED "Hidden", on `/admin` too (its rows and cards) and in the search dialog of both pages, whose state field is labelled "Poll State" (the values searched stay the stored states). The card's when-line reads 'Voting starts after "Go Live"' / "Voting starts <date>" / "Voting starts after your poll is approved" ("as soon as" on `/admin`), "Voting has started" / "Voting started <date>", then " and ends <date>" or " and continues until you end it"; a closed or hidden poll reads only "Voting ended <date>" ("Voting has ended" with no end date); dates carry no "on". The state buttons read "Start voting" and "End voting" on both pages ("Hide Poll" and `/admin`'s "Archive" stay), with the tooltips "Start voting on your poll" / "End voting on your poll" and, disabled, "Voting may not start while <state>." / "Voting may not end while <state>." ("End voting first." after the hide button's). The voting card reads "Voting ended <date>" for a closed poll, and its Voting Instruction the dates sentences of FR-010. This supersedes the state words of FR-128, the button names of FR-129 and the tooltips of FR-132.
+- **FR-139** (TWEAK275): On `/manage`, wider than a phone, the head MUST leave the same 10px below the back arrow and Create New Poll as above them, before its bevel.
+- **FR-140** (TWEAK276, TWEAK277): On a phone the back arrow MUST be 30 × 30px on every page with an 18px arrow (TWEAK276's half size, 24px, was too small), its touch area still reaching 8px beyond it (46px).
+- **FR-141** (TWEAK278): On a phone, on `/admin`, the toolbar MUST be only as tall as its 30px back arrow (the space above it unchanged), and the view tabs MUST sit 6px higher with 6px less below them, each tab keeping its 48px touch target.
+- **FR-142** (TWEAK279): On `/manage` and `/admin`, Step 2 MUST be named "Title and Notes"; its notes field MUST be labelled "Voting Notes" (also its ⓘ dialog and the Summary's link), read "Optional notes to guide the voters" below it, show the notes in `--crowdpoll-branding-labels-font` at the Title's size, and take at most 300 characters (`NOTES_MAX`, in the editor and on the server; longer notes already stored stay until edited).
+- **FR-143** (TWEAK280): On every device, the Link Preview Message, Custom Email Message and Voting Notes fields of `/manage` and `/admin` MUST start one line tall, shown and while being edited, and grow with their text; on a phone the shown field keeps a 48px touch target.
+- **FR-144** (TWEAK281): On a phone, the Link Preview Message's help MUST sit directly under its label on `/admin` as on `/manage`, and on both pages it MUST use the size, letter spacing and line height of the help below a field on `/admin`.
+- **FR-145** (TWEAK282, supersedes the phone-only placement of FR-144): On every device, on `/manage` and `/admin`, the Link Preview Message's and Custom Email Message's help MUST sit directly under the field's label, at the size, letter spacing and line height of the help below a field, with the character counter alone at the right below the field.
+- **FR-146** (TWEAK283): On a phone, on `/manage` and `/admin`, the Title and Subtitle fields MUST be 36px tall (25% less than 48px) and the keyword chips, their remove button and the keyword input 24px (half of 48px), the remove button keeping a 48px touch target.
+- **FR-147** (TWEAK284): On a phone, on `/manage` and `/admin`, the icon buttons in a poll card's head MUST have half their side padding (38px wide around the 28px icon, keeping their touch halo), and the card's Summary, dates and other panels MUST reach the card's sides, without the card's 20px side padding.
+- **FR-148** (TWEAK285): On a phone, on `/manage` and `/admin`, a wizard's Step panel MUST reach the card's sides, without the card's 20px side padding.
+- **FR-149** (TWEAK286, refines FR-143 on a phone): On a phone, on `/manage` and `/admin`, the Link Preview Message and Custom Email Message fields MUST show one line of text with 8px above and below it, and those two and the Voting Notes MUST be in `--crowdpoll-branding-labels-font`, shown and while being edited.
+- **FR-150** (TWEAK287): On every device, on `/manage` and `/admin`, each poll setup step MUST show a "<< Prev" button (Steps 2–6, going back one step, never blocked) and a "Next >>" button (Steps 1–5) beside its heading, the "Step N · name" heading centred between them, or where it would be when Step 1 has no Prev or Step 6 no Next; the Next under the step stays.
+- **FR-151** (TWEAK288, refines FR-147): On a phone, `/manage`'s Copy poll link MUST have room above it as on `/admin`; on both pages the card head's icon buttons MUST be 36px wide (4px each side of the 28px icon), the next-step line's "Step N, " MUST be plain text with only the step's name a link, and that link's underline MUST sit 3px below the text, as the Summary's links do.
+- **FR-152** (TWEAK289, refines FR-149): On a phone, on `/manage` and `/admin`, the Custom Email Message preview MUST be twice as tall as before, 80px.
+- **FR-153** (TWEAK290): On a phone, on `/manage` and `/admin`, the Custom Email Message preview's text MUST sit at the bottom of the field, 2px above its line; the preview is 40px tall, the developer having set FR-152's 80px back to 40px.
+- **FR-154** (TWEAK291): On a phone, `/manage`'s wizard MUST be styled as `/admin`'s: the card in `--crowdpoll-branding-title-font` (the labels font only where a rule names it), its fields' text on 24px lines, and the Link Preview and Custom Email Message previews with 8px above and below; the Custom Email Message preview is at least 30px tall (the developer's value, on both pages).
+- **FR-155** (TWEAK292, refines FR-151): On a phone, on `/manage` and `/admin`, a poll card MUST have 10px above its head (half the card's 20px), the head's icon buttons MUST be 32px wide and 8px apart, and the head's top row MUST be 8px above the next-step line (half of 16px).
+- **FR-156** (TWEAK293, refines FR-138): `/admin`'s search tab MUST read "Poll Query" (`/manage`'s stays "Search"); on every page, for every user type, the INITIALIZED state MUST read "Poll setup incomplete" ("poll setup incomplete" mid-sentence), in the card head and in the search dialog's Poll State list.
+- **FR-157** (TWEAK295): On a phone, on `/manage` and `/admin`, every change of the editing wizard's step (Prev, Next or a numbered circle) MUST scroll the page back to where editing opened: the poll's row at the top, just under the page's head.
+- **FR-158** (TWEAK296, after TWEAK294): Button labels MUST be in sentence case: "Create new poll", "Awaiting approval", "Collapse search" / "Expand search", "Re-attempt screening", "Hide poll" (the `/manage` state button and its dialog), "Delete this poll" and "Archive this poll" (the dialogs), "I understand", "Create account", "Save user name", "Send verification link", "Delete account" (the dialog), "Email a log in link"; "Go Live", menu items, tabs, tooltips and screen-reader names keep their wording.
+- **FR-159** (TWEAK297, after FR-156): On `/admin`, on every device, the search panel's buttons MUST read "Run query", "Reset query fields" and "Collapse query form" / "Expand query form"; `/manage` keeps "Search", "Reset search fields" and "Collapse search" / "Expand search".
+- **FR-160** (TWEAK298): On every device, for every user type, the Summary Text MUST say "Voters may add choices." when voters may add choices and nothing when they may not; an *Anyone you send the link to* poll's Who line MUST read "Anyone you send the link to can vote." then its anonymity sentence ("Votes are anonymous." or "Users can see who voted for what."), without "Your poll is a Private Poll."; invitation and public polls keep their wording.
+- **FR-161** (TWEAK299): On every device, for every user type, the Choices field at rest MUST show every choice on one line, separated by commas and cut off with an ellipsis, with a line above it like the one under it, and "Enter your choices here" in italics when empty; opening it keeps the one-per-line list, whose bar MUST have Done only (no Cancel); the field's help MUST NOT say "Emoji are welcome.".
+- **FR-162** (TWEAK300, refines FR-161): The Choices field's comma-separated preview MUST wrap onto as many lines as it needs, with no ellipsis; the field MUST have no help text under it (an error still shows there) and Step 3 MUST have no Paste choices button or caption; pasting into the open list still drops repeats.
+- **FR-136** (TWEAK272): On a phone, on `/manage` and `/admin`, every text button that was 48px tall (Create New Poll, the state buttons, Re-attempt Screening, the wizard's and card's buttons, the Notes editor's Cancel and Done, the invitation buttons and the dialogs' buttons) MUST be 24px tall, its touch area still reaching 8px beyond it; the round icon buttons, chips and fields stay 48px.
+- **FR-135** (TWEAK270): On `/manage` and `/admin`, for every user type, a poll's state MUST show without a label: the list row has no "Poll state:" and the card's head no "Poll State Is:", only the state itself (in words on `/manage`, the state name on `/admin`).
+- **FR-134** (TWEAK263): In the poll wizard's When step, /manage and /admin alike, a start that is not before the end MUST be reported for the date changed last: after an end was changed, "End must be after start." under the "Poll ends on" field; after a start was changed, "Start must be before end." right after the "Poll starts on" field. Every other schedule error stays under "Poll ends on".
+- **FR-133** (TWEAK260): A poll's creator MUST be able to switch its line graph on and off, as an administrator can: the View step shows "Show the line graph" on `/manage` too, and the create, save, publish and colors routes accept `lineGraphEnabled` from anyone who may edit the poll. This reverses the line-graph-toggle decision that only an administrator may change it.
 - **FR-125** (TWEAK249): No element between the Poll management head and the window MAY be a scroll box, so the head
   stays fixed as FR-124 requires.
 - **FR-124** (TWEAK248): On /admin and /manage, on every screen, the Back arrow and Create New Poll row, and an
@@ -443,6 +479,8 @@ measure the phone ballot's rows.
   and "Manage Your Polls" for a regular user who may create polls (opening /manage).
 - **FR-119** (TWEAK242, TWEAK243): On Manage Your Polls, /manage and /admin alike, a row opened by a click or tap MUST scroll to the top of
   the page, just under the Tab Bar, or as far as the page can scroll, whether or not it was already in view.
+  (TWEAK262) Blank room after the list MUST let a row near the list's end reach the top, and a row closed by a click
+  or tap MUST stay where it is; the room is no larger than needed, and goes when the list is emptied.
 - **FR-118** (TWEAK239): On the regular users' page (/manage), Copy poll link MUST sit in the Settings Summary's line,
   right after "Anyone you send the link to can vote." (before the link preview sentence), on every screen; on a phone
   it MUST be 24px tall, and Create New Poll fully rounded.
@@ -536,9 +574,9 @@ measure the phone ballot's rows.
   unpublished, saving its edits, with "Give your poll a title to publish."
 - **FR-083** (TWEAK203): On both Manage Your Polls pages the actions MUST read "Duplicate This Poll" and "Delete This
   Poll" (menu items), with the tooltips "Duplicate This Poll: <title>", "Copy Link To This Poll: <title>" and "Delete
-  This Poll: <title>"; an INITIALIZED poll's non-edit card MUST say, under Poll State Is, the first step whose value is
+  This Poll: <title>"; an INITIALIZED poll's non-edit card MUST say, under the poll's state, the first step whose value is
   missing or invalid (Title; enough choices, none repeated; Start before End, End in the future), its name opening
-  editing at that step, or else "Last step: Publish your poll." with a Publish button like the wizard's that publishes
+  editing at that step, or else 'Last step: Click "Go Live":' (TWEAK269, TWEAK271) with a Go Live button like the wizard's that publishes
   the saved answers at once.
 - **FR-082** (TWEAK202): A followed poll's card footer MUST read "Following this poll" (was "You are following"),
   after the eye.

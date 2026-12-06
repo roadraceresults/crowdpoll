@@ -193,7 +193,7 @@ delivery network.
   ends, Escape to hide the reading); a screen reader reads each point. Times are in your own time
   zone. The graph updates itself about once a minute while it is open. Anyone who may see a
   poll's results may see its graph, guests included on public polls. Choices with less than 1% of
-  the current vote are left off. The graph is drawn only on a poll whose administrator has turned on
+  the current vote are left off. The graph is drawn only on a poll whose creator or an administrator has turned on
   **Show the line graph** (see the View step below); on every other poll the maximized view has no
   graph.
 - **Result colours** — each result bar has a vivid colour of its own, on a pale tint of the same
@@ -295,8 +295,9 @@ delivery network.
   shows the poll's card: its state and actions,
   a panel with Open, Close and Archive, who created it (`Created By: <username> (<email>)`) and the dates it was created and launched, a panel of
   counts, and a **Settings Summary** — a few plain sentences describing the poll ("Your poll is
-  a Public Poll. Everyone on CrowdPoll can find it and vote."; for a private poll the anonymity
-  sentence comes before the sharing sentence). The underlined parts of the summary are links that
+  a Public Poll. Everyone on CrowdPoll can find it and vote."; an invitation poll's anonymity
+  sentence comes before the sharing sentence, and a link poll's line is "Anyone you send the link to can vote. Votes
+  are anonymous."). The underlined parts of the summary are links that
   open the setting they describe. An *Anyone you send the link to* poll's summary ends with a small
   **Copy poll link** button, the one place in the card's body to copy the link; Step 1 of the editor
   has none, so a copied link always previews the poll as it was last saved.
@@ -306,12 +307,14 @@ delivery network.
   two choices). Under them, two checkboxes narrow the list when ticked and do nothing when not:
   **Line graph enabled** keeps the polls whose line graph is on, and **Custom colors set** the polls with at
   least one choice whose color was picked by hand. **Clear** empties every field, unticks both checkboxes and
-  puts each radio row back on Any. **Collapse Search**, above the
-  panel, folds it away (the button then reads **Expand Search**); it folds itself after a search that shows results
-  and stays open when nothing matched. Clicking the **Search** view tab opens a collapsed panel.
+  puts each radio row back on Any. **Collapse search**, above the
+  panel, folds it away (the button then reads **Expand search**); it folds itself after a search that shows results
+  and stays open when nothing matched. Clicking the **Search** view tab opens a collapsed panel. On `/admin` the view tab
+  is **Poll Query** and the panel's buttons read **Run query**, **Reset query fields** and **Collapse query form** /
+  **Expand query form**.
 - **Poll rows** — every admin view, and the list a poll creator sees, shows one compact row per poll in one frame
   that looks like a card (up to 840 px wide), with every second row shaded. A row has two lines: the title and
-  subtitle, then **Public**, **Private (invitation)** or **Private (shared link)**, "Poll state: OPEN", "Created by:
+  subtitle, then **Public**, **Private (invitation)** or **Private (shared link)** (on `/manage`: *Open to everybody*, *Open to people you invite*, *Open to those who have been sent the link*), the state with no label ("OPEN"), "Created by:
   <user name, else email> on <date>" and the number of voters. In the Search view a line above the list says how
   many polls matched ("12 polls match."). Click a row, or press Enter or Space on it, to open that poll's card under
   it; click it again to close it. One card is open at a time, and a list with a single poll opens it for you. The
@@ -320,19 +323,20 @@ delivery network.
   edited poll's own row is Cancel: clicking it ends the edit (asking first if you changed something) and closes it.
 - **View Poll** — a round button at the left of a row opens the poll itself (`/?PID=…`), as a voter sees it. It
   shows only on a poll you can open from its link, so never on a poll that has not been published.
-- **Create New Poll** opens the new poll's card, in its row of the Newest view, as a six-step wizard: Who can
+- **Create new poll** opens the new poll's card, in its row of the Newest view, as a six-step wizard: Who can
   vote, Title & Tags, Choices, View, How to vote, and When to vote. **Save** keeps your answers so you can
-  finish later; **Publish**, available once every step has been visited and the poll is complete,
+  finish later; **Go Live** (Publish), available once every step has been visited and the poll is complete,
   sends the poll to be reviewed. New polls are public and let voters change their vote unless
   you choose otherwise.
 - **Info icons** — each option and switch of the wizard, the Notes field and the When to vote questions carry a
   small ⓘ beside their label; it opens a dialog explaining the setting (one **Close** button, Escape or a click
   outside closes it). Pressing it never changes the setting. The Who can vote, Choices, How to vote and When to vote
   steps each have one dialog: any of their icons opens it, with every entry of the step under its own heading.
-- **Choices** — the Choices step shows the first five choices with **... edit ⌄**; clicking anywhere in the box opens the full
-  list, one choice per line, under **Cancel** and **Done**, as the Notes editor does. **Done**, **Next >>**, a step
-  circle, **Save** or **Publish** keeps what you typed; **Cancel** drops it (asking first if it changed). **Paste
-  choices** works in both states.
+- **Choices** — the Choices step shows every choice, separated by commas and on as many lines as they need, between a line above and the
+  underline (*Enter your choices here*, in italics, when there are none); clicking anywhere in the box opens the full
+  list, one choice per line, under **Done**. **Done**, **Next >>**, a step circle, **Save** or **Go Live** keeps what
+  you typed. Choices pasted into the list (Ctrl+V or a long press) drop repeats; there is no help text under the field
+  and no **Paste choices** button.
 - **Display Choices in the order above** — a switch at the end of the Choices step, off by default. Off, voters
   see the choices from most votes to least; on, in the order you entered them, on the results and the ballot
   alike. It can be changed at any time, even after votes, and the summary then says "Choices are shown in the
@@ -341,17 +345,16 @@ delivery network.
   **bold**, *italic* and underline (the toolbar, or Ctrl/⌘+B, I, U) and line breaks; pasted text
   keeps no formatting. **... edit ⌄** opens the editor in place; **Done** keeps the notes in the
   wizard, **Cancel** or **Escape** drops the change (asking first), and **Next >>** or a step circle
-  keeps it. The notes are saved with **Save**, **Publish** or **Save changes**, are screened with the
+  keeps it. The notes are saved with **Save**, **Go Live** or **Save changes**, are screened with the
   title, subtitle and choices, and on a poll with votes wait for review like a changed subtitle.
   The read-only card shows their first two lines after the summary. Duplicates carry them.
 - **View** — on the View step, the poll's creator or an administrator can turn on **Select colors for
   the poll choices** (off: colors are automatically assigned) and then choose a color for one or more
   choices from a fixed palette of eighteen, shown as a grid of named swatches. Turning the switch off
   saves every choice on Automatic; saving it on with no color picked saves it off, and it opens on
-  for a poll that has a color. An administrator
-  also sees **Show the line graph** at the top of this step; it is off by default, on every poll,
-  new or existing. Only an administrator can change it: for anyone else the step has no checkbox
-  and the poll's summary says whether the graph is shown. Changing it on a poll with votes does not
+  for a poll that has a color. **Show the line graph** sits at the top of this step, for the poll's
+  creator and an administrator alike; it is off by default, on every poll,
+  new or existing, and the poll's summary says whether the graph is shown. Changing it on a poll with votes does not
   send the poll to be reviewed, and it can be changed on a closed poll, but not while the poll is
   awaiting approval. A choice left
   on **Automatic** is colored as before, and choosing a color for one choice never changes the
@@ -361,7 +364,7 @@ delivery network.
   been set manually, with a swatch for each; with it off, the summary says nothing about colors.
 - **Voters may add choices** — on a Private poll, the Choices step ends with a **Voters may add
   choices** switch, off by default, which can be changed at any time, even after votes; the summary
-  says "Voters may add choices: Yes" or "No". A choice a voter adds is an ordinary choice: you can
+  says "Voters may add choices." when it is on, and nothing when it is off. A choice a voter adds is an ordinary choice: you can
   rename, recolor or delete it. On a poll that shows who voted for what, the Choices step lists
   **Added by** with the voter's name for each choice a voter added; nothing is recorded on an
   anonymous poll, and the name goes when that account is deleted. Saving the wizard keeps any
@@ -397,8 +400,15 @@ whatever is stored for their account.
   profile menu's **Manage Your Polls** entry open your own Manage Your Polls page, `/manage` (an administrator's entry reads **Poll Administration** and opens `/admin`, and each is sent to their own page from the other). There you see only the polls you created, with no views and no search form,
   and a poll's card shows neither Created By nor Banned Voter Count;
   and you can create, edit, publish, open, close, archive, duplicate and delete those polls.
-  An unpublished poll's card says, under its state, the next step to publish (the step's name opens it), or, once every
-  value is set, offers **Publish** there; the actions read **Duplicate This Poll** and **Delete This Poll**.
+  An unpublished poll's card says, under its state, the next step to "Go Live" (the step's name opens it), or, once every
+  value is set, offers **Go Live** there, on `/manage` and `/admin` alike; the actions read **Duplicate This Poll** and **Delete This Poll**.
+  On `/manage` and `/admin` the states and the messages about them are in words a voter would use:
+  *Poll setup incomplete* (INITIALIZED), *Setting up* (EDITING), *Being approved* (AWAITING APPROVAL), *Rejected*,
+  *Waiting for voting to start*, *Voting has started*, *Voting has ended* and *Hidden* (ARCHIVED), in the rows, the cards
+  and the search dialog's *Poll State* field; voting starts and ends rather than opens and closes, everywhere
+  (*Voting starts …, and ends …*, *Voting ended …* on a closed poll's card). The state buttons read **Start voting**,
+  **End voting** and **Hide poll** (**Archive** on `/admin`),
+  and the card's Launched date reads *Go Live date* (*not Live* before it).
   A new poll starts with no title (its Title field says *enter your new poll title*) and is published only once it has one.
   Your new poll starts as *Anyone you send the link to* (an administrator's starts public).
   Re-attempting a rejected poll's review stays with administrators; edit and
@@ -657,7 +667,7 @@ notice to the old address after a change, the notice that an account was deleted
 private poll (with its one reminder). The four with a link also link
 the Privacy Policy and the Terms of Service; the two notices carry no link at all. The create-account invitation, sent
 when someone asks to log in with an address that has no account, carries a one-time link (15 minutes, the newest one
-only): it opens Create Account for that address, and ticking the Terms and pressing Create Account creates the account
+only): it opens Create Account for that address, and ticking the Terms and pressing Create account creates the account
 and logs in, with no second email; a link that can no longer be used falls back to the ordinary Create Account form.
 They share one branded layout (`src/email/templates.ts`), come from
 `CrowdPoll <no-reply@mail.crowdpoll.vote>`, and name `support@crowdpoll.vote` for questions.

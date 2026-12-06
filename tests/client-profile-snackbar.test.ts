@@ -33,7 +33,7 @@ const shown = (p: BrowserPage) => {
 };
 
 function saveButton(p: BrowserPage): HTMLButtonElement {
-  return Array.from(p.document.querySelectorAll("button")).find((b) => b.textContent === "Save User Name") as HTMLButtonElement;
+  return Array.from(p.document.querySelectorAll("button")).find((b) => b.textContent === "Save user name") as HTMLButtonElement;
 }
 
 async function saveName(p: BrowserPage, name: string) {

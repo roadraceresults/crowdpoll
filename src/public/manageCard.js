@@ -224,7 +224,7 @@
   }
 
   function formatLaunched(value) {
-    return value ? new Date(value).toLocaleString() : "not launched";
+    return value ? new Date(value).toLocaleString() : "not Live"; // TWEAK255: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   }
 
   function toLocalInputValue(isoString) {
@@ -236,6 +236,27 @@
       "T" + pad(d.getHours()) + ":" + pad(d.getMinutes())
     );
   }
+
+  // TWEAK253: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Each state as a regular user reads it,
+  // and as it reads after "while" in a disabled state button's tooltip.
+  const STATE_WORDS = {
+    // TWEAK268, TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    "INITIALIZED": ["Poll setup incomplete", "poll setup incomplete"], // TWEAK293: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    "EDITING": ["Setting up", "setting up"],
+    "AWAITING APPROVAL": ["Being approved", "being approved"],
+    "REJECTED": ["Rejected", "rejected"],
+    "WAITING TO OPEN": ["Waiting for voting to start", "waiting for voting to start"],
+    "OPEN": ["Voting has started", "voting has started"],
+    "CLOSED": ["Voting has ended", "voting has ended"],
+    "ARCHIVED": ["Hidden", "hidden"]
+  };
+  function stateWords(state) {
+    return STATE_WORDS[state] ? STATE_WORDS[state][0] : state;
+  }
+  // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. What a disabled state button may not do, before "while".
+  const STATE_ACTIONS = { "OPEN": "Voting may not start", "CLOSED": "Voting may not end", "ARCHIVED": "This poll may not be hidden" };
+  // TWEAK255: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The state buttons' tooltips, now that their names are not one verb.
+  const STATE_BUTTON_TITLES = { "OPEN": "Start voting on your poll", "CLOSED": "End voting on your poll", "ARCHIVED": "Hide your poll" };
 
   function elapsedSinceApproval(poll, now) {
     if (!poll.pollApprovalTimestamp) return "queued";
@@ -445,26 +466,12 @@
 
     const WIZARD_STEPS = [
       { n: 1, name: "Who can vote", short: "Who" },
-      { n: 2, name: "Title & Tags", short: "Title" },
+      { n: 2, name: "Title and Notes", short: "Title" }, // TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       { n: 3, name: "Choices", short: "Choices" },
       { n: 4, name: "View", short: "View" },
       { n: 5, name: "How to vote", short: "How" },
       { n: 6, name: "When to vote", short: "When" }
     ];
-
-    // Only an Administrator sees the line graph switch. Read once from GET /api/me, the
-    // same field adminList.js reads; null until the answer arrives, and false on failure.
-    let viewerIsAdmin = null;
-    let viewerLookup = null;
-    function lookupViewer() {
-      if (!viewerLookup) {
-        viewerLookup = fetch("/api/me")
-          .then((res) => (res.ok ? res.json() : {}))
-          .then((body) => { viewerIsAdmin = body?.isAdmin === true; })
-          .catch(() => { viewerIsAdmin = false; });
-      }
-      return viewerLookup;
-    }
 
     // Step 1's three answers and the values they store, verbatim.
     // TWEAK206: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The support lines and the Who can vote
@@ -472,20 +479,20 @@
     const WHO_OPTIONS = [
       {
         key: "link", label: "Anyone you send the link to",
-        support: "Only people you send the link to will be able to view and vote in your poll.",
-        help: "This is a Private poll. Only people you send the link to will be able to view and vote in your poll. It will be listed only in the \"Private Polls Shared With You\" page for the people you share it with.",
+        support: "Only people you send the link to will be able to vote in and view your poll.",
+        help: "Only people you send the link to will be able to vote in and view your poll. It will be listed only in the \"Private Polls Shared With You\" page for the people you share it with.",
         pollVisibility: "Private Poll", pollSharingMode: "Anyone With The Link"
       },
       {
         key: "invite", label: "Only people you invite",
-        support: "You will enter their email addresses after the poll is created. An invitation email will be sent to them. Nobody else will be able to view or vote in your poll.",
-        help: "This is a Private poll. Only the people whose email addresses you enter will be able to view and vote in your poll. It will be listed only in the \"Private Polls Shared With You\" page. Nobody else will be able to view or vote in your poll.",
+        support: "An Invitation Email will be sent to the email addresses you enter, after the poll is Live. Nobody else will be able to vote in or view your poll.",
+        help: "An invitation email will be sent to the email addresses you enter, after the poll is Live. Nobody else will be able to vote in or view your poll. It will be listed only in the \"Private Polls Shared With You\" page. Nobody else will be able to vote in or view your poll.",
         pollVisibility: "Private Poll", pollSharingMode: "Invitation Only"
       },
       {
         key: "public", label: "Everyone on CrowdPoll",
-        support: "This is a Public poll. Anyone will be able to view and vote in your poll.",
-        help: "This is a Public poll. Anybody will be able to Search for your poll. Anybody will be able to view the results of your poll. Anybody will be able to vote in your poll.",
+        support: "Anyone will be able to view and vote in your poll.",
+        help: "Anybody will be able to Search for your poll. Anybody will be able to view the results of your poll. Anybody will be able to vote in your poll.",
         pollVisibility: "Public Poll", pollSharingMode: null
       }
     ];
@@ -575,7 +582,7 @@
       return holdsOnlyDefaultChoices(text) ? "" : text;
     }
 
-    // Step 5. "More than one" is Multiple-Choice Poll, 1 to every choice: the
+    // Step 5. "One or more choices" is Multiple-Choice Poll, 1 to every choice: the
     // server has no range or exact count yet, so the range's state stays at its
     // defaults.
     function storedHow() {
@@ -673,6 +680,7 @@
         endMode: from.endMode,
         endLocal: from.endLocal,
         titleTouched: false,
+        lastDateEdited: "end",
         choicesTouched: false,
         choicesOpen: false,
         choicesAtOpen: ""
@@ -730,7 +738,7 @@
     }
 
     // What Step 5's answers mean for the current number of choices: always 1 to
-    // every choice. "More than one" needs 2 choices. It never makes the poll
+    // every choice. "One or more choices" needs 2 choices. It never makes the poll
     // unpublishable.
     function howPlan(s = wizard) {
       const n = choiceLines(s).length;
@@ -752,6 +760,9 @@
       return s.endMode === "on" && s.endLocal ? new Date(s.endLocal) : null;
     }
 
+    const START_AFTER_END = "Start must be before end.";
+    const END_BEFORE_START = "End must be after start.";
+
     // Why the schedule cannot be published, or "": Start before End, plus, in the
     // wizard, an end that is already past.
     function scheduleProblem() {
@@ -764,39 +775,40 @@
       }
       const start = startDate();
       const end = endDate();
-      if (start && end && start >= end) return "Start must be before End.";
+      // TWEAK263: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      if (start && end && start >= end) return wizard.lastDateEdited === "start" ? START_AFTER_END : END_BEFORE_START;
       if (end && end <= new Date()) return "The end must be in the future.";
       return "";
     }
 
-    // "on Sat, Oct 3 at 9:00 AM", with the year when it is not this year.
+    // "Sat, Oct 3 at 9:00 AM", with the year when it is not this year (TWEAK274: no "on").
     function whenText(date) {
       const day = { weekday: "short", month: "short", day: "numeric" };
       if (date.getFullYear() !== new Date().getFullYear()) day.year = "numeric";
-      return "on " + date.toLocaleDateString(undefined, day) + " at " +
+      return date.toLocaleDateString(undefined, day) + " at " +
         date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
     }
 
-    // The Summary Text's when-line as [lead, part] pairs, decided by the poll state
-    // first and the dates second: "opened" only once the poll has opened, "closed"
-    // only once it is CLOSED or ARCHIVED, whatever the clock says. An unpublished
-    // poll (the wizard) words its dates as plans.
+    // The Summary Text's when-line as [lead, part, field] triples, decided by the poll
+    // state first and the dates second: "started" only once voting has started, "ended"
+    // only once it is CLOSED or ARCHIVED, whatever the clock says. An unpublished poll
+    // (the wizard) words its dates as plans.
+    // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Start and end, not open and close.
     function whenPhrases(state, start, end) {
-      const closed = state === "CLOSED" || state === "ARCHIVED";
-      let opening;
-      if (state === "OPEN" || closed) {
-        if (start) opening = ["Voting opened ", whenText(start)];
-        else opening = state === "OPEN" ? ["Voting ", "is open now"] : ["Voting opened ", "when your poll was published"];
-      } else if (state === "INITIALIZED") {
-        opening = ["Voting opens ", start ? whenText(start) : "as soon as your poll is published"];
-      } else if (state === "WAITING TO OPEN" || (start && start > new Date())) {
-        opening = ["Voting opens ", start ? whenText(start) : "as soon as your poll is approved"];
-      } else {
-        opening = ["Voting opens ", "as soon as your poll is approved"];   // AWAITING APPROVAL, REJECTED
+      if (state === "CLOSED" || state === "ARCHIVED") {
+        return [end ? ["Voting ended ", whenText(end), "endAt"] : ["", "Voting has ended", "endAt"]];
       }
-      let closing;
-      if (closed) closing = end ? [" and closed ", whenText(end)] : [" and ", "has closed"];
-      else closing = end ? [" and closes ", whenText(end)] : [" and ", "stays open until you close it"];
+      let opening;
+      if (state === "OPEN") {
+        opening = start ? ["Voting started ", whenText(start), "startAt"] : ["", "Voting has started", "startAt"];
+      } else if (state === "INITIALIZED") {
+        opening = ["Voting starts ", start ? whenText(start) : 'after "Go Live"', "startAt"];
+      } else if (state === "WAITING TO OPEN" || (start && start > new Date())) {
+        opening = ["Voting starts ", start ? whenText(start) : "after your poll is approved", "startAt"];
+      } else {
+        opening = ["Voting starts ", "after your poll is approved", "startAt"];   // AWAITING APPROVAL, REJECTED
+      }
+      const closing = end ? [" and ends ", whenText(end), "endAt"] : [" and ", "continues until you end it", "endAt"];
       return [opening, closing];
     }
 
@@ -833,6 +845,9 @@
       wizard.step = n;
       wizard.visited.add(n);
       renderWizard();
+      // TWEAK295: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. On a phone, every step change (Prev, Next or a numbered
+      // circle) scrolls the editor back to where it opened: the poll's row at the top, under the page's head.
+      if (isPhoneLayout() && deps.onStepChange) deps.onStepChange(current.pid);
     }
 
     // The Choices textbox's text when the session began — what "Cancel"
@@ -984,24 +999,24 @@
         // (its line breaks become spaces), and the "Notes" label, not the notes, is the link to Step 2.
         notes.querySelectorAll("br").forEach((br) => br.replaceWith(" "));
         const notesLine = el("p", "wizard-summary-text wizard-summary-notes");
-        notesLine.append(part("Notes", 2, "notes", "Notes"), ": ", notes);
+        notesLine.append(part("Voting Notes", 2, "notes", "Voting Notes"), ": ", notes); // TWEAK279
         section.appendChild(notesLine);
       }
       const line = () => section.appendChild(el("p", "wizard-summary-text"));
       const who1 = line();
       who1.classList.add("wizard-summary-who");
-      who1.append("Your poll is a ", part(kind, 1, "pollVisibility"), ". ");
-      // Private polls say whether votes are anonymous before how the poll is shared,
-      // so the sharing sentence is last and Copy poll link can follow it (TWEAK03).
-      if (who !== "public") {
-        who1.append(part(s.showVoters ? "Users can see who voted for what." : "Votes are anonymous.", 1,
-          "pollVisibility"), " ");
-      }
+      // TWEAK298: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A link poll's line is its sharing sentence, then
+      // whether votes are anonymous; it does not say "Your poll is a Private Poll".
+      const anonymity = () => part(s.showVoters ? "Users can see who voted for what." : "Votes are anonymous.", 1, "pollVisibility");
+      if (who !== "link") who1.append("Your poll is a ", part(kind, 1, "pollVisibility"), ". ");
+      // An invitation poll says whether votes are anonymous before how the poll is shared (TWEAK03).
+      if (who === "invite") who1.append(anonymity(), " ");
       // The two private wordings belong to the sharing mode, which a voted Private
       // poll may still switch, so they stay tappable when the visibility is frozen.
       const hasLinkMessage = s.hasLinkPreviewMessage !== undefined ? s.hasLinkPreviewMessage : hasVisibleText(s.linkPreviewMessageHtml);
       if (who === "link") {
         who1.append(part("Anyone you send the link to", 1, "pollSharingMode"), " can vote.");
+        who1.append(" ", anonymity()); // TWEAK298
         // TWEAK239: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Copy poll link follows the sharing sentence, in the line.
         if (part === readOnlyPart && current.canCopyLink) who1.append(" ", copyLinkButton());
         // The link preview message belongs to the link, so its sentence ends the sharing paragraph.
@@ -1043,7 +1058,9 @@
         if (who !== "public") {
           const addLine = line();
           addLine.classList.add("wizard-summary-add-choices");
-          addLine.append("Voters may add choices: ", part(s.addChoices ? "Yes" : "No", 3, "votersAddChoices"), ".");
+          // TWEAK298: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Said only when voters may add choices.
+          if (s.addChoices) addLine.append(part("Voters may add choices.", 3, "votersAddChoices"));
+          else addLine.remove();
         }
         if (s.enteredOrder) {
           const orderLine = line();
@@ -1064,8 +1081,9 @@
         const whenLine = line();
         whenLine.classList.add("wizard-summary-when");
         // The opening phrase is the start's part, the closing phrase the end's.
-        const [opening, closing] = whenPhrases(s.state || "INITIALIZED", startDate(s), endDate(s));
-        whenLine.append(opening[0], part(opening[1], 6, "startAt"), closing[0], part(closing[1], 6, "endAt"));
+        for (const [lead, text, field] of whenPhrases(s.state || "INITIALIZED", startDate(s), endDate(s))) {
+          whenLine.append(lead, part(text, 6, field));
+        }
         whenLine.append(".");
       }
       return section;
@@ -1177,6 +1195,15 @@
     }
 
     // ── Step panels ──
+    // TWEAK287: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. "<< Prev" goes back a step, as Next goes on; going back is never blocked.
+    function prevButton() {
+      const prev = el("button", "m3-filled-btn wizard-prev", "<< Prev");
+      prev.type = "button";
+      prev.setAttribute("aria-label", "Previous step");
+      prev.addEventListener("click", () => { void goToStep(wizard.step - 1); });
+      return prev;
+    }
+
     function nextButton() {
       const next = el("button", "m3-filled-btn wizard-next", "Next >>");
       next.type = "button";
@@ -1221,7 +1248,9 @@
             key: "invitationMessage", htmlKey: "invitationMessageHtml", idPrefix: "pollInvitationMessage-",
             label: "Custom Email Message",
             support: "Optional. Added to the invitation email we send to the people you invite, and shown in the link preview when the poll's link is shared.",
-            max: 1000, editLabel: "Edit custom email message"
+            max: 1000, editLabel: "Edit custom email message",
+            supportAbove: true, // TWEAK282
+            fieldClass: "m3-field--email-message" // TWEAK289
           }).wrap);
         }
       }
@@ -1315,7 +1344,7 @@
       return window.SharePoll.copy(current.pid);
     }
 
-    // ── Step 2: Title & Tags ──
+    // ── Step 2: Title and Notes ──
     // Underlined text fields: the label always above the input, an underline, the
     // supporting text below on the left, a counter below on the right, and an error
     // in place of the supporting text.
@@ -1405,11 +1434,11 @@
       const id = "pollLinkPreviewMessage-" + current.pid;
       const field = m3Field("Link Preview Message", id,
         "If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here. This is optional.");
-      field.wrap.classList.add("m3-field--link-preview");
+      field.wrap.classList.add("m3-field--link-preview", "m3-field--support-above"); // TWEAK282
       const input = el("textarea", "m3-field-input");
       input.id = id;
-      // TWEAK228: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. One line to start on a phone.
-      input.rows = isPhoneLayout() ? 1 : 3;
+      // TWEAK228, TWEAK280: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. One line to start on every device.
+      input.rows = 1;
       input.value = plainOfStored(wizard.linkPreviewMessage);
       input.setAttribute("aria-describedby", field.support.id);
       // The help above the text area, under the label.
@@ -1546,20 +1575,28 @@
 
     function m3NotesField() {
       return m3RichTextField({
-        key: "notes", htmlKey: "notesHtml", idPrefix: "pollNotes-", label: "Notes",
-        support: "Optional. Shown under the title on the poll card.",
+        // TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+        key: "notes", htmlKey: "notesHtml", idPrefix: "pollNotes-", label: "Voting Notes",
+        support: "Optional notes to guide the voters",
         max: window.NotesEditor.NOTES_MAX, editLabel: "Edit notes",
-        info: infoButton("Notes", "Notes", [{ text: NOTES_HELP }])
+        info: infoButton("Voting Notes", "Voting Notes", [{ text: NOTES_HELP }]),
+        fieldClass: "m3-field--poll-notes"
       });
     }
 
     const NOTES_HELP = "The first lines of your notes appear under the title on the polls card. " +
       "The entire notes appear on the Poll Details view.";
 
-    function m3RichTextField({ key, htmlKey, idPrefix, label, support, max, editLabel, info }) {
+    function m3RichTextField({ key, htmlKey, idPrefix, label, support, max, editLabel, info, fieldClass, supportAbove }) {
       const id = idPrefix + current.pid;
       const field = m3Field(label, id, support, info);
       field.wrap.classList.add("m3-field--notes");
+      if (fieldClass) field.wrap.classList.add(fieldClass);
+      // TWEAK282: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. On every device a message's help sits under its label, the counter alone below the field.
+      if (supportAbove) {
+        field.wrap.classList.add("m3-field--support-above");
+        field.box.appendChild(field.support);
+      }
       const host = el("div", "wizard-notes");
       field.box.appendChild(host);
 
@@ -1651,8 +1688,7 @@
     // ── Step 3: Choices ──
     // The choices box and its rules (wireChoicesBox, sanitizeChoicesText) in Step
     // 2's underlined field: one choice per line, Enter starts a new one. Until it is
-    // opened the field is a preview of the first choices, like the Notes field.
-    const CHOICES_PREVIEW_LINES = 5;
+    // opened the field is a one-line preview of the choices (TWEAK299).
 
     function storedChoiceLabels() {
       return new Set(existing ? ((session && session.poll.choices) || []).map((c) => c.label.trim()) : []);
@@ -1689,22 +1725,14 @@
       if (edit) edit.focus();
     }
 
-    async function cancelChoicesList() {
-      if (wizard.choicesText !== wizard.choicesAtOpen && !(await confirmDiscard())) return;
-      if (!wizard) return;
-      wizard.choicesText = wizard.choicesAtOpen;
-      wizard.choicesOpen = false;
-      syncWizardDirty();
-      renderWizard();
-      focusChoicesLink();
-    }
-
     function buildChoicesPreview(field, id) {
       const preview = el("div", "wizard-choices-preview");
       const lines = el("div", "wizard-choices-lines");
       const all = choiceLines();
+      // TWEAK299, TWEAK300: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Every choice, separated by commas (the
+      // sheets' ::after), on as many lines as they need; the placeholder is in italics.
       if (all.length) {
-        for (const line of all.slice(0, CHOICES_PREVIEW_LINES)) lines.appendChild(el("div", null, line));
+        for (const line of all) lines.appendChild(el("div", null, line));
       } else {
         lines.textContent = "Enter your choices here";
         lines.classList.add("is-placeholder");
@@ -1737,16 +1765,15 @@
       const bar = el("div", "notes-editor-bar");
       const heading = el("h3", "notes-editor-heading", "Choices");
       const actions = el("div", "notes-editor-actions");
-      const cancel = el("button", "notes-editor-cancel", "Cancel");
+      // TWEAK299: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No Cancel: Done (or leaving the step) keeps the list.
       const done = el("button", "notes-editor-done", "Done");
-      cancel.type = done.type = "button";
-      cancel.addEventListener("click", cancelChoicesList);
+      done.type = "button";
       done.addEventListener("click", () => {
         closeChoicesList();
         renderWizard();
         focusChoicesLink();
       });
-      actions.append(cancel, done);
+      actions.append(done);
       bar.append(heading, actions);
       return bar;
     }
@@ -1754,7 +1781,7 @@
     function buildStep3() {
       const body = el("div", "wizard-step-body wizard-fields");
       const id = "pollChoices-" + current.pid;
-      const field = m3Field("Choices", id, emojiHint("One choice per line. Press Enter after each choice."));
+      const field = m3Field("Choices", id, ""); // TWEAK299, TWEAK300: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No help under the field; it still shows an error.
       field.wrap.classList.add("m3-field--choices");
       // No label (the step heading names it), a placeholder instead, and an
       // accessible name for screen readers.
@@ -1812,23 +1839,6 @@
         }
         return result.removed;
       }
-      function pasteIntoPreview(text) {
-        const own = !isBlank(wizard.choicesText);
-        const joined = (own ? wizard.choicesText.replace(/\n+$/, "") + "\n" : "") + text;
-        const result = withoutDuplicateChoices(joined);
-        const clean = sanitizeChoicesText(result.text, result.text.length,
-          { keepCaretLine: false, maxLabel: runtime.choiceLabelMax, storedLabels: storedChoiceLabels() });
-        wizard.choicesText = clean.text;
-        wizard.choicesTouched = true;
-        syncWizardDirty();
-        renderWizard();
-        const button = card.querySelector(".wizard-paste .m3-tonal-btn");
-        if (button) button.focus();
-        if (result.removed) snackbar(result.removed === 1 ? "1 duplicate was removed." : result.removed + " duplicates were removed.");
-        else if (clean.droppedOverflow) snackbar(`Only the first ${runtime.maxChoices} choices were kept.`);
-        else if (clean.truncated) snackbar(`Choices are capped at ${runtime.choiceLabelMax} characters.`);
-        else snackbar(own ? "Choices added" : "Choices pasted");
-      }
       if (box) box.addEventListener("paste", (event) => {
         const text = event.clipboardData && event.clipboardData.getData("text/plain");
         if (!text) return;
@@ -1855,51 +1865,13 @@
         }
       });
 
-      // Paste choices: the clipboard, one choice per line, added after any choices
-      // already in the box.
-      const paste = el("button", "m3-tonal-btn", "Paste choices");
-      paste.type = "button";
-      paste.setAttribute("aria-label", "Paste choices from the clipboard, one per line");
-      // A caption under the button.
-      const pasteHelp = "Adds choices copied from another app, one per line. Repeats are removed.";
-      const pasteNote = el("p", "wizard-copy-note wizard-paste-note", pasteHelp);
-      pasteNote.id = "pasteNote-" + current.pid;
-      paste.title = pasteHelp;
-      paste.setAttribute("aria-describedby", pasteNote.id);
-      const pasteWrap = el("div", "wizard-paste");
-      paste.addEventListener("click", async () => {
-        let text;
-        try {
-          text = await navigator.clipboard.readText();
-        } catch {
-          snackbar("Paste into the box instead");
-          if (box) box.focus();
-          else openChoicesList();
-          return;
-        }
-        text = (text || "").replace(/\r\n?/g, "\n").replace(/\n+$/, "");
-        if (isBlank(text)) {
-          snackbar("The clipboard is empty");
-          return;
-        }
-        if (!box) {
-          pasteIntoPreview(text);
-          return;
-        }
-        const own = !isBlank(box.value);
-        const head = own ? box.value.replace(/\n+$/, "") + "\n" : "";
-        box.value = head;
-        if (!insertPasted(text, head.length, head.length)) snackbar(own ? "Choices added" : "Choices pasted");
-      });
-
       update();
       setError("");
       requestAnimationFrame(grow);   // scrollHeight is only known once it is in the page
-      pasteWrap.append(paste, pasteNote);
       body.append(field.wrap);
       const addedBy = buildAddedByList();
       if (addedBy) body.appendChild(addedBy);
-      body.append(pasteWrap, buildEnteredOrderSwitch());
+      body.append(buildEnteredOrderSwitch()); // TWEAK300: no paste button
       if (wizard.who !== "public") body.appendChild(buildAddChoicesSwitch());
       return body;
     }
@@ -2016,12 +1988,8 @@
     function buildColorsStep() {
       pruneColors();
       const body = el("div", "wizard-step-body wizard-colors");
-      if (viewerIsAdmin === null) {
-        lookupViewer().then(() => {
-          if (viewerIsAdmin && wizard && wizard.step === 4) renderWizard();
-        });
-      }
-      if (viewerIsAdmin) body.appendChild(buildLineGraphSwitch());
+      // TWEAK260: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A regular user sets the line graph too.
+      body.appendChild(buildLineGraphSwitch());
       body.appendChild(buildColorsSwitch());
       if (!wizard.manualColors) return body;
       const labels = choiceLines().map((line) => line.trim());
@@ -2168,7 +2136,7 @@
     }
 
     // ── Step 5: How to vote ──
-    // Two Material radio lists, as Step 1's. "More than one" opens no range or
+    // Two Material radio lists, as Step 1's. "One or more choices" opens no range or
     // exact count (storedHow).
     function m3RadioRow(name, value, label, support, checked, onPick, disabled, info) {
       const row = el(info ? "div" : "label", "m3-radio-item" + (disabled ? " is-disabled" : ""));
@@ -2227,9 +2195,9 @@
       const canMulti = n >= 2;
       many.appendChild(m3RadioRow("howmany", "one", "One choice", "Voters pick a single choice.",
         !plan.multi, () => { wizard.multi = false; howChanged(); }, false, howInfo("One choice")));
-      many.appendChild(m3RadioRow("howmany", "multi", "More than one",
+      many.appendChild(m3RadioRow("howmany", "multi", "One or more choices",
         canMulti ? "Voters pick several choices." : "Add at least 2 choices in Step 3 first.",
-        plan.multi, () => { wizard.multi = true; howChanged(); }, !canMulti, howInfo("More than one")));
+        plan.multi, () => { wizard.multi = true; howChanged(); }, !canMulti, howInfo("One or more choices")));
       body.appendChild(many);
 
       // Can voters change their vote?
@@ -2239,10 +2207,10 @@
       change.setAttribute("aria-label", "Can voters change their vote?");
       // "Yes" first, and the default (a new poll is Dynamic-Vote).
       change.append(
-        m3RadioRow("mutable", "change", "Yes, as often as they like while the poll is open",
-          "Voters can change their vote until the poll closes.",
+        m3RadioRow("mutable", "change", "Yes, as often as they like until voting ends",
+          "Voters can change their vote until voting ends.",
           wizard.mutable, () => { wizard.mutable = true; howChanged(); }, false,
-          howInfo("Yes, as often as they like while the poll is open")),
+          howInfo("Yes, as often as they like until voting ends")),
         m3RadioRow("mutable", "final", "No, their first vote is final", "Once a vote is cast, it cannot be changed.",
           !wizard.mutable, () => { wizard.mutable = false; howChanged(); }, false, howInfo("No, their first vote is final"))
       );
@@ -2252,9 +2220,9 @@
 
     const HOW_HELP = {
       "One choice": "Each voter picks exactly one choice.",
-      "More than one": "Each voter picks one or more of the choices.",
-      "Yes, as often as they like while the poll is open":
-        "Voters can change their vote as often as they like until the poll closes. Only their latest vote counts.",
+      "One or more choices": "Each voter picks one or more of the choices.",
+      "Yes, as often as they like until voting ends":
+        "Voters can change their vote as often as they like until voting ends. Only their latest vote counts.",
       "No, their first vote is final": "A voter's first vote counts, and cannot be changed."
     };
 
@@ -2267,14 +2235,14 @@
     // private polls only; it can change after votes.
     const ADD_CHOICES_LABEL = "Voters may add choices";
     const ADD_CHOICES_HELP = "Off (the default): only you set the choices. On: anyone who may vote on your " +
-      "poll can add a choice while it is open, up to the most choices a poll may have. " +
+      "poll can add a choice until voting ends, up to the most choices a poll may have. " +
       "This is only available for Private polls.";
 
     function buildAddChoicesSwitch() {
       return infoSwitchRow({
         id: "addChoicesSwitch-" + current.pid,
         label: ADD_CHOICES_LABEL,
-        support: wizard.addChoices ? "On: voters can add a choice while the poll is open." : "Off: only you set the choices.",
+        support: wizard.addChoices ? "On: voters can add a choice until voting ends." : "Off: only you set the choices.",
         supportId: "addChoicesSwitchSupport-" + current.pid,
         inputClass: "m3-switch m3-switch--add-choices",
         checked: wizard.addChoices,
@@ -2346,11 +2314,13 @@
 
       function pickStart() {
         wizard.startMode = "on";
+        wizard.lastDateEdited = "start";
         if (!wizard.startLocal) wizard.startLocal = toLocalInputValue(dayAt9Tomorrow().toISOString());
         whenChanged();
       }
       function pickEnd() {
         wizard.endMode = "on";
+        wizard.lastDateEdited = "end";
         if (!wizard.endLocal) {
           wizard.endLocal = toLocalInputValue(weekAfter(startDate() || new Date()).toISOString());
         }
@@ -2365,18 +2335,22 @@
       const startInput = m3DateTime(wizard.startLocal, "Start date and time", (v) => {
         wizard.startMode = "on";
         wizard.startLocal = v;
+        wizard.lastDateEdited = "start";
         whenChanged();
       });
       starts.append(
-        m3RadioRow("starts", "now", "Poll starts immediately", "Voting opens as soon as your poll is published.",
+        m3RadioRow("starts", "now", "Poll starts immediately", 'Voting starts after "Go Live".',
           wizard.startMode === "now", () => { wizard.startMode = "now"; whenChanged(); }),
-        opensPicker(m3RadioRow("starts", "on", ["Poll starts on ", startInput], "Voting opens at the date and time you choose.",
+        opensPicker(m3RadioRow("starts", "on", ["Poll starts on ", startInput], "Voting starts at the date and time you choose.",
           wizard.startMode === "on", pickStart), "Start date and time", pickStart)
       );
       body.appendChild(starts);
+      // TWEAK263: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      const problem = scheduleProblem();
+      if (problem === START_AFTER_END) body.appendChild(scheduleError(problem, startInput));
       const start = startDate();
       if (start && start < new Date() && (!existing || canChange("startAt"))) {
-        const note = el("p", "wizard-note", "This is in the past: voting opens as soon as it is published.");
+        const note = el("p", "wizard-note", 'This is in the past: voting starts after "Go Live".');
         note.setAttribute("role", "status");
         body.appendChild(note);
       }
@@ -2389,39 +2363,41 @@
       const endInput = m3DateTime(wizard.endLocal, "End date and time", (v) => {
         wizard.endMode = "on";
         wizard.endLocal = v;
+        wizard.lastDateEdited = "end";
         whenChanged();
       });
       ends.append(
-        m3RadioRow("ends", "none", "Poll has no end date", "Your poll stays open until you close it.",
+        m3RadioRow("ends", "none", "Poll has no end date", "Voting continues until you end it.",
           wizard.endMode === "none", () => { wizard.endMode = "none"; whenChanged(); }),
-        opensPicker(m3RadioRow("ends", "on", ["Poll ends on ", endInput], "Voting closes at the date and time you choose.",
+        opensPicker(m3RadioRow("ends", "on", ["Poll ends on ", endInput], "Voting ends at the date and time you choose.",
           wizard.endMode === "on", pickEnd), "End date and time", pickEnd)
       );
       body.appendChild(ends);
-      const problem = scheduleProblem();
-      if (problem) {
-        const error = el("p", "wizard-error", problem);
-        error.setAttribute("role", "alert");
-        error.id = "scheduleError-" + current.pid;
-        endInput.setAttribute("aria-describedby", error.id);
-        endInput.setAttribute("aria-invalid", "true");
-        body.appendChild(error);
-      }
+      if (problem && problem !== START_AFTER_END) body.appendChild(scheduleError(problem, endInput));
 
       const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const tz = el("p", "wizard-tz", "Times are in your time zone" + (zone ? " (" + zone + ")." : "."));
       tz.appendChild(infoButton("Time zone", "When to vote", WHEN_HELP));
       body.appendChild(tz);
       return body;
+
+      function scheduleError(text, input) {
+        const error = el("p", "wizard-error", text);
+        error.setAttribute("role", "alert");
+        error.id = "scheduleError-" + current.pid;
+        input.setAttribute("aria-describedby", error.id);
+        input.setAttribute("aria-invalid", "true");
+        return error;
+      }
     }
 
     const WHEN_HELP = [
       { heading: "Poll starts immediately",
-        text: "Voting opens as soon as your poll is published. Public polls open once they have been reviewed." },
+        text: 'Voting starts after "Go Live". On a public poll it starts once the poll has been reviewed.' },
       { heading: "Poll starts on",
-        text: "Your poll waits until this date and time, then opens for voting. Until then, anyone who opens it sees that it hasn't started yet." },
-      { heading: "Poll has no end date", text: "Your poll stays open until you close it from its card." },
-      { heading: "Poll ends on", text: "Voting closes at this date and time. The results stay available after it closes." },
+        text: "Your poll waits until this date and time, then voting starts. Until then, anyone who opens it sees that voting hasn't started yet." },
+      { heading: "Poll has no end date", text: "Voting continues until you end it from its card." },
+      { heading: "Poll ends on", text: "Voting ends at this date and time. The results stay available after it ends." },
       { heading: "Time zone", text: "Dates and times are in your time zone. Voters see them in their own." }
     ];
 
@@ -2434,8 +2410,8 @@
     // On an existing poll, what cannot change is shown disabled, with one line
     // saying why. Next still moves on.
     const LOCKED_BY_VOTES = "This can't change once your poll has votes.";
-    const LOCKED_START = "Voting has opened, so the start can't change.";
-    const LOCKED_CLOSED = "Your poll has closed, so its dates can't change.";
+    const LOCKED_START = "Voting has started, so the start can't change.";
+    const LOCKED_CLOSED = "Voting has ended, so its dates can't change.";
 
     function lockStep(body, n) {
       const reasons = [];
@@ -2462,7 +2438,7 @@
       if (n === 1 && !canChange("pollSharingMode")) lock('.m3-radio[value="link"], .m3-radio[value="invite"]', LOCKED_BY_VOTES);
       if (n === 2 && !canChange("keywords")) lock(".m3-chip-input, .m3-chip-remove", LOCKED_BY_VOTES);
       if (n === 3 && !canChange("labels")) {
-        lock(".m3-field-input, .wizard-choices-preview, .wizard-paste .m3-tonal-btn", LOCKED_BY_VOTES);
+        lock(".m3-field-input, .wizard-choices-preview", LOCKED_BY_VOTES);
       }
       // Step 5 locks per control. Choice mode widens one way after votes, so only
       // the single-choice option locks on a voted Multiple-Choice poll.
@@ -2488,14 +2464,16 @@
       const panel = el("section", "wizard-panel");
       const heading = el("h3", "wizard-panel-heading", "Step " + st.n + " · " + st.name);
       const hasNext = st.n < WIZARD_STEPS.length;
-      // On the phone layout a step can be taller than the screen, so Next is also beside the heading.
-      if (hasNext && isPhoneLayout()) {
-        const top = el("div", "wizard-panel-top");
-        top.append(heading, nextButton());
-        panel.appendChild(top);
-      } else {
-        panel.appendChild(heading);
-      }
+      // TWEAK287: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. On every device the heading sits centred between "<< Prev" and "Next >>";
+      // an empty spacer holds the place of the button Step 1 and Step 6 do not have.
+      const spacer = () => {
+        const gap = el("span", "wizard-panel-spacer");
+        gap.setAttribute("aria-hidden", "true");
+        return gap;
+      };
+      const top = el("div", "wizard-panel-top");
+      top.append(st.n > 1 ? prevButton() : spacer(), heading, hasNext ? nextButton() : spacer());
+      panel.appendChild(top);
       const body = st.n === 1 ? buildStep1() : st.n === 2 ? buildStep2() : st.n === 3 ? buildStep3() :
         st.n === 4 ? buildColorsStep() : st.n === 5 ? buildStep5() : buildStep6();
       if (existing) lockStep(body, st.n);
@@ -2535,7 +2513,7 @@
         save.setAttribute("aria-disabled", "true");
         save.title = "Remove the duplicate choice first.";
       }
-      const publish = el("button", "btn-header-primary", "Publish");
+      const publish = el("button", "btn-header-primary", "Go Live");
       publish.type = "button";
       const choicesBlock = choicesProblem();
       const scheduleBlock = scheduleProblem();
@@ -2543,11 +2521,11 @@
         Boolean(scheduleBlock);
       if (blocked) publish.setAttribute("aria-disabled", "true");
       publish.title = duplicate ? "Remove the duplicate choice first."
-        : !allStepsVisited() ? "Visit all six steps to publish."
-        : !titleIsSet() ? "Give your poll a title to publish."
-        : choicesBlock ? choicesBlock.replace(/\.$/, " to publish.")
-        : scheduleBlock ? scheduleBlock.replace(/\.$/, " to publish.") : "";
-      publish.setAttribute("aria-label", "Publish poll: " + current.title);
+        : !allStepsVisited() ? 'Visit all six steps to "Go Live".'
+        : !titleIsSet() ? 'Give your poll a title to "Go Live".'
+        : choicesBlock ? choicesBlock.replace(/\.$/, ' to "Go Live".')
+        : scheduleBlock ? scheduleBlock.replace(/\.$/, ' to "Go Live".') : "";
+      publish.setAttribute("aria-label", "Go Live: " + current.title);
       publish.addEventListener("click", () => {
         if (publish.getAttribute("aria-disabled") === "true") return;
         void publishWizard();
@@ -2657,8 +2635,7 @@
       fields.endAt = end ? end.toISOString() : null;
       // "No" (not anonymous) only on a private poll with the switch on.
       fields.voteAnonymity = s.who !== "public" && s.showVoters ? "No" : "Yes";
-      // Only an Administrator may change the line graph; the server refuses the field from anyone else.
-      if (viewerIsAdmin) fields.lineGraphEnabled = s.lineGraph === true;
+      fields.lineGraphEnabled = s.lineGraph === true; // TWEAK260: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       // Only a private poll takes added choices; a switch to public turns it off.
       fields.votersAddChoices = s.who !== "public" && s.addChoices === true;
       fields.choicesInEnteredOrder = s.enteredOrder === true;
@@ -2752,7 +2729,7 @@
       if (wizard) wizard.answered.add(6);
       const result = await postWizard("/publish");
       if (!result.ok) {
-        showStatus(result.body.error || "Could not publish.");
+        showStatus(result.body.error || 'Could not "Go Live".');
         return;
       }
       wizardSaved = null;
@@ -2831,7 +2808,7 @@
                              () => deps.onRescreen(current)));
       }
       if (current.canArchive) {
-        menu.append(menuItem("Archive Poll", "Archive poll: " + current.title, () => deps.onArchive(current)));
+        menu.append(menuItem("Hide Poll", "Hide Poll: " + current.title, () => deps.onArchive(current))); // TWEAK255: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       }
       if (current.canDelete) {
         menu.append(menuItem("Delete This Poll", "Delete This Poll: " + current.title, () => deps.onDelete(current)));
@@ -2843,9 +2820,12 @@
       const btn = el("button", "admin-state-btn", label);
       btn.type = "button";
       btn.disabled = !enabled;
-      btn.title = enabled ? label + " your poll"
-                          : label + " is not available while the poll is " + current.pollState;
-      btn.setAttribute("aria-label", label + " poll: " + current.title);
+      // TWEAK258: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Only a closed poll can be hidden.
+      const closeFirst = target === "ARCHIVED" && current.pollState !== "ARCHIVED" ? " End voting first." : "";
+      btn.title = enabled ? STATE_BUTTON_TITLES[target]
+                          : STATE_ACTIONS[target] + " while " +
+                            (STATE_WORDS[current.pollState] ? STATE_WORDS[current.pollState][1] : current.pollState) + "." + closeFirst;
+      btn.setAttribute("aria-label", label + ": " + current.title);
       if (enabled) btn.addEventListener("click", () => deps.onState(current, target, btn));
       return btn;
     }
@@ -2872,20 +2852,21 @@
       const next = nextPublishStep();
       if (next) {
         const step = WIZARD_STEPS[next.step - 1];
-        line.appendChild(el("span", "card-publish-step-lead", "Next step to publish:"));
-        const open = el("button", "card-publish-step-link", "Step " + step.n + ", " + step.name);
+        line.appendChild(el("span", "card-publish-step-lead", 'Next step to "Go Live":'));
+        // TWEAK288: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. "Step N, " is plain text; only the step's name is the link.
+        const open = el("button", "card-publish-step-link", step.name);
         open.type = "button";
         open.setAttribute("aria-label", "Edit Step " + step.n + ", " + step.name + ", of poll: " + current.title);
         open.addEventListener("click", () => { void requestEdit(step.n); });
         const what = el("span", "card-publish-step-text");
-        what.append(open, document.createTextNode(": " + next.text));
+        what.append(document.createTextNode("Step " + step.n + ", "), open, document.createTextNode(": " + next.text));
         line.appendChild(what);
         return line;
       }
-      line.appendChild(el("span", "card-publish-step-lead", "Last step: Publish your poll."));
-      const publish = el("button", "btn-header-primary card-publish-btn", "Publish");
+      line.appendChild(el("span", "card-publish-step-lead", 'Last step: Click "Go Live":'));
+      const publish = el("button", "btn-header-primary card-publish-btn", "Go Live");
       publish.type = "button";
-      publish.setAttribute("aria-label", "Publish poll: " + current.title);
+      publish.setAttribute("aria-label", "Go Live: " + current.title);
       publish.addEventListener("click", async () => {
         if (publish.getAttribute("aria-disabled") === "true") return;
         publish.setAttribute("aria-disabled", "true");
@@ -2902,14 +2883,14 @@
       const header = el("div", "card-header card-readonly-header");
 
       const stateWrap = el("div", "card-state");
-      stateWrap.appendChild(el("span", "card-field-label", "Poll State Is:"));
-      stateWrap.appendChild(el("span", "card-state-value", current.pollState));
+      // TWEAK270: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The state shows without a label.
+      stateWrap.appendChild(el("span", "card-state-value", stateWords(current.pollState)));
       const detail = stateDetailText(current, now);
       const detailNode = el("span", "card-state-detail", detail);
       if (!detail) detailNode.hidden = true;
       stateWrap.appendChild(detailNode);
       if (current.canRescreen) {
-        const retry = el("button", "admin-rescreen-btn", "Re-attempt Screening");
+        const retry = el("button", "admin-rescreen-btn", "Re-attempt screening"); // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
         retry.type = "button";
         retry.setAttribute("aria-label", "Re-attempt screening for poll: " + current.title);
         retry.addEventListener("click", () => deps.onRescreen(current));
@@ -2988,13 +2969,15 @@
 
       const states = el("div", "card-state-buttons");
       states.append(
-        stateButton("OPEN", "Open", current.canOpen),
-        stateButton("CLOSED", "Close", current.canClose),
-        stateButton("ARCHIVED", "Archive", current.canArchive)
+        // TWEAK255: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+        // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+        stateButton("OPEN", "Start voting", current.canOpen),
+        stateButton("CLOSED", "End voting", current.canClose),
+        stateButton("ARCHIVED", "Hide poll", current.canArchive) // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       );
       // TWEAK200: a regular user's own polls only: no Created By line.
       const createdBy = null;
-      const launched = readOnlyField("Launched", formatLaunched(current.launchedAt));
+      const launched = readOnlyField("Go Live date", formatLaunched(current.launchedAt)); // TWEAK255: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       if (!current.launchedAt) launched.querySelector(".card-field-value").classList.add("admin-date-absent");
       const voted = [readOnlyField("Voter Count", String(current.voteCount ?? 0))];
       // On a multiple-choice poll the voters and the votes cast differ, so both show.
@@ -3537,7 +3520,7 @@
       renderWizard();
       // The wizard face has no state header, so the status line carries the
       // EDITING state the session put the poll in, until the session ends.
-      if (existing) showStatus("Your poll is being edited in this tab. Poll State Is: EDITING.");
+      if (existing) showStatus("Your poll is being edited.");
       startHeartbeat();
     }
 
@@ -3578,5 +3561,5 @@
     };
   }
 
-  window.AdminCard = { create, setRuntimeConfig, sanitizeChoicesText, runtime, showInfo };
+  window.AdminCard = { create, setRuntimeConfig, sanitizeChoicesText, runtime, showInfo, stateWords };
 })();

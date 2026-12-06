@@ -151,8 +151,10 @@
   .avatar-menu .avatar-menu-close{ width:36px; height:36px; min-height:0; }
   .avatar-menu .avatar-menu-close svg{ width:22px; height:22px; }
   .back-arrow-bar{ padding-inline:16px; }
-  .back-arrow{ width:48px; height:48px; overflow:visible; }
-  .back-arrow svg{ width:28px; height:28px; }
+  /* TWEAK276, TWEAK277: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. 30px on every page, its arrow
+     18px; the ::after halo still reaches 8px past it, a 46px touch area. */
+  .back-arrow{ width:30px; height:30px; overflow:visible; }
+  .back-arrow svg{ width:18px; height:18px; }
   .tab-notice,
   .tab-empty{ font-size:var(--md-sys-typescale-body-medium-size); line-height:var(--md-sys-typescale-body-medium-line-height); }
   .tab-notice-close{ width:48px; height:48px; }

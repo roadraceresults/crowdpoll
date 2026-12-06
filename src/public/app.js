@@ -568,7 +568,7 @@
 
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = "I Understand";
+    button.textContent = "I understand"; // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 
     const cookieUse = document.createElement("a");
     cookieUse.href = "/privacy#cookies";

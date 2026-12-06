@@ -35,7 +35,7 @@ const PRIVATE = { pollVisibility: "Private Poll", pollSharingMode: "Anyone With 
 // TWEAK206: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 const WHO_HELP: Record<string, string> = {
   "Anyone you send the link to":
-    "This is a Private poll. Only people you send the link to will be able to view and vote in your poll. It will be listed only in the \"Private Polls Shared With You\" page for the people you share it with.",
+    "This is a Private poll. Only people you send the link to will be able to view your poll and vote. It will be listed only in the \"Private Polls Shared With You\" page for the people you share it with.",
   "Only people you invite":
     "This is a Private poll. Only the people whose email addresses you enter will be able to view and vote in your poll. It will be listed only in the \"Private Polls Shared With You\" page. Nobody else will be able to view or vote in your poll.",
   "Everyone on CrowdPoll":
@@ -52,15 +52,15 @@ const ADD_CHOICES_HELP =
   "Off (the default): only you set the choices. On: anyone who may vote on your poll can add a choice while it is open, up to the most choices a poll may have. This is only available for Private polls.";
 const HOW_HELP: Record<string, string> = {
   "One choice": "Each voter picks exactly one choice.",
-  "More than one": "Each voter picks one or more of the choices.",
-  "Yes, as often as they like while the poll is open": "Voters can change their vote as often as they like until the poll closes. Only their latest vote counts.",
+  "One or more choices": "Each voter picks one or more of the choices.",
+  "Yes, as often as they like until voting ends": "Voters can change their vote as often as they like until voting ends. Only their latest vote counts.", // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   "No, their first vote is final": "A voter's first vote counts, and cannot be changed."
 };
 const WHEN_HELP = [
-  ["Poll starts immediately", "Voting opens as soon as your poll is published. Public polls open once they have been reviewed."],
+  ["Poll starts immediately", 'Voting starts after "Go Live". On a public poll it starts once the poll has been reviewed.'],
   ["Poll starts on", "Your poll waits until this date and time, then opens for voting. Until then, anyone who opens it sees that it hasn't started yet."],
-  ["Poll has no end date", "Your poll stays open until you close it from its card."],
-  ["Poll ends on", "Voting closes at this date and time. The results stay available after it closes."],
+  ["Poll has no end date", "Voting continues until you end it from its card."],
+  ["Poll ends on", "Voting ends at this date and time. The results stay available after it ends."],
   ["Time zone", "Dates and times are in your time zone. Voters see them in their own."]
 ];
 
@@ -130,9 +130,9 @@ describe("U11: the icons", () => {
 
   const TABLE: [number, string[]][] = [
     [1, ["Anyone you send the link to", "Only people you invite", "Everyone on CrowdPoll", "Users can see who voted for what"]],
-    [2, ["Notes"]],
+    [2, ["Voting Notes"]], // TWEAK279
     [3, ["Display Choices in the order above", "Voters may add choices"]],
-    [5, ["One choice", "More than one", "Yes, as often as they like while the poll is open", "No, their first vote is final"]],
+    [5, ["One choice", "One or more choices", "Yes, as often as they like until voting ends", "No, their first vote is final"]],
     [6, ["When does voting start?", "When does voting end?", "Time zone"]]
   ];
 
@@ -159,7 +159,7 @@ describe("U11: the icons", () => {
   it("changes no control and leaves the wizard unchanged when pressed", async () => {
     const p = await step(5, PRIVATE);
     const before = checkedState(p);
-    await press(p, "More than one");
+    await press(p, "One or more choices");
     dialogs(p)[0]!.querySelector<HTMLButtonElement>("button")!.click();
     await p.settle();
     expect(checkedState(p)).toEqual(before);
@@ -226,8 +226,8 @@ describe("U12: the dialog", () => {
 
   it("shows the Notes text", async () => {
     const p = await step(2, PRIVATE);
-    await press(p, "Notes");
-    expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("Notes");
+    await press(p, "Voting Notes");
+    expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("Voting Notes");
     expect(blocks(p)).toEqual([["", NOTES_HELP]]);
   });
 

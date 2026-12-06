@@ -171,7 +171,7 @@
     var currentName = field(nameSection, "Current User Name", { id: "currentUserName", readOnly: true });
     var nameInput = field(nameSection, "New User Name", { id: "userName", placeholder: "enter new user name" });
 
-    var saveName = card.addAction("Save User Name", function (status) {
+    var saveName = card.addAction("Save user name", function (status) { // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       return fetch("/api/me", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -215,7 +215,7 @@
     var changeGroup = changeInput.parentNode;
     var homepage = window.CardShell.hiddenField(emailSection);
 
-    var sendLink = card.addAction("Send Verification Link", function (status) {
+    var sendLink = card.addAction("Send verification link", function (status) { // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       var address = changeInput.value;
       return fetch("/api/me/email-change", {
         method: "POST",
@@ -310,7 +310,7 @@
     cancel.textContent = "Cancel";
     var confirm = el("button", "profile-delete-btn");
     confirm.type = "button";
-    confirm.textContent = "Delete Account";
+    confirm.textContent = "Delete account"; // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     confirm.disabled = true;
     actions.append(cancel, confirm);
     dialog.append(label, field, status, actions);

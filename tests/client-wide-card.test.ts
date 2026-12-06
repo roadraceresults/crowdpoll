@@ -424,14 +424,14 @@ describe("the voting instruction on a grid card with a More choices row", () => 
     expect(view.moreRow()).not.toBeNull();
     expect(frontLines(view.el)[0]).toBe(
       'Click a bar below. Then select one or more of the 37 choices. Followed by "Cast this vote". ' +
-        "You may select more than one choice. You may change your vote any number of times until voting closes."
+        "You may select more than one choice. You may change your vote any number of times until voting ends."
     );
   });
 
   it("says to click a bar, then to select one of the choices, on a single-choice poll, with its change sentence", async () => {
     let view = await mount(poll(37, { voteMutability: "Dynamic-Vote Poll" }), { heights: fits });
     expect(frontLines(view.el)[0]).toBe(
-      'Click a bar below. Then select one of the 37 choices. Followed by "Cast this vote". You may change your vote any number of times until voting closes.'
+      'Click a bar below. Then select one of the 37 choices. Followed by "Cast this vote". You may change your vote any number of times until voting ends.'
     );
     home?.close();
     view = await mount(poll(37), { heights: fits });
@@ -448,7 +448,7 @@ describe("the voting instruction on a grid card with a More choices row", () => 
     view = await mount(poll(37, { voteMutability: "Dynamic-Vote Poll", myChoiceIds: ["c1"] }), { heights: fits });
     // Under a More choices row the ballot opens on the recorded vote, so it is changed there (TWEAK79).
     expect(view.moreRow()).not.toBeNull();
-    expect(frontLines(view.el)[0]).toBe('You voted: "Choice 1". To change your vote, click a bar below. Then change your selection followed by "Cast this vote". You may change your vote any number of times until voting closes.');
+    expect(frontLines(view.el)[0]).toBe('You voted: "Choice 1". To change your vote, click a bar below. Then change your selection followed by "Cast this vote". You may change your vote any number of times until voting ends.');
   });
 });
 

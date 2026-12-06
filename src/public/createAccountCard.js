@@ -57,7 +57,7 @@
 
     var terms = info.hasAccount ? null : window.CardShell.termsBox(card.body, function () { sync(); });
 
-    var action = card.addAction(info.hasAccount ? "Log in" : "Create Account", function (status) { // TWEAK216: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    var action = card.addAction(info.hasAccount ? "Log in" : "Create account", function (status) { // TWEAK296, TWEAK216: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       var tab = window.CardShell.sharedTab();
       var body = tab ? { token: token, tab: tab } : { token: token };
       if (terms) {
@@ -161,7 +161,7 @@
     var termsVersion = window.CardShell.termsVersion();
 
     var action;
-    action = card.addAction("Create Account", function (status) {
+    action = card.addAction("Create account", function (status) { // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       return termsVersion.then(function (version) {
         var body = window.CardShell.withSharedLink({ email: input.value, acceptedTerms: terms.checked, termsVersion: version, homepage: homepage.value });
         return fetch("/api/auth/create-account", {

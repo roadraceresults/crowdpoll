@@ -132,7 +132,7 @@
       text: "This poll will be deleted. This cannot be undone.",
       actions: [
         { label: "Cancel", value: false, className: "modal-keep" },
-        { label: "Delete This Poll", value: true, className: "modal-discard" }
+        { label: "Delete this poll", value: true, className: "modal-discard" } // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       ],
       escapeValue: false,
       backdropValue: false
@@ -156,7 +156,7 @@
       text: "This poll will be archived. This cannot be undone.",
       actions: [
         { label: "Cancel", value: false, className: "modal-keep" },
-        { label: "Archive This Poll", value: true, className: "modal-discard" }
+        { label: "Archive this poll", value: true, className: "modal-discard" } // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       ],
       escapeValue: false,
       backdropValue: false
@@ -227,7 +227,8 @@
     onDelete: actDelete,
     onArchive: actArchive,
     onState: (poll, target, button) => changeState(poll, target, button),
-    onMenuToggle: toggleMenu
+    onMenuToggle: toggleMenu,
+    onStepChange: rowToTop // TWEAK295: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   };
 
   function redrawIdleCards() {
@@ -363,7 +364,7 @@
       title: resultTitle(result.poll),
       subtitle: (result.poll.subtitle || "").trim(),
       visibility: resultVisibility(result.poll),
-      state: "Poll state: " + result.poll.pollState,
+      state: window.AdminCard.stateWords(result.poll.pollState), // TWEAK270, TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       creator: resultCreator(result.poll),
       voters: resultVoters(result.poll)
     };
@@ -456,6 +457,16 @@
     publish();
   }
 
+  // TWEAK295: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The editing poll's row back at the top, under the
+  // page's head (its scroll margin), as when its editing started.
+  function rowToTop(pid) {
+    const result = resultRows.get(pid);
+    if (!result) return;
+    const row = result.button;
+    makeRoomFor(window.scrollY + row.getBoundingClientRect().top - (parseFloat(getComputedStyle(row).scrollMarginTop) || 0));
+    row.scrollIntoView({ block: "start" });
+  }
+
   function revealRow(row) {
     const box = row.getBoundingClientRect();
     const chromeBottom = parseFloat(getComputedStyle(row).scrollMarginTop) || 0;
@@ -470,19 +481,39 @@
     if (result && result.button.isConnected) result.button.focus();
   }
 
+  // TWEAK262: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Blank room after the list, just enough for
+  // the page to scroll to y, so a row near the list's end still reaches the top and stays there when it closes.
+  let listRoom = null;
+  function makeRoomFor(y) {
+    const list = document.getElementById("pollList");
+    if (!list) return;
+    if (!listRoom) {
+      listRoom = document.createElement("div");
+      listRoom.className = "admin-list-room";
+      listRoom.setAttribute("aria-hidden", "true");
+    }
+    if (list.nextElementSibling !== listRoom) list.after(listRoom);
+    const reach = Math.max(0, document.documentElement.scrollHeight - listRoom.offsetHeight - window.innerHeight);
+    listRoom.style.height = Math.max(0, Math.ceil(y - reach)) + "px";
+  }
+
   function toggleResult(pid) {
     if (editingPid !== null) {
       if (pid === editingPid) void cancelFromRow(pid);
       return;
     }
     if (openPid === pid) {
+      const stay = window.scrollY;
       closeResult();
+      makeRoomFor(stay);
       return;
     }
     openResult(pid);
+    const row = resultRows.get(pid).button;
+    makeRoomFor(window.scrollY + row.getBoundingClientRect().top - (parseFloat(getComputedStyle(row).scrollMarginTop) || 0));
     // TWEAK243: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. As on /manage (TWEAK242), a row opened by a click
     // or tap always moves to the top, just under the Tab Bar, or as far as the page scrolls.
-    resultRows.get(pid).button.scrollIntoView({ block: "start" });
+    row.scrollIntoView({ block: "start" });
   }
 
   function forgetResults() {
@@ -638,7 +669,7 @@
     toggle.parentElement.hidden = !inSearch;
     form.toggleAttribute("data-collapsed", searchCollapsed);
     toggle.setAttribute("aria-expanded", String(!searchCollapsed));
-    toggle.firstElementChild.textContent = searchCollapsed ? "Expand Search" : "Collapse Search";
+    toggle.firstElementChild.textContent = searchCollapsed ? "Expand query form" : "Collapse query form"; // TWEAK296, TWEAK297: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   }
 
   function setSearchCollapsed(collapsed) {
@@ -678,6 +709,7 @@
   function emptyList() {
     if (editingPid !== null) return;
     forgetResults();
+    makeRoomFor(0);
     dropControllers(new Set());
     syncChildren(document.getElementById("pollList"), []);
   }

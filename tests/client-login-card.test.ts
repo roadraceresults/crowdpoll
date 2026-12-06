@@ -142,7 +142,7 @@ describe("both mode", () => {
     // TWEAK215
     expect(page.document.querySelector("h1")?.textContent).toBe("Log in");
     expect(page.document.querySelector(".oauth-divider")?.textContent).toBe("OR");
-    expect([...page.document.querySelectorAll(".card-shell-actions button")].map((b) => b.textContent)).toContain("Email a Log in link");
+    expect([...page.document.querySelectorAll(".card-shell-actions button")].map((b) => b.textContent)).toContain("Email a log in link"); // TWEAK296
   });
 });
 

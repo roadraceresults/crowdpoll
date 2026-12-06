@@ -293,7 +293,7 @@
     card.body.appendChild(form);
 
     var action;
-    action = card.addAction("Email a Log in link", function (status) { // TWEAK215
+    action = card.addAction("Email a log in link", function (status) { // TWEAK215, TWEAK296
       hideFieldError(); // TWEAK221
       return fetch("/api/auth/request-login-link", {
         method: "POST",

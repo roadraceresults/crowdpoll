@@ -267,8 +267,8 @@ No colour value changes.
 
 ### 2026-11-27 — filled buttons in green, titles in the text colour
 
-Every filled button (a poll card's Cast, the production `.btn-primary`, a card-shell action such as Save User Name or
-Send Verification Link) is white on green 100 % in both schemes (`--crowdpoll-filled-button`,
+Every filled button (a poll card's Cast, the production `.btn-primary`, a card-shell action such as Save user name or
+Send verification link) is white on green 100 % in both schemes (`--crowdpoll-filled-button`,
 `--crowdpoll-on-filled-button`, 6.45:1); the card-shell actions were black on white in Light and white on black in Dark,
 and a poll card's Cast green 50 % in Dark. Titles and subtitles in the title font take `--md-sys-color-on-surface`
 (black in Light, white in Dark): the card-shell titles and subtitles (they were green), the Profile and Site Settings
@@ -387,13 +387,13 @@ the legacy `#1E2422` in three palettes, the Dark admin-row re-declaration). Ever
 The cookie banner has its own pair, `--cookie-banner-background` and `--on-cookie-banner`: black with white text in
 Light, white with black text in Dark (21:1), for its text and its Cookie Use link, which had no colour of its own and
 showed the browser's link purple. It was `inverse-surface` with `inverse-on-surface` (in Dark the 20% green with
-`#2C322D`). "I Understand" stays the light tan in Light (14.10:1 on black) and the 100% green in Dark (6.45:1 on
+`#2C322D`). "I understand" stays the light tan in Light (14.10:1 on black) and the 100% green in Dark (6.45:1 on
 white). Snackbars and tooltips keep the inverse roles. Wider than 640px the banner's text, link and button are Body
 Large.
 
 ### 2026-11-25 — inverse-primary retired
 
-`--md-sys-color-inverse-primary` is removed (and its Frozen row). The cookie banner's "I Understand" text and the
+`--md-sys-color-inverse-primary` is removed (and its Frozen row). The cookie banner's "I understand" text and the
 snackbar hourglass's sand are `--crowdpoll-color-alternate-control`, the light tan, in Light (14.10:1 on the black
 banner; it was the 50% green, 9.44:1), and `--crowdpoll-color-primary`, the 100% green, in Dark (4.79:1 on the 20%
 green banner, as before), through one Dark rule each: the tan would be 1.11:1 there. Two Required pairs check the

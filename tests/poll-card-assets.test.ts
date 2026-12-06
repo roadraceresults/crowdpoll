@@ -669,10 +669,31 @@ describe("A disabled create control looks disabled (014 FR-037)", () => {
       const css = readFileSync(sheet, "utf8");
       // TWEAK247: the administrators' toolbar loses its spare 16px on a phone, so its margin keeps 13px above the button.
       expect(css, sheet).toContain(sheet.includes("phone-admin")
-        ? ".admin-toolbar{ gap:16px; min-height:48px; margin-top:-5px; margin-bottom:0; }"
+        ? ".admin-toolbar{ gap:16px; min-height:30px; margin-top:4px; margin-bottom:0; }" // TWEAK278
         : ".admin-toolbar{ gap:16px; min-height:64px; margin-top:-13px; margin-bottom:0; }");
       expect(/\.admin-toolbar \.admin-create-btn\{([^}]*)\}/.exec(css)![1], sheet).toContain("border-radius:var(--md-sys-shape-corner-full);");
     }
+  });
+
+  // TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("sets the Voting Notes in the Title's font, at its size wider than a phone, on both pages (TWEAK279)", () => {
+    for (const sheet of ["src/public/admin-card-m3.css", "src/public/manage-card-m3.css"]) {
+      const css = readFileSync(sheet, "utf8");
+      expect(css, sheet).toMatch(/\.poll-admin-card \.m3-field--poll-notes :is\(\.wizard-notes-preview, \.notes-editor-text\)\{\s*font-family:var\(--crowdpoll-branding-labels-font\);/);
+      expect(css, sheet).toContain(".poll-admin-card .m3-field--poll-notes :is(.wizard-notes-preview, .notes-editor-text){ font-size:17px; line-height:1.4; }");
+      expect(css, sheet).toContain("font:400 17px/1.4 var(--crowdpoll-branding-labels-font);");
+    }
+  });
+
+  // TWEAK275: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("leaves 10px below the /manage toolbar, as above it, wider than a phone (TWEAK275)", () => {
+    const css = readFileSync("src/public/manage-card-m3.css", "utf8");
+    const wide = css.indexOf("@media not all and (max-width: 640px){");
+    const rule = css.indexOf(".admin-head > .admin-toolbar:last-child{ margin-bottom:10px; }");
+    expect(wide).toBeGreaterThan(-1);
+    expect(rule).toBeGreaterThan(wide);
+    expect(css.slice(wide, rule)).not.toContain("\n}");
+    expect(readFileSync("src/public/admin-card-m3.css", "utf8")).not.toContain(".admin-toolbar:last-child");
   });
 
   it("labels the card shell's actions in the surface colour, ahead of the disabled and running rules", () => {
@@ -924,6 +945,15 @@ describe("the Poll management head (TWEAK248)", () => {
       expect(backdrop).toContain("background-attachment:fixed;");
       expect(rule).toContain("margin-top:calc(-1 * var(--admin-head-gap));");
       expect(rule).toContain("padding-top:var(--admin-head-gap);");
+      // TWEAK251: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No space under the last row; the Tab Bar's bevel at the foot.
+      expect(css).toContain(".admin-head{ padding-bottom:var(--tab-bar-bevel-height); }");
+      expect(css).toContain(".admin-head > :last-child{ margin-bottom:0; }");
+      const bevel = /\.admin-head::after\{([^}]*)\}/.exec(css)![1]!;
+      expect(bevel).toContain("bottom:0;");
+      expect(bevel).toContain("width:100vw;");
+      expect(bevel).toContain("translate:-50% 0;");
+      expect(bevel).toContain("height:var(--tab-bar-bevel-height);");
+      expect(bevel).toContain("background:var(--tab-bar-bevel);");
       expect(readFileSync(`src/public/${search}`, "utf8"))
         .toContain("scroll-margin-top:calc(var(--fixed-chrome-height, 0px) + var(--admin-head-height, 0px) + 8px);");
       const js = readFileSync(`src/public/${list}`, "utf8");

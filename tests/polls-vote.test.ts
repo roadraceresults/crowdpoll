@@ -265,7 +265,7 @@ describe("POST /api/polls/:pid/vote", () => {
     for (const key of await ctx.cache.scan("floor:*")) await ctx.cache.del(key);
     const refused = await vote(bannedPoll._id, banned.cookie, []);
     expect(refused.status).toBe(403);
-    expect(refused.body.error).toMatch(/removed from this poll/);
+    expect(refused.body.error).toBe("You have been removed from this poll and cannot vote.");
 
     // The removal spends the session's vote floor, so a vote right after it waits.
     const removed = await removal();

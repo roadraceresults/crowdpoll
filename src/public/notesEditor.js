@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  const NOTES_MAX = 6000;
+  const NOTES_MAX = 300; // TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   const MARKS = [
     { name: "bold", label: "Bold", shortcut: "B", tag: "strong" },
     { name: "italic", label: "Italic", shortcut: "I", tag: "em" },

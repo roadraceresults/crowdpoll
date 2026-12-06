@@ -74,7 +74,7 @@ describe("the admin search panel's structure", () => {
       invitedVoterCountOp: labelOf("invitedVoterCountOp")
     }).toEqual({
       q: "Words in the title, subtitle or choices",
-      state: "State (Initialized, Open, Closed, etc.)",
+      state: "Poll State", // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       createdBy: "Created by user name (contains)",
       createdAtOp: "Created on",
       startAtOp: "Starts on",
@@ -152,7 +152,7 @@ describe("the admin search panel's structure", () => {
     expect(clears.map((clear) => clear.id)).toEqual(["adminSearchClear", ""]);
     for (const clear of clears) {
       expect(clear.type).toBe("button");
-      expect(clear.querySelector(".admin-search-clear-text")!.textContent).toBe("Reset search fields");
+      expect(clear.querySelector(".admin-search-clear-text")!.textContent).toBe("Reset query fields"); // TWEAK297
       expect(clear.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
     }
     const text = form(page).querySelector("#search-q") as HTMLInputElement;
@@ -382,7 +382,7 @@ describe("collapsing the search panel", () => {
     expect(toggleButton(page).parentElement!.hidden).toBe(true);
     await page.click(searchTab);
     expect(toggleButton(page).parentElement!.hidden).toBe(false);
-    expect(toggleButton(page).textContent!.trim()).toBe("Collapse Search");
+    expect(toggleButton(page).textContent!.trim()).toBe("Collapse query form");
     expect(toggleButton(page).getAttribute("aria-expanded")).toBe("true");
     expect(toggleButton(page).getAttribute("aria-controls")).toBe("adminSearchForm");
     expect(form(page).contains(toggleButton(page))).toBe(false);
@@ -394,12 +394,12 @@ describe("collapsing the search panel", () => {
     type(page, "q", "kettle");
     await page.click("#adminSearchToggle");
     expect(collapsed(page)).toBe(true);
-    expect(toggleButton(page).textContent!.trim()).toBe("Expand Search");
+    expect(toggleButton(page).textContent!.trim()).toBe("Expand query form"); // TWEAK296, TWEAK297
     expect(toggleButton(page).getAttribute("aria-expanded")).toBe("false");
     expect(field(page, "q").value).toBe("kettle");
     await page.click("#adminSearchToggle");
     expect(collapsed(page)).toBe(false);
-    expect(toggleButton(page).textContent!.trim()).toBe("Collapse Search");
+    expect(toggleButton(page).textContent!.trim()).toBe("Collapse query form");
   });
 
   it("collapses by itself after a search that put results on screen, and expands again with the toggle", async () => {
@@ -573,9 +573,9 @@ describe("the search results list", () => {
     const cells = (result: HTMLElement) =>
       Array.from(result.querySelectorAll(".admin-result-heading > span, .admin-result-facts > span")).map((cell) => cell.textContent);
     expect(results(page).map(cells)).toEqual([
-      ["Kettle with a name", "", "Public", "Poll state: OPEN", `Created by: Olive Owner on ${date(named)}`, (1204).toLocaleString() + " voters"],
-      ["(untitled)", "kettle spare", "Private (shared link)", "Poll state: CLOSED", `Created by: row-owner@example.com on ${date(emailOnly)}`, "1 voter"],
-      ["Kettle alone", "", "Public", "Poll state: OPEN", `Created on ${date(ownerless)}`, "0 voters"]
+      ["Kettle with a name", "", "Public", "OPEN", `Created by: Olive Owner on ${date(named)}`, (1204).toLocaleString() + " voters"],
+      ["(untitled)", "kettle spare", "Private (shared link)", "CLOSED", `Created by: row-owner@example.com on ${date(emailOnly)}`, "1 voter"],
+      ["Kettle alone", "", "Public", "OPEN", `Created on ${date(ownerless)}`, "0 voters"]
     ]);
     expect(results(page).map((result) => result.querySelector(".admin-result-row")!.getAttribute("title"))).toEqual(["Kettle with a name", "(untitled)", "Kettle alone"]);
   });

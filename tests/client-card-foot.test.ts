@@ -420,7 +420,7 @@ describe("an Initialized poll's Voting Instructions (TWEAK236)", () => {
   it("says first that it is not published, on a line of its own that leads to the pencil's page", async () => {
     const card = await mountOwn();
     const lines = Array.from(card.element.querySelectorAll<HTMLElement>(".card-front .voting-instruction .voting-instruction-line"));
-    expect(lines[0]!.textContent).toBe("Your Poll has not been Published. Your Poll can not receive votes yet. Click here to complete the Poll configuration.");
+    expect(lines[0]!.textContent).toBe('Your Poll can not receive votes. It needs to "Go Live". Click here to finish setting up your poll.');
     // TWEAK237: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     expect(Array.from(lines[0]!.querySelectorAll(".voting-instruction-link-words")).map((el) => el.textContent)).toEqual(["Click here"]);
     expect(lines[1]!.querySelector(".voting-instruction-link-words")).toBeNull();

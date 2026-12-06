@@ -64,7 +64,7 @@ describe("reaching the delete dialog", () => {
     page = await profile("your-data@example.org");
     expect(page.document.querySelector(".profile-your-data")).toBeNull();
     expect(page.document.body.textContent).not.toContain("Your Data");
-    expect(button(page, "Delete Account")).toBeUndefined();
+    expect(button(page, "Delete account")).toBeUndefined();
     expect(page.document.querySelector('[role="dialog"]')).toBeNull();
   });
 
@@ -100,7 +100,7 @@ describe("the delete dialog (C7)", () => {
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(dialog.textContent).toContain("This cannot be undone.");
     const field = dialog.querySelector("input") as HTMLInputElement;
-    const confirm = button(page, "Delete Account", dialog);
+    const confirm = button(page, "Delete account", dialog);
     expect(confirm.disabled).toBe(true);
     type(page, field, "delete");
     expect(confirm.disabled).toBe(true);
@@ -165,7 +165,7 @@ describe("the delete dialog (C7)", () => {
     page = await profile("goodbye@example.org", "#delete-account");
     const dialog = page.document.querySelector('[role="dialog"]') as HTMLElement;
     type(page, dialog.querySelector("input") as HTMLInputElement, "DELETE");
-    button(page, "Delete Account", dialog).click();
+    button(page, "Delete account", dialog).click();
     await page.settle(100);
     expect(page.requests.some((r) => r.method === "DELETE" && r.url === "/api/me")).toBe(true);
     expect(await ctx.db.selectFrom("user").select("id").where("email", "=", "goodbye@example.org").executeTakeFirst()).toBeUndefined();

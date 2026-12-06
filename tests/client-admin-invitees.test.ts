@@ -318,7 +318,7 @@ describe("the time zone on every write", () => {
     await openRow(p, "Open one");
     await invite(p, "ann@example.com");
     const closeBtn = Array.from(p.document.querySelectorAll<HTMLButtonElement>(".admin-state-btn")).find(
-      (b) => b.textContent === "Close" && !b.disabled
+      (b) => b.textContent === "End voting" && !b.disabled // TWEAK274
     )!;
     closeBtn.click();
     await p.settle();
