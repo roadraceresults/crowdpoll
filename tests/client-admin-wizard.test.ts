@@ -482,7 +482,7 @@ describe("a new poll's wizard", () => {
     const toggle = card.querySelector<HTMLInputElement>(".m3-switch")!;
     expect(toggle.getAttribute("role")).toBe("switch");
     expect(toggle.checked).toBe(false);
-    expect(card.querySelector(".wizard-summary-who")!.textContent).toContain("Votes are anonymous.");
+    expect(card.querySelector(".wizard-summary-who")!.textContent).toBe("Anyone you send the link to can vote in and view your poll."); // TWEAK301
     toggle.click();
     await p.settle();
     expect(wizardCard(p).querySelector(".wizard-summary-who")!.textContent).toContain("Users can see who voted for what.");
@@ -508,14 +508,17 @@ describe("a new poll's wizard", () => {
       await createPoll(p);
       const who = () => wizardCard(p).querySelector(".wizard-summary-who")!.textContent;
       await pick(p, "who", "link");
-      expect(who()).toBe("Anyone you send the link to can vote. Votes are anonymous.");
+      expect(who()).toBe("Anyone you send the link to can vote in and view your poll."); // TWEAK301
       wizardCard(p).querySelector<HTMLInputElement>(".m3-switch")!.click();
       await p.settle();
-      expect(who()).toBe("Anyone you send the link to can vote. Users can see who voted for what.");
+      expect(who()).toBe("Anyone you send the link to can vote in and view your poll. Users can see who voted for what.");
       await pick(p, "who", "invite");
-      expect(who()).toBe("Your poll is a Private Poll. Users can see who voted for what. Only people you invite by email can vote.");
+      expect(who()).toBe("Users can see who voted for what. Only people you invite by email can vote in or view your poll.");
+      wizardCard(p).querySelector<HTMLInputElement>(".m3-switch")!.click();
+      await p.settle();
+      expect(who()).toBe("Only people you invite by email can vote in or view your poll.");
       await pick(p, "who", "public");
-      expect(who()).toBe("Your poll is a Public Poll. Everyone on CrowdPoll can find it and vote.");
+      expect(who()).toBe("Everyone on CrowdPoll can vote in and view your poll.");
     });
 
     it("cuts a choice to 35 characters, refuses an empty line and drops pasted repeats", async () => {
@@ -1307,8 +1310,8 @@ describe("the read-only face", () => {
     const p = await open();
     const card = cardWith(p, "Plain poll");
     const dates = card.querySelector(".card-dates-panel")!;
-    expect(Array.from(dates.querySelectorAll(".card-state-buttons button")).map((b) => b.textContent)).toEqual(["Start voting", "End voting", "Archive"]); // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-    expect(Array.from(dates.querySelectorAll(".card-field-label")).map((l) => l.textContent)).toEqual(["Created", "Launched"]);
+    expect(Array.from(dates.querySelectorAll(".card-state-buttons button")).map((b) => b.textContent)).toEqual(["Start voting", "End voting", "Hide poll"]); // TWEAK302, TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    expect(Array.from(dates.querySelectorAll(".card-field-label")).map((l) => l.textContent)).toEqual(["Created", "Go Live date"]); // TWEAK302
     expect(Array.from(card.querySelectorAll(".card-counts-panel .card-field-label")).map((l) => l.textContent)).toEqual([
       "Voter Count", "Banned Voter Count"
     ]);
@@ -1327,7 +1330,7 @@ describe("the read-only face", () => {
     const card = cardWith(p, "Phone counts");
     const fields = Array.from(card.querySelectorAll(".card-dates-panel .card-field"))
       .map((f) => [f.querySelector(".card-field-label")!.textContent, f.querySelector(".card-field-value")!.textContent]);
-    expect(fields.map(([label]) => label).filter((label) => label !== "Created By")).toEqual(["Created", "Launched", "Voter Count", "Vote Count"]);
+    expect(fields.map(([label]) => label).filter((label) => label !== "Created By")).toEqual(["Created", "Go Live date", "Voter Count", "Vote Count"]); // TWEAK302
     expect(fields.slice(-2)).toEqual([["Voter Count", "1"], ["Vote Count", "2"]]);
     expect(card.querySelector(".card-counts-panel")).toBeNull();
   });
@@ -1403,12 +1406,12 @@ describe("the read-only face", () => {
       );
       const p = await open();
       // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-      expect(whenOf(p, "Awaiting")).toBe("Voting starts as soon as your poll is approved and continues until you end it.");
-      expect(whenOf(p, "Waiting")).toMatch(/^Voting starts (Sun|Mon|Tue|Wed|Thu|Fri|Sat), .+ at .+ and continues until you end it\.$/);
-      expect(whenOf(p, "Running")).toBe("Voting has started and continues until you end it.");
+      expect(whenOf(p, "Awaiting")).toBe('Voting starts as soon as your poll is approved and continues until you "End voting".');
+      expect(whenOf(p, "Waiting")).toMatch(/^Voting starts (Sun|Mon|Tue|Wed|Thu|Fri|Sat), .+ at .+ and continues until you "End voting"\.$/);
+      expect(whenOf(p, "Running")).toBe('Voting has started and continues until you "End voting".');
       expect(whenOf(p, "Finished")).toMatch(/^Voting ended (Sun|Mon|Tue|Wed|Thu|Fri|Sat), .+ at .+\.$/);
       expect(whenOf(p, "Archived")).toMatch(/^Voting ended (Sun|Mon|Tue|Wed|Thu|Fri|Sat), .+ at .+\.$/);
-      expect(whenOf(p, "Being edited")).toBe("Voting has started and continues until you end it.");
+      expect(whenOf(p, "Being edited")).toBe('Voting has started and continues until you "End voting".');
     });
 
     it("words an unpublished poll's plans in the wizard", async () => {
@@ -1417,7 +1420,7 @@ describe("the read-only face", () => {
       for (let i = 0; i < 5; i++) await next(p);
       await pick(p, "ends", "none");
       expect(wizardCard(p).querySelector(".wizard-summary-when")!.textContent).toBe(
-        'Voting starts after "Go Live" and continues until you end it.'
+        'Voting starts after "Go Live" and continues until you "End voting".'
       );
     });
   });
@@ -1444,15 +1447,15 @@ describe("an existing poll in the wizard", () => {
     const p = await open();
     for (const title of ["Awaiting", "Archived", "Locked"]) expect(linkTexts(cardWith(p, title)), title).toEqual([]);
     const scheduled = linkTexts(cardWith(p, "Scheduled"));
-    expect(scheduled.slice(0, 3)).toEqual(["Scheduled", "Sub", "Public Poll"]);
+    expect(scheduled.slice(0, 3)).toEqual(["Scheduled", "Sub", "Everyone on CrowdPoll"]); // TWEAK301
     expect(scheduled).toContain("Choice 1, Choice 2");
     expect(scheduled).toContain("one choice");
-    expect(scheduled).toContain("continues until you end it");
+    expect(scheduled).toContain('continues until you "End voting"');
     expect(scheduled.some((t) => / at /.test(t!) && !t!.startsWith("on "))).toBe(true);
     // EDITING-POLL-AVAILABLE C1/C4: on an ever-voted poll the choices (the merge),
     // the one-way choice mode and the vote mutability stay changeable, so their
     // parts link in UPDATE too.
-    expect(linkTexts(cardWith(p, "Running"))).toEqual(["Running", "Sub", "Choice 1, Choice 2", "one choice", "their vote is final", "continues until you end it"]);
+    expect(linkTexts(cardWith(p, "Running"))).toEqual(["Running", "Sub", "Choice 1, Choice 2", "one choice", "their vote is final", 'continues until you "End voting"']);
     expect(linkTexts(cardWith(p, "Finished"))).toEqual(["Finished", "Sub", "Choice 1, Choice 2", "one choice", "their vote is final"]);
   });
 
@@ -2648,7 +2651,7 @@ describe("link preview message in Step 1", () => {
     expect(button.getAttribute("aria-label")).toBe("Copy the link to your poll");
     expect(who.lastElementChild).toBe(button);
     expect(who.textContent!.replace("Copy poll link", "").trim())
-      .toBe("Anyone you send the link to can vote. Votes are anonymous."); // TWEAK298
+      .toBe("Anyone you send the link to can vote in and view your poll."); // TWEAK301
     button.click();
     await p.settle();
     expect(clipboardText).toMatch(/^http:\/\/localhost\/\?PID=/);
@@ -2741,7 +2744,7 @@ describe("link preview message in Step 1", () => {
     const who = line.parentElement!;
     expect(who.classList.contains("wizard-summary-who")).toBe(true);
     expect(who.textContent!.replace(/\s*Copy poll link\s*/, " ").trim())
-      .toBe("Anyone you send the link to can vote. Votes are anonymous. " + SENTENCE + "."); // TWEAK298
+      .toBe("Anyone you send the link to can vote in and view your poll. " + SENTENCE + "."); // TWEAK301
     // TWEAK245: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Right after the sharing sentence.
     expect(line.previousElementSibling!.classList.contains("wizard-summary-copy-link")).toBe(true);
     expect(withCard.querySelector(".wizard-summary-invitation-message")).toBeNull();

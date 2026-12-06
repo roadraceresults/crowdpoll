@@ -427,7 +427,8 @@ or update, whatever the `Run Tests` box says.
   clarification questions — implement it at once: record it, release the lock and run *Accept* (Question 2) on
   that tweak in the same turn, as if the developer had typed "Tweak". Do not stop, print the status summary or a
   prompt line, or ask for confirmation in between; the developer never has to type "Tweak" or "Accept" for a
-  single recommendation. When there are options or questions, stop and wait for the developer.
+  single recommendation. *Accept* then goes on to the next tweak that matches the criteria, and so on, until none
+  is left (see Question 2, step 7). When there are options or questions, stop and wait for the developer.
 - Questions 1 and 3 never change the code or the artifacts; only *Accept* does (including the one that
   follows a single recommendation). Question 1 never changes the tweak file except to add clarification
   questions or a recommendation.
@@ -484,13 +485,22 @@ Applied TWEAK### (<title>): <one-line description of the change>
 Remaining open tweaks: 2
 ```
 
-7. **Continue with the next tweak**: once the tweak is checked off and its lock released, run *Next*
-   (Question 1) automatically, exactly as if the developer had typed it — it takes its own lock, shows the next
-   open tweak with its recommendation (recording it in `TWEAKS_FILE`) or its clarification questions, and
-   — when that is a single recommendation — applies it in turn, so the run carries on tweak by tweak until a tweak
-   offers options or asks questions, a tweak's tests fail, or no open tweak remains. When no open tweak remains,
-   it prints the *All tweaks resolved* message instead. If *Accept* stopped without checking the tweak off (failing tests, options to
-   choose, questions to answer), do not continue.
+7. **Continue with the next tweak — the run.** Once the tweak is checked off and its lock released, run *Next*
+   (Question 1) automatically, in the same turn, exactly as if the developer had typed it. It re-reads
+   `TWEAKS_FILE` (so a box the developer ticked meanwhile counts), takes its own lock, and picks the next tweak
+   that matches the criteria — open and `Ready for Implementation` — shows its recommendation (recording it in
+   `TWEAKS_FILE`) and, when that is a single recommendation, applies it in turn. Keep going, tweak after tweak,
+   with no prompt line, status summary or confirmation in between, until one of these stops the run:
+   - **no tweak matches the criteria any more** — print the *All tweaks resolved* message when no tweak is open,
+     else the *No TWEAKs are [X] Ready for Implementation* list (Question 1);
+   - a tweak raises **clarification questions** — write and ask them as Question 1 does;
+   - a tweak has **options** to choose between — present them as Question 1 does;
+   - a tweak's **tests fail** (only when its `Run Tests` box is ticked) — report the failure; the tweak stays open.
+
+   This holds however the run started: *Next*/`x`, *Accept*, a picked number or a `TWEAK###` jump. If *Accept*
+   stopped without checking the tweak off, do not continue. When the run stops, log one line,
+   `Applied in this run: TWEAK012, TWEAK015, TWEAK016` (omit it when none was applied), then print the status summary
+   once.
 
 ### Question 3 — "I resolved it" / "We resolved it" 
 
@@ -564,8 +574,9 @@ Template added: TWEAK13, TWEAK14 — at the end of <tweaks_file_directory>/<twea
 - **One tweak at a time.** The first three questions always act on the first open tweak marked
   `Ready for Implementation`, and each tweak is recommended,
   recorded, applied and checked off before the next is read; do not skip ahead unless the developer names a
-  different tweak explicitly (`TWEAK###`). A tweak with a single recommendation is applied without waiting; one
-  with options or clarification questions always stops the run for the developer.
+  different tweak explicitly (`TWEAK###`). A tweak with a single recommendation is applied without waiting, and
+  the run then moves on to the next matching tweak by itself until none is left; one with options or
+  clarification questions, or failing tests, always stops the run for the developer.
 - **Surgical changes.** Every changed line traces to the tweak that motivated it. No refactoring of adjacent
   code and no cleanup. A comment may cite the tweak's id, following the codebase's existing habit and the
   tweak-id exception to Constitution Principle VI; such a comment must also name the spec folder where the tweak

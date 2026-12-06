@@ -808,7 +808,7 @@
       } else {
         opening = ["Voting starts ", "after your poll is approved", "startAt"];   // AWAITING APPROVAL, REJECTED
       }
-      const closing = end ? [" and ends ", whenText(end), "endAt"] : [" and ", "continues until you end it", "endAt"];
+      const closing = end ? [" and ends ", whenText(end), "endAt"] : [" and ", 'continues until you "End voting"', "endAt"]; // TWEAK301
       return [opening, closing];
     }
 
@@ -975,7 +975,6 @@
       const section = el("section", "wizard-summary");
       section.setAttribute("aria-label", "Settings summary");
       const who = s.who;
-      const kind = who === "public" ? "Public Poll" : "Private Poll";
       const title = s.title.trim();
       const subtitle = s.subtitle.trim();
       // On the phone layout the wizard's own summary is the title and subtitle alone, as
@@ -1007,16 +1006,17 @@
       who1.classList.add("wizard-summary-who");
       // TWEAK298: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A link poll's line is its sharing sentence, then
       // whether votes are anonymous; it does not say "Your poll is a Private Poll".
-      const anonymity = () => part(s.showVoters ? "Users can see who voted for what." : "Votes are anonymous.", 1, "pollVisibility");
-      if (who !== "link") who1.append("Your poll is a ", part(kind, 1, "pollVisibility"), ". ");
+      // TWEAK301: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No "Your poll is a … Poll."
+      // and no "Votes are anonymous.": only a poll that shows its voters says so.
+      const anonymity = () => part("Users can see who voted for what.", 1, "pollVisibility");
       // An invitation poll says whether votes are anonymous before how the poll is shared (TWEAK03).
-      if (who === "invite") who1.append(anonymity(), " ");
+      if (who === "invite" && s.showVoters) who1.append(anonymity(), " ");
       // The two private wordings belong to the sharing mode, which a voted Private
       // poll may still switch, so they stay tappable when the visibility is frozen.
       const hasLinkMessage = s.hasLinkPreviewMessage !== undefined ? s.hasLinkPreviewMessage : hasVisibleText(s.linkPreviewMessageHtml);
       if (who === "link") {
-        who1.append(part("Anyone you send the link to", 1, "pollSharingMode"), " can vote.");
-        who1.append(" ", anonymity()); // TWEAK298
+        who1.append(part("Anyone you send the link to", 1, "pollSharingMode"), " can vote in and view your poll."); // TWEAK301
+        if (s.showVoters) who1.append(" ", anonymity()); // TWEAK298
         // TWEAK239: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Copy poll link follows the sharing sentence, in the line.
         if (part === readOnlyPart && current.canCopyLink) who1.append(" ", copyLinkButton());
         // The link preview message belongs to the link, so its sentence ends the sharing paragraph.
@@ -1026,9 +1026,9 @@
           who1.append(" ", linkMessage);
         }
       } else if (who === "invite") {
-        who1.append(part("Only people you invite", 1, "pollSharingMode"), " by email can vote.");
+        who1.append(part("Only people you invite", 1, "pollSharingMode"), " by email can vote in or view your poll."); // TWEAK301
       } else {
-        who1.append(part("Everyone on CrowdPoll", 1, "pollVisibility"), " can find it and vote.");
+        who1.append(part("Everyone on CrowdPoll", 1, "pollVisibility"), " can vote in and view your poll."); // TWEAK301
       }
       const hasMessage = s.hasInvitationMessage !== undefined ? s.hasInvitationMessage : hasVisibleText(s.invitationMessageHtml);
       if (who === "invite" && hasMessage) {
@@ -1763,7 +1763,7 @@
 
     function buildChoicesBar() {
       const bar = el("div", "notes-editor-bar");
-      const heading = el("h3", "notes-editor-heading", "Choices");
+      // TWEAK308: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No "Choices" heading: the step heading names it.
       const actions = el("div", "notes-editor-actions");
       // TWEAK299: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No Cancel: Done (or leaving the step) keeps the list.
       const done = el("button", "notes-editor-done", "Done");
@@ -1774,7 +1774,7 @@
         focusChoicesLink();
       });
       actions.append(done);
-      bar.append(heading, actions);
+      bar.append(actions);
       return bar;
     }
 

@@ -270,7 +270,7 @@
   const resultRows = new Map();
   let openPid = null;
   const RESULT_HEADING = ["title", "subtitle"];
-  const RESULT_FACTS = ["visibility", "state", "creator", "voters"];
+  const RESULT_FACTS = ["state", "visibility", "creator", "voters"]; // TWEAK307: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 
   function resultTitle(poll) {
     return (poll.title || "").trim() || "(untitled)";
@@ -278,8 +278,8 @@
 
   function resultVisibility(poll) {
     // TWEAK273: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-    if (poll.pollVisibility !== "Private Poll") return "Open to everybody";
-    return poll.pollSharingMode === "Invitation Only" ? "Open to people you invite" : "Open to those who have been sent the link";
+    if (poll.pollVisibility !== "Private Poll") return "Everyone on CrowdPoll";
+    return poll.pollSharingMode === "Invitation Only" ? "Invitation only" : "Shared link";
   }
 
   function resultCreated(poll) {
@@ -287,11 +287,10 @@
     return new Date(poll.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   }
 
+  // TWEAK306: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Only the user's own polls are listed.
   function resultCreator(poll) {
-    const creator = poll.createdByName || poll.createdByEmail || "";
     const created = resultCreated(poll);
-    if (!creator) return created && "Created on " + created;
-    return "Created by: " + creator + (created && " on " + created);
+    return created && "Created on " + created;
   }
 
   function resultVoters(poll) {

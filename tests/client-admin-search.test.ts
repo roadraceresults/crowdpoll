@@ -328,7 +328,7 @@ describe("the read-only card's Created By field", () => {
   const dateLabels = (p: BrowserPage, card: Element) => Array.from(card.querySelectorAll(".card-dates-panel .card-field-label")).map((el) => el.textContent!.trim());
   const dateValues = (p: BrowserPage, card: Element) => Array.from(card.querySelectorAll(".card-dates-panel .card-field-value")).map((el) => el.textContent!.trim());
 
-  it("shows the creator above Created and Launched as <username> (<email>)", async () => {
+  it("shows the creator above Created and Go Live date as <username> (<email>)", async () => {
     await polls(ctx).deleteMany({});
     const owner = await forgeSession(ctx, "card-owner@example.com");
     const poll = makePoll({ title: "Owned card", pollState: "OPEN" });
@@ -336,11 +336,11 @@ describe("the read-only card's Created By field", () => {
     await ctx.db.updateTable("polls").set({ created_by_id: owner.userId, created_by_name: "Olive Owner" }).where("id", "=", poll._id).execute();
     const page = await openAdmin();
     const card = page.document.querySelector("#pollList .poll-admin-card")!;
-    expect(dateLabels(page, card)).toEqual(["Created By", "Created", "Launched"]);
+    expect(dateLabels(page, card)).toEqual(["Created By", "Created", "Go Live date"]); // TWEAK302
     expect(dateValues(page, card)[0]).toBe("Olive Owner (card-owner@example.com)");
   });
 
-  it("marks another creator's poll Not your poll, and leaves the logged-in administrator's own poll unmarked", async () => {
+  it("shows no Not your poll chip on another creator's poll or the administrator's own (TWEAK302)", async () => {
     await polls(ctx).deleteMany({});
     const owner = await forgeSession(ctx, "card-other@example.com");
     const theirs = makePoll({ title: "Their card", pollState: "OPEN" });
@@ -354,7 +354,7 @@ describe("the read-only card's Created By field", () => {
       if (row.getAttribute("aria-expanded") !== "true") row.click();
       return page.document.querySelector(`#pollList .poll-admin-card[data-pid="${pid}"] .card-dates-panel .not-your-poll-chip`);
     };
-    expect(chip(theirs._id)?.textContent).toBe("Not your poll");
+    expect(chip(theirs._id)).toBeNull(); // TWEAK302
     expect(chip(mine._id)).toBeNull();
   });
 
@@ -363,7 +363,7 @@ describe("the read-only card's Created By field", () => {
     await polls(ctx).insertOne(makePoll({ title: "Ownerless card", pollState: "OPEN" }));
     const page = await openAdmin();
     const card = page.document.querySelector("#pollList .poll-admin-card")!;
-    expect(dateLabels(page, card)).toEqual(["Created", "Launched"]);
+    expect(dateLabels(page, card)).toEqual(["Created", "Go Live date"]); // TWEAK302
   });
 });
 
@@ -564,7 +564,7 @@ describe("the search results list", () => {
       expect(classes(row.firstElementChild!)).toEqual(["admin-result-heading", "admin-result-facts"]);
       expect(classes(row.querySelector(".admin-result-heading")!)).toEqual(["admin-result-title", "admin-result-subtitle"]);
       expect(classes(row.querySelector(".admin-result-facts")!)).toEqual([
-        "admin-result-visibility", "admin-result-state", "admin-result-creator", "admin-result-voters"
+        "admin-result-state", "admin-result-visibility", "admin-result-creator", "admin-result-voters" // TWEAK307
       ]);
       expect(row.lastElementChild!.getAttribute("aria-hidden")).toBe("true");
     }
@@ -573,9 +573,9 @@ describe("the search results list", () => {
     const cells = (result: HTMLElement) =>
       Array.from(result.querySelectorAll(".admin-result-heading > span, .admin-result-facts > span")).map((cell) => cell.textContent);
     expect(results(page).map(cells)).toEqual([
-      ["Kettle with a name", "", "Public", "OPEN", `Created by: Olive Owner on ${date(named)}`, (1204).toLocaleString() + " voters"],
-      ["(untitled)", "kettle spare", "Private (shared link)", "CLOSED", `Created by: row-owner@example.com on ${date(emailOnly)}`, "1 voter"],
-      ["Kettle alone", "", "Public", "OPEN", `Created on ${date(ownerless)}`, "0 voters"]
+      ["Kettle with a name", "", "OPEN", "Everyone on CrowdPoll", `Created by: Olive Owner on ${date(named)}`, (1204).toLocaleString() + " voters"],
+      ["(untitled)", "kettle spare", "CLOSED", "Shared link", `Created by: row-owner@example.com on ${date(emailOnly)}`, "1 voter"],
+      ["Kettle alone", "", "OPEN", "Everyone on CrowdPoll", `Created on ${date(ownerless)}`, "0 voters"]
     ]);
     expect(results(page).map((result) => result.querySelector(".admin-result-row")!.getAttribute("title"))).toEqual(["Kettle with a name", "(untitled)", "Kettle alone"]);
   });
@@ -643,7 +643,7 @@ describe("the search results list", () => {
     await search(page, { q: "kettle" });
     expect(results(page).length).toBe(2);
     expect(inviteeRequests()).toBe(before);
-    expect(resultOf(page, "Kettle by invitation").querySelector(".admin-result-visibility")!.textContent).toBe("Private (invitation)");
+    expect(resultOf(page, "Kettle by invitation").querySelector(".admin-result-visibility")!.textContent).toBe("Invitation only"); // TWEAK304
     await clickRow(page, "Kettle by invitation");
     expect(inviteeRequests()).toBeGreaterThan(before);
   });

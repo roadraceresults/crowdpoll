@@ -267,15 +267,15 @@
   const resultRows = new Map();
   let openPid = null;
   const RESULT_HEADING = ["title", "subtitle"];
-  const RESULT_FACTS = ["visibility", "state", "creator", "voters"];
+  const RESULT_FACTS = ["state", "visibility", "creator", "voters"]; // TWEAK307: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 
   function resultTitle(poll) {
     return (poll.title || "").trim() || "(untitled)";
   }
 
   function resultVisibility(poll) {
-    if (poll.pollVisibility !== "Private Poll") return "Public";
-    return poll.pollSharingMode === "Invitation Only" ? "Private (invitation)" : "Private (shared link)";
+    if (poll.pollVisibility !== "Private Poll") return "Everyone on CrowdPoll";
+    return poll.pollSharingMode === "Invitation Only" ? "Invitation only" : "Shared link";
   }
 
   function resultCreated(poll) {

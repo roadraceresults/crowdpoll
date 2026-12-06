@@ -222,7 +222,7 @@
   }
 
   function formatLaunched(value) {
-    return value ? new Date(value).toLocaleString() : "not launched";
+    return value ? new Date(value).toLocaleString() : "not Live"; // TWEAK302: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   }
 
   function toLocalInputValue(isoString) {
@@ -814,7 +814,7 @@
       } else {
         opening = ["Voting starts ", "as soon as your poll is approved", "startAt"];   // AWAITING APPROVAL, REJECTED
       }
-      const closing = end ? [" and ends ", whenText(end), "endAt"] : [" and ", "continues until you end it", "endAt"];
+      const closing = end ? [" and ends ", whenText(end), "endAt"] : [" and ", 'continues until you "End voting"', "endAt"]; // TWEAK301
       return [opening, closing];
     }
 
@@ -981,7 +981,6 @@
       const section = el("section", "wizard-summary");
       section.setAttribute("aria-label", "Settings summary");
       const who = s.who;
-      const kind = who === "public" ? "Public Poll" : "Private Poll";
       const title = s.title.trim();
       const subtitle = s.subtitle.trim();
       // On the phone layout the wizard's own summary is the title and subtitle alone, as
@@ -1013,16 +1012,17 @@
       who1.classList.add("wizard-summary-who");
       // TWEAK298: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A link poll's line is its sharing sentence, then
       // whether votes are anonymous; it does not say "Your poll is a Private Poll".
-      const anonymity = () => part(s.showVoters ? "Users can see who voted for what." : "Votes are anonymous.", 1, "pollVisibility");
-      if (who !== "link") who1.append("Your poll is a ", part(kind, 1, "pollVisibility"), ". ");
+      // TWEAK301: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No "Your poll is a … Poll."
+      // and no "Votes are anonymous.": only a poll that shows its voters says so.
+      const anonymity = () => part("Users can see who voted for what.", 1, "pollVisibility");
       // An invitation poll says whether votes are anonymous before how the poll is shared (TWEAK03).
-      if (who === "invite") who1.append(anonymity(), " ");
+      if (who === "invite" && s.showVoters) who1.append(anonymity(), " ");
       // The two private wordings belong to the sharing mode, which a voted Private
       // poll may still switch, so they stay tappable when the visibility is frozen.
       const hasLinkMessage = s.hasLinkPreviewMessage !== undefined ? s.hasLinkPreviewMessage : hasVisibleText(s.linkPreviewMessageHtml);
       if (who === "link") {
-        who1.append(part("Anyone you send the link to", 1, "pollSharingMode"), " can vote.");
-        who1.append(" ", anonymity()); // TWEAK298
+        who1.append(part("Anyone you send the link to", 1, "pollSharingMode"), " can vote in and view your poll."); // TWEAK301
+        if (s.showVoters) who1.append(" ", anonymity()); // TWEAK298
         // TWEAK245: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Copy poll link follows the sharing sentence, in the line.
         if (part === readOnlyPart && current.canCopyLink) who1.append(" ", copyLinkButton());
         // The link preview message belongs to the link, so its sentence ends the sharing paragraph.
@@ -1032,9 +1032,9 @@
           who1.append(" ", linkMessage);
         }
       } else if (who === "invite") {
-        who1.append(part("Only people you invite", 1, "pollSharingMode"), " by email can vote.");
+        who1.append(part("Only people you invite", 1, "pollSharingMode"), " by email can vote in or view your poll."); // TWEAK301
       } else {
-        who1.append(part("Everyone on CrowdPoll", 1, "pollVisibility"), " can find it and vote.");
+        who1.append(part("Everyone on CrowdPoll", 1, "pollVisibility"), " can vote in and view your poll."); // TWEAK301
       }
       const hasMessage = s.hasInvitationMessage !== undefined ? s.hasInvitationMessage : hasVisibleText(s.invitationMessageHtml);
       if (who === "invite" && hasMessage) {
@@ -1724,7 +1724,7 @@
 
     function buildChoicesBar() {
       const bar = el("div", "notes-editor-bar");
-      const heading = el("h3", "notes-editor-heading", "Choices");
+      // TWEAK308: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No "Choices" heading: the step heading names it.
       const actions = el("div", "notes-editor-actions");
       // TWEAK299: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No Cancel: Done (or leaving the step) keeps the list.
       const done = el("button", "notes-editor-done", "Done");
@@ -1735,7 +1735,7 @@
         focusChoicesLink();
       });
       actions.append(done);
-      bar.append(heading, actions);
+      bar.append(actions);
       return bar;
     }
 
@@ -2787,7 +2787,7 @@
       btn.type = "button";
       btn.disabled = !enabled;
       // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-      const titles = { "OPEN": "Start voting on your poll", "CLOSED": "End voting on your poll", "ARCHIVED": "Archive your poll" };
+      const titles = { "OPEN": "Start voting on your poll", "CLOSED": "End voting on your poll", "ARCHIVED": "Hide your poll" }; // TWEAK302: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       btn.title = enabled ? titles[target]
                           : label + " is not available while " +
                             (STATE_WORDS[current.pollState] ? STATE_WORDS[current.pollState][1] : current.pollState) + ".";
@@ -2938,15 +2938,11 @@
         // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
         stateButton("OPEN", "Start voting", current.canOpen),
         stateButton("CLOSED", "End voting", current.canClose),
-        stateButton("ARCHIVED", "Archive", current.canArchive)
+        stateButton("ARCHIVED", "Hide poll", current.canArchive) // TWEAK302: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       );
       const creator = createdByText(current);
       const createdBy = creator ? readOnlyField("Created By", creator) : null;
-      if (createdBy && current.ownPoll === false) {
-        createdBy.classList.add("card-field--not-own");
-        createdBy.appendChild(el("span", "not-your-poll-chip", "Not your poll"));
-      }
-      const launched = readOnlyField("Launched", formatLaunched(current.launchedAt));
+      const launched = readOnlyField("Go Live date", formatLaunched(current.launchedAt)); // TWEAK302: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       if (!current.launchedAt) launched.querySelector(".card-field-value").classList.add("admin-date-absent");
       const voted = [readOnlyField("Voter Count", String(current.voteCount ?? 0))];
       // On a multiple-choice poll the voters and the votes cast differ, so both show.

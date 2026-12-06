@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261129-003702-VOTING-FACE-INSTRUCTIONS` |
 | Tweak file created | 2026-11-29 18:48 |
-| Last updated | 2026-12-06 01:20 |
+| Last updated | 2026-12-06 15:12 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -1440,13 +1440,17 @@ Implemented as recommended.
 
 2026-12-04 13:50  
 
-## TWEAK241 <short title here>  
+## TWEAK241 Opened Bottom Row Hides Its Card  
 [ ] Ready for Implementation  
-[ ] Resolved  
+[-] Resolved (accepted as-is)  
 [ ] Run Tests  
 
 
 ![alt text](image-150.png)  
+
+### ACCEPTED RECOMMENDATION
+
+Resolution: accepted as-is by the developer (2026-12-06 13:05)  
 
 
 ## TWEAK242 Opened Row Scrolls To Top  
@@ -2386,9 +2390,9 @@ Implemented as recommended.
 
 2026-12-05 09:56  
 
-## TWEAK264 <short title here>  
+## TWEAK264 Poll State Is Label  
 [ ] Ready for Implementation  
-[ ] Resolved  
+[-] Resolved (accepted as-is)  
 [ ] Run Tests  
 
 Regular users  
@@ -2398,9 +2402,14 @@ all devices:
 
 ![alt text](image-172.png)
 
-## TWEAK265 <short title here>  
+### ACCEPTED RECOMMENDATION
+
+Resolution: accepted as-is by the developer (2026-12-06 13:06)  
+
+
+## TWEAK265 Final Step Publish Wording  
 [ ] Ready for Implementation  
-[ ] Resolved  
+[-] Resolved (accepted as-is)  
 [ ] Run Tests  
 
 All devices
@@ -2414,9 +2423,14 @@ change it to:
 
 ![alt text](image-173.png)
 
-## TWEAK266 <short title here>  
+### ACCEPTED RECOMMENDATION
+
+Resolution: accepted as-is by the developer (2026-12-06 13:06)  
+
+
+## TWEAK266 Initialized State Reads Completing Poll Setup  
 [ ] Ready for Implementation  
-[ ] Resolved  
+[-] Resolved (accepted as-is)  
 [ ] Run Tests  
 
 Regular users  
@@ -2431,6 +2445,11 @@ Change the mapping from
 INITIALIZED -> Waiting to "Go Live"  
 To:
 INITIALIZED -> Completing Poll Setup  
+
+### ACCEPTED RECOMMENDATION
+
+Resolution: accepted as-is by the developer (2026-12-06 13:07)  
+
 
 ## TWEAK267 Where State Words Are Used  
 [x] Ready for Implementation  
@@ -4029,9 +4048,9 @@ On every device, for every user type, on `/manage` and `/admin`, Step 3:
 
 2026-12-06 01:20  
 
-## TWEAK301 <short title here>  
+## TWEAK301 Shorter Summary Sharing Sentences  
 [ ] Ready for Implementation  
-[ ] Resolved  
+[X] Resolved  
 [ ] Run Tests  
 
 For all devices  
@@ -4064,38 +4083,401 @@ Change:
 to:  
 "Anyone you send the link to can vote in and view your poll."  
 
+### RECOMMENDATION
 
+In `buildSummary` and `whenParts` of `src/public/manageCard.js` and `src/public/adminCard.js`:  
+- drop the "Your poll is a Public/Private Poll." sentence (and the unused `kind`);  
+- drop "Votes are anonymous.";  
+  "Users can see who voted for what." stays, shown only when voters are shown.  
+- public: "Everyone on CrowdPoll can vote in and view your poll."  
+- invite: "Only people you invite by email can vote in or view your poll."  
+- link: "Anyone you send the link to can vote in and view your poll."  
+- no end date: "… and continues until you "End voting"."  
+  The "Poll has no end date" radio's own support text is not Summary Text and stays.  
 
+Tests (written, not run): `tests/client-admin-wizard.test.ts` summary and when-line expectations.  
+Artifacts: FR-163, V192, T316, `README.md`.  
+2026-12-06 12:11
 
-## TWEAK302 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageCard.js` and `src/public/adminCard.js`.  
+- Tests: `tests/client-admin-wizard.test.ts` updated (who-line wordings for link, invite with and without voters shown, public;  
+  the open-ended when line;  
+  the linked parts, where "Everyone on CrowdPoll" now follows the subtitle);  
+  tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-163, `contracts/ui.md` V192, `tasks.md` T316, `README.md`.  
+2026-12-06 12:11
+
+## TWEAK302 Admin Card Worded As On Manage  
+[x] Ready for Implementation  
+[X] Resolved  
 [ ] Run Tests  
 
 For Admin users  
 all devices:  
 
+Change:  
+"Launched"  
+to   
+"Go Live date"  
+the same as for regular users.  
+
+Change"  
+"Archive" button 
+to:  
+"Hide poll" button  
+same as for regular users.  
+
+No need for the "Not your poll" chip, since the user name is already displayed there.
+
+![alt text](image-211.png)
+
+### RECOMMENDATION
+
+In `renderReadOnly` of `src/public/adminCard.js`, as `manageCard.js` already does:  
+- "Launched" → "Go Live date", and `formatLaunched` reads "not Live" (not "not launched") before the poll goes live;  
+- the "Archive" state button → "Hide poll", its tooltip "Archive your poll" → "Hide your poll";  
+- drop the "Not your poll" chip and the `card-field--not-own` class from the Created By line.  
+  The chip's CSS rules stay, unused, since `tests/phone-sheets.test.ts` pins them.  
+- The confirmation dialog ("Archive this poll?") and the actions menu are not named in the tweak and stay as they are.  
+
+Tests (written, not run): `tests/client-admin-wizard.test.ts`, `tests/client-admin-creator.test.ts`, `tests/client-admin-search.test.ts`, `tests/client-home.test.ts`.  
+Artifacts: FR-164, V193, T317, `README.md`.  
+2026-12-06 12:12
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/adminCard.js`.  
+- Tests updated:  
+  - `tests/client-admin-wizard.test.ts`: the state buttons and the date labels;  
+  - `tests/client-admin-creator.test.ts`: the /admin source now has "Hide poll", "Go Live date", "not Live", "Hide your poll" and no "Not your poll";  
+  - `tests/client-admin-search.test.ts`: the date labels, and no chip on either poll;  
+  - `tests/client-home.test.ts`: "Go Live date" and "not Live".  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-164, `contracts/ui.md` V193, `tasks.md` T317, `README.md`.  
+2026-12-06 12:12
+
+## TWEAK303 Who May Vote Wording In The Poll Rows  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I changed some working in  
+manageList.js  
+adminList.js  
+in:  
+function resultVisibility(poll)
+
+### RECOMMENDATION
+
+Keep the developer's wording in `resultVisibility()` of `src/public/manageList.js` and `src/public/adminList.js` as written:  
+- public: "Anybody may vote in and view this poll";  
+- invitation only: "Only people you invite may vote in or view this poll";  
+- shared by link: "Only people who have been sent the link may vote in or view this poll".  
+
+Bring the rest into line with it:  
+- `tests/client-admin-creator.test.ts` (the /manage row wordings) and `tests/client-admin-search.test.ts` (the /admin row cells and the invitation row);  
+  written, not run.  
+- `README.md` *Poll rows*;  
+- FR-165, V194, T318.  
+2026-12-06 13:19
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended;  
+the developer's code in `src/public/manageList.js` and `src/public/adminList.js` is unchanged.  
+- Tests updated: `tests/client-admin-creator.test.ts` (three /manage wordings), `tests/client-admin-search.test.ts` (three /admin row cells and the invitation row).  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- Artifacts: `spec.md` FR-165, `contracts/ui.md` V194, `tasks.md` T318, `README.md`.  
+2026-12-06 13:19
 
 
-## TWEAK303 <short title here>  
+## TWEAK304 Shorter Private Poll Row Wording  
+[ ] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I again updated the wording in  
+manageList.js  
+adminList.js  
+in:  
+function resultVisibility(poll)
+
+### RECOMMENDATION
+
+Keep the developer's wording in `resultVisibility()` of `src/public/manageList.js` and `src/public/adminList.js` as written:  
+- public: "Anybody may vote in and view this poll" (unchanged);  
+- invitation only: "Invitation only";  
+- shared by link: "Shared link".  
+
+Bring the rest into line with it:  
+- `tests/client-admin-creator.test.ts` and `tests/client-admin-search.test.ts`;  
+  written, not run.  
+- `README.md` *Poll rows*;  
+- FR-166, V195, T319.  
+2026-12-06 13:29
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended;  
+the developer's code in `src/public/manageList.js` and `src/public/adminList.js` is unchanged.  
+- Tests updated: `tests/client-admin-creator.test.ts` (the two private /manage wordings), `tests/client-admin-search.test.ts` (the shared-link row cell and the invitation row).  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- Artifacts: `spec.md` FR-166, `contracts/ui.md` V195, `tasks.md` T319, `README.md`.  
+2026-12-06 13:29
+
+
+## TWEAK305 Everyone On CrowdPoll Row Wording  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I again updated the wording in  
+manageList.js  
+adminList.js  
+in:  
+function resultVisibility(poll)
+
+### RECOMMENDATION
+
+Keep the developer's wording in `resultVisibility()` of `src/public/manageList.js` and `src/public/adminList.js` as written:  
+- public: "Everyone on CrowdPoll";  
+- invitation only: "Invitation only" (unchanged);  
+- shared by link: "Shared link" (unchanged).  
+
+Bring the rest into line with it:  
+- `tests/client-admin-creator.test.ts` and `tests/client-admin-search.test.ts`;  
+  written, not run.  
+- `README.md` *Poll rows*;  
+- FR-167, V196, T320.  
+2026-12-06 13:31
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended;  
+the developer's code in `src/public/manageList.js` and `src/public/adminList.js` is unchanged.  
+- Tests updated: `tests/client-admin-creator.test.ts` (the public /manage wording), `tests/client-admin-search.test.ts` (the two public /admin row cells).  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- Artifacts: `spec.md` FR-167, `contracts/ui.md` V196, `tasks.md` T320, `README.md`.  
+2026-12-06 13:31
+
+
+## TWEAK306 Created On Date In The Manage Poll Rows  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For regular users  
+all devices  
+In Poll Management,  
+on the zebre-striped Poll list  
+change:  
+"Created by: username on datatime"  
+to: 
+"Created on datatime"  
+
+since only the current user's polls are listed.
+
+![alt text](image-213.png)
+
+![alt text](image-212.png)
+
+### RECOMMENDATION
+
+In `resultCreator()` of `src/public/manageList.js` (the `/manage` Poll list, which lists only the user's own polls):  
+return "Created on <date>" alone, dropping "Created by: <user name> on";  
+a poll with no creation date shows nothing there, as before.  
+`adminList.js` keeps "Created by: … on <date>", since administrators see other creators' polls.  
+
+Tests (written, not run): a new test in `tests/client-admin-creator.test.ts` that every /manage row's creator cell starts "Created on" and has no "Created by".  
+Artifacts: FR-168, V197, T321, `README.md` *Poll rows*.  
+2026-12-06 13:36
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageList.js`.  
+- Test added: `tests/client-admin-creator.test.ts` "says only Created on <date> in each row of /manage, with no creator (TWEAK306)".  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-168, `contracts/ui.md` V197, `tasks.md` T321, `README.md`.  
+2026-12-06 13:36
+
+
+## TWEAK307 Poll State Before Visibility In The Rows  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Swap the order of 
+Poll State and Visibility
+
+![alt text](image-214.png)
+
+### RECOMMENDATION
+
+Swap the first two row facts in `RESULT_FACTS` of `src/public/manageList.js` and `src/public/adminList.js`:  
+`["state", "visibility", "creator", "voters"]`, so a row reads e.g. "Poll setup incomplete • Shared link • Created on … • 0 voters".  
+Both lists, as with TWEAK303–305, so `/manage` and `/admin` rows stay alike;  
+the bullets are positional CSS (`:not(:first-child)::before`), so no stylesheet changes.  
+
+Tests (written, not run): `tests/client-admin-search.test.ts` (cell classes and cell texts in the new order) and a new `/manage` order test in `tests/client-admin-creator.test.ts`.  
+Artifacts: FR-169, V198, T322, `README.md` *Poll rows*.  
+2026-12-06 13:39
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageList.js` and `src/public/adminList.js`.  
+- Tests: `tests/client-admin-search.test.ts` updated;  
+  `tests/client-admin-creator.test.ts` "puts the poll state before who may vote in each row of /manage (TWEAK307)" added.  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-169, `contracts/ui.md` V198, `tasks.md` T322, `README.md`.  
+2026-12-06 13:39
+
+
+## TWEAK308 No Choices Label Above The Open List  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Remove the label "Choices"  
+as shown in this image:  
+![alt text](image-215.png)
+
+### RECOMMENDATION
+
+In `buildChoicesBar()` of `src/public/manageCard.js` and `src/public/adminCard.js`, drop the `h3.notes-editor-heading` "Choices";  
+the bar keeps only Done.  
+Since the bar is `justify-content:space-between`, add `.poll-admin-card .m3-field--choices .notes-editor-actions{ margin-left:auto; }` to `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css` so Done stays at the right;  
+the notes editors' bars, which keep their headings, are unaffected.  
+The textarea keeps its accessible name "Choices".  
+
+Tests (written, not run): `tests/client-admin-choices-field.test.ts` — no heading in the open list's bar, the bar reads only "Done", and the new CSS rule on both sheets.  
+Artifacts: FR-170, V199, T323.  
+2026-12-06 13:43
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageCard.js`, `src/public/adminCard.js`, `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`.  
+- Tests updated: `tests/client-admin-choices-field.test.ts` (the open-list test and the CSS test).  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-170, `contracts/ui.md` V199, `tasks.md` T323;  
+  `README.md` did not mention the heading.  
+2026-12-06 13:43
+
+
+## TWEAK309 Can A Hidden Poll Be Un-Hidden  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Recently, I changed the friendly name of "ARCHIVED" to  
+"Hidden"  
+and the button to "Hide Poll".  
+
+However, since it is actually Archived and not just Hidden,  
+the rule is that an Archived Poll can not be Unarchived.
+
+What would be the implications of allowing an Archived/Hidden poll to be Unarchived/Un-hidden?  
+
+Is this just a rule we made, or is there something inherent in the system that prevents an Archived/Hidden poll from being Unarchived/Un-hidden?
+
+### RECOMMENDATION
+
+**Answer:** It is a rule we made, not a limit of the system.  
+ARCHIVED is a row's `poll_state` like any other;  
+nothing is deleted when a poll is archived, and the votes, vote history, choices, invitations and counters all stay.  
+The rule is FR-050 of `specs/011-SIMPLIFY-POLL-STATES` ("refuse every state change on an archived poll"), enforced in one place, `src/polls/service.ts` (the 409 "This poll is archived and cannot be changed.").  
+
+What already depends on "archived is final", and would have to be decided if it were reversible:  
+- **Favorites are lost**: the daily sweep `removeExpiredBookmarks` (`src/polls/bookmarks.ts`) deletes every bookmark of an archived poll;  
+  an un-hidden poll would come back without them.  
+- **Archived polls can be deleted** (`DELETABLE_STATES` in `src/polls/store.ts`), CLOSED ones cannot;  
+  that is how a voted poll is ever deleted (SC-012).  
+- **They vanish everywhere but Poll Administration**: off every tab, the creator's included (`src/polls/userPolls.ts`), out of search (`src/polls/access.ts` `INDEXABLE_STATES`), the shared link answers as a deleted poll's (`src/polls/sharedLink.ts`).  
+  These are all read-time checks, so they would come back by themselves on un-hiding;  
+  the search index follows through the outbox on the state change.  
+- **No editing** (`SESSION_BLOCKED_STATES`) and invitations count it as closed;  
+  both would simply follow the new state.  
+- Duplicating an archived poll is the documented way to re-run it (`src/polls/service.ts`), and stays.  
+
+**Option A — Keep it final (recommended).**  
+Leave the code alone;  
+keep "Hide poll" as the label, since to every voter the poll is hidden, and the confirmation dialog already says "This cannot be undone.".  
+- Pros: no change;  
+  matches the spec (FR-050) and the delete rule;  
+  Favorites behaviour stays consistent.  
+- Cons: a creator who hides by mistake can only duplicate the poll.  
+
+**Option B — Allow Un-hide (ARCHIVED → CLOSED).**  
+Add an "Un-hide poll" state button and menu item on `/manage` and `/admin`;  
+allow ARCHIVED → CLOSED only (not straight to OPEN) in `src/polls/service.ts`;  
+drop "This cannot be undone." from the dialog;  
+stop the bookmark sweep removing archived polls' Favorites (or accept they are lost);  
+amend FR-050 and add tests.  
+- Pros: a mistaken hide is recoverable with its results and votes intact.  
+- Cons: a server rule and a feature spec change;  
+  an archived poll is deletable but a closed one is not, so a poll could flip between deletable and not;  
+  the Favorites sweep needs a decision.  
+
+**Option C — Keep it final, and say "Archive" again.**  
+Return the button, dialog and state word to "Archive"/"Archived", since the poll is archived, not merely hidden.  
+- Pros: the word matches what the system does.  
+- Cons: undoes TWEAK255/TWEAK296/TWEAK302's wording.  
+
+Recommended: Option A.  
+2026-12-06 15:07
+
+### ACCEPTED RECOMMENDATION
+
+Option A — an archived ("Hidden") poll stays final.  
+No code, test or artifact change: FR-050 (`specs/011-SIMPLIFY-POLL-STATES`) and the 409 refusal in `src/polls/service.ts` stand, and "Hide poll" with "This cannot be undone." stays as the wording.  
+No test was written, since nothing a test can observe changed;  
+the refusal is already covered by `tests/polls-state-machine.test.ts` ("T088: archiving is terminal") and `tests/poll-lifecycle-e2e.test.ts` ("G: … is terminal").  
+2026-12-06 15:12
+
+
+## TWEAK310 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK304 <short title here>  
+## TWEAK311 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK305 <short title here>  
+## TWEAK312 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK306 <short title here>  
+## TWEAK313 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK314 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK315 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK316 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  

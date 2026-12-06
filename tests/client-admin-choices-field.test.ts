@@ -202,6 +202,8 @@ describe("U13: the Choices field", () => {
       expect(box(p)!.value).toBe(labels(7).map((c) => c.label).join("\n"));
       expect(p.document.activeElement).toBe(box(p));
       expect(Array.from(wizardCard(p).querySelectorAll(".notes-editor-bar button")).map((b) => b.textContent)).toEqual(["Done"]);
+      expect(wizardCard(p).querySelector(".m3-field--choices .notes-editor-heading")).toBeNull(); // TWEAK308
+      expect(wizardCard(p).querySelector(".m3-field--choices .notes-editor-bar")!.textContent).toBe("Done");
     });
   }
 
@@ -254,6 +256,7 @@ describe("U13: the Choices field", () => {
       expect(css, sheet).toContain("font-style:italic;");
       expect(css, sheet).toMatch(/\.wizard-choices-lines\{\s*flex:1;\s*min-width:0;\s*overflow-wrap:anywhere;\s*\}/); // TWEAK300: wraps, no ellipsis
       expect(css, sheet).toContain("border-top:1px solid var(--md-sys-color-on-surface);");
+      expect(css, sheet).toContain(".poll-admin-card .m3-field--choices .notes-editor-actions{ margin-left:auto; }"); // TWEAK308
     }
   });
 

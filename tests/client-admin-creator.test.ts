@@ -489,9 +489,33 @@ describe("poll states in words on Manage Your Polls (TWEAK253)", () => {
     const visibility = (title: string) => Array.from(p.document.querySelectorAll<HTMLElement>("#pollList .admin-result"))
       .find((result) => result.querySelector(".admin-result-title")!.textContent === title)!
       .querySelector(".admin-result-visibility")!.textContent;
-    expect(visibility("Own 1")).toBe("Open to everybody");
-    expect(visibility("Own 2")).toBe("Open to those who have been sent the link");
-    expect(visibility("Own 3")).toBe("Open to people you invite");
+    expect(visibility("Own 1")).toBe("Everyone on CrowdPoll"); // TWEAK305
+    expect(visibility("Own 2")).toBe("Shared link"); // TWEAK304
+    expect(visibility("Own 3")).toBe("Invitation only"); // TWEAK304
+  });
+
+  // TWEAK306: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("says only Created on <date> in each row of /manage, with no creator (TWEAK306)", async () => {
+    const creator = await forgeSession(ctx, "creator-row-created@example.com");
+    await seedOwned(creator.userId, 2);
+    const p = await openManage(creator.cookie);
+    const cells = Array.from(p.document.querySelectorAll<HTMLElement>("#pollList .admin-result .admin-result-creator")).map((cell) => cell.textContent!);
+    expect(cells.length).toBeGreaterThan(0);
+    for (const text of cells) {
+      expect(text).toMatch(/^Created on .+/);
+      expect(text).not.toContain("Created by");
+    }
+  });
+
+  // TWEAK307: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("puts the poll state before who may vote in each row of /manage (TWEAK307)", async () => {
+    const creator = await forgeSession(ctx, "creator-row-order@example.com");
+    await seedOwned(creator.userId, 1);
+    const p = await openManage(creator.cookie);
+    const facts = p.document.querySelector("#pollList .admin-result .admin-result-facts")!;
+    expect(Array.from(facts.children).map((cell) => cell.className)).toEqual([
+      "admin-result-state", "admin-result-visibility", "admin-result-creator", "admin-result-voters"
+    ]);
   });
 
   // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Administrators read the same state words.
@@ -556,7 +580,7 @@ describe("poll states in words on Manage Your Polls (TWEAK253)", () => {
 
 // TWEAK255: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("the state buttons and the Go Live date on Manage Your Polls (TWEAK255)", () => {
-  it("names the buttons Start voting, End voting and Hide Poll, and Launched Go Live date, on /manage only", async () => {
+  it("names the buttons Start voting, End voting and Hide poll, and Launched Go Live date, on /manage and /admin (TWEAK302)", async () => {
     const creator = await forgeSession(ctx, "creator-state-buttons@example.com");
     await seedOwned(creator.userId, 1);
     const p = await openManage(creator.cookie);
@@ -567,8 +591,11 @@ describe("the state buttons and the Go Live date on Manage Your Polls (TWEAK255)
     expect(manage).toContain(': "not Live";');
     expect(manage).toContain('menuItem("Hide Poll", "Hide Poll: " + current.title');
     const admin = readFileSync(path.resolve("src/public/adminCard.js"), "utf8");
-    expect(admin).toContain('stateButton("ARCHIVED", "Archive", current.canArchive)');
-    expect(admin).toContain('readOnlyField("Launched", formatLaunched(current.launchedAt))');
+    expect(admin).toContain('stateButton("ARCHIVED", "Hide poll", current.canArchive)'); // TWEAK302
+    expect(admin).toContain('readOnlyField("Go Live date", formatLaunched(current.launchedAt))');
+    expect(admin).toContain(': "not Live";');
+    expect(admin).toContain('"ARCHIVED": "Hide your poll"');
+    expect(admin).not.toContain("Not your poll");
   });
 });
 

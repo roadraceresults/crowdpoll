@@ -789,6 +789,7 @@
   color:var(--md-sys-color-on-surface);
 }
 .poll-admin-card .notes-editor-actions{ display:flex; gap:4px; }
+.poll-admin-card .m3-field--choices .notes-editor-actions{ margin-left:auto; } /* TWEAK308: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Done stays at the right */
 .poll-admin-card .notes-editor-actions button,
 .poll-admin-card .notes-editor-mark{
   min-width:48px;

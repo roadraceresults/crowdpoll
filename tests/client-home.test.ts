@@ -1017,10 +1017,10 @@ describe("the date fields on an admin card", () => {
           el.querySelector(".card-field-label")!.textContent,
           el.querySelector(".card-field-value")!.textContent
         ]);
-      expect((await fieldsOf("Running")).map((f) => f[0])).toEqual(["Created", "Launched"]);
+      expect((await fieldsOf("Running")).map((f) => f[0])).toEqual(["Created", "Go Live date"]); // TWEAK302
       expect((await fieldsOf("Running"))[1]![1]).toBe(new Date(launchedAt).toLocaleString());
-      expect((await fieldsOf("Finished"))[1]![1]).toBe("not launched");
-      expect((await fieldsOf("Waiting"))[1]![1]).toBe("not launched");
+      expect((await fieldsOf("Finished"))[1]![1]).toBe("not Live");
+      expect((await fieldsOf("Waiting"))[1]![1]).toBe("not Live");
       // The start and end are the Settings Summary's when-line now
       // (client-admin-wizard.test.ts covers its wording in each state).
       expect((await cardOf("Running")).querySelector(".wizard-summary-when")!.textContent).toMatch(/^Voting (has )?started/); // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.

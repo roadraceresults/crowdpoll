@@ -294,10 +294,10 @@ delivery network.
 - **Poll cards** — the admin page (`/admin`) lists each poll as a row (see *Poll rows* below); opening a row
   shows the poll's card: its state and actions,
   a panel with Open, Close and Archive, who created it (`Created By: <username> (<email>)`) and the dates it was created and launched, a panel of
-  counts, and a **Settings Summary** — a few plain sentences describing the poll ("Your poll is
-  a Public Poll. Everyone on CrowdPoll can find it and vote."; an invitation poll's anonymity
-  sentence comes before the sharing sentence, and a link poll's line is "Anyone you send the link to can vote. Votes
-  are anonymous."). The underlined parts of the summary are links that
+  counts, and a **Settings Summary** — a few plain sentences describing the poll ("Everyone on
+  CrowdPoll can vote in and view your poll."; "Users can see who voted for what." appears only when voters are shown,
+  before an invitation poll's sharing sentence and after a link poll's "Anyone you send the link to can vote in and
+  view your poll."; an open-ended poll "continues until you "End voting""). The underlined parts of the summary are links that
   open the setting they describe. An *Anyone you send the link to* poll's summary ends with a small
   **Copy poll link** button, the one place in the card's body to copy the link; Step 1 of the editor
   has none, so a copied link always previews the poll as it was last saved.
@@ -314,8 +314,8 @@ delivery network.
   **Expand query form**.
 - **Poll rows** — every admin view, and the list a poll creator sees, shows one compact row per poll in one frame
   that looks like a card (up to 840 px wide), with every second row shaded. A row has two lines: the title and
-  subtitle, then **Public**, **Private (invitation)** or **Private (shared link)** (on `/manage`: *Open to everybody*, *Open to people you invite*, *Open to those who have been sent the link*), the state with no label ("OPEN"), "Created by:
-  <user name, else email> on <date>" and the number of voters. In the Search view a line above the list says how
+  subtitle, then the state with no label ("OPEN"), who may vote, the same on `/manage` and `/admin`: *Everyone on CrowdPoll*, *Invitation only* or *Shared link*, "Created by:
+  <user name, else email> on <date>" (on `/manage`, which lists only your own polls, "Created on <date>") and the number of voters. In the Search view a line above the list says how
   many polls matched ("12 polls match."). Click a row, or press Enter or Space on it, to open that poll's card under
   it; click it again to close it. One card is open at a time, and a list with a single poll opens it for you. The
   list keeps itself current without opening, closing or moving anything. While you edit a poll, the rows, the view
@@ -407,8 +407,8 @@ whatever is stored for their account.
   *Waiting for voting to start*, *Voting has started*, *Voting has ended* and *Hidden* (ARCHIVED), in the rows, the cards
   and the search dialog's *Poll State* field; voting starts and ends rather than opens and closes, everywhere
   (*Voting starts …, and ends …*, *Voting ended …* on a closed poll's card). The state buttons read **Start voting**,
-  **End voting** and **Hide poll** (**Archive** on `/admin`),
-  and the card's Launched date reads *Go Live date* (*not Live* before it).
+  **End voting** and **Hide poll**,
+  and the card's Launched date reads *Go Live date* (*not Live* before it), on `/manage` and `/admin` alike.
   A new poll starts with no title (its Title field says *enter your new poll title*) and is published only once it has one.
   Your new poll starts as *Anyone you send the link to* (an administrator's starts public).
   Re-attempting a rejected poll's review stays with administrators; edit and
