@@ -213,7 +213,7 @@ describe("with the list on", () => {
         .send({ email: "other-listed@example.org" });
       expect(res.status).toBe(200);
       expect(ctx.sent.length).toBe(before + 1);
-      expect(ctx.sent.at(-1)!.subject).toBe("Finish creating your CrowdPoll account");
+      expect(ctx.sent.at(-1)!.subject).toBe("Finish creating your CrowdPoll.vote account");
     });
 
     it("lets an administrator who is not listed log in", async () => {

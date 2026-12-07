@@ -293,7 +293,7 @@ describe("The site favicon (FR-010)", () => {
   it("the cookie banner names the session cookie and the login security cookie", () => {
     const app = readFileSync(path.resolve("src/public/app.js"), "utf8");
     expect(app).toContain("strictly necessary session cookie");
-    expect(app).toContain("short-lived security cookie while a login link is waiting to be used");
+    expect(app).toContain("short-lived security cookie while a log in email's code or link is waiting to be used");
   });
 
   it("og-logo.svg is the brand logo with its speech bubble, under the favicon's file rules", () => {

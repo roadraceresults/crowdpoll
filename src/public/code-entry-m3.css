@@ -1,0 +1,97 @@
+/* Material 3 layer for the verification code entry on the login pages (LOGIN-VERIFICATION-CODE, contracts/ui.md C19).
+   Four outlined boxes in a row (TWEAK02), with the one real input laid over them, transparent: the boxes show its characters.
+   https://m3.material.io/components/text-fields/specs */
+
+.code-entry{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  margin:12px 0 4px;
+  font-family:var(--crowdpoll-branding-labels-font);
+}
+
+.code-entry .code-entry-field{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:max-content;
+  max-width:100%;
+}
+
+.code-entry .code-entry-boxes{
+  display:flex;
+  gap:8px;
+}
+
+.code-entry .code-entry-box{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  width:44px;
+  height:52px;
+  border:1px solid var(--md-sys-color-outline);
+  border-radius:var(--md-sys-shape-corner-small);
+  background:transparent;
+  color:var(--md-sys-color-on-surface);
+  font-size:var(--md-sys-typescale-headline-small-size);
+  line-height:var(--md-sys-typescale-headline-small-line-height);
+  font-weight:500;
+  font-variant-numeric:tabular-nums;
+}
+
+/* The box at the caret, while the field has focus: the card's control colour, as a focused M3 text field (3:1 on the card in both schemes, devScripts/COLOR-CONTRAST.md). */
+.code-entry .code-entry-box.is-current{
+  border:2px solid var(--crowdpoll-color-control-on-card);
+}
+
+/* Higher than the card's own text-field rules, which would draw an underline. */
+.card-shell-body .code-entry .code-entry-field input.code-entry-input,
+.card-shell-body .code-entry .code-entry-field input.code-entry-input:focus,
+.card-shell-body .code-entry .code-entry-field input.code-entry-input:focus-visible{
+  position:absolute;
+  inset:0 auto 0 0;
+  width:calc(4 * 44px + 3 * 8px);
+  height:100%;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  outline:none;
+  color:transparent;
+  caret-color:transparent;
+  font-size:var(--md-sys-typescale-headline-small-size);
+  letter-spacing:40px;
+  cursor:text;
+}
+
+.code-entry .code-entry-input::selection{ background:transparent; }
+
+.code-entry .code-entry-busy{
+  font-size:var(--md-sys-typescale-title-large-size);
+  line-height:1;
+}
+.code-entry .code-entry-busy[hidden]{ display:none; }
+
+.code-entry.is-busy .code-entry-box{
+  color:var(--md-sys-color-on-surface-variant);
+}
+
+/* TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The help text wraps within the four boxes. */
+.code-entry .code-entry-help{ margin:0; max-width:calc(4 * 44px + 3 * 8px); }
+
+.code-entry .code-entry-error{
+  margin:0;
+  color:var(--md-sys-color-error);
+}
+.code-entry .code-entry-error:empty{ display:none; }
+
+/* A phone: the boxes shrink with the card rather than push it wider. */
+@media (max-width:400px){
+  .code-entry .code-entry-boxes{ gap:6px; }
+  .code-entry .code-entry-box{ width:40px; height:48px; }
+  .card-shell-body .code-entry .code-entry-field input.code-entry-input{ width:calc(4 * 40px + 3 * 6px); }
+  .code-entry .code-entry-help{ max-width:calc(4 * 40px + 3 * 6px); } /* TWEAK05 */
+}

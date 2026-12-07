@@ -183,8 +183,11 @@
   .card-shell-face .poll-subtitle,
   .card-shell-face .card-shell-subtitle-line,
   .card-shell-face .card-shell-subtitle-note{
-    font-size:var(--md-sys-typescale-body-medium-size);
-    line-height:var(--md-sys-typescale-body-medium-line-height);
+    font-size:calc(var(--md-sys-typescale-body-medium-size)*.9);
+    line-height:calc(var(--md-sys-typescale-body-medium-line-height)*.8);
+    font-family:var(--crowdpoll-branding-poll-labels-font);
+    font-weight:calc(700);
+    letter-spacing:0.5px;
   }
   .card-shell-badge{ width:48px; height:48px; }
   .card-shell-badge svg{ width:24px; height:24px; }
@@ -206,8 +209,8 @@
   .card-shell-body input:is([type="text"], [type="email"]):not(.profile-current):not([name="homepage"]){
     min-height:64px;
     padding-block:0;
-    font-size:var(--md-sys-typescale-body-large-size);
-    line-height:var(--md-sys-typescale-body-large-line-height);
+    font-size:calc(var(--md-sys-typescale-body-large-size)*0.9);
+    line-height:calc(var(--md-sys-typescale-body-large-line-height)*1.2);
   }
   .card-shell-body #login-form input[type="email"]{ min-height:32px; }
   .card-shell-body label.checkbox,

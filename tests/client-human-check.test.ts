@@ -74,8 +74,8 @@ afterEach(() => {
 });
 
 const SCRIPTS = {
-  login: ["app.js", "cardShell.js", "humanCheck.js", "loginCard.js"],
-  create: ["app.js", "cardShell.js", "humanCheck.js", "createAccountCard.js"],
+  login: ["app.js", "cardShell.js", "humanCheck.js", "codeEntry.js", "loginCard.js"],
+  create: ["app.js", "cardShell.js", "humanCheck.js", "codeEntry.js", "createAccountCard.js"],
   invite: ["app.js", "cardShell.js", "humanCheck.js", "inviteCard.js"]
 };
 

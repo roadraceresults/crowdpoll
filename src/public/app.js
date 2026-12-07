@@ -563,7 +563,7 @@
     const text = document.createElement("span");
     text.textContent =
       "This app uses a strictly necessary session cookie to keep you logged in, " +
-      "and a short-lived security cookie while a login link is waiting to be used. " +
+      "and a short-lived security cookie while a log in email's code or link is waiting to be used. " +
       "No other cookies are set.";
 
     const button = document.createElement("button");

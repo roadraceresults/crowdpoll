@@ -20,7 +20,7 @@ afterEach(() => {
 
 const PAGES: [string, string[]][] = [
   ["index.html", ["app.js"]],
-  ["login.html", ["app.js", "cardShell.js", "loginCard.js"]],
+  ["login.html", ["app.js", "cardShell.js", "codeEntry.js", "loginCard.js"]],
   ["profile.html", ["app.js", "cardShell.js", "profileCard.js"]],
   ["privacy.html", ["app.js"]]
 ];

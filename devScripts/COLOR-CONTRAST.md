@@ -63,14 +63,14 @@ These colours are the brand: their values never change, in either scheme.
 | `--header-link` | `--header-paper` | 3 | both | the header's nav link and outlined button |
 | `--on-header-button` | `--header-button` | 4.5 | both | the header's filled button's text |
 | `--md-sys-color-on-surface-variant` | `--paper-raised` | 4.5 | both | radio and checkbox rings |
-| `--md-sys-color-outline` | `--paper-raised` | 3 | both | the admin search field's border |
+| `--md-sys-color-outline` | `--paper-raised` | 3 | both | the admin search field's border; the verification code boxes |
 | `--crowdpoll-color-on-light-control` | `--crowdpoll-color-light-control` | 4.5 | both | text on a tinted area: panels, dialogs, tables; the glyph on a filled icon button (Refresh, back arrow, phone vote bar) |
 | `--on-admin-row-alternate` | `--admin-row-alternate` | 4.5 | both | the text of every other admin result, and of an open one |
 | `--crowdpoll-color-on-alternate-control` | `--crowdpoll-color-alternate-control` | 4.5 | both | an open admin list row's text; an editing footer's Save |
 | `--crowdpoll-color-on-control` | `--crowdpoll-color-control` | 4.5 | both | a card's More choices, Show all and Show fewer button |
 | `--crowdpoll-color-on-alternate-control-medium` | `--crowdpoll-color-alternate-control-medium` | 4.5 | both | an editing footer's Cancel (10.64:1) |
 | `--crowdpoll-color-on-alternate-control-dark` | `--crowdpoll-color-alternate-control-dark` | 4.5 | both | text on the dark tan (5.83:1), not yet used |
-| `--crowdpoll-color-control-on-card` | `--paper-raised` | 3 | both | the focus outline and green icons on a poll card |
+| `--crowdpoll-color-control-on-card` | `--paper-raised` | 3 | both | the focus outline and green icons on a poll card; the current verification code box |
 | `--crowdpoll-on-filled-button` | `--crowdpoll-filled-button` | 4.5 | both | every filled button's label (Cast, Save, Send, a card-shell action) |
 | `--header-search-icon-color` | `--header-search-icon-background` | 3 | both | the header's folded search magnifier |
 | `--crowdpoll-color-control` | `--admin-row-alternate` | 3 | both | the focus outline on an even or open admin row |

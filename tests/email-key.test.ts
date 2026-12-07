@@ -34,7 +34,7 @@ describe("one mailbox, one account (FR-024–FR-028)", () => {
     expect(await userEmails()).not.toContain("j.smith+polls@googlemail.com");
     expect(ctx.sent.length).toBe(before + 1);
     expect(ctx.sent.at(-1)!.to).toBe("jsmith@gmail.com");
-    expect(ctx.sent.at(-1)!.subject).toBe("Your CrowdPoll login link");
+    expect(ctx.sent.at(-1)!.subject).toBe("Your CrowdPoll.vote log in code");
   });
 
   it("drops plus-tags on every domain but keeps dots outside Gmail", async () => {
@@ -93,7 +93,7 @@ describe("one mailbox, one account (FR-024–FR-028)", () => {
         .send({ email, staySignedIn: false });
       expect(res.status).toBe(200);
       expect(ctx.sent.at(-1)!.to).toBe(email);
-      expect(ctx.sent.at(-1)!.subject).toBe("Your CrowdPoll login link");
+      expect(ctx.sent.at(-1)!.subject).toBe("Your CrowdPoll.vote log in code");
     }
   });
 });

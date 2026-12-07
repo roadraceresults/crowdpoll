@@ -10,6 +10,17 @@ export interface CreateAccountLink {
   stay: boolean;
 }
 
+/** The `verification` identifier of a create-account token's row. */
+export function createAccountIdentifier(token: string): string {
+  return PREFIX + hashToken(token);
+}
+
+/** Deletes a create-account row by identifier; false when another request already did. */
+export async function useCreateAccountRow(db: Db, identifier: string): Promise<boolean> {
+  const deleted = await db.deleteFrom("verification").where("identifier", "=", identifier).executeTakeFirst();
+  return Number(deleted.numDeletedRows) > 0;
+}
+
 /* The value must not start with `{"email":`, or supersedeLoginLinks would delete it. */
 function likeEmail(email: string): string {
   return `{"createAccount":${JSON.stringify(email).replace(/[\\%_]/g, "\\$&")}%`;
@@ -24,7 +35,7 @@ export async function issueCreateAccountToken(db: Db, link: CreateAccountLink, n
       .insertInto("verification")
       .values({
         id: randomUUID(),
-        identifier: PREFIX + hashToken(token),
+        identifier: createAccountIdentifier(token),
         value: JSON.stringify({ createAccount: link.email, pid: link.pid, stay: link.stay }),
         expiresAt: new Date(now.getTime() + LINK_EXPIRY_SECONDS * 1000),
         createdAt: now,
@@ -41,7 +52,7 @@ export async function findCreateAccountToken(db: Db, token: string, now: Date = 
   const row = await db
     .selectFrom("verification")
     .select("value")
-    .where("identifier", "=", PREFIX + hashToken(token))
+    .where("identifier", "=", createAccountIdentifier(token))
     .where("expiresAt", ">", now)
     .executeTakeFirst();
   if (!row) return null;
@@ -52,6 +63,5 @@ export async function findCreateAccountToken(db: Db, token: string, now: Date = 
 
 /** Uses the token up; false when another request already did. */
 export async function useCreateAccountToken(db: Db, token: string): Promise<boolean> {
-  const deleted = await db.deleteFrom("verification").where("identifier", "=", PREFIX + hashToken(token)).executeTakeFirst();
-  return Number(deleted.numDeletedRows) > 0;
+  return useCreateAccountRow(db, createAccountIdentifier(token));
 }

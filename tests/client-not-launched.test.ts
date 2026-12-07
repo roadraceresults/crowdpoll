@@ -21,7 +21,7 @@ describe("the not-launched notice", () => {
   it("shows on the Login card for ?error=not-launched (C2)", async () => {
     page = await openPage(ctx, "login.html", {
       url: "http://localhost/login?error=not-launched",
-      scripts: ["app.js", "cardShell.js", "loginCard.js"]
+      scripts: ["app.js", "cardShell.js", "codeEntry.js", "loginCard.js"]
     });
     await page.settle(100);
     const status = page.document.querySelector(".card-shell-status.error");
@@ -50,7 +50,7 @@ describe("the not-launched notice in oauth mode", () => {
   it("shows on the Login card after a refused social login (T033)", async () => {
     page = await openPage(oauthCtx, "login.html", {
       url: "http://localhost/login?error=not-launched",
-      scripts: ["app.js", "cardShell.js", "loginCard.js"]
+      scripts: ["app.js", "cardShell.js", "codeEntry.js", "loginCard.js"]
     });
     await page.settle(100);
     expect(page.document.querySelector(".card-shell-status.error")?.textContent).toBe(NOT_LAUNCHED_MESSAGE);
@@ -68,7 +68,7 @@ describe("the not-launched refusal of an emailed link (TWEAK221)", () => {
   });
 
   it("shows under the Email address field, not under the button, and goes when the address is edited", async () => {
-    page = await openPage(invitedOnly, "login.html", { url: "http://localhost/login", scripts: ["app.js", "cardShell.js", "loginCard.js"] });
+    page = await openPage(invitedOnly, "login.html", { url: "http://localhost/login", scripts: ["app.js", "cardShell.js", "codeEntry.js", "loginCard.js"] });
     await page.settle();
     const input = page.document.getElementById("email") as HTMLInputElement;
     input.value = "stranger@example.com";

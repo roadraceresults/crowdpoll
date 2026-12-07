@@ -45,6 +45,8 @@ export async function openPage(
     sessionStorage?: Record<string, string>;
     /** Runs against the window before the page's scripts, e.g. to install a browser API jsdom lacks. */
     beforeScripts?: (window: JSDOM["window"]) => void;
+    /** Keeps the cookies the app sets, as a browser would, and sends them back (e.g. `signin_binding`). */
+    keepCookies?: boolean;
   } = {}
 ): Promise<BrowserPage> {
   const html = readFileSync(path.join(publicDir, file), "utf8").replace(/<script[^>]*><\/script>/g, "");
@@ -57,6 +59,7 @@ export async function openPage(
   const { window } = dom;
   const requests: { method: string; url: string; headers: Record<string, string>; body?: unknown; status?: number }[] = [];
   const etags = new Map<string, { etag: string; body: string; status: number; headers: Record<string, string> }>();
+  const jar = new Map<string, string>();
 
   window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
@@ -66,12 +69,23 @@ export async function openPage(
     const record: { method: string; url: string; headers: Record<string, string>; body?: unknown; status?: number } = { method, url: pathname, headers: toHeaders(init), body };
     requests.push(record);
     let req = request(ctx.app)[method.toLowerCase() as "get" | "post" | "delete" | "patch"](pathname);
-    if (options.cookie) req = req.set("Cookie", options.cookie);
+    const cookie = [options.cookie, ...[...jar].map(([name, value]) => `${name}=${value}`)].filter(Boolean).join("; ");
+    if (cookie) req = req.set("Cookie", cookie);
     for (const [k, v] of Object.entries(toHeaders(init))) req = req.set(k, v);
     const cached = etags.get(pathname);
     if (cached && method === "GET") req = req.set("If-None-Match", cached.etag);
     if (init?.body) req = req.send(body);
     const res = await req;
+    if (options.keepCookies) {
+      for (const line of (res.headers["set-cookie"] as unknown as string[] | undefined) ?? []) {
+        const [pair = ""] = line.split(";");
+        const at = pair.indexOf("=");
+        const name = pair.slice(0, at).trim();
+        const value = pair.slice(at + 1);
+        if (!value || /;\s*Max-Age=0(?:;|$)/i.test(line)) jar.delete(name);
+        else jar.set(name, value);
+      }
+    }
     const headers = new Map(Object.entries(res.headers as Record<string, string>));
     let status = res.status;
     record.status = status;

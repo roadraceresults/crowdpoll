@@ -26,7 +26,25 @@ import { randomBytes } from "node:crypto";
 import { USERNAME_MAX } from "../auth/username.js";
 import { EMAIL_PATTERN, emailKey, emailKeyOf } from "../auth/emailKey.js";
 import { findSignInToken, useToken } from "../invitations/tokens.js";
-import { findCreateAccountToken, issueCreateAccountToken, useCreateAccountToken } from "../auth/createAccountLinks.js";
+import {
+  createAccountIdentifier,
+  findCreateAccountToken,
+  issueCreateAccountToken,
+  useCreateAccountRow,
+  useCreateAccountToken
+} from "../auth/createAccountLinks.js";
+import {
+  codeMatches,
+  normalizeLoginCode,
+  deleteLoginCode,
+  findLoginCode,
+  generateLoginCode,
+  recordWrongTry,
+  storeLoginCode,
+  supersedeLoginCodes,
+  MAX_CODE_TRIES,
+  type LoginCode
+} from "../auth/loginCodes.js";
 import { NOT_LAUNCHED, isAllowed, logRefusal } from "../auth/allowlist.js";
 import { sql } from "kysely";
 import { PRIVACY_UPDATED, TERMS_UPDATED, TERMS_VERSION } from "../legal/version.js";
@@ -80,6 +98,10 @@ function respondRateLimited(res: Response, nextAllowedAt: Date): void {
 
 const BINDING_COOKIE = "signin_binding";
 const INVALID_LINK = "This login link is invalid or has expired.";
+// contracts/api.md A3 rows 2 and 3.
+const CODE_EXPIRED = { error: "That code has expired. Send a new Log in email.", code: "code-expired" } as const;
+const WRONG_CODE = { error: "That code is not correct. Check the email and try again.", code: "wrong-code" } as const;
+const TERMS_CHANGED = "The Terms of Service or Privacy Policy have changed. Reload the page and accept them again.";
 
 function bindingCookie(value: string, maxAgeSeconds: number): string {
   return `${BINDING_COOKIE}=${value}; Path=/api/auth; Max-Age=${maxAgeSeconds}; HttpOnly; Secure; SameSite=Lax`;
@@ -206,13 +228,16 @@ export function createApiRouter(deps: ApiDeps): Router {
   ): Promise<void> {
     await supersedeLoginLinks(db, email);
     const binding = randomBytes(24).toString("base64url");
+    await supersedeLoginCodes(db, email, hashToken(binding));
+    // The email's code; sendMagicLink stores it beside the link's row (research R5).
+    const code = generateLoginCode();
     // Server-side call: controlled headers keep the library's CSRF/origin
     // checks out of play behind the deployment proxy.
     await auth.api.signInMagicLink({
       body: {
         email,
         callbackURL: "/",
-        metadata: { origin: requestOrigin(req), stay, bind: hashToken(binding), ...(pid ? { pid } : {}), ...(pid && tab ? { tab } : {}) }
+        metadata: { origin: requestOrigin(req), stay, bind: hashToken(binding), code, ...(pid ? { pid } : {}), ...(pid && tab ? { tab } : {}) }
       },
       headers: new Headers()
     });
@@ -264,6 +289,22 @@ export function createApiRouter(deps: ApiDeps): Router {
       });
       return;
     }
+    await finishCreateAccount(req, res, { ...link, tab: parseTab(req.body?.tab) }, account, "link", () => useCreateAccountToken(db, token));
+  }
+
+  /**
+   * The end of creating an account, shared by the emailed link and the emailed code (research R9): rate limit,
+   * allowlist, use the create-account row up, create the account unless the address gained one meanwhile, record the
+   * agreement, log in.
+   */
+  async function finishCreateAccount(
+    req: Request,
+    res: Response,
+    link: { email: string; pid: string | null; stay: boolean; tab: TabName | null },
+    account: { id: string; email: string } | undefined,
+    via: "link" | "code",
+    useLink: () => Promise<boolean>
+  ): Promise<void> {
     const limit = await consumeRateLimit(auth, RATE_LIMITED.createAccount, req.ip ?? "", config);
     if (limit.limited) {
       console.log(`[auth] Create-account rate limit hit for client ${maskIp(req.ip)}`);
@@ -275,9 +316,14 @@ export function createApiRouter(deps: ApiDeps): Router {
       res.status(403).json(NOT_LAUNCHED);
       return;
     }
-    if (!(await useCreateAccountToken(db, token))) {
-      console.log("[auth] Create-account link refused (invalid, expired, used, or superseded)");
-      res.status(400).json({ error: INVALID_LINK, code: "invalid-link" });
+    if (!(await useLink())) {
+      if (via === "link") {
+        console.log("[auth] Create-account link refused (invalid, expired, used, or superseded)");
+        res.status(400).json({ error: INVALID_LINK, code: "invalid-link" });
+      } else {
+        console.log("[auth] Code refused (expired or used)");
+        res.status(400).json(CODE_EXPIRED);
+      }
       return;
     }
     if (!account) {
@@ -288,7 +334,7 @@ export function createApiRouter(deps: ApiDeps): Router {
     if (await sessions.getSession(req)) await sessions.endSession(req);
     let target: string | null = null;
     try {
-      target = await completeSignIn(req, res, await mintLoginToken(account?.email ?? link.email), link.stay, link.pid, parseTab(req.body?.tab));
+      target = await completeSignIn(req, res, await mintLoginToken(account?.email ?? link.email), link.stay, link.pid, link.tab);
     } catch {
       target = null;
     }
@@ -297,7 +343,7 @@ export function createApiRouter(deps: ApiDeps): Router {
       res.status(500).json({ error: "Something went wrong, please try again later" });
       return;
     }
-    console.log(`[auth] Account created from link for ${mailer.maskAddress(link.email)} (${account ? "existing account" : "new account"})`);
+    console.log(`[auth] Account created from ${via} for ${mailer.maskAddress(link.email)} (${account ? "existing account" : "new account"})`);
     res.json({ redirect: target });
   }
 
@@ -421,11 +467,29 @@ export function createApiRouter(deps: ApiDeps): Router {
         } else {
           // Never reveal whether an address is registered: identical response,
           // but the inbox gets a one-time link that creates the account instead.
+          // It carries a code too, bound to this browser like a login link's (research R11).
           const pid = parsePid(req.body?.pid);
+          const tab = parseTab(req.body?.tab);
+          const binding = randomBytes(24).toString("base64url");
+          await supersedeLoginCodes(db, email, hashToken(binding));
           const token = await issueCreateAccountToken(db, { email, pid, stay });
+          const code = generateLoginCode();
+          await storeLoginCode(db, config.betterAuthSecret, {
+            bindingHash: hashToken(binding),
+            code,
+            email,
+            kind: "create",
+            linkId: createAccountIdentifier(token),
+            stay,
+            pid,
+            tab: pid ? tab : null,
+            expiresAt: new Date(Date.now() + LINK_EXPIRY_SECONDS * 1000)
+          });
+          res.append("Set-Cookie", bindingCookie(binding, LINK_EXPIRY_SECONDS));
           await mailer.sendCreateAccountInvitation(
             email,
-            `${requestOrigin(req)}/create-account?token=${token}${pid ? `&${sharedLinkQuery(pid, req.body?.tab)}` : ""}`
+            `${requestOrigin(req)}/create-account?token=${token}${pid ? `&${sharedLinkQuery(pid, req.body?.tab)}` : ""}`,
+            code
           );
           console.log(`[auth] Login link requested for unknown address ${mailer.maskAddress(email)} — invitation sent`);
         }
@@ -594,6 +658,100 @@ export function createApiRouter(deps: ApiDeps): Router {
         return;
       }
       res.json({ redirect: target });
+    })
+  );
+
+  /** A correct code for an address with no account: the Create Account step, then the account (A3 rows 5–7). */
+  async function finishCodeForNewAddress(req: Request, res: Response, row: LoginCode): Promise<void> {
+    const account = await userByKey(row.email);
+    if (!account && req.body?.acceptedTerms !== true) {
+      // Nothing is used up: the step can be left, reloaded and finished with the same code (FR-027a).
+      res.json({ step: "create-account", email: mailer.maskAddress(row.email), termsVersion: TERMS_VERSION });
+      return;
+    }
+    if (!account && req.body?.termsVersion !== TERMS_VERSION) {
+      console.log("[legal] Create-account refused: terms not accepted");
+      res.status(400).json({ error: TERMS_CHANGED, code: "terms-required" });
+      return;
+    }
+    const link = { email: row.email, pid: row.pid, stay: row.stay, tab: parseTab(row.tab) };
+    await finishCreateAccount(req, res, link, account, "code", async () => {
+      const used = await useCreateAccountRow(db, row.linkId);
+      await deleteLoginCode(db, row.bindingHash);
+      return used;
+    });
+  }
+
+  // POST /api/auth/verify-code (A3): the emailed code, entered in the browser that asked for it.
+  router.post(
+    "/api/auth/verify-code",
+    nativeOnly,
+    wrap(async (req, res) => {
+      if (req.get("origin") !== requestOrigin(req)) {
+        console.log("[auth] Verify-code refused: foreign or missing Origin");
+        res.status(403).json({ error: "Forbidden" });
+        return;
+      }
+      const limit = await consumeRateLimit(auth, RATE_LIMITED.verifyCode, req.ip ?? "", config);
+      if (limit.limited) {
+        console.log(`[auth] Verify-code rate limit hit for client ${maskIp(req.ip)}`);
+        respondRateLimited(res, limit.nextAllowedAt);
+        return;
+      }
+      const binding = bindingFrom(req);
+      const row = await findLoginCode(db, binding ? hashToken(binding) : null);
+      if (!row) {
+        console.log("[auth] Code refused (expired or used)");
+        res.status(400).json(CODE_EXPIRED);
+        return;
+      }
+      const code = normalizeLoginCode(req.body?.code);
+      if (!codeMatches(config.betterAuthSecret, row, code)) {
+        const tries = await recordWrongTry(db, row.bindingHash);
+        console.log(`[auth] Wrong code (${tries} of ${MAX_CODE_TRIES})`);
+        res.status(400).json(WRONG_CODE);
+        return;
+      }
+      if (!isAllowed(row.email, config)) {
+        logRefusal("login", row.email);
+        res.status(403).json(NOT_LAUNCHED);
+        return;
+      }
+      if (row.kind === "create") {
+        await finishCodeForNewAddress(req, res, row);
+        return;
+      }
+      await deleteLoginCode(db, row.bindingHash);
+      // The link's own path from here: minting supersedes the emailed link, so it dies with the code (FR-013, FR-015).
+      let target: string | null = null;
+      try {
+        target = await completeSignIn(req, res, await mintLoginToken(row.email), row.stay, row.pid, parseTab(row.tab));
+      } catch {
+        target = null;
+      }
+      if (!target) {
+        console.log(`[auth] Code login could not be completed for ${mailer.maskAddress(row.email)}`);
+        res.status(500).json({ error: "Something went wrong, please try again later" });
+        return;
+      }
+      console.log(`[auth] Code accepted for ${mailer.maskAddress(row.email)}`);
+      res.json({ redirect: target });
+    })
+  );
+
+  // GET /api/auth/verify-code/pending (A4): lets a reloaded card show the code entry again (FR-025a).
+  router.get(
+    "/api/auth/verify-code/pending",
+    nativeOnly,
+    wrap(async (req, res) => {
+      res.setHeader("Cache-Control", "no-store");
+      const binding = bindingFrom(req);
+      const row = await findLoginCode(db, binding ? hashToken(binding) : null);
+      if (!row) {
+        res.status(404).json({ error: "No code is waiting." });
+        return;
+      }
+      res.json({ email: row.email });
     })
   );
 

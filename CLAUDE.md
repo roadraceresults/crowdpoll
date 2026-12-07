@@ -6,18 +6,17 @@ The full description, every earlier feature's decisions and the settings table a
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/20261129-003702-VOTING-FACE-INSTRUCTIONS/plan.md` (research R1–R17, `data-model.md` — the Voting Instruction
-tables and the ballot selection rules, nothing stored; the contract `contracts/ui.md` V1–V24 and the quickstart live
-alongside it).
-The requirements report is `requirements/20261129-003702-voting-face-instructions/requirements-report.md`: 24 findings, all
-resolved. Client-side except the add-choice refusal wording in `pollsApi.ts`.
+`specs/20261206-110940-LOGIN-VERIFICATION-CODE/plan.md` (research R1–R14, `data-model.md` — the verification code row,
+no migration; the contracts `contracts/api.md` A1–A5, `ui.md` C1–C19, `email.md` E1–E3 and the quickstart live alongside it).
+The requirements report is `requirements/20261206-110940-login-verification-code/requirements-report.md`: 16 findings, all
+resolved. Built on `origin/voting2` (R1).
 Decisions that are easy to get wrong:
-- **No `.vote-btn`**: a votable `.result-row` (role=button, "Vote: <label>") opens the ballot through `openBallot(id)`,
-  which keeps the old button's sign-in, editing, blocked and post-vote-hold checks (R2, R3, R9).
-- **The baseline is the recorded vote** (`myChoiceIds`): one `selectionChanged()` enables every Cast copy and decides
-  whether leaving opens the discard dialog; Discard restores the recorded vote; forced flips never ask (R5, R11).
-- **The Voting Instruction is built from DOM nodes**, never `innerHTML`, by `votingInstructionLines` (R6).
-- **`window.DiscardDialog.ask`** (`discardDialog.js`) serves both the card and the admin page; the admin dialog is unchanged (R10).
+- **A code row is keyed by the browser**, `login-code:<hashToken(signin_binding)>`, and its value starts `{"loginCode":`,
+  never `{"email":`, or `supersedeLoginLinks` deletes it (R3).
+- **Code and link share a fate through `linkId`**: a code is valid only while its link row exists; a correct code finishes
+  through `mintLoginToken` + `completeSignIn`, which supersedes the link (R4, R8).
+- **A new-account code is not used up by the Create Account step**, only by account creation (R9).
+- **Codes are never logged, put in a URL, subject or preheader**; stored as an HMAC with the auth secret (R6).
 <!-- SPECKIT END -->
 
 ## Project Overview

@@ -54,7 +54,7 @@ describe("the hidden homepage field on the emailing forms (C1)", () => {
   it("the login card carries it and sends its value", async () => {
     page = await openPage(ctx, "login.html", {
       url: "http://localhost/login",
-      scripts: ["app.js", "cardShell.js", "loginCard.js"]
+      scripts: ["app.js", "cardShell.js", "codeEntry.js", "loginCard.js"]
     });
     await page.settle(100);
     expectHidden(page);
@@ -66,7 +66,7 @@ describe("the hidden homepage field on the emailing forms (C1)", () => {
   it("the create-account card carries it and sends its value", async () => {
     page = await openPage(ctx, "create-account.html", {
       url: "http://localhost/create-account",
-      scripts: ["app.js", "cardShell.js", "createAccountCard.js"]
+      scripts: ["app.js", "cardShell.js", "codeEntry.js", "createAccountCard.js"]
     });
     await page.settle(100);
     const hidden = expectHidden(page);

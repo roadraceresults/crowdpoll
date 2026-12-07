@@ -52,7 +52,7 @@ const NEW_ADDRESS = { email: "j•••@gmail.com", hasAccount: false, termsVer
 function open(stub: Stub, createBodies: string[] = []): Promise<BrowserPage> {
   return openPage(ctx, "create-account.html", {
     url: "http://localhost/create-account?token=tok1",
-    scripts: ["app.js", "cardShell.js", "createAccountCard.js"],
+    scripts: ["app.js", "cardShell.js", "codeEntry.js", "createAccountCard.js"],
     beforeScripts: stubApi(stub, createBodies)
   });
 }

@@ -16,6 +16,8 @@ const ALLOWED_API = new Set([
   "POST /api/auth/request-login-link",
   "GET /api/auth/verify",
   "POST /api/auth/confirm-signin",
+  "POST /api/auth/verify-code",
+  "GET /api/auth/verify-code/pending",
   "GET /api/auth/link-info",
   "GET /api/invitations/link-info",
   "POST /api/invitations/redeem",

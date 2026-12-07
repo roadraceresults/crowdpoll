@@ -140,9 +140,9 @@
   box-sizing:border-box;
   width:18px;
   height:18px;
-  margin:11px;
+  margin:0px;
   border:2px solid var(--md-sys-color-on-surface-variant);
-  border-radius:2px;
+  border-radius:3px;
   background:transparent;
   cursor:pointer;
   transition:background-color 0.15s ease, border-color 0.15s ease;
@@ -274,7 +274,10 @@
 .card-shell-body .oauth-divider::after{
   content:"";
   flex:1 1 auto;
-  border-top:1px solid var(--md-sys-color-outline-variant);
+  /* TWEAK01: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. */
+  height:12px;
+  background:var(--md-sys-color-outline-variant);
+  border-radius:var(--md-sys-shape-corner-full);
 }
 :root[data-theme="dark"] .card-shell-body .oauth-google{ background:#131314; border-color:#8E918F; color:#E3E3E3; }
 :root[data-theme="dark"] .card-shell-body .oauth-microsoft{ background:#2F2F2F; border-color:#2F2F2F; color:#FFFFFF; }
@@ -381,7 +384,14 @@
    below the Stay logged in row that comes before the terms line (35px to 19px above, with the body's 14px kept; 25px to
    12px below). */
 /* TWEAK218: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. OR at 1.5 times its size, in the title font. */
-.card-shell-body .oauth-divider{ font-family:var(--crowdpoll-branding-title-font); font-size:1.5em; line-height:1.2; }
+.card-shell-body .oauth-divider{ font-family:var(--crowdpoll-branding-title-font); font-size:1.25em; line-height:1.2; }
+.card-shell-body .oauth-divider {
+    font-family: var(--crowdpoll-branding-title-font);
+    font-size: 1.25em;
+    line-height: .45;
+    font-style: italic;
+    font-weight: 450;
+}
 /* TWEAK224: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Half again: 19px to 10px above
    the Stay logged in row, 12px to 6px below; on a phone 26px to 13px above and 19px to 9px below. */
 .card-shell-body > label.checkbox:has(+ .login-terms-line){ margin-top:-6px; }
@@ -398,3 +408,44 @@
 
 /* TWEAK221: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The address's refusal under the Email address field's line, from its left edge. */
 .card-shell-body .login-field-error{ margin:4px 0 0; text-align:left; }
+
+/* TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+   The Log in card: no space between "We do not store passwords." and the Stay logged in row when that row opens the body
+   (the body's 14px top margin taken back). The Send Log in email action directly under the Email address field, full
+   width with round ends as the provider buttons (33px, 42px on a phone). After a send the slot is a grid: the status
+   line right-aligned under the field, then the four boxes on the left and Send again, round-ended at its own width,
+   on the right, centred on the boxes (52px; 48px under 400px). */
+.card-shell-signin .card-shell-body > label.checkbox:first-child:has(+ .login-terms-line){ margin-top:-14px; }
+#login-form .login-send{ display:flex; flex-direction:column; margin-top:6px; }
+#login-form .login-send .card-shell-action{ align-items:stretch; }
+.card-shell-face #login-form .login-send .card-shell-action .btn-primary{
+  width:100%;
+  height:33px;
+  padding:0 16px;
+  border-radius:var(--md-sys-shape-corner-full);
+}
+#login-form .login-send.has-code{
+  display:grid;
+  grid-template-columns:auto auto;
+  grid-template-areas:"status status" "entry button";
+  justify-content:space-between;
+  column-gap:12px;
+  row-gap:4px;
+}
+#login-form .login-send.has-code .card-shell-action{ display:contents; }
+#login-form .login-send.has-code .card-shell-status{ grid-area:status; text-align:right; }
+#login-form .login-send.has-code .code-entry{ grid-area:entry; margin:0; }
+.card-shell-face #login-form .login-send.has-code .card-shell-action .btn-primary{
+  grid-area:button;
+  align-self:start;
+  width:auto;
+  margin-top:calc((52px - 33px) / 2);
+  padding:0 24px;
+}
+@media (max-width:640px){
+  .card-shell-face #login-form .login-send .card-shell-action .btn-primary{ height:42px; }
+  .card-shell-face #login-form .login-send.has-code .card-shell-action .btn-primary{ margin-top:calc((52px - 42px) / 2); }
+}
+@media (max-width:400px){
+  .card-shell-face #login-form .login-send.has-code .card-shell-action .btn-primary{ margin-top:calc((48px - 42px) / 2); }
+}

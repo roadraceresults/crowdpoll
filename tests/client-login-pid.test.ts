@@ -18,9 +18,9 @@ afterEach(() => {
   page = null;
 });
 
-const login = (search: string) => openPage(ctx, "login.html", { url: `http://localhost/login${search}`, scripts: ["app.js", "cardShell.js", "loginCard.js"] });
+const login = (search: string) => openPage(ctx, "login.html", { url: `http://localhost/login${search}`, scripts: ["app.js", "cardShell.js", "codeEntry.js", "loginCard.js"] });
 const createAccount = (search: string) =>
-  openPage(ctx, "create-account.html", { url: `http://localhost/create-account${search}`, scripts: ["app.js", "cardShell.js", "createAccountCard.js"] });
+  openPage(ctx, "create-account.html", { url: `http://localhost/create-account${search}`, scripts: ["app.js", "cardShell.js", "codeEntry.js", "createAccountCard.js"] });
 
 async function sentBody(p: BrowserPage, form: string, path: string): Promise<Record<string, unknown>> {
   const sent: string[] = [];
@@ -89,7 +89,7 @@ describe("the login card with a shared poll link", () => {
     const oauth = await startTestContext({ ENV_SIGNIN_METHOD: "oauth", ENV_OAUTH_GOOGLE_CLIENT_ID: "google-client", ENV_OAUTH_GOOGLE_CLIENT_SECRET: "google-secret" });
     try {
       const pid = randomUUID();
-      page = await openPage(oauth, "login.html", { url: `http://localhost/login?PID=${pid}&tab=newest`, scripts: ["app.js", "cardShell.js", "loginCard.js"] });
+      page = await openPage(oauth, "login.html", { url: `http://localhost/login?PID=${pid}&tab=newest`, scripts: ["app.js", "cardShell.js", "codeEntry.js", "loginCard.js"] });
       await page.settle(100);
       const sent: string[] = [];
       const original = page.window.fetch;

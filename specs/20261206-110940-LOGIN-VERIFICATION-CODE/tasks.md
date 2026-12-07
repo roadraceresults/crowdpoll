@@ -1,0 +1,160 @@
+---
+
+description: "Task list for Log In With a Verification Code"
+---
+
+# Tasks: Log In With a Verification Code
+
+**Input**: Design documents from `specs/20261206-110940-LOGIN-VERIFICATION-CODE/`
+
+**Prerequisites**: plan.md, spec.md, research.md (R1–R14), data-model.md, contracts/api.md (A1–A5), contracts/ui.md
+(C1–C19), contracts/email.md (E1–E3), quickstart.md (Q1–Q16)
+
+**Tests**: included — the constitution (IV, VI) treats the suite as the definition of done, and research R14 names the
+suites. Within each story, write the tests first and see them fail.
+
+**Organization**: by user story. US2 (the emails) comes before US1 because the code must be in the email before it can
+be entered; both are P1.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an unfinished task)
+- **[Story]**: US1–US5 from spec.md
+
+---
+
+## Phase 1: Setup
+
+- [X] T001 Bring `origin/voting2` into `login-code` with `git merge --ff-only origin/voting2` (research R1), then run `npm test` and `npx tsc --noEmit` to record a green baseline; every later path and string is as on `voting2` (repository root)
+
+---
+
+## Phase 2: Foundational (blocks every story)
+
+**Purpose**: issue a code with every log in email and create-account email, stored as data-model.md describes.
+
+- [X] T002 [P] Write `tests/login-codes.test.ts`: `generateLoginCode` gives six digits (zero-padded); `storeLoginCode` writes identifier `login-code:<hashToken(binding)>` with a value starting `{"loginCode":` and no readable code; `findLoginCode` returns null when expired, when the `linkId` row is missing or expired, or after 5 tries; `codeMatches` is true only for the right code and binding; `recordWrongTry` increments under a row lock and deletes the row on the 5th; `supersedeLoginCodes` removes an address's rows and the binding's row; `supersedeLoginLinks` leaves code rows alone
+- [X] T003 Create `src/auth/loginCodes.ts` with `generateLoginCode` (`crypto.randomInt`), `loginCodeMac` (HMAC-SHA256 with the auth secret over `hashToken(binding) + ":" + code`, research R6), `storeLoginCode`, `supersedeLoginCodes` (LIKE on `{"loginCode":<JSON address>` escaped as `createAccountLinks.ts` does), `findLoginCode` (validity rules 1–3 of data-model.md), `codeMatches` (`timingSafeEqual`), `recordWrongTry` (transaction, `SELECT … FOR UPDATE`, delete at 5), `deleteLoginCode`; make T002 pass
+- [X] T004 [P] Add `createAccountIdentifier(token)` (the `create-account:` + `hashToken` identifier) and `useCreateAccountRow(db, identifier)` to `src/auth/createAccountLinks.ts`, reusing them inside the existing functions without changing their behaviour
+- [X] T005 In `src/auth/auth.ts`: `sendMagicLink` — when `metadata.code` and `metadata.bind` are strings, call `storeLoginCode` with `kind: "login"`, `linkId: hashToken(token)`, the metadata's `stay`/`pid`/`tab` and the link's expiry, before mailing; pass the code to `mailer.sendLoginLink(email, url, code)`; the `metadata.mint` path stores nothing. Add `RATE_LIMITED.verifyCode = "/verify-code"` and its custom rule `{ window: emailRateLimit(config).window, max: VERIFY_CODE_CHECKS_PER_WINDOW }` with the constant 10 (research R7)
+- [X] T006 In `src/routes/api.ts` `issueLoginLink`: call `supersedeLoginCodes`, generate the code, add `code` to the magic-link metadata (research R5). In the no-account branch of `POST /api/auth/request-login-link`: generate a binding, supersede codes, issue the create-account token, `storeLoginCode` with `kind: "create"`, `linkId: createAccountIdentifier(token)`, set the `signin_binding` cookie (research R11), and pass the code to `mailer.sendCreateAccountInvitation(email, url, code)`; the honeypot branch is unchanged
+- [X] T007 [P] Add `POST /api/auth/verify-code` and `GET /api/auth/verify-code/pending` to `ALLOWED_API` in `src/legal/termsGate.ts`
+
+**Checkpoint**: every send writes a code row; nothing reads it yet.
+
+---
+
+## Phase 3: User Story 2 — The new emails (P1)
+
+**Goal**: both emails show the code under the heading, no button, one link line (contracts/email.md).
+
+**Independent Test**: request each email and compare it with E1/E2/E3 (quickstart Q2).
+
+- [X] T008 [P] [US2] Update `tests/email-layout.test.ts`: E1 and E2 subjects, preheaders, headings, code block directly under the heading with the copy line, paragraph, link line as an `<a href>`, closing, no button, footer Privacy/Terms links present, the code absent from subject and preheader, the plain-text order of E3; other messages unchanged
+- [X] T009 [P] [US2] Update `tests/mailer.test.ts` and `tests/fixtures/email-messages-before-heading-line-2.json` for `sendLoginLink(to, url, code)` and `sendCreateAccountInvitation(to, url, code)`
+- [X] T010 [US2] In `src/email/templates.ts`: add `code?: string` and `link?: { label: string; url: string }` to `LayoutInput`; render the code block right after the `<h1>` (32px, bold, letter-spaced, selectable as one word) followed by "Copy this code into the CrowdPoll.vote log in page."; render the link line as normal-size text with an `<a href>`; show `policyLinksHtml` when `action || link`; text part per E3; rewrite `loginLinkMessage(url, code, logoOrigin?)` and `createAccountMessage(url, code, logoOrigin?)` to E1/E2 with `code` and `link`, no `action`
+- [X] T011 [US2] In `src/email/mailer.ts`: `sendLoginLink(to, url, code)` and `sendCreateAccountInvitation(to, createAccountUrl, code)` pass the code to the templates; make T008–T009 pass
+
+**Checkpoint**: emails match contracts/email.md.
+
+---
+
+## Phase 4: User Story 1 — Log in with the code (P1) 🎯 MVP
+
+**Goal**: an existing account logs in by entering the code in the same tab (contracts/api.md A3/A4, ui.md C1–C11, C13).
+
+**Independent Test**: quickstart Q1, Q3–Q7, Q10, Q13.
+
+- [X] T012 [P] [US1] Write `tests/login-code.test.ts` (supertest): a send then `POST /api/auth/verify-code` with the emailed code logs in (session cookie, `signin_binding` cleared, redirect with `PID`/`tab` and the stay choice applied); wrong code → 400 `wrong-code`, 5th → `code-expired` and the right code refused after; expired row → `code-expired`; using the link first → `code-expired`; using the code first → the link redirects to `?error=invalid-link`; a second send → the first code refused; no or another browser's cookie → `code-expired`; a correct code for a `kind: "create"` row → `code-expired` (until T024); foreign `Origin` → 403; the 11th check in a window → 429; allowlist refusal → 403; `pending` → 200 `{email}` while valid, 404 otherwise; `oauth` mode → 404 for both routes; no log line contains the code
+- [X] T013 [P] [US1] Write `tests/client-code-entry.test.ts` (jsdom): C1–C6 — attributes, non-digits dropped, `123 456` and `123-456` give `123456`, boxes mirror digits, `onComplete` called once at six digits and not while busy, `clear`, `showError`, `setBusy`
+- [X] T014 [P] [US1] Write `tests/client-login-code.test.ts` (jsdom): C8 after a 200 send (status, entry placed after the Email address input, hint hidden, **Send again**, focus); C9; C10; C11 for redirect, `wrong-code`, `code-expired`, 429, not-launched, network failure; C13 restore on a 200 `pending` without calling `HumanCheck.gate`, the gate on 404; **Send again** from a restored card refused with `challenge-required` → the gate
+- [X] T015 [US1] In `src/routes/api.ts` add `POST /api/auth/verify-code` (`nativeOnly`): same-origin check, consume `RATE_LIMITED.verifyCode` (429 via `respondRateLimited`), read the binding cookie, `findLoginCode`, normalise the body's code (drop spaces/dashes), `codeMatches` or `recordWrongTry` → A3 rows 2–3; `isAllowed` → row 4; for `kind: "login"`: `deleteLoginCode`, `mintLoginToken(email)`, `completeSignIn(req, res, token, row.stay, row.pid, row.tab)` → `{redirect}`; for `kind: "create"` answer A3 row 2 (`code-expired`) and leave the row, until T024 replaces it; masked logs as in A3; make T012's login cases pass
+- [X] T016 [US1] In `src/routes/api.ts` add `GET /api/auth/verify-code/pending` (`nativeOnly`, `Cache-Control: no-store`): `200 {email}` for a valid row of the binding cookie, else `404`
+- [X] T017 [P] [US1] Create `src/public/codeEntry.js` exposing `window.CodeEntry.create({ onComplete })` per C1–C6 (one input over six presentational boxes, help text "Paste or type the 6 digit verification code from the email here.", error line `role="alert"`, hourglass while busy); make T013 pass
+- [X] T018 [P] [US1] Create `src/public/code-entry-m3.css` per C19 (M3 tokens only, no literal font sizes); add it to `LAYER_ORDER` after `human-check-m3.css` and to the `login.html` and `create-account.html` entries in `tests/m3-assets.test.ts`; link it and `codeEntry.js` (before `loginCard.js` / `createAccountCard.js`) in `src/public/login.html` and `src/public/create-account.html`
+- [X] T019 [US1] In `src/public/loginCard.js`: after a 200 send show the code entry per C8 (after the field error), hide the hint, relabel the action **Send again** without settling it; C9 clears the entry; C10 on address input, restoring the action's label from the one constant that holds it (T028 changes only its value); C11 handling via `POST /api/auth/verify-code` with `CardShell` same-origin `fetch`; C13 `pending` call on load in native modes, before `HumanCheck.gate` (on 200 draw the restored card without the gate; **Send again** keeps the existing `refused` → `gated()` path); make T014 pass
+- [X] T020 [US1] Update `tests/signin-binding.test.ts`: the create-account invitation now sets `signin_binding` (research R11), the honeypot still sets none
+
+**Checkpoint**: MVP — an existing account logs in with the code; the link still works.
+
+---
+
+## Phase 5: User Story 3 — Create an account with the code (P2)
+
+**Goal**: a correct code for a new address opens the Create Account step; agreement creates the account (A3 rows 5–7, C12).
+
+**Independent Test**: quickstart Q8, Q9.
+
+- [X] T021 [P] [US3] Extend `tests/login-code.test.ts`: `kind: "create"` correct code without Terms → 200 `{step: "create-account", email: <masked>, termsVersion}` and nothing used up (the same code works again; `pending` still 200); with `acceptedTerms` + current version → account created with agreement recorded, logged in, create-account link then invalid; stale `termsVersion` → `terms-required`; an address that gained an account meanwhile → logged in; the create-account link used first → `code-expired`
+- [X] T022 [P] [US3] Extend `tests/client-login-code.test.ts`: C12 — the step replaces the card body with "Create your account as <masked>", the Terms box, **Create Account** enabled only when ticked; posting sends `{code, acceptedTerms: true, termsVersion}`; an error returns to the code entry with the message
+- [X] T023 [US3] In `src/routes/api.ts` extract the shared tail of `createAccountFromLink` (rate limit, `isAllowed`, create the user if the email key has no account, `recordAgreement`, end any session, mint, `completeSignIn`) into `finishCreateAccount(req, res, link, useLink)` with `useLink` using up the create-account row, and call it from `createAccountFromLink` unchanged in behaviour (`tests/create-account-link.test.ts` stays green)
+- [X] T024 [US3] In `POST /api/auth/verify-code` handle `kind: "create"`, replacing T015's interim `code-expired` answer: no Terms and no account for the key → row 5; stale version → row 6; otherwise `finishCreateAccount` with `useCreateAccountRow(db, row.linkId)` and `deleteLoginCode`; make T021 pass
+- [X] T025 [US3] Add `window.CodeEntry.createStep` (C1, C12) to `src/public/codeEntry.js`, using `CardShell.termsBox` and an action, and in `src/public/loginCard.js` render it on `{step: "create-account"}`; make T022 pass
+
+**Checkpoint**: newcomers finish in the same tab.
+
+---
+
+## Phase 6: User Story 4 — The Create Account page uses the code (P3)
+
+**Goal**: C14–C16.
+
+**Independent Test**: quickstart Q11, Q15, Q16.
+
+- [X] T026 [P] [US4] Write a new jsdom suite `tests/client-create-account-code.test.ts`: after a 200 **Create Account** the status reads "Check your inbox for your 6 digit code." and the code entry appears after the Terms box; a correct code redirects; `pending` 200 on load restores it without calling `HumanCheck.gate`; a restored code answering `{step: "create-account"}` draws the C12 step
+- [X] T027 [US4] In `src/public/createAccountCard.js` (form mode only): subtitle C14; on success show the code entry per C15 reusing the C11 handling; `pending` on load before `HumanCheck.gate` per C16; on `{step: "create-account"}` draw the step with `CodeEntry.createStep` (C15); make T026 pass
+
+---
+
+## Phase 7: User Story 5 — Consistent wording (P3)
+
+**Goal**: C7, C17, C18.
+
+**Independent Test**: open `/login` in `both` and `native` modes, `/create-account`, `/privacy`, and the cookie banner.
+
+- [X] T028 [US5] In `src/public/loginCard.js` apply C7: button **Send Log in email** (the value of the label constant T019 restores from), both-mode subtitle second line "or enter your email address and we will send you a Log in email.", email-only subtitle "We will send you a Log in email.", hints "…and we will send you an email to create your account."; update `tests/client-login-card.test.ts`, `tests/client-not-launched.test.ts`, `tests/client-honeypot.test.ts`, `tests/client-login-pid.test.ts` and `tests/pages.test.ts` where they pin the old strings
+- [X] T029 [P] [US5] Apply C17 in `src/public/privacy.html` (the `signin_binding` row) and `src/public/app.js` (the cookie banner sentence); update `tests/legal-pages.test.ts` and `tests/cookie-use-list.test.ts` if they pin the text; leave C18's strings unchanged
+
+---
+
+## Phase 8: Polish & Cross-Cutting
+
+- [X] T030 [P] Describe `POST /api/auth/verify-code` (A3, every response row) and `GET /api/auth/verify-code/pending` (A4) in `postman/openapi.json`, and note on `/api/auth/request-login-link` that both branches set `signin_binding`; keep `tests/openapi-contract.test.ts` green
+- [X] T031 [P] Update `README.md`: the login email and create-account email carry a code and a link (section around line 620), how the code is used (around line 637), the "email login link" wording of the `ENV_SIGNIN_METHOD` row
+- [X] T032 [P] Check the code-entry colours against `devScripts/COLOR-CONTRAST.md` in Light and Dark; add any new Required pair there and keep `tests/color-contrast.test.ts` green
+- [ ] T033 Run `npx tsc --noEmit` and `npm test`; walk quickstart Q1–Q16 in a dev server (Q14 on a phone)
+- [X] T034 After T033, update the "Email and login links" section of `ARCHITECTURE.md` (constitution, Documentation Deliverables): the code row in `verification` and its `linkId` tie to the link row, `POST /api/auth/verify-code` and `GET /api/auth/verify-code/pending`, the card restoring before the human check, the Create Account step, and a Mermaid sequence diagram from **Send Log in email** to the code logging in; keep the rest of the file as it is
+- [X] T035 TWEAK02: four-character codes (a–z and 2–9 without `0`, `o`, `1`, `l` and `i`) in place of six digits: `generateLoginCode`, `normalizeLoginCode` and `codeMatches` in `src/auth/loginCodes.ts`, the verify-code route in `src/routes/api.ts`, four upper-case boxes in `src/public/codeEntry.js` and `code-entry-m3.css`, the code in upper case in `src/email/templates.ts`, "Check your inbox for your code." in `loginCard.js` and `createAccountCard.js`; the suites of T002, T007, T013, T014, T026, `email-layout` and `mailer` updated
+- [X] T036 TWEAK04: the code entry's help text reads "Type or Paste the verification code from the email here." in `src/public/codeEntry.js`, `tests/client-code-entry.test.ts`, `spec.md` (User Story 1, FR-019) and `contracts/ui.md` (C1)
+- [X] T037 TWEAK05: the Log in card's **Send Log in email** under the Email address field in a `.login-send` slot, full width with round ends, the both-mode hint "To create an account, use one of the provider buttons above to create," / "OR enter …", after a send the status under the field and **Send again** beside the boxes, the help text within the boxes' width, no gap above Stay logged in (the stray `.card-shell-bo` removed): `src/public/loginCard.js`, `card-shell-m3.css`, `code-entry-m3.css`; `tests/client-login-card.test.ts`, `tests/client-login-code.test.ts`, `tests/helpers/code-pages.ts`; `spec.md` (User Story 1, FR-018, FR-020), `contracts/ui.md` (C7, C8, C19)
+- [X] T038 TWEAK06: the both-mode hint's second line reads "To Create an Account, use one of the provider buttons above." in `src/public/loginCard.js`, `tests/client-login-card.test.ts` and `contracts/ui.md` (C7)
+
+---
+
+## Dependencies & Execution Order
+
+- **Setup (T001)** → **Foundational (T002–T007)** → stories.
+- **US2 (T008–T011)** after Foundational; **US1 (T012–T020)** after US2 for end-to-end use (its server tests read the
+  code from the captured email).
+- **US3 (T021–T025)** after US1 (shares `verify-code` and the card's code entry).
+- **US4 (T026–T027)** after US3 (needs `codeEntry.js` with `createStep`, `verify-code`, `pending`).
+- **US5 (T028–T029)** after US1 (T028 edits `loginCard.js` after T019/T025).
+- **Polish** last; T034 after T033.
+
+Within a phase: tests marked [P] first; same-file tasks in order (`api.ts`: T006 → T015 → T016 → T023 → T024;
+`loginCard.js`: T019 → T025 → T028).
+
+## Parallel Examples
+
+- Foundational: T002, T004, T007 together; then T003; then T005, T006.
+- US2: T008 and T009 together, then T010 → T011.
+- US1: T012, T013, T014, T017, T018 together; then T015 → T016 and T019; then T020.
+- US3: T021 and T022 together; then T023 → T024 → T025.
+- Polish: T030, T031, T032 together.
+
+## Implementation Strategy
+
+1. **MVP**: T001–T020 (Setup, Foundational, US2, US1): existing accounts log in with the code; newcomers still finish
+   through the create-account link, which keeps working; a newcomer's code is refused as expired until US3 (T015).
+2. Add US3 (newcomers by code), then US4 (Create Account page), then US5 (wording) and Polish.
+3. Each checkpoint leaves `npm test` green and every emailed link working.

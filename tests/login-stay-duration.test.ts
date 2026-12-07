@@ -32,7 +32,7 @@ async function stayText(ms: number | null): Promise<string> {
   if (ms !== null) ctx.config.maxSigninCookieDurationMs = ms;
   page = await openPage(ctx, "login.html", {
     url: "http://localhost/login",
-    scripts: ["app.js", "cardShell.js", "loginCard.js"]
+    scripts: ["app.js", "cardShell.js", "codeEntry.js", "loginCard.js"]
   });
   await page.settle(100);
   return page.document.querySelector("label.checkbox")!.textContent!.trim();
@@ -74,7 +74,7 @@ describe("the stay-logged-in box default", () => {
   async function stayBox(): Promise<HTMLInputElement> {
     page = await openPage(ctx, "login.html", {
       url: "http://localhost/login",
-      scripts: ["app.js", "cardShell.js", "loginCard.js"]
+      scripts: ["app.js", "cardShell.js", "codeEntry.js", "loginCard.js"]
     });
     await page.settle(100);
     return page.document.getElementById("stay") as HTMLInputElement;

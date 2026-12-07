@@ -26,6 +26,7 @@ const LAYER_ORDER = [
   "pollCard-m3.css",
   "card-shell-m3.css",
   "human-check-m3.css",
+  "code-entry-m3.css",
   "profile-editor-m3.css",
   "site-settings-m3.css",
   "admin-card-m3.css",
@@ -69,13 +70,13 @@ const PAGES: Record<string, PageAssets> = {
   },
   "login.html": {
     sheets: ["tabs.css", "pollCard.css", "site.css"],
-    scripts: ["app.js", "headerFit.js", "fixedChrome.js", "cardShell.js", "humanCheck.js", "loginCard.js", "backToTopFab.js"],
-    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "card-shell-m3.css", "human-check-m3.css", "footer-m3.css", "phone-m3.css"]
+    scripts: ["app.js", "headerFit.js", "fixedChrome.js", "cardShell.js", "humanCheck.js", "codeEntry.js", "loginCard.js", "backToTopFab.js"],
+    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "card-shell-m3.css", "human-check-m3.css", "code-entry-m3.css", "footer-m3.css", "phone-m3.css"]
   },
   "create-account.html": {
     sheets: ["tabs.css", "pollCard.css", "site.css"],
-    scripts: ["app.js", "headerFit.js", "fixedChrome.js", "cardShell.js", "humanCheck.js", "createAccountCard.js", "backToTopFab.js"],
-    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "card-shell-m3.css", "human-check-m3.css", "footer-m3.css", "phone-m3.css"]
+    scripts: ["app.js", "headerFit.js", "fixedChrome.js", "cardShell.js", "humanCheck.js", "codeEntry.js", "createAccountCard.js", "backToTopFab.js"],
+    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "card-shell-m3.css", "human-check-m3.css", "code-entry-m3.css", "footer-m3.css", "phone-m3.css"]
   },
   "confirm-signin.html": {
     sheets: ["tabs.css", "pollCard.css", "site.css"],
@@ -667,6 +668,14 @@ describe("Material 3 page assets", () => {
   it("scales the card title between 18px and Title Large's 20px", () => {
     expect(read("pollCard-m3.css")).toContain("font-size:clamp(18px, 1.8vw, var(--md-sys-typescale-title-large-size));");
     expect(read("m3-tokens.css")).toContain("--md-sys-typescale-title-large-size:20px;");
+  });
+
+  // LOGIN-VERIFICATION-CODE C19.
+  it("holds only M3 tokens in the code entry sheet", () => {
+    const css = read("code-entry-m3.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(css).not.toMatch(/#[0-9A-Fa-f]{3,8}\b/);
+    expect(css).not.toMatch(/\b(rgba?|hsla?)\(/);
+    for (const [, value] of css.matchAll(/font-size:\s*([^;}]+)/g)) expect(value!.trim()).toMatch(/^var\(--md-sys-typescale-/);
   });
 
   it("holds only M3 tokens in the line graph sheet", () => {

@@ -41,7 +41,7 @@ describe("the Create Account card's agreement box (C3)", () => {
   it("keeps Create Account unavailable until the box is ticked, and sends the agreement", async () => {
     page = await openPage(ctx, "create-account.html", {
       url: "http://localhost/create-account",
-      scripts: ["app.js", "cardShell.js", "createAccountCard.js"]
+      scripts: ["app.js", "cardShell.js", "codeEntry.js", "createAccountCard.js"]
     });
     await page.settle();
     const box = page.document.getElementById("terms") as HTMLInputElement;
@@ -75,7 +75,7 @@ describe("the Create Account card's agreement box (C3)", () => {
 
 describe("the Login card (C4)", () => {
   it("links the Terms and the Privacy Policy in native mode", async () => {
-    page = await openPage(ctx, "login.html", { url: "http://localhost/login", scripts: ["app.js", "cardShell.js", "loginCard.js"] });
+    page = await openPage(ctx, "login.html", { url: "http://localhost/login", scripts: ["app.js", "cardShell.js", "codeEntry.js", "loginCard.js"] });
     await page.settle();
     const line = page.document.querySelector(".login-terms-line")!;
     expect([...line.childNodes].map((n) => (n.nodeName === "BR" ? "\n" : n.textContent)).join("")).toBe(
@@ -94,7 +94,7 @@ describe("the Login card (C4)", () => {
     });
 
     it("has no Terms box: agreement comes after the login, on the Accept Terms card", async () => {
-      page = await openPage(oauthCtx, "login.html", { url: "http://localhost/login", scripts: ["app.js", "cardShell.js", "loginCard.js"] });
+      page = await openPage(oauthCtx, "login.html", { url: "http://localhost/login", scripts: ["app.js", "cardShell.js", "codeEntry.js", "loginCard.js"] });
       await page.settle();
       const providers = [...page.document.querySelectorAll(".oauth-providers button")];
       expect(providers.length).toBeGreaterThan(0);

@@ -2164,8 +2164,8 @@
           "auth"
         ],
         "operationId": "requestLoginLink",
-        "summary": "Request a one-time login link",
-        "description": "Unknown addresses get an identical on-screen response but receive an invitation to create an account instead of a login link. While the human check is on, needs a pass from the login page in X-Human-Check.",
+        "summary": "Request a Log in email: a four-character code and a one-time link",
+        "description": "Unknown addresses get an identical on-screen response but receive an email to create an account instead of a log in email; both emails carry a four-character code, entered with POST /api/auth/verify-code in this browser, and a one-time link. While the human check is on, needs a pass from the login page in X-Human-Check.",
         "requestBody": {
           "required": true,
           "content": {
@@ -2230,7 +2230,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "signin_binding=…; Path=/api/auth; Max-Age=900; HttpOnly; Secure; SameSite=Lax — only when a login link was issued; it binds the link to this browser"
+                "description": "signin_binding=…; Path=/api/auth; Max-Age=900; HttpOnly; Secure; SameSite=Lax — set for both emails (existing account or not), never for a honeypot hit; it binds the email's code and link to this browser"
               }
             }
           },
@@ -3032,7 +3032,9 @@
             "in": "query",
             "required": false,
             "description": "TWEAK179: a poll to include, added after the newest when it is older than they are; for a poll creator who is not an administrator, only one of their own polls. Unknown or not the caller's: ignored.",
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -7583,6 +7585,202 @@
           },
           "404": {
             "description": "Malformed id, unknown poll, or one that is private, not yet open, awaiting approval, rejected or archived — all the same answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/verify-code": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "verifyCode",
+        "summary": "Log in with the four-character code from a Log in email, in the browser that asked for it",
+        "description": "Native login modes only (404 in oauth mode). Refused with 403 unless the Origin header is this site's own origin. Reads the signin_binding cookie: the code belongs to the browser that asked for the email. Every check counts against a per-client limit of 10 per email rate-limit window, before anything else. A wrong code counts a try; the fifth wrong try uses the code up. A code dies with its email's link: using either uses up both. A correct code for an address with no account first answers step create-account and uses nothing up; sent again with acceptedTerms and the current termsVersion, it creates the account and logs in.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "The four characters, of a–z and 2–9 without 0, o, 1, l and i, in either case; spaces and dashes are ignored. Anything else is a wrong code."
+                  },
+                  "acceptedTerms": {
+                    "type": "boolean",
+                    "description": "Only for the Create Account step of an address with no account"
+                  },
+                  "termsVersion": {
+                    "type": "string",
+                    "description": "With acceptedTerms: the current Terms version"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logged in (the page goes to redirect), or, for an address with no account and no Terms given, the Create Account step",
+            "headers": {
+              "Set-Cookie": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "On redirect: session_token=…; HttpOnly; Secure; SameSite=Lax[; Max-Age=…], and signin_binding cleared"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "redirect"
+                      ],
+                      "properties": {
+                        "redirect": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "step",
+                        "email",
+                        "termsVersion"
+                      ],
+                      "properties": {
+                        "step": {
+                          "type": "string",
+                          "enum": [
+                            "create-account"
+                          ]
+                        },
+                        "email": {
+                          "type": "string",
+                          "description": "The address, masked"
+                        },
+                        "termsVersion": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "code-expired: no binding cookie, no code for it, or the code expired, was used up or superseded (\"That code has expired. Send a new Log in email.\"); wrong-code: not this browser's code (\"That code is not correct. Check the email and try again.\"); or terms-required: the Terms version given is not the current one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "error",
+                        "code"
+                      ],
+                      "properties": {
+                        "error": {
+                          "type": "string"
+                        },
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "code-expired",
+                            "wrong-code"
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/TermsRequired"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Foreign or missing Origin; or the address is not allowed yet (code not-launched)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotLaunched"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not served in oauth mode"
+          },
+          "429": {
+            "description": "More than 10 checks from this client in the window",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/verify-code/pending": {
+      "get": {
+        "tags": [
+          "auth"
+        ],
+        "operationId": "pendingCode",
+        "summary": "Whether a code is waiting for this browser, so a reloaded log in page can show its code entry again",
+        "description": "Native login modes only (404 in oauth mode). Reads the signin_binding cookie; writes nothing and consumes no limit. Answered with Cache-Control: no-store. The full address goes only to the browser that typed it.",
+        "responses": {
+          "200": {
+            "description": "A valid code is waiting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "email"
+                  ],
+                  "properties": {
+                    "email": {
+                      "type": "string",
+                      "format": "email"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No code is waiting (or oauth mode)",
             "content": {
               "application/json": {
                 "schema": {

@@ -124,15 +124,31 @@
   function start() {
     if (!main) return;
     var token = new URLSearchParams(location.search).get("token");
-    if (token) startToken(token);
-    else gatedForm(null);
+    if (token) {
+      startToken(token);
+      return;
+    }
+    /* LOGIN-VERIFICATION-CODE C16: a code still waiting for this browser brings the form back with its code entry,
+       before and without the human check. */
+    fetch("/api/auth/verify-code/pending")
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (body) {
+        if (body && typeof body.email === "string") startForm(null, body.email);
+        else gatedForm(null);
+      });
   }
 
-  function startForm(notice) {
+  /* C15: the Create Account button's label, restored from here when the code entry goes. */
+  var CREATE_LABEL = "Create Account";
+  var SEND_AGAIN_LABEL = "Send again";
+  var CODE_SENT = "Check your inbox for your code.";
+
+  function startForm(notice, restoredEmail) {
     var card = window.CardShell.mount(main, {
       title: "Create Account",
       signin: true,
-      subtitle: ["Enter your email address.", "We will create your account and email your first login link."],
+      subtitle: ["Enter your email address.", "We will create your account and email your first Log in code."],
       note: "We do not store passwords.",
       closeHref: "/"
     });
@@ -160,8 +176,83 @@
     card.body.appendChild(form);
     var termsVersion = window.CardShell.termsVersion();
 
+    /* C15: the code entry after the Terms box, as on the Log in card (C8–C12). */
+    var termsLabel = terms.closest("label") || terms;
+    var entry = null;
+
+    function showEntry() {
+      if (!entry) entry = window.CodeEntry.create({ onComplete: checkCode });
+      else entry.clear();
+      entry.hideError();
+      termsLabel.after(entry.element);
+      action.button.textContent = SEND_AGAIN_LABEL;
+      entry.focus();
+    }
+
+    function removeEntry() {
+      if (!entry) return;
+      entry.destroy();
+      entry = null;
+      action.button.textContent = CREATE_LABEL;
+      action.status.textContent = "";
+      action.status.className = "card-shell-status";
+    }
+
+    function checkCode(code) {
+      var current = entry;
+      current.setBusy(true);
+      current.hideError();
+      window.CodeEntry.check({ code: code }).then(function (r) {
+        if (r.res && r.res.ok && r.body && r.body.redirect) {
+          location.href = r.body.redirect;
+          return;
+        }
+        current.setBusy(false);
+        if (r.res && r.res.ok && r.body && r.body.step === "create-account") {
+          drawCreateStep(r.body, code);
+          return;
+        }
+        refuseCode(r);
+      });
+    }
+
+    function refuseCode(r) {
+      if (!entry) return;
+      var message = window.CodeEntry.errorText(r);
+      entry.showError(message === null ? (r.body && r.body.error) || "Something went wrong, please try again." : message);
+      entry.clear();
+    }
+
+    /* A restored code may be one the Log in card sent for a new address: the same Create Account step (C15). */
+    function drawCreateStep(info, code) {
+      var hidden = [];
+      var group = action.button.parentElement;
+      Array.prototype.forEach.call(card.body.children, function (child) {
+        if (!child.hidden) {
+          child.hidden = true;
+          hidden.push(child);
+        }
+      });
+      if (group && !group.hidden) {
+        group.hidden = true;
+        hidden.push(group);
+      }
+      var step = card.body.appendChild(el("div", "code-entry-step-box"));
+      window.CodeEntry.createStep(step, {
+        email: info.email,
+        termsVersion: info.termsVersion,
+        code: code,
+        onDone: function (redirect) { location.href = redirect; },
+        onError: function (r) {
+          step.remove();
+          hidden.forEach(function (child) { child.hidden = false; });
+          refuseCode(r);
+        }
+      });
+    }
+
     var action;
-    action = card.addAction("Create Account", function (status) {
+    action = card.addAction(CREATE_LABEL, function (status) {
       return termsVersion.then(function (version) {
         var body = window.CardShell.withSharedLink({ email: input.value, acceptedTerms: terms.checked, termsVersion: version, homepage: homepage.value });
         return fetch("/api/auth/create-account", {
@@ -176,11 +267,9 @@
         .then(function (r) {
           // FR-032: the card stays and confirms; a refusal stays and explains.
           if (r.res.ok) {
-            status.textContent =
-              (r.body.message || "Check your inbox") +
-              " — click the link we sent you to activate your account.";
+            status.textContent = CODE_SENT;
             status.className = "card-shell-status";
-            action.settle();
+            showEntry();
             return;
           }
           if (refused(r.body)) {
@@ -221,8 +310,15 @@
       terms.checked = kept.terms;
       kept = null;
     }
+    input.addEventListener("input", removeEntry);
     input.addEventListener("input", syncEnabled);
     syncEnabled();
+    if (restoredEmail) {
+      // C16: the address and the code entry come back, without a status message.
+      input.value = restoredEmail;
+      syncEnabled();
+      showEntry();
+    }
 
     form.addEventListener("submit", function (event) {
       event.preventDefault();

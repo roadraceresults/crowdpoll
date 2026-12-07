@@ -63,7 +63,7 @@ describe("the create-account email for an address with no account", () => {
     const { token, link } = await requestLink(email);
     expect(link.pathname).toBe("/create-account");
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(ctx.sent.at(-1)!.text).toContain("The button works once, for 15 minutes.");
+    expect(ctx.sent.at(-1)!.text).toContain("It works once, for 15 minutes.");
     const rows = await ctx.db.selectFrom("verification").select(["identifier", "value"]).where("identifier", "like", "create-account:%").execute();
     expect(rows.some((r) => r.identifier.includes(token) || r.value.includes(token))).toBe(false);
     expect(rows.some((r) => r.value.includes(email))).toBe(true);

@@ -29,6 +29,7 @@ import { adoptInvitations } from "../invitations/invitations.js";
 import { parseTab } from "../polls/sharedLink.js";
 import type { ObjectStore } from "../trending/publish.js";
 import { DEFAULT_AVATAR, refreshProfilePicture } from "./profilePicture.js";
+import { storeLoginCode } from "./loginCodes.js";
 
 function refuseNotLaunched(email: string): never {
   logRefusal("session", email);
@@ -65,8 +66,12 @@ export const RATE_LIMITED = {
   createAccount: "/create-account",
   requestLoginLink: "/request-login-link",
   emailChangeRequest: "/email-change-request",
-  redeemInvitation: "/redeem-invitation"
+  redeemInvitation: "/redeem-invitation",
+  verifyCode: "/verify-code"
 } as const;
+
+/** Code checks one client may make per email window (FR-016, research R7). */
+export const VERIFY_CODE_CHECKS_PER_WINDOW = 10;
 
 /** Login tokens minted for server-side consumption, keyed by the mint id that requested them. */
 export const mintedTokens = new Map<string, string>();
@@ -271,7 +276,22 @@ export function createAuth(db: Db, config: AppConfig, cache?: Cache, store: Obje
           const tab = parseTab(metadata?.tab);
           const bind = typeof metadata?.bind === "string" ? metadata.bind : "";
           const url = `${origin}/api/auth/verify?token=${encodeURIComponent(token)}&stay=${stay}${pid ? `&PID=${encodeURIComponent(pid)}` : ""}${pid && tab ? `&tab=${tab}` : ""}${bind ? `&bind=${encodeURIComponent(bind)}` : ""}`;
-          await mailer.sendLoginLink(email, url);
+          // The code row is written before the email leaves, tied to this link's row (research R4, R5).
+          const code = typeof metadata?.code === "string" ? metadata.code : "";
+          if (code && bind) {
+            await storeLoginCode(db, config.betterAuthSecret, {
+              bindingHash: bind,
+              code,
+              email,
+              kind: "login",
+              linkId: hashToken(token),
+              stay: metadata?.stay === true,
+              pid: pid || null,
+              tab: pid ? tab : null,
+              expiresAt: new Date(Date.now() + LINK_EXPIRY_SECONDS * 1000)
+            });
+          }
+          await mailer.sendLoginLink(email, url, code);
         }
       }),
       ...amazonSignin(db, config)
@@ -313,7 +333,8 @@ export function createAuth(db: Db, config: AppConfig, cache?: Cache, store: Obje
         [RATE_LIMITED.createAccount]: emailRateLimit(config),
         [RATE_LIMITED.requestLoginLink]: emailRateLimit(config),
         [RATE_LIMITED.emailChangeRequest]: emailRateLimit(config),
-        [RATE_LIMITED.redeemInvitation]: emailRateLimit(config)
+        [RATE_LIMITED.redeemInvitation]: emailRateLimit(config),
+        [RATE_LIMITED.verifyCode]: { window: emailRateLimit(config).window, max: VERIFY_CODE_CHECKS_PER_WINDOW }
       }
     },
     advanced: {

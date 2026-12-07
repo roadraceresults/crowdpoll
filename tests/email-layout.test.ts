@@ -39,11 +39,9 @@ describe("layout() headingLine2", () => {
   });
 
   // TWEAK191/TWEAK193: the saved messages carry the brand header and the phone layout since; the rest is as before.
-  it("leaves every existing message exactly as it was before the change", () => {
+  // LOGIN-VERIFICATION-CODE: the log in and create-account emails changed on purpose (E1, E2) and left the fixture.
+  it("leaves every other message exactly as it was before the change", () => {
     const now = {
-      loginLink: loginLinkMessage(url),
-      loginLinkWithLogoOrigin: loginLinkMessage(url, "https://assets.example"),
-      createAccount: createAccountMessage(url),
       emailChangeVerification: emailChangeVerificationMessage(url),
       accountDeleted: accountDeletedMessage("https://crowdpoll.vote"),
       emailChangeNotice: emailChangeNoticeMessage("https://crowdpoll.vote", "new@example.com")
@@ -112,5 +110,97 @@ describe("layout() messageBox", () => {
   it("leaves the output unchanged without a box", () => {
     expect(layout({ ...base, messageBox: undefined })).toEqual(layout(base));
     expect(layout(base).html).not.toContain("<div");
+  });
+});
+
+// LOGIN-VERIFICATION-CODE: contracts/email.md E1–E3.
+describe("the log in and create-account emails carry a code (E1–E3)", () => {
+  // TWEAK02: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Generated in lower case, shown in upper.
+  const CODE = "k7m9";
+  const SHOWN = "K7M9";
+  const login = loginLinkMessage(url, CODE);
+  const create = createAccountMessage(url, CODE);
+
+  it("E1: subject, preheader, heading, paragraph, link line and closing", () => {
+    expect(login.subject).toBe("Your CrowdPoll.vote log in code");
+    expect(login.html).toContain(">Your CrowdPoll.vote log in code is inside; it works once, for 15 minutes.</span>");
+    expect(login.html).toContain(">Log in to CrowdPoll.vote</h1>");
+    expect(login.html).toContain(">Enter this code on the log in page. It works once, for 15 minutes.</p>");
+    expect(login.html).toContain(
+      `Or log in with this link: <a href="https://crowdpoll.vote/api/auth/verify?token=abc&amp;bind=def"`
+    );
+    expect(login.html).toContain(
+      ">If you didn&#39;t ask to log in, you can ignore this email; nobody can log in without this code or link.</p>"
+    );
+  });
+
+  it("E2: subject, preheader, heading, paragraph and link line", () => {
+    expect(create.subject).toBe("Finish creating your CrowdPoll.vote account");
+    expect(create.html).toContain(">Your CrowdPoll.vote code to create your account is inside; it works once, for 15 minutes.</span>");
+    expect(create.html).toContain(">Create your CrowdPoll.vote account</h1>");
+    expect(create.html).toContain("enter this code on the log in page to create your account. It works once, for 15 minutes.</p>");
+    expect(create.html).toContain(`Or create your account with this link: <a href="https://crowdpoll.vote/api/auth/verify`);
+    expect(create.html).toContain("no account is created unless you finish.</p>");
+  });
+
+  it("puts the code, large and selectable as one word, directly under the heading, then the copy line", () => {
+    for (const message of [login, create]) {
+      const afterHeading = message.html.slice(message.html.indexOf("</h1>") + 5);
+      expect(afterHeading.startsWith("<p style=")).toBe(true);
+      const codeBlock = afterHeading.slice(0, afterHeading.indexOf("</p>") + 4);
+      expect(codeBlock).toContain(`>${SHOWN}</p>`);
+      expect(message.html).not.toContain(CODE);
+      expect(message.text).not.toContain(CODE);
+      expect(codeBlock).toContain("font-size:32px");
+      expect(codeBlock).toContain("font-weight:700");
+      expect(codeBlock).toContain("letter-spacing:");
+      expect(codeBlock).toContain("user-select:all");
+      expect(codeBlock).toContain("monospace");
+      expect(afterHeading.slice(codeBlock.length)).toMatch(/^<p [^>]*>Copy this code into the CrowdPoll\.vote log in page\.<\/p>/);
+    }
+  });
+
+  it("has no button, but keeps the footer's Privacy Policy and Terms links", () => {
+    for (const message of [login, create]) {
+      expect(message.html).not.toContain("border-radius:20px");
+      expect(message.html).not.toContain("Or copy this link:");
+      expect(message.html).toContain('<a href="https://crowdpoll.vote/privacy"');
+      expect(message.html).toContain('<a href="https://crowdpoll.vote/terms"');
+      expect(message.text).toContain("Privacy Policy: https://crowdpoll.vote/privacy · Terms of Service: https://crowdpoll.vote/terms");
+    }
+  });
+
+  it("keeps the code out of the subject and the preheader", () => {
+    for (const message of [login, create]) {
+      expect(message.subject.toUpperCase()).not.toContain(SHOWN);
+      const preheader = /<span style="display:none;[^"]*">([^<]*)<\/span>/.exec(message.html)![1]!;
+      expect(preheader.toUpperCase()).not.toContain(SHOWN);
+      expect(message.html.match(new RegExp(SHOWN, "g"))).toHaveLength(1);
+    }
+  });
+
+  it("orders the plain text: CrowdPoll, heading, code, copy line, paragraph, link line, closing, footer (E3)", () => {
+    expect(login.text).toBe(
+      [
+        "CrowdPoll",
+        "Log in to CrowdPoll.vote",
+        SHOWN,
+        "Copy this code into the CrowdPoll.vote log in page.",
+        "Enter this code on the log in page. It works once, for 15 minutes.",
+        `Or log in with this link:\n${url}`,
+        "If you didn't ask to log in, you can ignore this email; nobody can log in without this code or link.",
+        [
+          "Questions? Write to support@crowdpoll.vote.",
+          "You received this email because someone entered this address at crowdpoll.vote.",
+          "Privacy Policy: https://crowdpoll.vote/privacy · Terms of Service: https://crowdpoll.vote/terms"
+        ].join("\n")
+      ].join("\n\n") + "\n"
+    );
+    expect(create.text.indexOf(SHOWN)).toBeLessThan(create.text.indexOf("Someone asked"));
+    expect(create.text).toContain(`Or create your account with this link:\n${url}`);
+  });
+
+  it("loads the brand from the logo origin when given", () => {
+    expect(loginLinkMessage(url, CODE, "https://assets.example").html).toContain('src="https://assets.example/email-brand.png"');
   });
 });

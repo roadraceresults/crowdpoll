@@ -1632,7 +1632,7 @@ replace the transport with `setTransport`. Every send is raced against `ENV_EMAI
 masked recipient and the provider's message id; a failure is a `MailError`, which the routes answer with `502`
 (the change notice only logs it).
 
-The messages (login link, create-account invitation, email-change verification, change notice, account deleted, and
+The messages (log in email, create-account invitation, email-change verification, change notice, account deleted, and
 the poll invitation and its reminder from `invitationMessage`) are built by `src/email/templates.ts`: one table-based layout with inline styles, a header showing the hosted `/email-brand.png` (TWEAK191: the site
 header's logo and CrowdPoll™.vote wordmark in their own colours, written by `devScripts/favicon-ico.ts` from app.js's
 header markup, a 702 × 120 px image shown at 234 × 40, alt "CrowdPoll.vote") on white over a band of the site's green
@@ -1678,6 +1678,63 @@ stay-logged-in and the shared poll. The binding stores nothing: the link carries
 `link-info` reads the verification row by the same hash BetterAuth stores, without consuming it, so a mail scanner that
 loads the link signs no one in. The confirm route checks `Origin` so another site cannot post a token of its own and sign
 a visitor into its account.
+
+### Verification codes
+
+The log in email and the create-account invitation carry a four-character code beside their link
+(`specs/20261206-110940-LOGIN-VERIFICATION-CODE`); the emails have no button, the code sits under the heading and the
+link is one line (`layout()`'s `code` and `link`). `src/auth/loginCodes.ts` keeps one code per browser as a row of
+the same `verification` table, no migration:
+
+- **Key and value.** Identifier `login-code:<hashToken(signin_binding)>`; the value is JSON that starts
+  `{"loginCode":<address>` (never `{"email":`, which `supersedeLoginLinks` deletes) with `kind` (`login` or `create`),
+  `mac`, `tries`, `linkId`, `stay`, `pid` and `tab`, and the row expires with its link. The code itself is never stored,
+  logged or put in a URL, subject or preheader: `mac` is HMAC-SHA256 with `ENV_BETTER_AUTH_SECRET` over
+  `hashToken(binding) + ":" + code`, compared with `timingSafeEqual`.
+- **Shared fate.** `linkId` names the link's own row, the magic-link row (`hashToken(token)`) or the create-account row
+  (`create-account:` + hash). A code is valid only while that row exists and is unexpired, so using the link, a newer
+  request (which supersedes the link) or the 15 minutes kill the code with no extra code in the link paths; a correct
+  code finishes through `mintLoginToken`, whose `supersedeLoginLinks` kills the link.
+- **Issue.** `issueLoginLink` generates the code (`crypto.randomInt` over `CODE_ALPHABET`: a–z and 2–9 without `0`, `o`,
+  `1`, `l` and `i`, 31 characters, so 923,521 codes; shown in upper case, read in either case), supersedes the address's code rows and this
+  browser's, and passes it in the magic-link metadata; `sendMagicLink` stores the row before mailing (the minted-token
+  path stores none). The no-account branch of `request-login-link` does the same around `issueCreateAccountToken`, and
+  now sets `signin_binding` too, so the response does not reveal whether the address is registered; the honeypot sets
+  nothing.
+- **Check.** `POST /api/auth/verify-code` (native modes, on the terms gate's list): same-origin check, then
+  `RATE_LIMITED.verifyCode` (10 checks per client per email window, consumed on every call), then the binding cookie's row
+  (`code-expired` when there is none), the code (`wrong-code`, `tries` + 1 under `SELECT … FOR UPDATE`, the fifth deleting
+  the row), the allowlist, and the link's own path: delete the row, `mintLoginToken`, `completeSignIn` with the request's
+  `stay`, `pid` and `tab`. A `kind: "create"` code for an address still without an account answers
+  `{step: "create-account"}` and uses nothing up; sent again with the Terms it goes through `finishCreateAccount`, the
+  tail it shares with the create-account link (rate limit, allowlist, use the row up, create the account, record the
+  agreement, log in).
+- **Restore.** `GET /api/auth/verify-code/pending` answers `{email}` while the cookie's row is valid. The Log in card and
+  the Create Account page (`loginCard.js`, `createAccountCard.js`) ask it before `HumanCheck.gate`, so a reloaded page,
+  or a phone that switched to its mail app and back, shows the address and the code boxes again without a second human
+  check; Send again from there goes through the gate as any send. Both pages draw the boxes and the Create Account step
+  with the shared `codeEntry.js` (one input over six presentational boxes, `autocomplete="one-time-code"`).
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant B as Browser (Log in card)
+  participant S as CrowdPoll
+  participant D as verification table
+  participant M as Mailbox
+  B->>S: GET /api/auth/verify-code/pending
+  S-->>B: 404 (no code waiting): the human check, then the card
+  B->>S: POST /api/auth/request-login-link {email} (Send Log in email)
+  S->>D: supersede the address's links and codes
+  S->>D: magic-link row hash(t); code row login-code:hash(v) {mac, linkId: hash(t)}
+  S-->>B: 200 + Set-Cookie signin_binding=v
+  S->>M: code K7M9 and link …/api/auth/verify?token=t&bind=hash(v)
+  B->>B: four boxes under the Email address, Send again
+  B->>S: POST /api/auth/verify-code {code} (cookie v, same Origin)
+  S->>D: code row valid? link row hash(t) still there? mac matches?
+  S->>D: delete the code row; mintLoginToken supersedes hash(t)
+  S-->>B: {redirect} + session_token, signin_binding cleared
+```
 
 The create-account, request-login-link and email-change routes check a hidden `homepage` field first: when it is filled
 they answer as on success, send nothing and leave the rate limit untouched. Create-account and email change compare

@@ -1,5 +1,5 @@
 {
-    "requirements_directory": "requirements/20261129-003702-voting-face-instructions",
+    "requirements_directory": "requirements/20261206-110940-login-verification-code",
     "last_written": {
         "requirements/20261119-144614-poll-admin-improvements/requirements.md": "5a632c9a791267982f804fd8a086dd1c546ec635bea608e1c4397b96722c39ca",
         "requirements/20261119-144614-poll-admin-improvements/requirements-report.md": "8b9fcf1024c584371f460914ab4d0782c030ab75f8e649fda873fe62e32c4420",
@@ -114,6 +114,8 @@
         "requirements/20261120-175903-color-contrast/requirements.md": "5b4b7abf2b0c89605242b6056099af755aa7ab68bc69d26be355d417c4835119",
         "requirements/20261120-175903-color-contrast/requirements-report.md": "44706c7cbbb08cb77eb33c0b5160e031bfe75be044546790e57ecc2381ce4d53",
         "requirements/20261129-003702-voting-face-instructions/requirements.md": "610fe18c1833e75f8bf38a44bde62382e7c975330d1632f3658145395ad4394e",
-        "requirements/20261129-003702-voting-face-instructions/requirements-report.md": "b14406e4995d8b2da605055da4b866621d3c793ba6d24e50b28aa807051e29fb"
+        "requirements/20261129-003702-voting-face-instructions/requirements-report.md": "b14406e4995d8b2da605055da4b866621d3c793ba6d24e50b28aa807051e29fb",
+        "requirements/20261206-110940-login-verification-code/requirements.md": "cedce30af08eb644186b658e5ccb2bbdf5f857c147df8d544015a602a5e12dd8",
+        "requirements/20261206-110940-login-verification-code/requirements-report.md": "81a4d41d5b63fe3bcef243219d2eeac3b0e665116996024e5edad4ed14a32946"
     }
 }

@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 function login(ctx: TestContext, query = ""): Promise<BrowserPage> {
-  return openPage(ctx, "login.html", { url: `http://localhost/login${query}`, scripts: ["app.js", "cardShell.js", "loginCard.js"] });
+  return openPage(ctx, "login.html", { url: `http://localhost/login${query}`, scripts: ["app.js", "cardShell.js", "codeEntry.js", "loginCard.js"] });
 }
 
 function buttons(p: BrowserPage): HTMLButtonElement[] {
@@ -171,7 +171,7 @@ describe("what is shared (C2)", () => {
   async function providerRows(oauthProviders: string[]) {
     page = await openPage(ctx, "login.html", {
       url: "http://localhost/login",
-      scripts: ["app.js", "cardShell.js", "loginCard.js"],
+      scripts: ["app.js", "cardShell.js", "codeEntry.js", "loginCard.js"],
       beforeScripts: (window) => {
         const real = window.fetch;
         window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {

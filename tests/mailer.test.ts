@@ -7,6 +7,7 @@ import {
   createTransportFor,
   initMailer,
   maskAddress,
+  sendCreateAccountInvitation,
   sendEmailChangeNotice,
   sendLoginLink,
   setTransport
@@ -57,26 +58,48 @@ describe("send logging and timeout", () => {
 
   it("logs the type, the masked recipient and the message id", async () => {
     useTransport(async () => ({ messageId: "test-1" }));
-    await sendLoginLink("jsmith@example.org", LINK);
+    await sendLoginLink("jsmith@example.org", LINK, "a2b3");
     expect(logged(log)).toContain("Sent login-link to j•••@example.org (message id test-1)");
   });
 
   it("never logs the full address, the link or its token", async () => {
     useTransport(async () => ({ messageId: "test-2" }));
-    await sendLoginLink("jsmith@example.org", LINK);
+    await sendLoginLink("jsmith@example.org", LINK, "a2b3");
     useTransport(async () => {
       throw new Error("refused");
     });
-    await expect(sendLoginLink("jsmith@example.org", LINK)).rejects.toBeInstanceOf(MailError);
+    await expect(sendLoginLink("jsmith@example.org", LINK, "a2b3")).rejects.toBeInstanceOf(MailError);
     const all = `${logged(log)}\n${logged(error)}`;
     expect(all).not.toContain("jsmith@example.org");
     expect(all).not.toContain("secret-token-value");
     expect(all).not.toContain(LINK);
+    expect(all.toLowerCase()).not.toContain("a2b3");
+  });
+
+  it("puts the code in the message it sends (E1)", async () => {
+    let text = "";
+    useTransport(async (message) => {
+      text = (message as { text: string }).text;
+      return { messageId: "code" };
+    });
+    await sendLoginLink("jsmith@example.org", LINK, "a2b3");
+    expect(text).toContain("\n\nA2B3\n\n");
+  });
+
+  it("sends the create-account email with its code (E2)", async () => {
+    let sent: { subject: string; text: string } | null = null;
+    useTransport(async (message) => {
+      sent = message as { subject: string; text: string };
+      return { messageId: "create" };
+    });
+    await sendCreateAccountInvitation("jsmith@example.org", "https://crowdpoll.vote/create-account?token=t", "zq7k");
+    expect(sent!.subject).toBe("Finish creating your CrowdPoll.vote account");
+    expect(sent!.text).toContain("\n\nZQ7K\n\n");
   });
 
   it("fails a send that runs past the timeout", async () => {
     useTransport(() => new Promise(() => {}));
-    await expect(sendLoginLink("jsmith@example.org", LINK)).rejects.toBeInstanceOf(MailError);
+    await expect(sendLoginLink("jsmith@example.org", LINK, "a2b3")).rejects.toBeInstanceOf(MailError);
     expect(logged(log)).toContain("Timed out sending login-link to j•••@example.org");
   });
 });
@@ -118,23 +141,22 @@ describe("branded layout and messages (US2)", () => {
 
   it("builds every action message on the shared layout", () => {
     for (const message of [
-      loginLinkMessage(`${ORIGIN}/api/auth/verify?token=t&stay=0`),
-      createAccountMessage(`${ORIGIN}/create-account`),
+      loginLinkMessage(`${ORIGIN}/api/auth/verify?token=t&stay=0`, "a2b3"),
+      createAccountMessage(`${ORIGIN}/create-account`, "a2b3"),
       emailChangeVerificationMessage(`${ORIGIN}/api/me/email-change/verify?token=t`)
     ]) {
       // TWEAK191: the site header's brand.
       expect(message.html).toContain(`src="${ORIGIN}/email-brand.png"`);
       expect(message.html).toContain('alt="CrowdPoll.vote"');
       expect(message.html).toContain("support@crowdpoll.vote");
-      expect(message.html).toContain("Or copy this link:");
       expect(message.text).toContain("support@crowdpoll.vote");
       expect(message.text).toMatch(/\nhttps:\/\/crowdpoll\.vote\/\S+\n/);
     }
   });
 
   it("uses the approved wording (M1–M4)", () => {
-    expect(loginLinkMessage(`${ORIGIN}/x`).subject).toBe("Your CrowdPoll login link");
-    expect(createAccountMessage(`${ORIGIN}/x`).subject).toBe("Finish creating your CrowdPoll account");
+    expect(loginLinkMessage(`${ORIGIN}/x`, "a2b3").subject).toBe("Your CrowdPoll.vote log in code");
+    expect(createAccountMessage(`${ORIGIN}/x`, "a2b3").subject).toBe("Finish creating your CrowdPoll.vote account");
     expect(emailChangeVerificationMessage(`${ORIGIN}/x`).subject).toBe("Confirm your new CrowdPoll email address");
     expect(emailChangeNoticeMessage(ORIGIN, "new@example.org").subject).toBe(
       "Your CrowdPoll email address was changed"
@@ -143,8 +165,8 @@ describe("branded layout and messages (US2)", () => {
 
   it("links the Privacy Policy and Terms from every action message's footer (M2)", () => {
     for (const message of [
-      loginLinkMessage(`${ORIGIN}/api/auth/verify?token=t&stay=0`),
-      createAccountMessage(`${ORIGIN}/create-account`),
+      loginLinkMessage(`${ORIGIN}/api/auth/verify?token=t&stay=0`, "a2b3"),
+      createAccountMessage(`${ORIGIN}/create-account`, "a2b3"),
       emailChangeVerificationMessage(`${ORIGIN}/api/me/email-change/verify?token=t`)
     ]) {
       expect(message.text).toContain(`Privacy Policy: ${ORIGIN}/privacy · Terms of Service: ${ORIGIN}/terms`);
@@ -161,7 +183,7 @@ describe("branded layout and messages (US2)", () => {
   });
 
   it("escapes every inserted value in the HTML", () => {
-    const login = loginLinkMessage(URL_WITH_QUOTE);
+    const login = loginLinkMessage(URL_WITH_QUOTE, "a2b3");
     expect(login.html).not.toContain("<script>");
     expect(login.html).toContain("a&quot;b&lt;script&gt;&amp;stay=0");
     const notice = emailChangeNoticeMessage(ORIGIN, '"x"<b>@example.org');
@@ -184,7 +206,7 @@ describe("logo origin (ENV_EMAIL_ASSET_ORIGIN)", () => {
       html = (message as { html: string }).html;
       return { messageId: "logo" };
     });
-    await sendLoginLink("jsmith@example.org", link);
+    await sendLoginLink("jsmith@example.org", link, "a2b3");
     return html;
   }
 

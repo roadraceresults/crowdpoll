@@ -132,12 +132,17 @@ describe("login links bound to the requesting browser (FR-016–FR-020)", () => 
     expect((await confirm({ token: tokenOf(link) })).status).toBe(200);
   });
 
-  it("sets no binding cookie for the create-account invitation or a honeypot hit", async () => {
+  // LOGIN-VERIFICATION-CODE research R11: the create-account email carries a code bound to this browser, and a cookie
+  // set only for registered addresses would reveal registration.
+  it("sets the binding cookie for the create-account invitation too, but none for a honeypot hit", async () => {
     const invite = await request(ctx.app)
       .post("/api/auth/request-login-link")
       .set("x-forwarded-for", freshIp())
       .send({ email: `nobody${next++}@example.com` });
-    expect(cookies(invite).some((c) => c.startsWith("signin_binding="))).toBe(false);
+    const binding = cookies(invite).find((c) => c.startsWith("signin_binding="))!;
+    expect(binding).toMatch(/HttpOnly/);
+    expect(binding).toMatch(/Path=\/api\/auth/);
+    expect(binding).toMatch(/Max-Age=900/);
     const honeypot = await request(ctx.app)
       .post("/api/auth/request-login-link")
       .set("x-forwarded-for", freshIp())

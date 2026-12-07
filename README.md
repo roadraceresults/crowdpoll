@@ -7,7 +7,7 @@ With You, Polls You Are Following and Live Results; **Popular**, a dropdown of T
 with its own icon, under a rule that runs the full width of the window), vote
 once per poll (or change their vote on a poll that allows it), follow the polls they care about,
 and follow up to five polls update live. Administrators create, edit, screen and moderate polls. Login emails a
-one-time login link (no passwords, ever), or goes through Google, Apple, Microsoft or Amazon: `ENV_SIGNIN_METHOD`
+four-character code and a one-time login link (no passwords, ever), or goes through Google, Apple, Microsoft or Amazon: `ENV_SIGNIN_METHOD`
 chooses the email link alone (`native`), the providers alone (`oauth`) or both.
 
 The site is built to hold a million concurrent visitors over a quarter of a million polls on a
@@ -652,13 +652,15 @@ not part of `npm run build`.
 
 ## Email
 
-CrowdPoll sends six messages: the login link, the create-account invitation, the email-change verification, the
+CrowdPoll sends six messages: the log in email, the create-account invitation, the email-change verification, the
 notice to the old address after a change, the notice that an account was deleted, and a poll creator's invitation to a
 private poll (with its one reminder). The four with a link also link
-the Privacy Policy and the Terms of Service; the two notices carry no link at all. The create-account invitation, sent
-when someone asks to log in with an address that has no account, carries a one-time link (15 minutes, the newest one
-only): it opens Create Account for that address, and ticking the Terms and pressing Create Account creates the account
-and logs in, with no second email; a link that can no longer be used falls back to the ordinary Create Account form.
+the Privacy Policy and the Terms of Service; the two notices carry no link at all. The log in email and the
+create-account invitation each carry a four-character code (letters and digits, never `0`, `O`, `1`, `L` or `I`), large under the heading, and one line with a one-time link; they
+have no button. The code and the link work once, for 15 minutes, and only the newest email's: using either uses up
+both. The create-account invitation, sent when someone asks to log in with an address that has no account, opens
+Create Account for that address from its link; ticking the Terms and pressing Create Account creates the account and
+logs in, with no second email; a link that can no longer be used falls back to the ordinary Create Account form.
 They share one branded layout (`src/email/templates.ts`), come from
 `CrowdPoll <no-reply@mail.crowdpoll.vote>`, and name `support@crowdpoll.vote` for questions.
 
@@ -668,9 +670,17 @@ They share one branded layout (`src/email/templates.ts`), come from
   send nowhere else; that region stays in the SES sandbox, so it only mails inboxes you have verified. The setup, including verifying a test inbox, is in
   `specs/20261019-153514-PRODUCTION-EMAIL/quickstart.md` §6.
   The SMTP (Mailtrap) path and the console fallback remain in the code for reference; the tests capture messages and send none.
-- Each send logs its type, a masked recipient (`j•••@gmail.com`) and the provider's message id, never the link.
-- A login link logs in at once only in the browser that asked for it (a short-lived `signin_binding` cookie);
-  opened anywhere else, a page names the account and asks for one click to confirm.
+- Each send logs its type, a masked recipient (`j•••@gmail.com`) and the provider's message id, never the link or the
+  code. The code is stored only as an HMAC with the auth secret, never in a subject, preview line or URL.
+- The code is entered on the page that sent the email, in the same tab: four boxes appear under the Email address line
+  (on Create Account, under the Terms box) with **Send again**, and the login finishes as soon as the fourth character is
+  in; upper or lower case, and pasting `K7 M9` or `K7-M9`, work. A code from the create-account invitation opens a Create Account step in place
+  (the masked address, the Terms box, **Create Account**). Five wrong tries use a code up, and one client may check at
+  most 10 codes per email rate-limit window. Reloading the page brings the address and the boxes back without the
+  human check, while the code is still waiting (`GET /api/auth/verify-code/pending`).
+- A login link logs in at once only in the browser that asked for it (a short-lived `signin_binding` cookie, set for
+  both emails); opened anywhere else, a page names the account and asks for one click to confirm. A code works only in
+  the browser that asked for it: entered anywhere else it is refused.
 - Before launch, `ENV_ALLOWED_EMAILS` limits account creation and login to the listed addresses (and the administrators);
   anyone else is told CrowdPoll hasn't launched yet, and nothing is sent. In production it comes from `allowed_emails` in the
   git-ignored `infra/secrets.auto.tfvars`, as an encrypted variable, and is required there; at launch, remove its check from
@@ -703,7 +713,7 @@ They share one branded layout (`src/email/templates.ts`), come from
   Amazon, Apple and Microsoft accounts keep the default avatar. It needs Spaces: without `ENV_SPACES_*`, every account
   keeps the default avatar. A failure to fetch or store the picture never stops the login.
 - The Log in card is the one way in for new and returning people alike: it has no Create account link, and under its email
-  field says "New to CrowdPoll? Enter your email and we'll send you a link to create your account." An address with no
+  field says "New to CrowdPoll.vote? Enter your email address and we will send you an email to create your account." An address with no
   account is emailed the create-account link (see Email). The Create Account page stays, for those links and for anyone
   who opens `/create-account`.
 - **Stay logged in** applies to every way of logging in. On the Log in card it sits above the provider buttons when there
@@ -853,7 +863,7 @@ provider settings only with `oauth` or `both`, and administrator addresses are m
 | `ENV_SPACES_ALLOW_LOCAL_ORIGIN` | unset | `1` lets a local `ENV_PUBLIC_ORIGIN` (localhost, 127.0.0.1, [::1]) use the `ENV_SPACES_*` settings; otherwise that pairing stops the app, so a development machine cannot overwrite the deployment's TRENDING and Newest objects |
 | `ENV_BETTER_AUTH_SECRET` | — (required, ≥ 32 chars) | Session signing secret |
 | `ENV_ADMINS` | unset | Comma-separated administrator addresses. Unset: no administrators. Production: `admins` in the git-ignored `infra/secrets.auto.tfvars` |
-| `ENV_SIGNIN_METHOD` | `native` | `native` (email login link), `oauth` (login providers only) or `both` |
+| `ENV_SIGNIN_METHOD` | `native` | `native` (log in email: code and link), `oauth` (login providers only) or `both` |
 | `ENV_MAX_SIGNIN_COOKIE_DURATION` | `2592000000` | Longest stay-logged-in session (30 days) |
 | `ENV_STAY_SIGNED_IN` | `0` | `1` → the login page's "Stay logged in" box starts ticked; anything else leaves it clear |
 | `ENV_EMAIL_TRANSPORT` | `smtp` | `smtp` (development) or `ses` (production); `ses` requires the three `ENV_SES_*` values |

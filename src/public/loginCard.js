@@ -52,9 +52,16 @@
     return Math.round((ms / MS_PER_HOUR) * 100) / 100 + " hours";
   }
 
+  /* LOGIN-VERIFICATION-CODE C7, C8: the action's label, restored from this one constant when the code entry goes. */
+  var SEND_LABEL = "Send Log in email";
+  var SEND_AGAIN_LABEL = "Send again";
+  var CODE_SENT = "Check your inbox for your code.";
+
   var currentConfig = null;
   /* What the person had typed when the server asked for the human check again. */
   var kept = null;
+  /* C13: the address whose code is still waiting, when the page was reloaded after a send. */
+  var restored = null;
 
   /* The human check stands before the card (humanCheck.js); without it the card is drawn at once. */
   function gated() {
@@ -79,7 +86,23 @@
       .catch(function () { return { signinMethod: "native" }; })
       .then(function (config) {
         currentConfig = config;
-        gated();
+        if (config.signinMethod === "oauth") {
+          gated();
+          return;
+        }
+        /* C13: a code still waiting for this browser brings the card back as it was, before and without the human
+           check; sending again asks for the check as any send does. */
+        fetch("/api/auth/verify-code/pending")
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; })
+          .then(function (body) {
+            if (body && typeof body.email === "string") {
+              restored = body.email;
+              render(currentConfig);
+            } else {
+              gated();
+            }
+          });
       });
   }
 
@@ -94,8 +117,8 @@
       subtitle: oauth
         ? ["Log in with your Google, Apple, Microsoft or Amazon account."]
         : mode === "both"
-          ? ["Log in with a provider in one step,", "or enter your email address and we will send you a Log in link."]
-          : ["We email you a one-time login link."],
+          ? ["Log in with a provider in one step,", "OR enter your email address and we will send you a Log in email."]
+          : ["We will send you a Log in email."],
       note: "We do not store passwords.",
       closeHref: "/"
     });
@@ -119,6 +142,7 @@
         kept = null;
         return;
       }
+      // card.body.prependChild(el("div", "oauth-divider")).textContent = "OR"; // TWEAK215
       card.body.appendChild(el("div", "oauth-divider")).textContent = "OR"; // TWEAK215
     }
     renderNative(card, stayChoice, mode !== "both");
@@ -265,14 +289,20 @@
     // TWEAK215: its question on a line of its own; the provider buttons are named only when there are some.
     newHint.append(document.createTextNode("New to CrowdPoll.vote?"), document.createElement("br"));
     if (emailOnly) {
-      newHint.append(document.createTextNode("Enter your email address and we will send you a link to create your account."));
+      newHint.append(document.createTextNode("Enter your email address and we will send you an email to create your account."));
     } else {
       // TWEAK219: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. "or enter …" on a line of its own.
-      newHint.append(document.createTextNode("Use one of the provider buttons above to create an account,"), document.createElement("br"),
-        document.createTextNode("or enter your email address and we will send you a link to create your account."));
+      // TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+      // TWEAK06: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+      newHint.append(document.createTextNode("To Create an Account, use one of the provider buttons above."), document.createElement("br"),
+        document.createTextNode("OR enter your email address and we will send you an email to create your account."));
     }
 
-    form.append(label, input, newHint);
+    // TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The action sits directly under the field,
+    // above the hint; after a send the code entry joins it here, beside Send again.
+    var sendSlot = el("div", "login-send");
+
+    form.append(label, input, sendSlot, newHint);
 
     // TWEAK221: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The address's refusal ("invited
     // testers only") shows under the Email address field's line, not under the button; it is placed only while shown,
@@ -292,8 +322,95 @@
     var homepage = window.CardShell.hiddenField(form);
     card.body.appendChild(form);
 
+    /* LOGIN-VERIFICATION-CODE: the code entry, shown after a send (C8) and gone when the address is edited (C10). */
+    var entry = null;
+
+    function showEntry() {
+      if (!entry) entry = window.CodeEntry.create({ onComplete: checkCode });
+      else entry.clear();
+      entry.hideError();
+      // TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. In the slot under the Email address
+      // input (after the TWEAK221 field error when it shows), before Send again.
+      sendSlot.insertBefore(entry.element, sendSlot.firstChild);
+      sendSlot.classList.add("has-code");
+      newHint.hidden = true;
+      action.button.textContent = SEND_AGAIN_LABEL;
+      entry.focus();
+    }
+
+    function removeEntry() {
+      if (!entry) return;
+      entry.destroy();
+      entry = null;
+      sendSlot.classList.remove("has-code"); // TWEAK05
+      newHint.hidden = false;
+      action.button.textContent = SEND_LABEL;
+      action.status.textContent = "";
+      action.status.className = "card-shell-status";
+    }
+
+    /* C11: the code is checked as soon as it is whole. */
+    function checkCode(code) {
+      var current = entry;
+      current.setBusy(true);
+      current.hideError();
+      window.CodeEntry.check({ code: code }).then(function (r) {
+        if (r.res && r.res.ok && r.body && r.body.redirect) {
+          location.href = r.body.redirect;
+          return;
+        }
+        current.setBusy(false);
+        if (r.res && r.res.ok && r.body && r.body.step === "create-account") {
+          drawCreateStep(r.body, code);
+          return;
+        }
+        refuseCode(r);
+      });
+    }
+
+    function refuseCode(r) {
+      if (!entry) return;
+      var message = window.CodeEntry.errorText(r);
+      if (message === null) {
+        showFieldError((r.body && r.body.error) || NOT_LAUNCHED_MESSAGE);
+        entry.clear();
+        return;
+      }
+      entry.showError(message);
+      entry.clear();
+    }
+
+    /* C12: a correct code for an address with no account opens the Create Account step in place of the card's body;
+       a refusal there brings the code entry back with its message. */
+    function drawCreateStep(info, code) {
+      var hidden = [];
+      var group = action.button.parentElement;
+      Array.prototype.forEach.call(card.body.children, function (child) {
+        if (!child.hidden) {
+          child.hidden = true;
+          hidden.push(child);
+        }
+      });
+      if (group && !group.hidden) {
+        group.hidden = true;
+        hidden.push(group);
+      }
+      var step = card.body.appendChild(el("div", "code-entry-step-box"));
+      window.CodeEntry.createStep(step, {
+        email: info.email,
+        termsVersion: info.termsVersion,
+        code: code,
+        onDone: function (redirect) { location.href = redirect; },
+        onError: function (r) {
+          step.remove();
+          hidden.forEach(function (child) { child.hidden = false; });
+          refuseCode(r);
+        }
+      });
+    }
+
     var action;
-    action = card.addAction("Email a Log in link", function (status) { // TWEAK215
+    action = card.addAction(SEND_LABEL, function (status) { // TWEAK215; TWEAK05: into the slot under the field
       hideFieldError(); // TWEAK221
       return fetch("/api/auth/request-login-link", {
         method: "POST",
@@ -306,13 +423,12 @@
         .then(function (r) {
           /* FR-032: the card stays and confirms. Navigating home on success
              would discard the only place this instruction can appear — the
-             same defect R7 and R8 exist to fix elsewhere. */
+             same defect R7 and R8 exist to fix elsewhere. C8: it shows the
+             code entry and stays usable, as Send again (C9). */
           if (r.res.ok) {
-            status.textContent =
-              (r.body.message || "Check your inbox") +
-              " — click the link we sent you to log in.";
+            status.textContent = CODE_SENT;
             status.className = "card-shell-status";
-            action.settle();
+            showEntry();
             return;
           }
           if (refused(r.body)) {
@@ -339,7 +455,7 @@
           status.textContent = "Could not reach the server, please try again.";
           status.className = "card-shell-status error";
         });
-    });
+    }, { into: sendSlot });
 
     if (emailOnly) window.CardShell.termsLine(card.body, "By logging in you agree to");
 
@@ -367,8 +483,16 @@
       input.value = kept.email;
       kept = null;
     }
+    input.addEventListener("input", removeEntry); // C10
     input.addEventListener("input", syncEnabled);
     syncEnabled();
+    if (restored !== null) {
+      // C13: the state of C8, without a status message.
+      input.value = restored;
+      restored = null;
+      syncEnabled();
+      showEntry();
+    }
 
     /* Android keyboard: the "Go" button sends an Enter key down the email input.
        Trigger the action only when the email is not empty (TWEAKS08). */
