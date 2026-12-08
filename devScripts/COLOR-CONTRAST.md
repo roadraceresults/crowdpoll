@@ -87,6 +87,14 @@ These colours are the brand: their values never change, in either scheme.
 
 ## Result colours
 
+**Dark draws the bars as Light does (TWEAK27, TWEAK28: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.)**: `DARK_BARS_AS_LIGHT` in `pollCard.js` is
+`true`, so a bar in Dark has exactly its Light colours: the Light palette entry, fill, pale track, text on each and the
+selected row's fill, all derived against the Light card `#FFFFFF` by the rules below. On the `#707070` Dark card the text
+in a bar keeps 7:1 on the track and 4.5:1 on the fill, and the pale track stands about 3:1 from the card; the fill is
+held to 3:1 from the Light card only (most stand 1.0–2.1:1 from the Dark card, set apart by their track). The Dark rules
+and Dark palette below now apply to the results graph's Dark lines only (and the creator's picker, which still shows
+each colour's `darkHex`). TWEAK26's opposite switch, `LIGHT_BARS_AS_DARK`, stays `false`.
+
 A result bar's colour is stored once (a creator's choice, Yes/No green and red, or the poll's palette entry) and is
 never changed. `pollCard.js` derives what is drawn from it, once per colour and scheme, against the card colour
 (`#FFFFFF` in Light, `#707070` in Dark):
@@ -141,7 +149,8 @@ itself with black text.
 3. **A saturated selected state from the amber (tertiary) family, never green**: a selected row is `#643F00` with
    white text in Light and `#FFB956` with `#462B00` text in Dark, 3:1 or more from an unselected row; its radio, dot
    and check take the row's text colour.
-4. **Every bar fill at 3:1 on the card**, in both schemes, by the shade rule above.
+4. **Every bar fill at 3:1 on the Light card**, by the shade rule above; Dark draws the same bars (TWEAK28), and the
+   Dark lines of the results graph are at 3:1 on the Dark card.
 5. **Lower track tints**, so a bar's length shows and the card reads as colourful.
 6. **A lifted card**: a grid card rises 4 px with M3 elevation 3 while a mouse is over it or a finger presses it; in
    Dark, where a shadow does not show, its border also takes `outline`. As it rises, a blue edge (`--card-lift-edge`
@@ -594,7 +603,7 @@ is the 100% CrowdPoll green, like the ballot's: 6.45:1 on the white card. Dark k
 In Light an unselected ballot row is the 5% CrowdPoll green (`--choice-unselected` `#EAEFE8` → `#F4F8F6`): its label
 (`--ink`) and radio ring keep their Required pairs. The ballot's foot (the count, "Votes are anonymous.", how the
 ballot works) is in italics and, in Light, in the 100% CrowdPoll green, 6.45:1 on the white card; Dark keeps its greys.
-The "You may select more than one choice." hint is at the left, in italics.
+The "You may select more than one Choice." hint is at the left, in italics.
 
 ### 2026-11-24 — the amber selected-row colours removed
 

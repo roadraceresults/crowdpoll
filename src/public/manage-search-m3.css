@@ -437,6 +437,24 @@
 }
 .admin-result:is(:nth-child(even), .admin-result--open) :is(.admin-result-row, .admin-result-title){ color:var(--on-admin-row-alternate); }
 .admin-result-subtitle{ font-weight:var(--md-sys-typescale-body-large-weight); }
+/* TWEAK44: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The list's title and subtitle in a poll card's subtitle face. */
+.admin-result-title,
+.admin-result-subtitle{
+  font-family:var(--crowdpoll-card-subtitle-font);
+  font-weight:var(--crowdpoll-card-subtitle-weight);
+  letter-spacing:var(--crowdpoll-card-subtitle-tracking);
+}
+/* TWEAK45: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Sizes and weights on every device (the phone sheets no longer size them). */
+.admin-result-title{
+  font-size:var(--md-sys-typescale-label-large-size);
+  line-height:var(--md-sys-typescale-label-large-line-height);
+  font-weight:400;
+}
+.admin-result-subtitle{
+  font-size:var(--md-sys-typescale-body-small-size);
+  line-height:var(--md-sys-typescale-body-small-line-height);
+  font-weight:300;
+}
 .admin-result-facts > span{ overflow-wrap:anywhere; }
 .admin-result-facts > span:not(:first-child)::before{
   content:'';

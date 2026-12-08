@@ -1623,3 +1623,14 @@
    vertically: its line box is trimmed to the letters (capital top to baseline), so the chip's align-items:center
    centres what is seen, not the labels font's extra room below the letters; line-height:1 where text-box is not supported. */
 .poll-admin-card .m3-chip-text{ line-height:1; text-box:trim-both cap alphabetic; }
+
+/* TWEAK29: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Start voting, End voting, Hide poll and Un-Hide/Show Poll drawn
+   like the Invite button: CrowdPoll tan-light, black text, no border; disabled at 38% like Invite. Every device and
+   both schemes (the tan and its black text are the same in both). Each keeps its own height. */
+.poll-admin-card .admin-state-btn,
+.poll-admin-card .admin-state-btn:hover:not(:disabled),
+.poll-admin-card .admin-state-btn:is(:disabled, [aria-disabled="true"]){ border:0; background:var(--crowdpoll-tan-light); color:#000000; }
+.poll-admin-card .admin-state-btn:is(:disabled, [aria-disabled="true"]){ opacity:0.38; cursor:default; }
+
+/* TWEAK41: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Choices editor's second Done row, under its help line: phones only. */
+.poll-admin-card .choices-done-row{ display:none; }

@@ -68,11 +68,11 @@ const ORDER_BLOCKS = [
   ["", "This order makes it clear which choices have the most votes by the order, as well as by the size of the bar. "],
   ["", "This is the default order."],
   ["", "Here are some examples of Results Order: "],
-  ["modal-info-heading", "Natural order"],
+  ["modal-info-heading", "Order entered in Choices"], // TWEAK30: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   ["", "The choices are displayed in the order you entered them."],
   ["", "This order makes sense when the Choices have a logical order, such as consecutive dates, or a sequence of numbers."],
   ["", "The size of the bar and the percentage label indicates which choices have the most votes."],
-  ["", "Here are some examples of Natural Order: "]
+  ["", "Here are some examples of Order entered in Choices: "]
 ];
 // TWEAK337: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The example lists, after each "Here are some examples".
 const ORDER_EXAMPLES = [
@@ -175,7 +175,7 @@ describe("U11: the icons", () => {
     [1, ["Anyone you send the link to", "Users can see who voted for what", "Only people you invite", "Everyone on CrowdPoll"]],
     [2, ["Voting Notes"]], // TWEAK279
     // TWEAK343: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. One icon after each radio's label, none on the headings.
-    [3, ["Results order", "Natural order", "Voters may add choices: Yes", "Voters may add choices: No"]],
+    [3, ["Results order", "Order entered above", "Voters may add choices: Yes", "Voters may add choices: No"]],
     [5, ["One choice", "One or more choices", "Yes, as often as they like until voting ends", "No, their first vote is final"]],
     [6, ["When does voting start?", "When does voting end?", "Time zone"]]
   ];
@@ -283,7 +283,7 @@ describe("U12: the dialog", () => {
 
   it("gives every Choices icon one dialog, the add-choices entry included on a private poll", async () => {
     const p = await step(3, PRIVATE);
-    for (const label of ["Results order", "Natural order", "Voters may add choices: Yes", "Voters may add choices: No"]) { // TWEAK343
+    for (const label of ["Results order", "Order entered above", "Voters may add choices: Yes", "Voters may add choices: No"]) { // TWEAK343
       await press(p, label);
       expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("Choices");
       expect(blocks(p)).toEqual([...orderBlocks, ["modal-info-heading", "Voters may add choices"], ...ADD_CHOICES_HELP.map((t) => ["", t])]); // TWEAK337
@@ -301,7 +301,7 @@ describe("U12: the dialog", () => {
     expect(rows.map((row) => Array.from(row.querySelectorAll("ul.modal-info-example"))
       .map((ul) => Array.from(ul.querySelectorAll("li")).map((li) => li.textContent)))).toEqual(ORDER_EXAMPLES);
     expect(rows[0]!.previousElementSibling!.textContent).toBe("Here are some examples of Results Order: "); // TWEAK347
-    expect(rows[1]!.previousElementSibling!.textContent).toBe("Here are some examples of Natural Order: ");
+    expect(rows[1]!.previousElementSibling!.textContent).toBe("Here are some examples of Order entered in Choices: ");
   });
 
   it("says select, never pick, in Step 5 and its help (TWEAK348)", async () => {

@@ -1,6 +1,6 @@
 import { escapeHtml } from "../html.js";
 
-export const NOTES_MAX = 300; // TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+export const NOTES_MAX = 400; // TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. TWEAK38: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 export const INVITATION_MESSAGE_MAX = 1000;
 export const LINK_PREVIEW_MESSAGE_MAX = 100;
 export const NOTES_PREVIEW_CHARS = 300;

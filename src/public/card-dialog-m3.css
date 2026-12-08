@@ -42,4 +42,9 @@
   background:var(--paper-raised);
 }
 
+/* TWEAK40: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Choices and Voting Notes editors' Done bar sticks to the top of
+   the dialog, which scrolls the card itself; the page's header offset (--fixed-chrome-height) would hold it part way
+   down the list, over the text. */
+.card-dialog .poll-admin-card .notes-editor-bar{ top:0; }
+
 html.card-dialog-open{ overflow:hidden; }

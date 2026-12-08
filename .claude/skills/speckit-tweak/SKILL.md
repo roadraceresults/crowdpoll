@@ -317,6 +317,12 @@ and `### ACCEPTED RECOMMENDATION` subsections — is laid out for reading in the
   sentences, each broken as above.
 - **Never break inside** a code span, a fenced code block or a table row, and leave a blank line between
   paragraphs, lists and subsections.
+- **Put literal text in backticks, never in double quotes**: a label, an `aria-label` or other attribute value,
+  a message, a string from the code, a placeholder such as `<title>`. Markdown reads a `<` outside a code span as
+  the start of an HTML tag, and the preview stops rendering there. Write
+  ``its aria-label follows: `Un-hide/Show poll: <title>` ``, not `its aria-label follows: "Un-hide/Show poll: <title>"`.
+  A `<`, `>` or `&` that is not literal text is written `&lt;`, `&gt;`, `&amp;`. When the literal text itself holds a
+  backtick, wrap it in double backticks with a space inside each end (``` `` a`b `` ```).
 - These rules apply only to the text this skill writes; the developer's own text is never reflowed.
 
 ### Status summary

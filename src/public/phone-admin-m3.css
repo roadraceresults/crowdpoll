@@ -50,9 +50,7 @@
   .admin-search .admin-checkbox,
   .admin-search .admin-search-btn,
   .admin-search .admin-search-clear,
-  .admin-result-row,
-  .admin-result-title,
-  .admin-result-subtitle{
+  .admin-result-row{ /* TWEAK45: the title and subtitle take their own sizes (admin-search-m3.css, manage-search-m3.css). */
     font-size:var(--md-sys-typescale-label-small-size);
     line-height:var(--md-sys-typescale-label-small-line-height);
   }
@@ -280,6 +278,10 @@
   .poll-admin-card .wizard-choices-preview{ min-height:48px; }
   .poll-admin-card .wizard-info{ overflow:visible; }
   .poll-admin-card .notes-editor-bar{ gap:16px; padding:4px 8px 4px 16px; }
+  /* TWEAK41: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A second Done row under the Choices help line, like the top bar. */
+  .poll-admin-card .choices-done-row{ display:flex; justify-content:flex-end; padding:4px 8px 4px 16px; }
+  /* TWEAK43: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Tinted as the top bar, its corners at the bottom. */
+  .poll-admin-card .choices-done-row{ background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control); border-radius:0 0 var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-small); }
   .poll-admin-card .notes-editor-actions,
   .poll-admin-card .notes-editor-toolbar{ gap:16px; }
   .poll-admin-card .notes-editor-toolbar{ padding:4px 8px; }

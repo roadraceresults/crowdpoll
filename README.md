@@ -125,9 +125,9 @@ delivery network.
   polls. You can follow a poll you may see (public, or private and invited to or opened by you); a
   poll you lose access to leaves Following and comes back if access returns. Voting never follows a
   poll.
-- **Voting Notes** — a poll may have notes under its title, to help you cast your vote: the card shows their first lines,
+- **Voting Notes** — a poll may have notes under its title, to help you cast your vote: the card shows their first lines, after "(?) Read Me:",
   with **read more...** when there is more. **read more...**, or a tap on the notes, opens the whole notes in a
-  **Voting Notes** panel floating over the card, as the Voting Instructions' panel does, on the grid and in Poll Details,
+  **Voting Notes** panel headed "(?) Read Me:", floating over the card as the Voting Instructions' panel does, on the grid and in Poll Details,
   on every device; drag it up or down, and close it with its X (turning the card to its ballot, or maximizing or
   minimizing it, closes it too). Poll Details has no notes panel or tab of its own; the card keeps its notes there.
 - **Long polls** — nothing scrolls inside a card. A card in the grid is 400px tall on screens wider than a
@@ -201,7 +201,7 @@ delivery network.
   poll itself, so neighbouring cards look different, and a poll shows the same colours wherever
   it appears. The label and percentage are dark over the tint and turn light (or stay dark on the
   paler colours) where the bar is filled. Yes and No answers are green and red, and are drawn exactly
-  like any other colour. On a dark screen each bar keeps its colour, on a darker track,
+  like any other colour. On a dark screen each bar looks exactly as it does on a light one,
   with its text still easy to read.
 - **Result percentages** — on a single-choice poll a bar shows the share of voters who chose it. On a
   multiple-choice poll it shows the share of all the selections made, so the bars add up to 100%.
@@ -355,14 +355,14 @@ delivery network.
   green **?** (tooltip "Help") beside their label; it opens a dialog explaining the setting (one **Close** button, Escape or a click
   outside closes it). Pressing it never changes the setting. The Who can vote, Choices, How to vote and When to vote
   steps each have one dialog: any of their icons opens it, with every entry of the step under its own heading. On the
-  Choices step the icons follow each radio's label (Results order, Natural order, Yes, No), not the settings' names.
+  Choices step the icons follow each radio's label (Results order, Order entered above, Yes, No), not the settings' names.
 - **Choices** — the Choices step shows every choice, separated by commas and on as many lines as they need, between a line above and the
   underline (*Enter your choices here*, in italics, when there are none); clicking anywhere in the box opens the full
   list, one choice per line, under **Done**. **Done**, **Next >>**, a step circle, **Save** or **Go Live** keeps what
   you typed. Choices pasted into the list (Ctrl+V or a long press) drop repeats; there is no help text under the field
   and no **Paste choices** button.
 - **What order are the Choices displayed on the Poll Card** — at the end of the Choices step, two radios: **Results order** (first, the default), voters
-  see the choices from most votes to least; **Natural order**, in the order you entered them, on the results and the ballot
+  see the choices from most votes to least; **Order entered above**, in the order you entered them, on the results and the ballot
   alike. Its help dialog explains both, with example lists in boxes: two in results order, and three natural orders (2020 to 2026, 5 Stars to 1 Star, income ranges). It can be changed at any time, even after votes, and the summary then says "Choices are shown in the
   order entered."
 - **Notes** — Title & Tags has a **Notes** field after Subtitle: up to 6000 characters of text with

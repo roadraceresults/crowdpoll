@@ -333,7 +333,8 @@ describe("bar colours and text on every card", () => {
       for (const text of textsOf(row)) expect(text.style.color).toBe("");
       for (const copy of Array.from(row.querySelectorAll(".result-ink-on-fill > *")) as HTMLElement[]) expect(copy.style.color).toBe("");
       const darkFill = barProperty(row, "--bar-fill-dark");
-      expect(contrast(darkFill, "#707070")).toBeGreaterThanOrEqual(3); // the Dark card
+      // TWEAK28: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Dark's fill is Light's.
+      expect(darkFill).toBe(barProperty(row, "--bar-fill"));
       expect(contrast(barProperty(row, "--bar-ink-on-fill-dark"), darkFill)).toBeGreaterThanOrEqual(4.5);
       const darkTrack = barProperty(row, "--bar-track-dark");
       const darkInk = barProperty(row, "--bar-ink-dark");
@@ -359,7 +360,8 @@ describe("bar colours and text on every card", () => {
   });
 
   // TWEAK135: No is #EC0606 in both schemes; each scheme reads its own override list, so Light keeps white text.
-  it("draws No's text white in Light and black in Dark, from each scheme's own override list", async () => {
+  // TWEAK28: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Dark now draws No as Light does, white text included.
+  it("draws No's text white in Light and in Dark", async () => {
     await seed("Agree text", ["Yes", "No"], [2, 1], "poll-agree-text");
     page = await openPage(ctx, "index.html");
     await page.settle(50);
@@ -367,7 +369,7 @@ describe("bar colours and text on every card", () => {
     expect(no).toBeTruthy();
     expect(barProperty(no, "--bar-fill").toUpperCase()).toBe(drawn(NO));
     expect(barProperty(no, "--bar-ink-on-fill").toUpperCase()).toBe("#FFFFFF");
-    expect(barProperty(no, "--bar-ink-on-fill-dark").toUpperCase()).toBe("#000000");
+    expect(barProperty(no, "--bar-ink-on-fill-dark").toUpperCase()).toBe("#FFFFFF");
   });
 
   it("marks only a multi-choice poll's vote list for checkboxes", async () => {

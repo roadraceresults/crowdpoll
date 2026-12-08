@@ -15,7 +15,7 @@ const ADMIN = "admin-choices-field@example.com";
 // TWEAK338: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The developer's wording on /admin (this suite's page).
 // TWEAK339: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The label without its colon, the description under it.
 const OFF = "Results order";
-const ON = "Natural order";
+const ON = "Order entered above"; // TWEAK30: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 const OFF_SUPPORT = "choices are displayed to the user with most votes at the top";
 const ON_SUPPORT = "choices are displayed to the user in the order you entered them above";
 let ctx: TestContext;
@@ -189,7 +189,10 @@ describe("U13: the Choices field", () => {
     const p = await stepThree({ pollState: "INITIALIZED", choices: labels(7) });
     expect(box(p)).toBeNull();
     expect(previewLines(p)).toEqual(labels(7).map((c) => c.label));
-    expect(choicesField(p).querySelector(".m3-field-support")!.textContent).toBe("Enter each Choice on a new line."); // TWEAK16: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. (TWEAK300 had none)
+    // TWEAK32: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The help line shows only once the editor is open.
+    expect(choicesField(p).querySelector(".m3-field-support")!.textContent).toBe("");
+    await openList(p);
+    expect(choicesField(p).querySelector(".m3-field-support")!.textContent).toBe("Enter each Choice on a new line."); // TWEAK16
     expect(Array.from(wizardCard(p).querySelectorAll("button")).some((b) => b.textContent === "Paste choices")).toBe(false); // TWEAK300
     expect(wizardCard(p).textContent).not.toContain("Adds choices copied from another app");
     expect(preview(p)!.querySelector(".wizard-notes-edit")).toBeNull();
@@ -228,6 +231,22 @@ describe("U13: the Choices field", () => {
     await p.settle();
     expect(box(p)).toBeNull();
     expect(previewLines(p)).toEqual(["Option 1", "Option 2", "Option 3"]);
+  });
+
+  // TWEAK41: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  it("puts a second Done row under the help line, which closes the list as the top Done does", async () => {
+    const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
+    await openList(p);
+    const field = wizardCard(p).querySelector<HTMLElement>(".m3-field--choices")!;
+    const row = field.querySelector<HTMLElement>(":scope > .choices-done-row")!;
+    expect(row.previousElementSibling!.classList.contains("m3-field-below")).toBe(true);
+    expect(row.previousElementSibling!.querySelector(".m3-field-support")!.textContent).toBe("Enter each Choice on a new line.");
+    expect(Array.from(row.querySelectorAll("button")).map((b) => b.textContent)).toEqual(["Done"]);
+    await typeChoices(p, "Red\nBlue");
+    row.querySelector<HTMLElement>(".notes-editor-done")!.click();
+    await p.settle();
+    expect(previewLines(p)).toEqual(["Red", "Blue"]);
+    expect(wizardCard(p).querySelector(".choices-done-row")).toBeNull();
   });
 
   it("keeps the text on Done and returns focus to the preview", async () => {

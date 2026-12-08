@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { detail, mountCard, type Detail, type MountedCard } from "./helpers/mounted-card.js";
+// TWEAK42: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The instructions write "Choice" and "Choices".
 
 let view: MountedCard | null = null;
 
@@ -37,7 +38,7 @@ const ONLOOKER: Viewer = { ...VOTER, mayVote: false };
 describe("the order: how, dates, who", () => {
   it("puts how to vote first, then the dates, then who may vote", async () => {
     expect(await linesOf(detail(3, { startAt: START, endAt: END }))).toEqual([
-      'Select one of the 3 choices below. Then click "Cast this vote".',
+      'Select one of the 3 Choices below. Then click "Cast this vote".',
       `Voting started ${start}, and ends ${end}.`,
       "This is a Public Poll: anybody may vote in or view this poll."
     ]);
@@ -131,8 +132,8 @@ describe("why a logged-in viewer may not vote comes first", () => {
 describe("how to vote", () => {
   const MULTI = { choiceMode: "Multiple-Choice Poll" };
   const FINAL = { voteMutability: "Final-Vote Poll" };
-  const CHANGEABLE = "You may select more than one choice. You may change your vote any number of times until voting ends.";
-  const FIXED = "You may select more than one choice. After voting you may not change your vote.";
+  const CHANGEABLE = "You may select more than one Choice. You may change your vote any number of times until voting ends.";
+  const FIXED = "You may select more than one Choice. After voting you may not change your vote.";
 
   for (const touchOnly of [false, true]) {
     const verb = touchOnly ? "tap" : "click";
@@ -159,14 +160,14 @@ describe("how to vote", () => {
     it(`a changeable vote already cast, with ${verb}`, async () => {
       // TWEAK79/TWEAK84: with every bar shown, a single-choice poll's bar is the new selection; a multiple-choice bar joins the vote.
       expect((await linesOf(detail(3, { myChoiceIds: ["c1"] }), viewer, "front"))[0])
-        .toBe(`You voted: "Choice 1". To change this, select a choice below, followed by "Cast this vote". You may change your vote any number of times until voting ends.`);
+        .toBe(`You voted: "Choice 1". To change this, select a Choice below, followed by "Cast this vote". You may change your vote any number of times until voting ends.`);
       expect((await linesOf(detail(3, { ...MULTI, myChoiceIds: ["c1"] }), viewer, "front"))[0])
         .toBe(`You voted: "Choice 1". To change your vote, ${verb} a bar below. Then change your selections followed by "Cast this vote". You may change your vote any number of times until voting ends.`);
       // Under a More choices row the ballot opens on the recorded vote, which is then changed.
       expect((await linesOf(detail(3, { myChoiceIds: ["c1"] }), viewer, "front", "hidden"))[0])
         .toBe(`You voted: "Choice 1". To change your vote, ${verb} a bar below. Then change your selection followed by "Cast this vote". You may change your vote any number of times until voting ends.`);
       expect((await linesOf(detail(3, { myChoiceIds: ["c1"] }), viewer, "voting"))[0])
-        .toBe(`Select one of the 3 choices below. Then ${verb} "Cast this vote".`);
+        .toBe(`Select one of the 3 Choices below. Then ${verb} "Cast this vote".`);
     });
     it(`names every voted choice in the poll's order, with ${verb}`, async () => {
       const voted = (myChoiceIds: string[]) => linesOf(detail(3, { ...MULTI, myChoiceIds }), viewer, "front");
@@ -175,20 +176,20 @@ describe("how to vote", () => {
       expect((await voted(["gone"]))[0]).toBe(`You voted. To change your vote, ${verb} a bar below. Then change your selections followed by "Cast this vote". You may change your vote any number of times until voting ends.`);
     });
     it(`single choice, with ${verb}`, async () => {
-      expect((await linesOf(detail(3), viewer, "front"))[0]).toBe(`Select one of the 3 choices below. Then ${verb} "Cast this vote".`);
-      expect((await linesOf(detail(3), viewer, "voting"))[0]).toBe(`Select one of the 3 choices below. Then ${verb} "Cast this vote".`);
+      expect((await linesOf(detail(3), viewer, "front"))[0]).toBe(`Select one of the 3 Choices below. Then ${verb} "Cast this vote".`);
+      expect((await linesOf(detail(3), viewer, "voting"))[0]).toBe(`Select one of the 3 Choices below. Then ${verb} "Cast this vote".`);
     });
     it(`multiple choice, with ${verb}`, async () => {
       expect((await linesOf(detail(3, MULTI), viewer, "front"))[0])
-        .toBe(`Select one of the 3 choices below. Then ${verb} "Cast this vote". ${CHANGEABLE}`);
+        .toBe(`Select one of the 3 Choices below. Then ${verb} "Cast this vote". ${CHANGEABLE}`);
       expect((await linesOf(detail(3, MULTI), viewer, "voting"))[0])
-        .toBe(`Select one or more of the 3 choices below. Then ${verb} "Cast these votes". ${CHANGEABLE}`);
+        .toBe(`Select one or more of the 3 Choices below. Then ${verb} "Cast these votes". ${CHANGEABLE}`);
     });
     it(`multiple choice, final vote, with ${verb}`, async () => {
       expect((await linesOf(detail(3, { ...MULTI, ...FINAL }), viewer, "front"))[0])
-        .toBe(`Select one of the 3 choices below. Then ${verb} "Cast this vote". ${FIXED}`);
+        .toBe(`Select one of the 3 Choices below. Then ${verb} "Cast this vote". ${FIXED}`);
       expect((await linesOf(detail(3, { ...MULTI, ...FINAL }), viewer, "voting"))[0])
-        .toBe(`Select one or more of the 3 choices below. Then ${verb} "Cast these votes". ${FIXED}`);
+        .toBe(`Select one or more of the 3 Choices below. Then ${verb} "Cast these votes". ${FIXED}`);
     });
   }
 });
@@ -212,7 +213,7 @@ describe("the Voting Instruction on the card", () => {
     expect(front(view).hidden).toBe(false);
     expect(back(view).hidden).toBe(false);
     // TWEAK79: every bar is shown, so the bar clicked is the new selection.
-    expect(front(view).querySelector(".voting-instruction-line")!.textContent).toBe('You voted: "Choice 1". To change this, select a choice below, followed by "Cast this vote". You may change your vote any number of times until voting ends.');
+    expect(front(view).querySelector(".voting-instruction-line")!.textContent).toBe('You voted: "Choice 1". To change this, select a Choice below, followed by "Cast this vote". You may change your vote any number of times until voting ends.');
   });
 
   it("puts each voted choice's quoted label in italics", async () => {
@@ -227,16 +228,16 @@ describe("the Voting Instruction on the card", () => {
     const boldIn = (block: HTMLElement) => Array.from(block.querySelectorAll(".voting-instruction-line strong.voting-instruction-bold")).map((el) => el.textContent);
     view = await mountCard(detail(3));
     // TWEAK99: what to pick is bold as well, in any case.
-    expect(boldIn(front(view))).toEqual(["Select one of the 3 choices", "Cast this vote", "Public Poll", "vote", "view"]);
-    expect(front(view).querySelector(".voting-instruction-line")!.textContent).toBe('Select one of the 3 choices below. Then click "Cast this vote".');
+    expect(boldIn(front(view))).toEqual(["Select one of the 3 Choices", "Cast this vote", "Public Poll", "vote", "view"]);
+    expect(front(view).querySelector(".voting-instruction-line")!.textContent).toBe('Select one of the 3 Choices below. Then click "Cast this vote".');
     view.home.close();
     view = await mountCard(detail(3, { choiceMode: "Multiple-Choice Poll", pollVisibility: "Private Poll", pollSharingMode: "Anyone With The Link" }));
-    expect(boldIn(front(view))).toEqual(["Select one of the 3 choices", "Cast this vote", "Private Poll", "vote", "view"]);
-    expect(boldIn(back(view))).toEqual(["Select one or more of the 3 choices", "Cast these votes", "Private Poll", "vote", "view"]);
+    expect(boldIn(front(view))).toEqual(["Select one of the 3 Choices", "Cast this vote", "Private Poll", "vote", "view"]);
+    expect(boldIn(back(view))).toEqual(["Select one or more of the 3 Choices", "Cast these votes", "Private Poll", "vote", "view"]);
     view.home.close();
     view = await mountCard(detail(3, { myChoiceIds: ["c1"], choices: [{ id: "c1", label: "view", position: 0, pct: 10, count: 10 }, { id: "c2", label: "B", position: 1, pct: 10, count: 10 }, { id: "c3", label: "C", position: 2, pct: 10, count: 10 }] }));
     expect(front(view).querySelector("em.voting-instruction-choice")!.querySelector("strong")).toBeNull();
-    expect(boldIn(front(view))).toEqual(["You voted", "select a choice", "Cast this vote", "Public Poll", "vote", "view"]);
+    expect(boldIn(front(view))).toEqual(["You voted", "select a Choice", "Cast this vote", "Public Poll", "vote", "view"]);
   });
 
   it("keeps the bold pattern's word boundaries, never a control character in pollCard.js (TWEAK97)", () => {
@@ -253,14 +254,14 @@ describe("the Voting Instruction on the card", () => {
     const base = { pollState: "OPEN", choiceMode: "Single-Choice Poll", voteMutability: "Dynamic-Vote Poll", pollVisibility: "Public Poll", choices, myChoiceIds: [] as string[] };
     const mouse = { signedIn: true, mayVote: true, touchOnly: false };
     expect(bold({ ...base, myChoiceIds: ["a"] }, mouse, "front", "panel"))
-      .toEqual(["You voted", "click one of the other choices", "Cast this vote", "Remove this vote", "Public Poll", "vote", "view"]);
+      .toEqual(["You voted", "click one of the other Choices", "Cast this vote", "Remove this vote", "Public Poll", "vote", "view"]);
     expect(bold({ ...base, choiceMode: "Multiple-Choice Poll" }, { ...mouse, touchOnly: true }, "front", "hidden"))
-      .toEqual(["Tap a bar", "select one or more of the 3 choices", "Cast this vote", "Public Poll", "vote", "view"]);
+      .toEqual(["Tap a bar", "select one or more of the 3 Choices", "Cast this vote", "Public Poll", "vote", "view"]);
     expect(bold({ ...base, choiceMode: "Multiple-Choice Poll", myChoiceIds: ["a"] }, mouse, "front"))
       .toEqual(["You voted", "click a bar", "Cast this vote", "Public Poll", "vote", "view"]);
     // TWEAK261: the invited viewer's sentence ends "may view this poll or vote.", its "vote" bold as well.
     expect(bold({ ...base, pollVisibility: "Private Poll", pollSharingMode: "Invitation Only" }, mouse, "front"))
-      .toEqual(["Select one of the 3 choices", "Cast this vote", "Private Poll", "view", "vote"]);
+      .toEqual(["Select one of the 3 Choices", "Cast this vote", "Private Poll", "view", "vote"]);
     const labelled = Array.from(runs({ ...base, myChoiceIds: ["a"] }, mouse, "front")).flat();
     expect(labelled.find((run) => run.choice)).toEqual({ text: '"A"', choice: true });
   });
@@ -278,8 +279,8 @@ describe("the Voting Instruction on the card", () => {
     expect(label.previousElementSibling!.classList.contains("voting-instruction-icon")).toBe(true);
     expect(label.nextSibling!.textContent).toBe(" ");
     const linesIn = (block: HTMLElement) => Array.from(block.querySelectorAll(".voting-instruction-line")).map((line) => line.textContent);
-    expect(linesIn(front(view))).toEqual(['Select one of the 3 choices below. Then click "Cast this vote".', "This is a Public Poll: anybody may vote in or view this poll."]);
-    expect(linesIn(back(view))).toEqual(['Select one of the 3 choices below. Then click "Cast this vote".', "This is a Public Poll: anybody may vote in or view this poll."]);
+    expect(linesIn(front(view))).toEqual(['Select one of the 3 Choices below. Then click "Cast this vote".', "This is a Public Poll: anybody may vote in or view this poll."]);
+    expect(linesIn(back(view))).toEqual(['Select one of the 3 Choices below. Then click "Cast this vote".', "This is a Public Poll: anybody may vote in or view this poll."]);
   });
 
   it("words both faces alike while maximized: after a vote, how to change it or remove it", async () => {
@@ -287,8 +288,8 @@ describe("the Voting Instruction on the card", () => {
     view = await mountCard(detail(3, { choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll", myChoiceIds: ["c1", "c2"] }));
     view.card.setMaximized(true);
     await view.home.settle();
-    const how = 'You voted: "Choice 1" and "Choice 2". To change your vote, click one or more of the 3 choices, followed by "Cast this vote". ' +
-      'Or click "Remove this vote" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends.';
+    const how = 'You voted: "Choice 1" and "Choice 2". To change your vote, click one or more of the 3 Choices, followed by "Cast this vote". ' +
+      'Or click "Remove this vote" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends.';
     expect(linesIn(front(view))[0]).toBe(how);
     expect(linesIn(back(view))[0]).toBe(how);
     view.card.setMaximized(false);
@@ -314,13 +315,13 @@ describe("the Voting Instruction on the card", () => {
     view = await mountCard(detail(3, { voteMutability: "Dynamic-Vote Poll" }));
     view.card.setMaximized(true);
     await view.home.settle();
-    expect(linesIn(front(view))[0]).toBe('Select one of the 3 choices. Then click "Cast this vote".');
-    expect(linesIn(back(view))[0]).toBe('Select one of the 3 choices. Then click "Cast this vote".');
+    expect(linesIn(front(view))[0]).toBe('Select one of the 3 Choices. Then click "Cast this vote".');
+    expect(linesIn(back(view))[0]).toBe('Select one of the 3 Choices. Then click "Cast this vote".');
     view.home.close();
     view = await mountCard(detail(3, { voteMutability: "Dynamic-Vote Poll", myChoiceIds: ["c2"] }));
     view.card.setMaximized(true);
     await view.home.settle();
-    const how = 'You voted: "Choice 2". To change your vote, click one of the other choices, followed by "Cast this vote". Or click "Remove this vote" if you are removing your selection.';
+    const how = 'You voted: "Choice 2". To change your vote, click one of the other Choices, followed by "Cast this vote". Or click "Remove this vote" if you are removing your selection.';
     expect(linesIn(front(view))[0]).toBe(how);
     expect(linesIn(back(view))[0]).toBe(how);
   });

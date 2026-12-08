@@ -1689,7 +1689,7 @@ describe("notes in Step 2", () => {
     expect(editButton(p).getAttribute("aria-label")).toBe("Edit notes");
     const notesField = notesHost(p).closest(".m3-field")!;
     expect(notesField.querySelector(".m3-field-support")!.textContent).toBe("Optional notes to guide the voters");
-    expect(notesField.querySelector(".m3-field-counter")!.textContent).toBe("19 / 300");
+    expect(notesField.querySelector(".m3-field-counter")!.textContent).toBe("19 / 400"); // TWEAK38: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   });
 
   // TWEAK321: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.

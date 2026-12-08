@@ -1695,8 +1695,10 @@
       });
     }
 
-    function buildChoicesBar() {
-      const bar = el("div", "notes-editor-bar");
+    // TWEAK41: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. rowClass "choices-done-row": the same Done, in a row under the help line
+    // (shown on phones only).
+    function buildChoicesBar(rowClass) {
+      const bar = el("div", rowClass || "notes-editor-bar");
       // TWEAK308: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No "Choices" heading: the step heading names it.
       const actions = el("div", "notes-editor-actions");
       // TWEAK299: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No Cancel: Done (or leaving the step) keeps the list.
@@ -1716,7 +1718,9 @@
       const body = el("div", "wizard-step-body wizard-fields");
       const id = "pollChoices-" + current.pid;
       // TWEAK299, TWEAK300: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. An error still takes the help line's place.
-      const field = m3Field("Choices", id, "Enter each Choice on a new line."); // TWEAK16: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+      // TWEAK16, TWEAK32: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The help line only while the
+      // editor is open; closed, the line is empty unless an error takes its place.
+      const field = m3Field("Choices", id, wizard.choicesOpen ? "Enter each Choice on a new line." : "");
       field.wrap.classList.add("m3-field--choices");
       field.wrap.classList.add("wizard-option-group"); // TWEAK13: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Choices field boxed as the questions.
       // No label (the step heading names it), a placeholder instead, and an
@@ -1734,6 +1738,7 @@
         box.setAttribute("enterkeyhint", "enter");
         box.setAttribute("aria-describedby", field.support.id);
         field.box.append(buildChoicesBar(), box);
+        field.wrap.append(buildChoicesBar("choices-done-row")); // TWEAK41
       } else {
         buildChoicesPreview(field, id);
       }
@@ -1830,11 +1835,12 @@
       
         ] 
       },
-      { heading: "Natural order", text: "The choices are displayed in the order you entered them." },
+      // TWEAK30: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. "Natural order" renamed, here and on its radio.
+      { heading: "Order entered in Choices", text: "The choices are displayed in the order you entered them." },
       { text: "This order makes sense when the Choices have a logical order, " +
         "such as consecutive dates, or a sequence of numbers." },
       { text: "The size of the bar and the percentage label indicates which choices have the most votes."  },
-      { text: "Here are some examples of Natural Order: " },
+      { text: "Here are some examples of Order entered in Choices: " }, // TWEAK30
       { examples: [ // TWEAK337: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The mockup's examples.
         ["2020", "2021", "2022", "2023", "2024", "2025", "2026"],
         ["5 Stars", "4 Stars", "3 Stars", "2 Stars", "1 Star"],
@@ -1848,7 +1854,7 @@
         key: "enteredOrder",
         label: ENTERED_ORDER_LABEL,
         // TWEAK339: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. "Results order" / "Natural order" without the colon, the rest under it as on Step 1.
-        yes: ["Natural order", "choices are displayed to the user in the order you entered them above"], // TWEAK333
+        yes: ["Order entered above", "choices are displayed to the user in the order you entered them above"], // TWEAK333, TWEAK30
         no: ["Results order", "choices are displayed to the user with most votes at the top"],
         noFirst: true,
         checked: wizard.enteredOrder,
@@ -2788,7 +2794,7 @@
         stateButton("CLOSED", "End voting", current.canClose),
         // TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. On a hidden poll the third button shows it again.
         current.pollState === "ARCHIVED"
-          ? stateButton("CLOSED", "Un-Hide/Show Poll", current.canUnhide, "Show your poll again; voting stays ended")
+          ? stateButton("CLOSED", "Un-hide/Show poll", current.canUnhide, "Show your poll again; voting stays ended") // TWEAK31: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
           : stateButton("ARCHIVED", "Hide poll", current.canArchive) // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       );
       // TWEAK200: a regular user's own polls only: no Created By line.

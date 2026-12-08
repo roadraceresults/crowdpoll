@@ -604,6 +604,17 @@
   height:calc(100% - var(--notes-line));
 }
 .card-face .poll-notes-cut{ display:none; }
+/* TWEAK34: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. "(?) Read Me:" before the notes, on their first line, as
+   "(?) Voting Instructions:" leads the instructions; the notes run on after it. */
+.card-face .poll-notes-body{ display:inline; }
+.card-face .poll-notes-prefix .voting-instruction-icon{
+  width:1.15em;
+  height:1.15em;
+  margin-right:4px;
+  vertical-align:-0.2em;
+  color:var(--crowdpoll-color-alternate-control);
+  --paper:var(--crowdpoll-color-on-alternate-control);
+}
 .card-face .poll-notes-text.is-clipped .poll-notes-cut{
   display:block;
   float:right;
@@ -1065,8 +1076,9 @@
 .voting-instruction-float .voting-instruction-choice{ font-style:italic; }
 /* TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Voting Notes panel: the instructions' panel, with the notes in
    the notes' own face, at their maximized line spacing, after the bold label. */
+/* TWEAK36: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The notes start on the prefix's line, as the instructions do. */
 .poll-notes-float .poll-notes-float-body{
-  margin-top:4px;
+  display:inline;
   font-family:var(--crowdpoll-notes-font);
   font-weight:var(--crowdpoll-notes-weight);
   letter-spacing:var(--crowdpoll-notes-tracking);

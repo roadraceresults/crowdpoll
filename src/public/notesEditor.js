@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  const NOTES_MAX = 300; // TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  const NOTES_MAX = 400; // TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. TWEAK38: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   const MARKS = [
     { name: "bold", label: "Bold", shortcut: "B", tag: "strong" },
     { name: "italic", label: "Italic", shortcut: "I", tag: "em" },

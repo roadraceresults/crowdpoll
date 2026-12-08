@@ -649,7 +649,8 @@ describe("the state buttons and the Go Live date on Manage Your Polls (TWEAK255)
     expect(admin).toContain('stateButton("ARCHIVED", "Hide poll", current.canArchive)'); // TWEAK302
     // TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A hidden poll's third button is Un-Hide/Show Poll, on both cards.
     for (const js of [admin, readFileSync(path.resolve("src/public/manageCard.js"), "utf8")]) {
-      expect(js).toContain('current.pollState === "ARCHIVED"\n          ? stateButton("CLOSED", "Un-Hide/Show Poll", current.canUnhide');
+      // TWEAK31: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The label reads "Un-hide/Show poll".
+      expect(js).toContain('current.pollState === "ARCHIVED"\n          ? stateButton("CLOSED", "Un-hide/Show poll", current.canUnhide');
     }
     expect(admin).toContain('readOnlyField("Go Live date", formatLaunched(current.launchedAt))');
     expect(admin).toContain(': "not Live";');

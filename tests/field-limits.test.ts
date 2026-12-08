@@ -29,7 +29,7 @@ describe("field length limits", () => {
   });
 
   it("NOTES_MAX is the same in the notes editor as on the server", () => {
-    expect(NOTES_MAX).toBe(300); // TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    expect(NOTES_MAX).toBe(400); // TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. TWEAK38: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
     const match = /const NOTES_MAX = (\d+);/.exec(readFileSync("src/public/notesEditor.js", "utf8"));
     expect(Number(match?.[1])).toBe(NOTES_MAX);
   });

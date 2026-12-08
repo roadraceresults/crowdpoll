@@ -64,8 +64,8 @@ describe("parsePollData", () => {
 
   it("refuses notes that are not text or are too long", () => {
     expect(() => parsePollData({ ...fixture, notes: 5 }, bounds)).toThrow(/"notes" must be text/);
-    expect(() => parsePollData({ ...fixture, notes: "x".repeat(301) }, bounds)).toThrow(/"notes" is longer than 300 characters/); // TWEAK279
-    expect(parsePollData({ ...fixture, notes: "x".repeat(300) }, bounds).notes).toHaveLength(300);
+    expect(() => parsePollData({ ...fixture, notes: "x".repeat(401) }, bounds)).toThrow(/"notes" is longer than 400 characters/); // TWEAK279, TWEAK38
+    expect(parsePollData({ ...fixture, notes: "x".repeat(400) }, bounds).notes).toHaveLength(400);
   });
 
   it("accepts a 40-character subtitle unchanged", () => {

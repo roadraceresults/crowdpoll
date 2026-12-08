@@ -28,39 +28,39 @@ Every poll state, viewer, poll kind, vote, face and place. The poll is public wi
 
 ### 5. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · not voted · Front face · grid card
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 6. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · not voted · Front face · grid card with a More choices row
 
-> **Voting Instructions:** **Click a bar** below. Then **select one of the 3 choices**. Followed by "**Cast this vote**". You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Click a bar** below. Then **select one of the 3 Choices**. Followed by "**Cast this vote**". You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 7. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · not voted · Front face · maximized card (phone)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 8. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · not voted · Front face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 9. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · not voted · Voting face · grid card
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 10. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · not voted · Voting face · grid card with a More choices row
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 11. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · not voted · Voting face · maximized card (phone)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 12. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · not voted · Voting face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 13. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · voted for one choice · Front face · grid card
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change this, **select a choice** below, followed by "**Cast this vote**". You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change this, **select a Choice** below, followed by "**Cast this vote**". You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 14. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · voted for one choice · Front face · grid card with a More choices row
 
@@ -68,59 +68,59 @@ Every poll state, viewer, poll kind, vote, face and place. The poll is public wi
 
 ### 15. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · voted for one choice · Front face · maximized card (phone)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **click one of the other choices**, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **click one of the other Choices**, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 16. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · voted for one choice · Front face · maximized panel (beside the card)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **click one of the other choices**, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **click one of the other Choices**, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 17. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · voted for one choice · Voting face · grid card
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 18. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · voted for one choice · Voting face · grid card with a More choices row
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 19. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · voted for one choice · Voting face · maximized card (phone)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **click one of the other choices**, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **click one of the other Choices**, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 20. · OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · voted for one choice · Voting face · maximized panel (beside the card)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **click one of the other choices**, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **click one of the other Choices**, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 21. · OPEN · May vote, mouse · Single-Choice · Final-Vote · not voted · Front face · grid card
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 22. · OPEN · May vote, mouse · Single-Choice · Final-Vote · not voted · Front face · grid card with a More choices row
 
-> **Voting Instructions:** **Click a bar** below. Then **select one of the 3 choices**. Followed by "**Cast this vote**". After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Click a bar** below. Then **select one of the 3 Choices**. Followed by "**Cast this vote**". After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 23. · OPEN · May vote, mouse · Single-Choice · Final-Vote · not voted · Front face · maximized card (phone)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 24. · OPEN · May vote, mouse · Single-Choice · Final-Vote · not voted · Front face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 25. · OPEN · May vote, mouse · Single-Choice · Final-Vote · not voted · Voting face · grid card
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 26. · OPEN · May vote, mouse · Single-Choice · Final-Vote · not voted · Voting face · grid card with a More choices row
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 27. · OPEN · May vote, mouse · Single-Choice · Final-Vote · not voted · Voting face · maximized card (phone)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 28. · OPEN · May vote, mouse · Single-Choice · Final-Vote · not voted · Voting face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then click "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 29. · OPEN · May vote, mouse · Single-Choice · Final-Vote · voted for one choice · Front face · grid card
 
@@ -156,35 +156,35 @@ Every poll state, viewer, poll kind, vote, face and place. The poll is public wi
 
 ### 37. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · not voted · Front face · grid card
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then click "**Cast this vote**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then click "**Cast this vote**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 38. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · not voted · Front face · grid card with a More choices row
 
-> **Voting Instructions:** **Click a bar** below. Then **select one or more of the 3 choices**. Followed by "**Cast this vote**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Click a bar** below. Then **select one or more of the 3 Choices**. Followed by "**Cast this vote**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 39. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · not voted · Front face · maximized card (phone)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then click "**Cast this vote**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then click "**Cast this vote**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 40. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · not voted · Front face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then click "**Cast this vote**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then click "**Cast this vote**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 41. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · not voted · Voting face · grid card
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then click "**Cast these votes**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then click "**Cast these votes**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 42. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · not voted · Voting face · grid card with a More choices row
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then click "**Cast these votes**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then click "**Cast these votes**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 43. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · not voted · Voting face · maximized card (phone)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then click "**Cast this vote**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then click "**Cast this vote**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 44. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · not voted · Voting face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then click "**Cast this vote**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then click "**Cast this vote**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 45. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · voted for one choice · Front face · grid card
 
@@ -196,27 +196,27 @@ Every poll state, viewer, poll kind, vote, face and place. The poll is public wi
 
 ### 47. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · voted for one choice · Front face · maximized card (phone)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, click one or more of the 3 choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, click one or more of the 3 Choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 48. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · voted for one choice · Front face · maximized panel (beside the card)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, click one or more of the 3 choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, click one or more of the 3 Choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 49. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · voted for one choice · Voting face · grid card
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then click "**Cast these votes**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then click "**Cast these votes**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 50. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · voted for one choice · Voting face · grid card with a More choices row
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then click "**Cast these votes**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then click "**Cast these votes**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 51. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · voted for one choice · Voting face · maximized card (phone)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, click one or more of the 3 choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, click one or more of the 3 Choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 52. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · voted for one choice · Voting face · maximized panel (beside the card)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, click one or more of the 3 choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, click one or more of the 3 Choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 53. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · voted for two choices · Front face · grid card
 
@@ -228,59 +228,59 @@ Every poll state, viewer, poll kind, vote, face and place. The poll is public wi
 
 ### 55. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · voted for two choices · Front face · maximized card (phone)
 
-> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, click one or more of the 3 choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, click one or more of the 3 Choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 56. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · voted for two choices · Front face · maximized panel (beside the card)
 
-> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, click one or more of the 3 choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, click one or more of the 3 Choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 57. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · voted for two choices · Voting face · grid card
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then click "**Cast these votes**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then click "**Cast these votes**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 58. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · voted for two choices · Voting face · grid card with a More choices row
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then click "**Cast these votes**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then click "**Cast these votes**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 59. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · voted for two choices · Voting face · maximized card (phone)
 
-> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, click one or more of the 3 choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, click one or more of the 3 Choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 60. · OPEN · May vote, mouse · Multiple-Choice · Dynamic-Vote · voted for two choices · Voting face · maximized panel (beside the card)
 
-> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, click one or more of the 3 choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, click one or more of the 3 Choices, followed by "**Cast this vote**". Or click "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 61. · OPEN · May vote, mouse · Multiple-Choice · Final-Vote · not voted · Front face · grid card
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then click "**Cast this vote**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then click "**Cast this vote**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 62. · OPEN · May vote, mouse · Multiple-Choice · Final-Vote · not voted · Front face · grid card with a More choices row
 
-> **Voting Instructions:** **Click a bar** below. Then **select one or more of the 3 choices**. Followed by "**Cast this vote**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Click a bar** below. Then **select one or more of the 3 Choices**. Followed by "**Cast this vote**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 63. · OPEN · May vote, mouse · Multiple-Choice · Final-Vote · not voted · Front face · maximized card (phone)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then click "**Cast this vote**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then click "**Cast this vote**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 64. · OPEN · May vote, mouse · Multiple-Choice · Final-Vote · not voted · Front face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then click "**Cast this vote**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then click "**Cast this vote**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 65. · OPEN · May vote, mouse · Multiple-Choice · Final-Vote · not voted · Voting face · grid card
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then click "**Cast these votes**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then click "**Cast these votes**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 66. · OPEN · May vote, mouse · Multiple-Choice · Final-Vote · not voted · Voting face · grid card with a More choices row
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then click "**Cast these votes**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then click "**Cast these votes**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 67. · OPEN · May vote, mouse · Multiple-Choice · Final-Vote · not voted · Voting face · maximized card (phone)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then click "**Cast this vote**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then click "**Cast this vote**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 68. · OPEN · May vote, mouse · Multiple-Choice · Final-Vote · not voted · Voting face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then click "**Cast this vote**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then click "**Cast this vote**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 69. · OPEN · May vote, mouse · Multiple-Choice · Final-Vote · voted for one choice · Front face · grid card
 
@@ -348,39 +348,39 @@ Every poll state, viewer, poll kind, vote, face and place. The poll is public wi
 
 ### 85. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · not voted · Front face · grid card
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 86. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · not voted · Front face · grid card with a More choices row
 
-> **Voting Instructions:** **Tap a bar** below. Then **select one of the 3 choices**. Followed by "**Cast this vote**". You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Tap a bar** below. Then **select one of the 3 Choices**. Followed by "**Cast this vote**". You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 87. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · not voted · Front face · maximized card (phone)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 88. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · not voted · Front face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 89. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · not voted · Voting face · grid card
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 90. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · not voted · Voting face · grid card with a More choices row
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 91. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · not voted · Voting face · maximized card (phone)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 92. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · not voted · Voting face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 93. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · voted for one choice · Front face · grid card
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change this, **select a choice** below, followed by "**Cast this vote**". You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change this, **select a Choice** below, followed by "**Cast this vote**". You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 94. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · voted for one choice · Front face · grid card with a More choices row
 
@@ -388,59 +388,59 @@ Every poll state, viewer, poll kind, vote, face and place. The poll is public wi
 
 ### 95. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · voted for one choice · Front face · maximized card (phone)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **tap one of the other choices**, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **tap one of the other Choices**, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 96. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · voted for one choice · Front face · maximized panel (beside the card)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **tap one of the other choices**, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **tap one of the other Choices**, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 97. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · voted for one choice · Voting face · grid card
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 98. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · voted for one choice · Voting face · grid card with a More choices row
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 99. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · voted for one choice · Voting face · maximized card (phone)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **tap one of the other choices**, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **tap one of the other Choices**, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 100. · OPEN · May vote, touch only · Single-Choice · Dynamic-Vote · voted for one choice · Voting face · maximized panel (beside the card)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **tap one of the other choices**, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, **tap one of the other Choices**, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 101. · OPEN · May vote, touch only · Single-Choice · Final-Vote · not voted · Front face · grid card
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 102. · OPEN · May vote, touch only · Single-Choice · Final-Vote · not voted · Front face · grid card with a More choices row
 
-> **Voting Instructions:** **Tap a bar** below. Then **select one of the 3 choices**. Followed by "**Cast this vote**". After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Tap a bar** below. Then **select one of the 3 Choices**. Followed by "**Cast this vote**". After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 103. · OPEN · May vote, touch only · Single-Choice · Final-Vote · not voted · Front face · maximized card (phone)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 104. · OPEN · May vote, touch only · Single-Choice · Final-Vote · not voted · Front face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 105. · OPEN · May vote, touch only · Single-Choice · Final-Vote · not voted · Voting face · grid card
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 106. · OPEN · May vote, touch only · Single-Choice · Final-Vote · not voted · Voting face · grid card with a More choices row
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 107. · OPEN · May vote, touch only · Single-Choice · Final-Vote · not voted · Voting face · maximized card (phone)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 108. · OPEN · May vote, touch only · Single-Choice · Final-Vote · not voted · Voting face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one of the 3 choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices**. Then tap "**Cast this vote**". This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 109. · OPEN · May vote, touch only · Single-Choice · Final-Vote · voted for one choice · Front face · grid card
 
@@ -476,35 +476,35 @@ Every poll state, viewer, poll kind, vote, face and place. The poll is public wi
 
 ### 117. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · not voted · Front face · grid card
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then tap "**Cast this vote**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then tap "**Cast this vote**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 118. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · not voted · Front face · grid card with a More choices row
 
-> **Voting Instructions:** **Tap a bar** below. Then **select one or more of the 3 choices**. Followed by "**Cast this vote**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Tap a bar** below. Then **select one or more of the 3 Choices**. Followed by "**Cast this vote**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 119. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · not voted · Front face · maximized card (phone)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then tap "**Cast this vote**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then tap "**Cast this vote**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 120. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · not voted · Front face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then tap "**Cast this vote**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then tap "**Cast this vote**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 121. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · not voted · Voting face · grid card
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then tap "**Cast these votes**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then tap "**Cast these votes**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 122. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · not voted · Voting face · grid card with a More choices row
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then tap "**Cast these votes**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then tap "**Cast these votes**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 123. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · not voted · Voting face · maximized card (phone)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then tap "**Cast this vote**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then tap "**Cast this vote**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 124. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · not voted · Voting face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then tap "**Cast this vote**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then tap "**Cast this vote**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 125. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · voted for one choice · Front face · grid card
 
@@ -516,27 +516,27 @@ Every poll state, viewer, poll kind, vote, face and place. The poll is public wi
 
 ### 127. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · voted for one choice · Front face · maximized card (phone)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, tap one or more of the 3 choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, tap one or more of the 3 Choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 128. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · voted for one choice · Front face · maximized panel (beside the card)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, tap one or more of the 3 choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, tap one or more of the 3 Choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 129. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · voted for one choice · Voting face · grid card
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then tap "**Cast these votes**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then tap "**Cast these votes**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 130. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · voted for one choice · Voting face · grid card with a More choices row
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then tap "**Cast these votes**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then tap "**Cast these votes**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 131. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · voted for one choice · Voting face · maximized card (phone)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, tap one or more of the 3 choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, tap one or more of the 3 Choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 132. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · voted for one choice · Voting face · maximized panel (beside the card)
 
-> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, tap one or more of the 3 choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Beta"*. To change your vote, tap one or more of the 3 Choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 133. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · voted for two choices · Front face · grid card
 
@@ -548,59 +548,59 @@ Every poll state, viewer, poll kind, vote, face and place. The poll is public wi
 
 ### 135. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · voted for two choices · Front face · maximized card (phone)
 
-> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, tap one or more of the 3 choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, tap one or more of the 3 Choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 136. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · voted for two choices · Front face · maximized panel (beside the card)
 
-> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, tap one or more of the 3 choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, tap one or more of the 3 Choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 137. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · voted for two choices · Voting face · grid card
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then tap "**Cast these votes**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then tap "**Cast these votes**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 138. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · voted for two choices · Voting face · grid card with a More choices row
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then tap "**Cast these votes**". You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then tap "**Cast these votes**". You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 139. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · voted for two choices · Voting face · maximized card (phone)
 
-> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, tap one or more of the 3 choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, tap one or more of the 3 Choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 140. · OPEN · May vote, touch only · Multiple-Choice · Dynamic-Vote · voted for two choices · Voting face · maximized panel (beside the card)
 
-> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, tap one or more of the 3 choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **You voted**: *"Alpha"* and *"Gamma"*. To change your vote, tap one or more of the 3 Choices, followed by "**Cast this vote**". Or tap "**Remove this vote**" if you are removing your selection. You may select more than one Choice. You may change your vote any number of times until voting ends. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 141. · OPEN · May vote, touch only · Multiple-Choice · Final-Vote · not voted · Front face · grid card
 
-> **Voting Instructions:** **Select one of the 3 choices** below. Then tap "**Cast this vote**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one of the 3 Choices** below. Then tap "**Cast this vote**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 142. · OPEN · May vote, touch only · Multiple-Choice · Final-Vote · not voted · Front face · grid card with a More choices row
 
-> **Voting Instructions:** **Tap a bar** below. Then **select one or more of the 3 choices**. Followed by "**Cast this vote**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Tap a bar** below. Then **select one or more of the 3 Choices**. Followed by "**Cast this vote**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 143. · OPEN · May vote, touch only · Multiple-Choice · Final-Vote · not voted · Front face · maximized card (phone)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then tap "**Cast this vote**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then tap "**Cast this vote**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 144. · OPEN · May vote, touch only · Multiple-Choice · Final-Vote · not voted · Front face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then tap "**Cast this vote**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then tap "**Cast this vote**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 145. · OPEN · May vote, touch only · Multiple-Choice · Final-Vote · not voted · Voting face · grid card
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then tap "**Cast these votes**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then tap "**Cast these votes**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 146. · OPEN · May vote, touch only · Multiple-Choice · Final-Vote · not voted · Voting face · grid card with a More choices row
 
-> **Voting Instructions:** **Select one or more of the 3 choices** below. Then tap "**Cast these votes**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices** below. Then tap "**Cast these votes**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 147. · OPEN · May vote, touch only · Multiple-Choice · Final-Vote · not voted · Voting face · maximized card (phone)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then tap "**Cast this vote**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then tap "**Cast this vote**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 148. · OPEN · May vote, touch only · Multiple-Choice · Final-Vote · not voted · Voting face · maximized panel (beside the card)
 
-> **Voting Instructions:** **Select one or more of the 3 choices**. Then tap "**Cast this vote**". You may select more than one choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
+> **Voting Instructions:** **Select one or more of the 3 Choices**. Then tap "**Cast this vote**". You may select more than one Choice. After voting you may not change your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.
 
 ### 149. · OPEN · May vote, touch only · Multiple-Choice · Final-Vote · voted for one choice · Front face · grid card
 

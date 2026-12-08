@@ -3,6 +3,8 @@
  * on the light and the dark surface, reaches 3:1 non-text contrast, keeps its
  * hue and saturation, and is returned unchanged when it already reaches 3:1.
  */
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { startTestContext, type TestContext } from "./helpers/setup.js";
@@ -102,12 +104,38 @@ describe("line colours on the graph's surface (C1)", () => {
     const darkTwinOf = (page.window as unknown as { PollCard: { darkTwinOf: (hex: string) => string } }).PollCard.darkTwinOf;
     for (const hex of colors) {
       expect(barColorsOf(hex).light.fill.toUpperCase(), hex).toBe(lineColorOn(hex, LIGHT).toUpperCase());
-      // In Dark, from the colour's Dark twin.
-      expect(barColorsOf(hex).dark.fill.toUpperCase(), hex).toBe(lineColorOn(darkTwinOf(hex), DARK).toUpperCase());
+      // TWEAK28: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. In Dark the bar is Light's (DARK_BARS_AS_LIGHT); the Dark line stays its Dark twin's shade.
+      expect(barColorsOf(hex).dark.fill.toUpperCase(), hex).toBe(lineColorOn(hex, LIGHT).toUpperCase());
+      expect(lineColorOn(darkTwinOf(hex), DARK), hex).toMatch(/^#[0-9A-Fa-f]{6}$/);
     }
   });
 
   it("returns the colour as given when there is no surface", () => {
     expect(lineColorOn("#0808fd", null)).toBe("#0808fd");
+  });
+});
+
+// TWEAK26, TWEAK27: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Two trial switches; TWEAK27's replaced TWEAK26's.
+describe("the bar colour trials (TWEAK26, TWEAK27)", () => {
+  it("draws Dark's bars as Light's while DARK_BARS_AS_LIGHT is true, and never both trials at once", () => {
+    const source = readFileSync(path.resolve("src/public/pollCard.js"), "utf8");
+    const switchOf = (name: string) => {
+      const found = source.match(new RegExp(`const ${name} = (true|false);`));
+      expect(found, name).not.toBeNull();
+      return found![1] === "true";
+    };
+    const lightAsDark = switchOf("LIGHT_BARS_AS_DARK");
+    const darkAsLight = switchOf("DARK_BARS_AS_LIGHT");
+    expect(lightAsDark && darkAsLight).toBe(false);
+    // TWEAK28: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. DARK_BARS_AS_LIGHT is kept on.
+    expect(darkAsLight).toBe(true);
+    if (!lightAsDark && !darkAsLight) return;
+    type Drawn = { fill: string; track: string; inkOnTrack: string; inkOnFill: string; selectedFill: string };
+    const barColorsOf = (page.window as unknown as { barColorsOf: (hex: string) => { light: Drawn; dark: Drawn } }).barColorsOf;
+    for (const hex of ["#006120", "#EC0606", "#880015", "#757575", "#AB6621"]) {
+      const { light, dark } = barColorsOf(hex);
+      expect(dark, hex).toEqual(light);
+      if (darkAsLight) expect(dark.fill.toUpperCase(), hex).toBe(lineColorOn(hex, LIGHT).toUpperCase());
+    }
   });
 });

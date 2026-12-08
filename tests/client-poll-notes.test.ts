@@ -95,6 +95,12 @@ describe("notes on the poll card", () => {
     expect(box.compareDocumentPosition(choices) & p.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(box.hidden).toBe(false);
     expect(box.querySelector(".poll-notes-body")!.innerHTML).toBe("<strong>Bring</strong> a plate");
+    // TWEAK34: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. "(?) Read Me:" leads the notes, before their body, on the same line.
+    const prefix = box.querySelector(".poll-notes-text > .poll-notes-prefix")!;
+    expect(prefix.querySelector(".voting-instruction-icon")).not.toBeNull();
+    expect(prefix.querySelector(".poll-notes-label")!.textContent).toBe("Read Me:");
+    expect(prefix.nextElementSibling!.classList.contains("poll-notes-body")).toBe(true);
+    expect(box.querySelector(".poll-notes-text")!.textContent).toBe("Read Me: Bring a plate");
     expect(more(viewport).textContent).toBe("read more...");
     expect(more(viewport).querySelector("svg")).toBeNull();
   });
@@ -163,6 +169,7 @@ describe("notes on the poll card", () => {
     const rule = (selector: string) => sheet.slice(sheet.indexOf(selector + "{")).split("}")[0]!;
     expect(rule(".card-face .poll-notes-text")).toContain("-webkit-line-clamp:2;");
     expect(rule(".card-face .poll-notes-text")).toContain("line-clamp:2;");
+    expect(rule(".card-face .poll-notes-body")).toContain("display:inline;"); // TWEAK34: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
     expect(rule(".card-face .poll-notes-frame")).toContain("display:flex;");
     expect(rule(".card-face .poll-notes-text.is-clipped::before")).toContain("float:right;");
     expect(rule(".card-face .poll-notes-text.is-clipped .poll-notes-cut")).toContain("width:max(25%, 92px);");
@@ -265,11 +272,60 @@ describe("the Voting Notes panel, on the grid and maximized (TWEAK22)", () => {
     const panel = panelOf(p, "Noted")!;
     expect(panel.hidden).toBe(false);
     expect(cardFetches(p, poll._id)).toBe(1);
-    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Voting Notes:");
+    // TWEAK33: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The prefix is the (?) icon and "Read Me:".
+    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Read Me:");
+    expect(panel.querySelector(".poll-notes-float-label")!.previousElementSibling!.classList.contains("voting-instruction-icon")).toBe(true);
+    // TWEAK36: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The notes follow "Read Me: " on its line.
+    expect(panel.querySelector(".poll-notes-float-label")!.nextSibling!.textContent).toBe(" ");
+    const sheet = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8");
+    const body = sheet.slice(sheet.indexOf(".poll-notes-float .poll-notes-float-body{")).split("}")[0]!;
+    expect(body).toContain("display:inline;");
+    expect(body).not.toContain("margin-top");
     expect(panel.querySelector(".poll-notes-float-body")!.innerHTML).toBe(renderNotesHtml(long));
     expect(cardOf(p, "Noted").querySelector(".poll-notes-body")!.innerHTML).toBe(renderNotesPreview(long).html);
     (panel.querySelector(".voting-instruction-float-close") as HTMLElement).click();
     expect(panel.hidden).toBe(true);
+  });
+
+  // TWEAK35: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  it("closes the Voting Notes panel on a press outside it, not on one inside it", async () => {
+    await seed("Pressed", { notes: long });
+    const p = await open();
+    (cardOf(p, "Pressed").querySelector(".poll-notes-more") as HTMLElement).click();
+    await p.settle(50);
+    const panel = panelOf(p, "Pressed")!;
+    expect(panel.hidden).toBe(false);
+    const press = (target: Element) => target.dispatchEvent(new p.window.Event("pointerdown", { bubbles: true }));
+    press(panel.querySelector(".poll-notes-float-body")!);
+    expect(panel.hidden).toBe(false);
+    press(p.document.body);
+    expect(panel.hidden).toBe(true);
+  });
+
+  // TWEAK37: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  it("drops the click that closed the panel, so what lies under it acts only on the next press", async () => {
+    await seed("Dropped", { notes: long });
+    const p = await open();
+    (cardOf(p, "Dropped").querySelector(".poll-notes-more") as HTMLElement).click();
+    await p.settle(50);
+    const panel = panelOf(p, "Dropped")!;
+    expect(panel.hidden).toBe(false);
+    const under = p.document.createElement("button");
+    p.document.body.appendChild(under);
+    let pressed = 0;
+    let clicked = 0;
+    under.addEventListener("pointerdown", () => pressed++);
+    under.addEventListener("click", () => clicked++);
+    const tap = () => {
+      under.dispatchEvent(new p.window.Event("pointerdown", { bubbles: true }));
+      under.click();
+    };
+    tap();
+    expect(panel.hidden).toBe(true);
+    expect([pressed, clicked]).toEqual([0, 0]);
+    tap();
+    expect([pressed, clicked]).toEqual([1, 1]);
+    under.remove();
   });
 
   it("makes no fetch for notes the preview already shows whole, nor for a poll without notes", async () => {

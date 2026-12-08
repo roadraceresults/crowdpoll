@@ -279,28 +279,14 @@ describe("COLOR-CONTRAST.md: result colours", () => {
     expect(readFileSync(path.resolve("src/public/lineGraph.js"), "utf8")).toContain("window.PollCard.darkTwinOf(stored)");
   });
 
-  it("draws the Dark colours lightened to 3:1 on the Dark card, where white no longer reaches 4.5:1, so with black text, as on mediumspringgreen", () => {
-    // Light colour → its Dark twin, lightened where it was under 3:1 on the Dark card (#707070); white text, once
-    // listed for these, falls below 4.5:1 on them, so they take black.
-    const blackInDark: Record<string, string> = {
-      "#006120": "#00EB4C", "#EC0606": "#FDB9B9", "#0808FD": "#A8CEFF",
-      "#B045B0": "#EDBAED", "#C75000": "#FFBB8F", "#7B7924": "#89E600"
-    };
-    for (const [light, dark] of Object.entries(blackInDark)) {
-      const drawn = barColorsOf(light).dark;
-      expect(drawn.fill.toUpperCase(), light).toBe(dark);
-      expect(drawn.inkOnFill.toUpperCase(), light).toBe("#000000");
+  // TWEAK28: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Dark draws every bar as Light does (DARK_BARS_AS_LIGHT).
+  it("draws every result colour's bar in Dark exactly as in Light", () => {
+    expect(pollCardScript).toMatch(/const DARK_BARS_AS_LIGHT = true;/);
+    for (const hex of resultColors) {
+      const { light, dark } = barColorsOf(hex);
+      expect(dark, hex).toEqual(light);
     }
-    // On the mid-grey #707070 card a deep twin already stands 3:1 (black 4.24:1), so it is drawn as it is, with white text.
-    const deepInDark: Record<string, string> = { "#880015": "#500010", "#1A539E": "#0A1E58", "#000000": "#000000", "#800080": "#3A0A5A" };
-    for (const [light, dark] of Object.entries(deepInDark)) {
-      const drawn = barColorsOf(light).dark;
-      expect(drawn.fill.toUpperCase(), light).toBe(dark);
-      expect(drawn.inkOnFill.toUpperCase(), light).toBe("#FFFFFF");
-    }
-    const teal = barColorsOf("#007A7E").dark;
-    expect(teal.fill.toUpperCase()).toBe("#02F2A4");
-    expect(teal.inkOnFill.toUpperCase()).toBe("#000000");
+    expect(barColorsOf("#EC0606").dark.inkOnFill.toUpperCase()).toBe("#FFFFFF");
   });
 
   it("draws white text on No and olive in Light, both darkened for it", () => {
@@ -321,10 +307,11 @@ describe("COLOR-CONTRAST.md: result colours", () => {
 
   for (const scheme of SCHEMES) {
     for (const hex of resultColors) {
-      it(`${scheme}: ${hex} draws a fill ≥ 3, a track ≥ ${TRACK_CONTRAST[scheme]}, ink ≥ 7 on the track and ≥ 4.5 on the fill`, () => {
+      // TWEAK28: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. In Dark the bar is Light's, so its fill is held to 3:1 from the Light card only.
+      it(`${scheme}: ${hex} draws a fill ≥ 3 (Light), a track ≥ ${TRACK_CONTRAST[scheme]}, ink ≥ 7 on the track and ≥ 4.5 on the fill`, () => {
         const card = resolve("--paper-raised", scheme);
         const { fill, track, inkOnTrack, inkOnFill } = barColorsOf(hex)[scheme];
-        expect(contrast(fill, card), `fill ${fill} on card ${card}`).toBeGreaterThanOrEqual(3);
+        if (scheme === "light") expect(contrast(fill, card), `fill ${fill} on card ${card}`).toBeGreaterThanOrEqual(3);
         expect(contrast(track, card), `track ${track} on card ${card}`).toBeGreaterThanOrEqual(TRACK_CONTRAST[scheme]);
         expect(contrast(inkOnTrack, track), `ink ${inkOnTrack} on track ${track}`).toBeGreaterThanOrEqual(7);
         expect(contrast(inkOnFill, fill), `ink ${inkOnFill} on fill ${fill}`).toBeGreaterThanOrEqual(4.5);

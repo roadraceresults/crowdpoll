@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { openStubbedHome, type StubbedHome } from "./helpers/single-column-page.js";
+// TWEAK42: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The instructions write "Choice" and "Choices".
 
 interface Choice {
   id: string;
@@ -267,7 +268,7 @@ describe("the wide card", () => {
     const panel = view.el.querySelector<HTMLElement>(".poll-notes-float")!;
     expect(panel.hidden).toBe(false);
     expect(panel.getAttribute("aria-label")).toBe("Voting Notes");
-    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Voting Notes:");
+    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Read Me:"); // TWEAK33: "(?) Read Me:".
     expect(panel.querySelector(".poll-notes-float-body")!.textContent).toBe("Some notes");
   });
 
@@ -278,7 +279,7 @@ describe("the wide card", () => {
     const panel = view.el.querySelector<HTMLElement>(".poll-notes-float")!;
     expect(panel.hidden).toBe(false);
     expect(panel.getAttribute("aria-label")).toBe("Voting Notes");
-    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Voting Notes:");
+    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Read Me:"); // TWEAK33: "(?) Read Me:".
     expect(panel.querySelector(".poll-notes-float-body")!.textContent).toBe("Some notes");
   });
 
@@ -436,27 +437,27 @@ describe("the voting instruction on a grid card with a More choices row", () => 
     const view = await mount(poll(37, { choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll" }), { heights: fits });
     expect(view.moreRow()).not.toBeNull();
     expect(frontLines(view.el)[0]).toBe(
-      'Click a bar below. Then select one or more of the 37 choices. Followed by "Cast this vote". ' +
-        "You may select more than one choice. You may change your vote any number of times until voting ends."
+      'Click a bar below. Then select one or more of the 37 Choices. Followed by "Cast this vote". ' +
+        "You may select more than one Choice. You may change your vote any number of times until voting ends."
     );
   });
 
   it("says to click a bar, then to select one of the choices, on a single-choice poll, with its change sentence", async () => {
     let view = await mount(poll(37, { voteMutability: "Dynamic-Vote Poll" }), { heights: fits });
     expect(frontLines(view.el)[0]).toBe(
-      'Click a bar below. Then select one of the 37 choices. Followed by "Cast this vote". You may change your vote any number of times until voting ends.'
+      'Click a bar below. Then select one of the 37 Choices. Followed by "Cast this vote". You may change your vote any number of times until voting ends.'
     );
     home?.close();
     view = await mount(poll(37), { heights: fits });
     expect(frontLines(view.el)[0]).toBe(
-      'Click a bar below. Then select one of the 37 choices. Followed by "Cast this vote". After voting you may not change your vote.'
+      'Click a bar below. Then select one of the 37 Choices. Followed by "Cast this vote". After voting you may not change your vote.'
     );
   });
 
   it("keeps the usual wording when every bar fits, and after a vote", async () => {
     let view = await mount(poll(5, { voteMutability: "Dynamic-Vote Poll" }), { heights: fits });
     expect(view.moreRow()).toBeNull();
-    expect(frontLines(view.el)[0]).toBe('Select one of the 5 choices below. Then click "Cast this vote".');
+    expect(frontLines(view.el)[0]).toBe('Select one of the 5 Choices below. Then click "Cast this vote".');
     home?.close();
     view = await mount(poll(37, { voteMutability: "Dynamic-Vote Poll", myChoiceIds: ["c1"] }), { heights: fits });
     // Under a More choices row the ballot opens on the recorded vote, so it is changed there (TWEAK79).

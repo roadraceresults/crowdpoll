@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261206-110940-LOGIN-VERIFICATION-CODE` |
 | Tweak file created | 2026-12-08 08:56 |
-| Last updated | 2026-12-08 12:40 |
+| Last updated | 2026-12-08 14:44 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -1177,25 +1177,800 @@ No code, test or artifact changed.
 2026-12-08 12:40  
 
 
-## TWEAK26 <short title here>  
+## TWEAK26 Light Bars Drawn As Dark (Trial)  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I want to try using the same bar colors and bar background colors,   
+and bar font colors   
+on LIGHT mode as DARK mode.  
+
+The screenshot below shows that it should look good with sufficient contrast.
+
+![alt text](image-29.png)
+
+### RECOMMENDATION
+
+A trial switch in `src/public/pollCard.js`: `LIGHT_BARS_AS_DARK = true` makes `barColorsOf` give Light the colours Dark draws (fill, track, text on the track, text on the fill, the selected vote row's fill), from the Dark palette, on the white Light card.  
+`false` brings back the Light rules unchanged (`barColorsFor` is kept).  
+
+Measured with the page's own code, every Light palette colour, Yes and No, drawn as Dark on white:  
+
+- the text in a bar keeps its contrast: 7.0:1 or more on the track, 12.8:1 or more on the fill;  
+- the track is dark (7.2 to 7.8:1 on white), so each bar reads as a dark band with a pale fill in it;  
+- maroon, darkslateblue, black and purple fills are dark (15 to 21:1 on white);  
+  the other twelve are pale, only 1.15 to 1.65:1 against the white card (gray's yellow 1.15:1), below the Light rules' 3:1 for a fill (`devScripts/COLOR-CONTRAST.md`, item 4);  
+  they still stand out against their dark track.  
+
+Not changed: the line graph's colours (it draws on the card with its own shade rule) and the creator's colour picker (it shows the Light colour and what Dark voters see).  
+
+- Tests: `tests/client-line-colors.test.ts` (TWEAK26: while the switch is on, Light equals Dark for Yes, No and three palette colours).  
+  The existing Light bar tests (`client-line-colors` "draws each colour's line in its bar's fill", `color-contrast` "draws white text on No and olive in Light" and the Light bar rules) fail while the switch is on, by design of the trial;  
+  tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `devScripts/COLOR-CONTRAST.md` (a note on the trial), `tasks.md` T060.  
+
+2026-12-08 12:48  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended, as a trial: `LIGHT_BARS_AS_DARK = true` in `src/public/pollCard.js`.  
+To keep it: make the Light bar tests and `devScripts/COLOR-CONTRAST.md` describe it, in a later tweak;  
+to drop it: set the switch to `false`.  
+Tests postponed (Run Tests not ticked): written, not run.  
+Artifacts: `devScripts/COLOR-CONTRAST.md`, `tasks.md` (T060 added).  
+
+2026-12-08 12:48  
+
+## TWEAK27 Dark Bars Drawn As Light (Trial)  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I guess I worded the previous TWEAK incorrectly.  
+What I really want is to use the LIGHT bar colors in DARK mode.  
+
+### RECOMMENDATION
+
+TWEAK26's trial reversed, in `src/public/pollCard.js`:  
+`LIGHT_BARS_AS_DARK` (TWEAK26) set to `false`, so Light is drawn as before;  
+a new switch, `DARK_BARS_AS_LIGHT = true`, makes `barColorsOf` give Dark the colours Light draws (the Light palette, through the Light rules: fill, pale track, deep text on the track, white or black on the fill, the selected vote row's fill), on the Dark card (`#707070`).  
+`false` brings back Dark's palette and rules unchanged.  
+
+Measured with the page's own code, every Light palette colour, Yes and No, drawn as Light on the Dark card:  
+
+- the text in a bar keeps its contrast: 7.0:1 or more on the track, 4.5:1 or more on the fill;  
+- the pale track stands about 3:1 (2.98 to 3.29) from the grey card, so each bar reads as a light band;  
+- the fills stand only 1.02 to 2.09:1 from the card (black 4.24:1), below the Dark rules' 3:1 for a fill (`devScripts/COLOR-CONTRAST.md`, item 4);  
+  they stand out against their own pale track.  
+
+Not changed: the line graph's colours and the creator's colour picker.  
+
+- Tests: `tests/client-line-colors.test.ts`: TWEAK26's test replaced by one for both switches (never both on; while one is on, Light and Dark draw alike, and with `DARK_BARS_AS_LIGHT` the Light fill).  
+  The Dark bar tests (`color-contrast`'s Dark fills and text, `client-line-colors`'s Dark line fill) fail while the switch is on, by design of the trial;  
+  the Light ones pass again.  
+  Tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `devScripts/COLOR-CONTRAST.md` (the trial note now describes this one), `tasks.md` T061.  
+
+2026-12-08 12:51  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended, as a trial: `DARK_BARS_AS_LIGHT = true`, `LIGHT_BARS_AS_DARK = false` in `src/public/pollCard.js`.  
+To keep it: make the Dark bar tests and `devScripts/COLOR-CONTRAST.md` describe it, in a later tweak;  
+to drop it: set the switch to `false`.  
+Tests postponed (Run Tests not ticked): written, not run.  
+Artifacts: `devScripts/COLOR-CONTRAST.md`, `tasks.md` (T061 added).  
+
+2026-12-08 12:51  
+
+## TWEAK28 Keep Dark Bars Drawn As Light  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Yes, keep the   
+DARK_BARS_AS_LIGHT  
+
+Rewrite the tests and rules as necessary. 
+
+### RECOMMENDATION
+
+Keep `DARK_BARS_AS_LIGHT = true` in `src/public/pollCard.js` (its comment no longer calls it a trial) and make the tests and rules describe it:  
+
+- `tests/color-contrast.test.ts`: the test pinning Dark's lightened fills and black text replaced by one checking every result colour's Dark bar equals its Light bar (No's text white);  
+  the per-colour rule holds the fill to 3:1 from the card in Light only, and keeps the track, 7:1 track text and 4.5:1 fill text in both schemes.  
+- `tests/client-bar-colours.test.ts`: a row's Dark fill equals its Light fill (was 3:1 on `#707070`); No's Dark text is white (was black).  
+- `tests/client-line-colors.test.ts`: a bar's Dark fill is its Light line shade; the switch test now requires `DARK_BARS_AS_LIGHT` on.  
+- `devScripts/COLOR-CONTRAST.md`: the trial note becomes the rule (Dark bars are Light's; the Dark palette and Dark rules now serve the graph's Dark lines and the picker's `darkHex`), and Technique 4 says 3:1 on the Light card.  
+- `README.md`: on a dark screen a bar looks exactly as on a light one.  
+
+Not changed: the results graph still draws Dark lines from the Dark palette, so in Dark a bar and its line can differ; the creator's picker still shows the Dark twin.  
+Tests postponed (Run Tests not ticked): written, not run.  
+
+2026-12-08 12:55  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended: `DARK_BARS_AS_LIGHT` kept on; tests and `devScripts/COLOR-CONTRAST.md` rewritten to it; `README.md` updated.  
+Tests postponed (Run Tests not ticked): written, not run.  
+Artifacts: `devScripts/COLOR-CONTRAST.md`, `README.md`, `tasks.md` (T062 added).  
+
+2026-12-08 12:55  
+
+## TWEAK29 State Buttons Styled Like Invite  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All devices,  
+all user types,  
+all LIGHT and DARK mode  
+
+Make the buttons:  
+- Start Voting
+- End voting
+- Hide Poll
+- Un-hide Poll/Show poll 
+
+have the same style as the "Invite" button:  
+![alt text](image-30.png)
+
+### RECOMMENDATION
+
+Draw the poll state buttons (`.admin-state-btn`: Start voting, End voting, Hide poll, Un-Hide/Show Poll) like Invite (`.invitees-invite-btn`): CrowdPoll tan-light (`--crowdpoll-tan-light`), black text, no border, the same on hover.  
+Disabled, they fade to 38% as Invite does, in place of the grey outline.  
+One rule at the end of `src/public/admin-card-m3.css` and `src/public/manage-card-m3.css`, so it covers `/admin` and `/manage`, every device (the phone sheets keep only each button's height and padding) and both schemes (the tan and black text are the same in both, 4.5:1 or more per `color-contrast`'s invitee chip test).  
+Each button keeps its own height (70% off a phone, 24px on one); Re-attempt screening keeps its outline.  
+
+- Tests: `tests/m3-assets.test.ts` (TWEAK29: the rule in both sheets, after the outlined, hover and disabled rules it overrides).  
+  Tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `tasks.md` T063.  
+
+2026-12-08 12:59  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+Tests postponed (Run Tests not ticked): written, not run.  
+Artifacts: `tasks.md` (T063 added).  
+
+2026-12-08 12:59  
+
+## TWEAK30 Natural Order Renamed  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Change the label:  
+"Natural Order"   
+to  
+"Order entered above"  
+
+And in the help dialog,  
+the heading  
+"Natural order"  
+to: 
+"Order entered in Choices"
+
+### RECOMMENDATION
+
+In `src/public/adminCard.js` and `src/public/manageCard.js` (Choices step):  
+
+- the radio's label "Natural order" becomes "Order entered above" (its description under it is unchanged);  
+- the help dialog's heading "Natural order" becomes "Order entered in Choices";  
+- the help dialog's line "Here are some examples of Natural Order: " becomes "Here are some examples of Order entered in Choices: ", so the old name is gone from the dialog.  
+
+- Tests: `tests/client-admin-choices-field.test.ts`, `tests/client-admin-info.test.ts` expect the new wording.  
+  Tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `README.md`, `tasks.md` T064.  
+
+2026-12-08 13:05  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+Tests postponed (Run Tests not ticked): written, not run.  
+Artifacts: `README.md`, `tasks.md` (T064 added).  
+
+2026-12-08 13:05  
+
+
+## TWEAK31 Un-hide/Show Poll Label Case  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Change the button label:  
+"Un-hide/Show Poll"  
+to  
+"Un-hide/Show poll"  
+
+### RECOMMENDATION
+
+The hidden poll's button label `Un-Hide/Show Poll` becomes `Un-hide/Show poll` in `src/public/adminCard.js` and `src/public/manageCard.js` (its aria-label follows: "Un-hide/Show poll: title").  
+Code comments that name the button (TWEAK19, TWEAK29) are left as written.  
+
+- Tests: `tests/client-admin-creator.test.ts` expects the new label.  
+  Tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `tasks.md` T065.  
+
+2026-12-08 13:08  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+Tests postponed (Run Tests not ticked): written, not run.  
+Artifacts: `tasks.md` (T065 added).  
+
+2026-12-08 13:08  
+
+## TWEAK32 Choices Help Only While Editing  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Only make the help text:  
+Enter each Choice" on a new line.  
+
+Only appear when the editor is open:  
+![alt text](image-31.png)  
+
+Not when closed:  
+![alt text](image-32.png) 
+
+### RECOMMENDATION
+
+In Step 3 (`buildStep3` in `src/public/adminCard.js` and `src/public/manageCard.js`), the Choices field's help line "Enter each Choice on a new line." is given only while the editor is open (`wizard.choicesOpen`);  
+with the one-line preview showing, the line is empty.  
+An error (a duplicate, or why the choices cannot be published) still takes the line's place in both states, and the "5 / 50 choices" counter stays.  
+Opening the editor redraws the step, so the help line appears as it opens.  
+
+- Tests: `tests/client-admin-choices-field.test.ts` (U13): empty help line on the preview; the help line once the editor is open.  
+  Tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `tasks.md` T066.  
+
+2026-12-08 13:11  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+Tests postponed (Run Tests not ticked): written, not run.  
+Artifacts: `tasks.md` (T066 added).  
+
+2026-12-08 13:11  
+
+
+## TWEAK33 Read Me Prefix On Voting Notes Panel  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All devices  
+all user types  
+
+
+When the Voting Notes floating panel is shown,  
+render the prefix:  
+"(?) Read Me: "  
+similar to 
+"(?) Voting Instructions: "  
+is rendered.   
+
+### RECOMMENDATION
+
+In `fillNotesFloat` (`src/public/pollCard.js`), the Voting Notes floating panel's bold label "Voting Notes:" becomes "Read Me:", after the same (?) icon the Voting Instructions panel puts before "Voting Instructions:" (a copy of the card's `.voting-instruction-icon`, already styled for the floating panels).  
+The prefix stays on its own line above the notes, which are paragraphs and lists.  
+One panel serves every device and user type, so all are covered.  
+The panel's accessible name stays "Voting Notes" (its X "Close Voting Notes").  
+
+- Tests: `tests/client-poll-notes.test.ts` (the label and the icon before it), `tests/client-wide-card.test.ts`, `tests/client-phone-card.test.ts` (the label).  
+  Tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `README.md`, `tasks.md` T067.  
+
+2026-12-08 13:19  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+Tests postponed (Run Tests not ticked): written, not run.  
+Artifacts: `README.md`, `tasks.md` (T067 added).  
+
+2026-12-08 13:19  
+
+## TWEAK34 Read Me Prefix On Card Notes  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+The changes from TWEAK33 look great.  
+
+Also add the prefix when the Voting Notes are not in the floating panel.
+
+### RECOMMENDATION
+
+The notes on the card (grid, phone and maximized: one markup in `src/public/pollCard.js`) open with "(?) Read Me:" too:  
+a `.poll-notes-prefix` (the same (?) icon and a bold "Read Me:") before `.poll-notes-body`, in the two-line notes box.  
+The body is drawn inline (`src/public/pollCard-m3.css`), so the notes run on after the prefix on its first line, as the instructions run on after "(?) Voting Instructions:";  
+the preview HTML is inline (line breaks only), so the two-line clamp, the ellipsis and read more work as before.  
+The notes' own HTML is unchanged (the prefix is in the markup, not in the notes).  
+
+- Tests: `tests/client-poll-notes.test.ts` (the prefix, its icon and label before the body, the text "Read Me: Bring a plate", the inline body rule).  
+  Tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `README.md`, `tasks.md` T068.  
+
+2026-12-08 13:30  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+Tests postponed (Run Tests not ticked): written, not run.  
+Artifacts: `README.md`, `tasks.md` (T068 added).  
+
+2026-12-08 13:30  
+
+## TWEAK35 Outside Press Closes Floating Panel  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Whenever a floating panel is shown,  
+clicking outside the panel will also close it.  
+
+### RECOMMENDATION
+
+One `pointerdown` listener on the document (capture phase, `src/public/pollCard.js`), beside `openFloatClose`, the close function of the one floating panel open on the page:  
+a press anywhere outside `.voting-instruction-float` / `.add-own-float` calls it, so the Voting Instructions, Voting Notes and Add your own choice panels close as with their X (Add your own choice empties, as on its X).  
+A press inside the panel (its text, X or a drag) is left to the panel.  
+The capture phase sees presses that a card's own handlers stop.  
+Pressing the line that opened the panel closes it and the click then opens it again, so it stays open.  
+Not changed: the instructions panel shown on the creator's own unpublished poll, which is not one of the page's open panels (`openFloatClose`) and keeps its own close.  
+
+- Tests: `tests/client-poll-notes.test.ts` (a press inside the Voting Notes panel keeps it; one on the page closes it).  
+  Tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `tasks.md` T069.  
+
+2026-12-08 13:39  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+Tests postponed (Run Tests not ticked): written, not run.  
+Artifacts: `tasks.md` (T069 added).  
+
+2026-12-08 13:39  
+
+
+## TWEAK36 Notes Panel Text On The Prefix Line  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Start the Notes on the same line as the prefix:  
+![alt text](image-34.png)  
+
+Just as done for the Voting Instructions:  
+![alt text](image-35.png) 
+
+### RECOMMENDATION
+
+In the Voting Notes floating panel, the notes start on the line of the `(?) Read Me:` prefix and run on after it, as the instructions run on after `(?) Voting Instructions:`:  
+
+- `src/public/pollCard-m3.css`: `.poll-notes-float .poll-notes-float-body` is `display:inline` (was a block with `margin-top:4px`);  
+  the notes keep their own face and line spacing.  
+- `src/public/pollCard.js` (`fillNotesFloat`): a space after the `Read Me:` label.  
+
+The notes' HTML holds only inline marks and line breaks (`src/polls/notes.ts`), so the blank lines between paragraphs stay as written.  
+
+- Tests: `tests/client-poll-notes.test.ts` (the space after the label, the inline body rule with no top margin);  
+  tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `tasks.md` T070.  
+
+2026-12-08 13:41  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended in `src/public/pollCard-m3.css` and `src/public/pollCard.js`.  
+Tests: `tests/client-poll-notes.test.ts` updated;  
+tests postponed (Run Tests not ticked); not run.  
+Artifacts: `tasks.md` (T070 added).  
+
+2026-12-08 13:41  
+
+## TWEAK37 Outside Press Only Closes The Panel  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+A followup to TWEAK35,  
+
+I don't know if this is possible,  
+
+I would like a click outside the floating panel to just close the panel,  
+and not trigger any actions of what is clicked.  
+
+After the floating panel is closed,  
+then the user can click anything with the usual action taken.      
+
+For example, if a bar is clicked below the floating panel,  
+the Poll Card doesn't go to the Voting face.
+
+### RECOMMENDATION
+
+It is possible: the page's own `pointerdown` listener (TWEAK35, capture phase, `src/public/pollCard.js`) sees the press before anything under it.  
+When that press closes the open floating panel:  
+
+- it is stopped there (`stopPropagation`), so no handler under it sees it (a card's press lift, for one);  
+- the `click` it ends in is dropped by a capture `click` listener (`preventDefault` and `stopPropagation`), so a bar does not turn the card to its Voting face, and a link or button does nothing;  
+- the next press acts as usual.  
+
+The flag is cleared by the next press or any key press, so a press that ended in a drag, with no click, never swallows a later click or Enter.  
+A press inside a panel is untouched.  
+Pressing the line that opened the panel now just closes it (TWEAK35 reopened it).  
+
+- Tests: `tests/client-poll-notes.test.ts` (the closing press and its click reach nothing under them; the next press and click do);  
+  tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `tasks.md` T071.  
+
+2026-12-08 13:48  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended in `src/public/pollCard.js`.  
+Tests: `tests/client-poll-notes.test.ts` (one added);  
+tests postponed (Run Tests not ticked); not run.  
+Artifacts: `tasks.md` (T071 added).  
+
+2026-12-08 13:48  
+
+## TWEAK38 Voting Notes Limit 400  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Increase the editor enforced limit on Voting Notes from 300 to 400. 
+
+As currently is implemented, if the poll record has longer instructions, the entire instructions will be rendered.  
+Only in the editor is the limit enforced. 
+
+### RECOMMENDATION
+
+Raise `NOTES_MAX` from 300 to 400 in its two definitions, kept equal by `tests/field-limits.test.ts`:  
+
+- `src/public/notesEditor.js`: the editor's counter (`n / 400`) and its disabled Done above it;  
+- `src/polls/notes.ts`: the save check in `src/polls/service.ts` (`Notes must be at most 400 characters.`) and `devScripts/populate/populate-poll.ts`, which read it.  
+
+The server checks the limit as well as the editor, on save only, so the two must move together;  
+a poll that already holds longer notes is still drawn whole, as before.  
+`NOTES_PREVIEW_CHARS` (the card's 300-character preview) is a separate limit and stays 300.  
+
+- Tests: `tests/field-limits.test.ts`, `tests/poll-notes.test.ts` (400 saved, 401 refused), `tests/populate-poll.test.ts`, `tests/client-notes-editor.test.ts` (`401 / 400` disables Done), `tests/client-admin-wizard.test.ts` (`19 / 400`);  
+  tests postponed (Run Tests not ticked): written, not run;  
+  `npx tsc --noEmit` passes.  
+- Artifacts: `tasks.md` T072.  
+
+2026-12-08 13:50  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended in `src/polls/notes.ts` and `src/public/notesEditor.js`.  
+Tests: the five files above updated;  
+tests postponed (Run Tests not ticked); not run.  
+Artifacts: `tasks.md` (T072 added).  
+
+2026-12-08 13:50  
+
+
+## TWEAK39 Notes Save Refused At 300  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+In the screenshot below,  
+is the warning (highlighted by the red rectangle)  
+what you were referring to when you wrote,  
+"`NOTES_PREVIEW_CHARS` (the card's 300-character preview) is a separate limit and stays 300. "  
+
+This is preventing me from saving the changes,  
+even though the editor allowed me to enter up to 400 characters.
+
+![alt text](image-36.png)
+
+### RECOMMENDATION
+
+No, that warning is not `NOTES_PREVIEW_CHARS`.  
+The preview limit only cuts what the card shows (the first 300 characters, then `read more...`);  
+it never refuses a save.  
+
+The warning is the server's save check, `validateFieldLength(body.notes, NOTES_MAX, "Notes")` in `src/polls/service.ts`, whose message is built from `NOTES_MAX`.  
+In the code `NOTES_MAX` is 400 (TWEAK38, `src/polls/notes.ts`), so a server running that code says `Notes must be at most 400 characters.` and accepts 400.  
+The message says 300 because the running server was started before TWEAK38:  
+
+- `.vscode/launch.json` (`Debug server`) runs `npx tsx src/server.ts` without watch, so a change to server code takes effect only after a restart;  
+- the browser, though, loads `src/public/notesEditor.js` fresh, so the editor already allowed 400.  
+
+Fix: restart the dev server.  
+No code change;  
+`tests/poll-notes.test.ts` already asserts that the server saves 400 characters and refuses 401 (TWEAK38).  
+
+2026-12-08 13:58  
+
+### ACCEPTED RECOMMENDATION
+
+Resolved without a code change: the server must be restarted to load `NOTES_MAX = 400`.  
+Tests: none added (the server's 400 limit is asserted by TWEAK38's tests, not run).  
+Artifacts: none needed.  
+
+2026-12-08 13:58  
+
+## TWEAK40 Choices Done Bar Over The Text  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+While testing I discovered something strange:  
+
+![alt text](image-37.png)  
+
+In the Choices editor,   
+the "Done" button is rendered within the text.  
+
+### RECOMMENDATION
+
+The Done bar (`.notes-editor-bar`) is `position:sticky` with `top:var(--fixed-chrome-height,0px)` in `src/public/admin-card-m3.css` and `src/public/manage-card-m3.css`, so it stays under the site header while the page scrolls.  
+On a phone the card is in the card dialog (POLL-CARD-MODAL), which scrolls the card itself and already starts below the header;  
+there the same offset holds the bar a header's height below the dialog's top, part way down the list, over the choices.  
+
+- `src/public/card-dialog-m3.css`: `.card-dialog .poll-admin-card .notes-editor-bar{ top:0; }`, so in the dialog the bar sticks to the dialog's top;  
+  it covers the Voting Notes editor too, whose bar is the same.  
+  Off a phone (no dialog) nothing changes.  
+
+- Tests: `tests/m3-assets.test.ts` (the dialog's rule, and the cards' own offset kept);  
+  tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `tasks.md` T073.  
+
+2026-12-08 14:18  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended in `src/public/card-dialog-m3.css`.  
+Tests: `tests/m3-assets.test.ts` (one added);  
+tests postponed (Run Tests not ticked); not run.  
+Artifacts: `tasks.md` (T073 added).  
+
+2026-12-08 14:18  
+
+## TWEAK41 Second Choices Done Row On Phones  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+As a followup to TWEAK40,  
+For phone devices,  
+add a "Done" button row to the bottom of the Choices editor, as well.  
+Place it below the line "Enter each Choice on a new line."  
+
+### RECOMMENDATION
+
+While the Choices editor is open, a second `Done` row sits under the field's help line `Enter each Choice on a new line.` (and its counter), on phones only:  
+
+- `src/public/adminCard.js`, `src/public/manageCard.js`: `buildChoicesBar` takes an optional row class;  
+  `buildStep3` appends `buildChoicesBar("choices-done-row")` to the field after its help line, the same `Done` with the same action (close the list, redraw, focus the preview).  
+- `src/public/admin-card-m3.css`, `src/public/manage-card-m3.css`: `.choices-done-row` hidden off a phone;  
+  `src/public/phone-admin-m3.css`, `src/public/phone-manage-m3.css` (640px and under): a flex row, `Done` at the right, padded as the top bar.  
+- It is not sticky (the top bar is);  
+  it is not a `.notes-editor-bar`, so the top bar's rules and tests stay as they are.  
+
+- Tests: `tests/client-admin-choices-field.test.ts` (the row after the help line, its one `Done`, which keeps the typed list and closes the editor), `tests/m3-assets.test.ts` (hidden off a phone, a row on one);  
+  tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `tasks.md` T074.  
+
+2026-12-08 14:19  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+Tests: two added (`tests/client-admin-choices-field.test.ts`, `tests/m3-assets.test.ts`);  
+tests postponed (Run Tests not ticked); not run.  
+Artifacts: `tasks.md` (T074 added).  
+
+2026-12-08 14:19  
+
+
+
+## TWEAK42 Choice Capitalized In Voting Instructions  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Please make a small change to the text that is generated for the "Voting Instructions".  
+
+Anywhere the text refers to a "choice" (with lower-case "c"),  
+change it to "Choice" (with capital "C"). 
+Also for "choices", plural. 
+
+For example:  
+```
+Voting Instructions:
+Select one or more of the 34 choices.
+Then click "Cast this vote".
+You may select more than one choice.
+``` 
+
+becomes:  
+```
+Voting Instructions:
+Select one or more of the 34 Choices.
+Then click "Cast this vote".
+You may select more than one Choice.
+```
+
+### RECOMMENDATION
+
+Every line of the Voting Instructions that names a choice is written by one function, `votingHowLine` in `src/public/pollCard.js`;  
+its string literals now write `Choice` and `Choices` (11 places), e.g. `Select one or more of the 34 Choices.`, `You may select more than one Choice.`, `select a Choice`, `one of the other Choices`.  
+Only the text it writes changed: `poll.choices`, `choiceMode` and the comments are untouched, and the bold phrases (`INSTRUCTION_BOLD`) match in any case, so they stay bold.  
+Other wording (`Add your own choice`, `Show all 34 choices`, the wizard) is not Voting Instructions and is unchanged.  
+
+- `devScripts/VOTING-INSTRUCTIONS.md` regenerated with `npm run voting-instructions` (190 instructions, only `choice`/`Choice` differs);  
+  `devScripts/COLOR-CONTRAST.md` quotes the hint as `You may select more than one Choice.`.  
+- Tests: the expected instruction text in `tests/client-voting-instruction.test.ts`, `tests/client-maximized.test.ts`, `tests/client-wide-card.test.ts` and `tests/voting-instructions-script.test.ts` (41 places);  
+  tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `tasks.md` T075.  
+
+2026-12-08 14:22  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended in `src/public/pollCard.js`;  
+`devScripts/VOTING-INSTRUCTIONS.md` regenerated.  
+Tests: four files updated;  
+tests postponed (Run Tests not ticked); not run.  
+Artifacts: `tasks.md` (T075 added).  
+
+2026-12-08 14:22  
+
+
+## TWEAK43 Bottom Choices Done Row Tinted  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+![alt text](image-38.png) 
+
+### RECOMMENDATION
+
+The phone's second `Done` row under the Choices help line (TWEAK41, `.choices-done-row`) takes the top bar's background, `--crowdpoll-color-light-control`, and its text colour, `--crowdpoll-color-on-light-control`, in both schemes;  
+its rounded corners are at the bottom, where the top bar's are at the top.  
+One rule in `src/public/phone-admin-m3.css` and `src/public/phone-manage-m3.css`, after the row's layout rule;  
+off a phone the row stays hidden.  
+The pair is the top bar's, so its contrast is already held.  
+
+- Tests: `tests/m3-assets.test.ts` (the tint rule on both phone sheets, and the top bar's same colours);  
+  tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `tasks.md` T076.  
+
+2026-12-08 14:26  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+Tests: `tests/m3-assets.test.ts` (one added);  
+tests postponed (Run Tests not ticked); not run.  
+Artifacts: `tasks.md` (T076 added).  
+
+2026-12-08 14:26  
+
+
+## TWEAK44 Poll List Title In Card Subtitle Face  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All devices  
+all user types  
+
+On the zebra-striped Poll list,  
+render the title and subtitle using:  
+
+  --crowdpoll-card-subtitle-font
+  --crowdpoll-card-subtitle-weight
+  --crowdpoll-card-subtitle-tracking
+
+![alt text](image-39.png)  
+
+### RECOMMENDATION
+
+On the zebra-striped poll list (`/admin` and `/manage`), the title and subtitle (`.admin-result-title`, `.admin-result-subtitle`) take a poll card's subtitle face:  
+`font-family:var(--crowdpoll-card-subtitle-font)`, `font-weight:var(--crowdpoll-card-subtitle-weight)` and `letter-spacing:var(--crowdpoll-card-subtitle-tracking)` (`src/public/m3-tokens.css`).  
+
+- One rule in `src/public/admin-search-m3.css` and `src/public/manage-search-m3.css`, after the list's own weights, so it replaces the title's `title-medium` weight, the subtitle's `body-large` weight and their tracking;  
+  sizes, line heights and the alternate rows' text colour are unchanged.  
+- Every device and user type: the phone sheets set only size and line height for these, so they keep the new face.  
+
+- Tests: `tests/m3-assets.test.ts` (the rule on both sheets, after the weights it replaces, and the three tokens defined);  
+  tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `tasks.md` T077.  
+
+2026-12-08 14:30  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+Tests: `tests/m3-assets.test.ts` (one added);  
+tests postponed (Run Tests not ticked); not run.  
+Artifacts: `tasks.md` (T077 added).  
+
+2026-12-08 14:30  
+
+## TWEAK45 Poll List Title And Subtitle Sizes  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+A followup to TWEAK44: 
+
+For the Title:   
+set the font-size to: 
+--md-sys-typescale-label-large-size  
+
+set the font-weight to 400  
+
+
+For the Subtitle:   
+set the font-size to: 
+--md-sys-typescale-body-small-size
+
+set the font-weight to 300  
+
+### RECOMMENDATION
+
+After TWEAK44's rule in `src/public/admin-search-m3.css` and `src/public/manage-search-m3.css`:  
+
+- `.admin-result-title`: `font-size:var(--md-sys-typescale-label-large-size)`, `font-weight:400`, with the matching `--md-sys-typescale-label-large-line-height`;  
+- `.admin-result-subtitle`: `font-size:var(--md-sys-typescale-body-small-size)`, `font-weight:300`, with the matching `--md-sys-typescale-body-small-line-height`.  
+
+The weights replace the card subtitle weight (250) TWEAK44 set;  
+its font family and tracking stay.  
+Each size takes its own line height, since the list's `body-large` line height (24px) would leave wide gaps under the smaller text.  
+On every device, as TWEAK44:  
+`src/public/phone-admin-m3.css` and `src/public/phone-manage-m3.css` no longer size the title and subtitle (they were in the phone's `label-small` group, which still sizes the row's other text);  
+on a phone the two tokens are larger (`label-large` 18px, `body-small` 15px).  
+
+- Tests: `tests/m3-assets.test.ts` (both rules after TWEAK44's, their weights, and no phone size for them);  
+  tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `tasks.md` T078.  
+
+2026-12-08 14:44  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended.  
+Tests: `tests/m3-assets.test.ts` (one added);  
+tests postponed (Run Tests not ticked); not run.  
+Artifacts: `tasks.md` (T078 added).  
+
+2026-12-08 14:44  
+
+## TWEAK46 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK27 <short title here>  
+## TWEAK47 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK28 <short title here>  
+## TWEAK48 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK29 <short title here>  
+## TWEAK49 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  

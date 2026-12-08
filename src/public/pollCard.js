@@ -95,19 +95,23 @@ const TEXT_ON_FILL_OVERRIDES = new Map(Object.entries({
 
 // The Dark list, keyed by the Dark fill (the Dark twin of the stored color).
 const TEXT_ON_FILL_OVERRIDES_DARK = new Map(Object.entries({
-  '#00872C': '#000000',
+  '#006120': '#000000',
   '#EC0606': '#000000',
-  '#FF5FA0': '#000000',
-  '#006EFE': '#000000',
-  '#00D4FF': '#000000',
-  '#00C1C7': '#000000',
-  '#C434C4': '#000000',
-  '#E0E0E0': '#000000',
-  '#FFF500': '#000000',
-  '#C84F00': '#000000',
-  '#02F2A4': '#000000',
-  '#4F8400': '#000000',
-  '#FFD201': '#000000'
+  '#880015': '#000000',
+  '#0808FD': '#000000',
+  '#1A539E': '#000000',
+  '#0579C7': '#000000',
+  '#2D7F80': '#000000',
+  '#B045B0': '#000000',
+  '#000000': '#000000',
+  '#404040': '#000000',
+  '#757575': '#000000',
+  '#007A7E': '#000000',
+  '#7B7924': '#000000',
+  '#C75000': '#000000',
+  '#AB6621': '#000000',
+  '#800080': '#000000',
+  '#C74389': '#000000'
 }));
 
 // TEMPORARY, for choosing the palettes: true draws every bar half filled, whatever its share (the percentage
@@ -211,6 +215,30 @@ const RESULTS_COLOR_PALETTE = expandPalette(RESULTS_PALETTE_ENTRIES.map(e => e.h
 let maximizeHintDismissed = false;
 // TWEAK86: the close function of the one floating Voting Instructions panel open on the page, if any.
 let openFloatClose = null;
+
+// TWEAK35: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A press anywhere outside the open floating panel (Voting Instructions,
+// Voting Notes, Add your own choice) closes it, as its X does. Seen in the capture phase, before any handler
+// stops it; a press inside a panel (its text, X or drag) is left to the panel.
+// TWEAK37: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. That press only closes the panel: it goes no further, and the click
+// it ends in is dropped, so what lies under it (a bar, a link, a button) acts only on the next press.
+let dropNextClick = false;
+if (typeof document !== 'undefined') document.addEventListener('pointerdown', (event) => {
+  dropNextClick = false;
+  if (!openFloatClose) return;
+  const target = event.target;
+  if (target && typeof target.closest === 'function' && target.closest('.voting-instruction-float, .add-own-float')) return;
+  openFloatClose();
+  event.stopPropagation();
+  dropNextClick = true;
+}, true);
+if (typeof document !== 'undefined') document.addEventListener('click', (event) => {
+  if (!dropNextClick) return;
+  dropNextClick = false;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
+// A key press is not that click: a drag that ended in no click must not swallow a later Enter.
+if (typeof document !== 'undefined') document.addEventListener('keydown', () => { dropNextClick = false; }, true);
 
 function dismissMaximizeHint(){
   maximizeHintDismissed = true;
@@ -653,9 +681,22 @@ function darkBarColorsFor(stored){
 const BAR_COLORS = new Map();
 const BAR_COLORS_DARK = new Map();
 
+// TWEAK26: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A TRIAL: true draws Light's bars exactly as Dark's (fill, track,
+// text on each and the selected row's fill, from the Dark palette), on the Light card. Every bar's own text keeps its
+// contrast (7:1 on the track, 12.8:1 or more on the fill), but a light fill stands only 1.2-1.6:1 from the white card,
+// below the Light rules of devScripts/COLOR-CONTRAST.md, so the Light bar tests fail while it is true.
+// false restores the Light rules. The line graph and the creator's colour picker are not affected.
+const LIGHT_BARS_AS_DARK = false;
+// TWEAK27, TWEAK28: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Kept (no longer a trial): Dark draws every bar exactly as
+// Light does (the Light palette and the Light rules: fill, pale track, deep text on the track, white or black on the
+// fill, the selected row's fill), on the Dark card. The text in a bar keeps 7:1 on the track and 4.5:1 on the fill, and
+// the pale track stands about 3:1 from the card; the fill is not held to 3:1 from the Dark card (devScripts/COLOR-CONTRAST.md).
+// The line graph still draws Dark lines from the Dark palette. false brings back Dark's own bars.
+const DARK_BARS_AS_LIGHT = true;
+
 function barColorsOf(hex){
-  if (!BAR_COLORS.has(hex)) BAR_COLORS.set(hex, barColorsFor(hex));
-  if (!BAR_COLORS_DARK.has(hex)) BAR_COLORS_DARK.set(hex, darkBarColorsFor(hex));
+  if (!BAR_COLORS.has(hex)) BAR_COLORS.set(hex, LIGHT_BARS_AS_DARK ? darkBarColorsFor(hex) : barColorsFor(hex));
+  if (!BAR_COLORS_DARK.has(hex)) BAR_COLORS_DARK.set(hex, DARK_BARS_AS_LIGHT ? barColorsFor(hex) : darkBarColorsFor(hex));
   return { light: BAR_COLORS.get(hex), dark: BAR_COLORS_DARK.get(hex) };
 }
 
@@ -1165,6 +1206,7 @@ function votingWhoLine(poll, viewer){
 // Beside the card (the maximized view's panel) the choices are not below the text, so it does not say so.
 // The maximized view ('panel', or 'maximized' for the card's own box there) words both faces alike.
 // A grid front that leaves choices out ('hidden', under a More choices row) says to pick a bar first.
+// TWEAK42: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. "Choice" and "Choices" capitalized in every line it writes.
 function votingHowLine(poll, viewer, face, place){
   const n = (poll.choices || []).length;
   const below = place === 'panel' ? '' : ' below';
@@ -1183,37 +1225,37 @@ function votingHowLine(poll, viewer, face, place){
   const change = finalVote ? 'After voting you may not change your vote.' : 'You may change your vote any number of times until voting ends.';
   if (place === 'panel' || place === 'maximized'){
     const multiple = poll.choiceMode === 'Multiple-Choice Poll';
-    const select = 'Select one' + (multiple ? ' or more' : '') + ' of the ' + n + ' choices';
+    const select = 'Select one' + (multiple ? ' or more' : '') + ' of the ' + n + ' Choices';
     const cast = ' Then ' + verb + ' "Cast this vote".';
-    const tail = multiple ? ' You may select more than one choice. ' + change : '';
+    const tail = multiple ? ' You may select more than one Choice. ' + change : '';
     if (!voted) return select + '.' + cast + tail;
     const remove = poll.voteMutability === 'Dynamic-Vote Poll' ? ' Or ' + verb + ' "Remove this vote" if you are removing your selection.' : '';
     // TWEAK85: a single-choice vote is replaced by another choice; a multiple-choice vote may keep its own.
-    const pick = multiple ? ' one or more of the ' + n + ' choices' : ' one of the other choices';
+    const pick = multiple ? ' one or more of the ' + n + ' Choices' : ' one of the other Choices';
     return ['You voted'].concat(votedForParts(poll, ': '), '. To change your vote, ' + verb + pick + ', followed by "Cast this vote".' + remove + tail);
   }
   if (place === 'hidden' && front && !voted){
     const multiple = poll.choiceMode === 'Multiple-Choice Poll';
     const Verb = verb.charAt(0).toUpperCase() + verb.slice(1);
-    return Verb + ' a bar below. Then select one' + (multiple ? ' or more' : '') + ' of the ' + n + ' choices. ' +
-      'Followed by "Cast this vote". ' + (multiple ? 'You may select more than one choice. ' : '') + change;
+    return Verb + ' a bar below. Then select one' + (multiple ? ' or more' : '') + ' of the ' + n + ' Choices. ' +
+      'Followed by "Cast this vote". ' + (multiple ? 'You may select more than one Choice. ' : '') + change;
   }
   // After a vote, a bar on the front opens the ballot with the recorded vote selected. TWEAK79/TWEAK84: where every
   // bar is shown, the bar of a single-choice poll is itself the new selection, so the viewer selects a choice and casts.
   if (voted && front){
     const single = poll.choiceMode === 'Single-Choice Poll';
     const opening = ['You voted'].concat(votedForParts(poll, ': '));
-    if (single && place !== 'hidden') return opening.concat('. To change this, select a choice' + below + ', followed by "Cast this vote". ' + change);
+    if (single && place !== 'hidden') return opening.concat('. To change this, select a Choice' + below + ', followed by "Cast this vote". ' + change);
     return opening.concat('. To change your vote, ' + verb + ' a bar' + below + '. Then change your ' + (single ? 'selection' : 'selections') +
       ' followed by "Cast this vote". ' + change);
   }
   if (poll.choiceMode === 'Single-Choice Poll'){
-    return 'Select one of the ' + n + ' choices' + below + '. Then ' + verb + ' "Cast this vote".';
+    return 'Select one of the ' + n + ' Choices' + below + '. Then ' + verb + ' "Cast this vote".';
   }
   const pick = front
-    ? 'Select one of the ' + n + ' choices' + below + '. Then ' + verb + ' "Cast this vote".'
-    : 'Select one or more of the ' + n + ' choices' + below + '. Then ' + verb + ' "Cast these votes".';
-  return pick + ' You may select more than one choice. ' + change;
+    ? 'Select one of the ' + n + ' Choices' + below + '. Then ' + verb + ' "Cast this vote".'
+    : 'Select one or more of the ' + n + ' Choices' + below + '. Then ' + verb + ' "Cast these votes".';
+  return pick + ' You may select more than one Choice. ' + change;
 }
 
 // " for "A"", " for "A" and "B"" or " for "A", "B" and "C"" (or after `lead`, e.g. ": "), in the poll's order; each
@@ -2793,13 +2835,19 @@ function initPollCard(viewport, opts){
   }
   // The notes' HTML (notesPreviewHtml, then notesHtml) is the server's sanitized rendering (src/polls/notes.ts).
   function fillNotesFloat(html){
+    // TWEAK33: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The prefix is "(?) Read Me:", drawn as the instructions'
+    // "(?) Voting Instructions:": the same (?) icon, then the bold label.
+    const prefix = [];
+    const icon = instructionFront && instructionFront.querySelector('.voting-instruction-icon');
+    if (icon) prefix.push(icon.cloneNode(true));
     const label = document.createElement('strong');
     label.className = 'poll-notes-float-label';
-    label.textContent = 'Voting Notes:';
+    label.textContent = 'Read Me:';
+    prefix.push(label, document.createTextNode(' ')); // TWEAK36: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The notes run on after it.
     const body = document.createElement('div');
     body.className = 'poll-notes-float-body';
     body.innerHTML = html;
-    notesFloatText.replaceChildren(label, body);
+    notesFloatText.replaceChildren(...prefix, body);
     placeNotesFloat(notesFloatTop);
   }
   function openNotesFloat(){
@@ -3358,6 +3406,7 @@ function renderCard(){
   vote button (back) once a poll closes (contracts/ui-contracts.md).
 */
 // The avatar menu's FAQ question mark, before the Voting Instructions label.
+// TWEAK34: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The card's notes open with the same icon and "Read Me:" (as the Voting Notes panel, TWEAK33).
 const VOTING_INSTRUCTION_ICON = '<svg class="voting-instruction-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="currentColor"/><path d="M24.5 25.5a7.5 7.5 0 1 1 11 6.6c-2.2 1.2-3.5 2.9-3.5 5.4v1.5" fill="none" stroke="var(--paper)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="46.5" r="3.2" fill="var(--paper)"/></svg>';
 const VOTING_INSTRUCTION_MARKUP = '<div class="voting-instruction" hidden><div class="voting-instruction-frame"><div class="voting-instruction-text"><span class="voting-instruction-cut" aria-hidden="true"></span>' +
   VOTING_INSTRUCTION_ICON + '<strong>Voting Instructions:</strong> </div></div><button type="button" class="voting-instruction-more" hidden>read more...</button></div>';
@@ -3391,7 +3440,7 @@ const POLL_CARD_TEMPLATE = `
           </div>
 
           <div class="poll-notes" hidden>
-            <div class="poll-notes-frame"><div class="poll-notes-text"><span class="poll-notes-cut" aria-hidden="true"></span><div class="poll-notes-body"></div></div></div>
+            <div class="poll-notes-frame"><div class="poll-notes-text"><span class="poll-notes-cut" aria-hidden="true"></span><span class="poll-notes-prefix">${VOTING_INSTRUCTION_ICON}<strong class="poll-notes-label">Read Me:</strong> </span><div class="poll-notes-body"></div></div></div>
             <button type="button" class="poll-notes-more" hidden>read more...</button>
           </div>
           ${VOTING_INSTRUCTION_MARKUP}

@@ -186,7 +186,7 @@ describe("the compact card in the phone layout", () => {
     const panel = view.el.querySelector<HTMLElement>(".poll-notes-float")!;
     expect(panel.hidden).toBe(false);
     expect(panel.getAttribute("aria-label")).toBe("Voting Notes");
-    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Voting Notes:");
+    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Read Me:"); // TWEAK33: "(?) Read Me:".
     expect(panel.querySelector(".poll-notes-float-body")!.textContent).toBe("Some notes");
     await view.click(".poll-notes-float .voting-instruction-float-close");
     expect(panel.hidden).toBe(true);

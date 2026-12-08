@@ -1066,3 +1066,97 @@ describe("every Close X (TWEAK21)", () => {
     expect(rule.slice(0, rule.indexOf("}"))).toContain("border-radius:var(--md-sys-shape-corner-full);");
   });
 });
+
+// TWEAK29: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the poll state buttons styled like Invite (TWEAK29)", () => {
+  it("draws Start voting, End voting, Hide and Un-Hide in tan-light with black text, after the outlined rules", () => {
+    for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
+      const css = readFileSync(path.join(publicDir, sheet), "utf8");
+      const invite = css.indexOf(".poll-admin-card .invitees-invite-btn{");
+      expect(css.slice(invite, css.indexOf("}", invite)), sheet).toContain("background:var(--crowdpoll-tan-light);");
+      const rule = ".poll-admin-card .admin-state-btn:is(:disabled, [aria-disabled=" + String.fromCharCode(34) + "true" + String.fromCharCode(34) + "]){ border:0; background:var(--crowdpoll-tan-light); color:#000000; }";
+      const at = css.indexOf(rule);
+      expect(at, sheet).toBeGreaterThan(css.indexOf(".poll-admin-card .admin-state-btn:hover:not(:disabled){ background:transparent; }"));
+      expect(at, sheet).toBeGreaterThan(css.indexOf(".poll-admin-card :is(.btn-header-ghost, .admin-state-btn, .admin-rescreen-btn):is(:disabled"));
+      expect(css.slice(at - 120, at), sheet).toContain(".poll-admin-card .admin-state-btn:hover:not(:disabled)," + "\n");
+      expect(css, sheet).toContain(".poll-admin-card .admin-state-btn:is(:disabled, [aria-disabled=" + String.fromCharCode(34) + "true" + String.fromCharCode(34) + "]){ opacity:0.38; cursor:default; }");
+    }
+  });
+});
+
+// TWEAK40: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the editors' Done bar in the phone card dialog (TWEAK40)", () => {
+  it("sticks to the dialog's top, not a header height below it", () => {
+    const dialog = readFileSync(path.join(publicDir, "card-dialog-m3.css"), "utf8");
+    expect(dialog).toContain(".card-dialog .poll-admin-card .notes-editor-bar{ top:0; }");
+    for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
+      const css = readFileSync(path.join(publicDir, sheet), "utf8");
+      const at = css.indexOf(".poll-admin-card .notes-editor-bar{");
+      expect(css.slice(at, css.indexOf("}", at)), sheet).toContain("top:var(--fixed-chrome-height,0px);");
+    }
+  });
+});
+
+// TWEAK41: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the Choices editor's second Done row (TWEAK41)", () => {
+  it("is hidden off a phone and a flex row on one", () => {
+    for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
+      expect(readFileSync(path.join(publicDir, sheet), "utf8"), sheet).toContain(".poll-admin-card .choices-done-row{ display:none; }");
+    }
+    for (const sheet of ["phone-admin-m3.css", "phone-manage-m3.css"]) {
+      const css = readFileSync(path.join(publicDir, sheet), "utf8");
+      expect(css.startsWith("@media (max-width: 640px){"), sheet).toBe(true);
+      expect(css, sheet).toContain(".poll-admin-card .choices-done-row{ display:flex; justify-content:flex-end; padding:4px 8px 4px 16px; }");
+    }
+  });
+});
+
+// TWEAK43: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the Choices editor's second Done row, tinted (TWEAK43)", () => {
+  it("takes the top bar's background and text colour on a phone", () => {
+    for (const [phone, card] of [["phone-admin-m3.css", "admin-card-m3.css"], ["phone-manage-m3.css", "manage-card-m3.css"]]) {
+      const css = readFileSync(path.join(publicDir, phone), "utf8");
+      expect(css, phone).toContain(".poll-admin-card .choices-done-row{ background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control); border-radius:0 0 var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-small); }");
+      const top = readFileSync(path.join(publicDir, card), "utf8");
+      const at = top.indexOf(".poll-admin-card .notes-editor-bar{");
+      const bar = top.slice(at, top.indexOf("}", at));
+      expect(bar, card).toContain("background:var(--crowdpoll-color-light-control);");
+      expect(bar, card).toContain("color:var(--crowdpoll-color-on-light-control);");
+    }
+  });
+});
+
+// TWEAK44: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the poll list's title and subtitle (TWEAK44)", () => {
+  it("take the card subtitle's font, weight and tracking, after the list's own weights", () => {
+    for (const sheet of ["admin-search-m3.css", "manage-search-m3.css"]) {
+      const css = readFileSync(path.join(publicDir, sheet), "utf8");
+      const rule = ".admin-result-title,\n.admin-result-subtitle{\n  font-family:var(--crowdpoll-card-subtitle-font);\n  font-weight:var(--crowdpoll-card-subtitle-weight);\n  letter-spacing:var(--crowdpoll-card-subtitle-tracking);\n}\n";
+      const at = css.indexOf(rule);
+      expect(at, sheet).toBeGreaterThan(css.indexOf(".admin-result-subtitle{ font-weight:var(--md-sys-typescale-body-large-weight); }"));
+      expect(at, sheet).toBeGreaterThan(css.indexOf("font-weight:var(--md-sys-typescale-title-medium-weight);"));
+    }
+    const tokens = readFileSync(path.join(publicDir, "m3-tokens.css"), "utf8");
+    for (const name of ["--crowdpoll-card-subtitle-font:", "--crowdpoll-card-subtitle-weight:", "--crowdpoll-card-subtitle-tracking:"]) expect(tokens).toContain(name);
+  });
+});
+
+// TWEAK45: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the poll list's title and subtitle sizes (TWEAK45)", () => {
+  it("sizes the title label-large at 400 and the subtitle body-small at 300, on every device", () => {
+    for (const sheet of ["admin-search-m3.css", "manage-search-m3.css"]) {
+      const css = readFileSync(path.join(publicDir, sheet), "utf8");
+      const after44 = css.indexOf("TWEAK44: See specs");
+      const title = css.indexOf(".admin-result-title{\n  font-size:var(--md-sys-typescale-label-large-size);");
+      const subtitle = css.indexOf(".admin-result-subtitle{\n  font-size:var(--md-sys-typescale-body-small-size);");
+      expect(title, sheet).toBeGreaterThan(after44);
+      expect(subtitle, sheet).toBeGreaterThan(title);
+      expect(css.slice(title, css.indexOf("}", title)), sheet).toContain("font-weight:400;");
+      expect(css.slice(subtitle, css.indexOf("}", subtitle)), sheet).toContain("font-weight:300;");
+    }
+    for (const sheet of ["phone-admin-m3.css", "phone-manage-m3.css"]) {
+      const css = readFileSync(path.join(publicDir, sheet), "utf8");
+      expect(css, sheet).not.toMatch(/\.admin-result-(?:title|subtitle)\s*[,{][^}]*font-size/);
+    }
+  });
+});

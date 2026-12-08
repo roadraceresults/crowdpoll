@@ -84,7 +84,7 @@ describe("notes editor", () => {
     expect(text.getAttribute("aria-multiline")).toBe("true");
     expect(text.innerHTML).toBe("<strong>Hi</strong>");
     expect(page.document.activeElement).toBe(text);
-    expect(page.host.querySelector(".notes-editor-counter")!.textContent).toBe("6 / 300");
+    expect(page.host.querySelector(".notes-editor-counter")!.textContent).toBe("6 / 400"); // TWEAK38: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   });
 
   it("applies a mark from its button and shows the marks at the cursor", () => {
@@ -131,12 +131,12 @@ describe("notes editor", () => {
     expect(fire("insertText")).toBe(false);
   });
 
-  it("counts the stored length and disables Done above 300 (TWEAK279)", () => {
+  it("counts the stored length and disables Done above 400 (TWEAK279, TWEAK38)", () => {
     const page = openPage();
     const done: string[] = [];
     page.api.open(page.host, { html: "", onDone: (notes: string) => done.push(notes), confirmDiscard: async () => true });
-    typeInto(page, "<b>" + "x".repeat(297) + "</b>");
-    expect(page.host.querySelector(".notes-editor-counter")!.textContent).toBe("301 / 300");
+    typeInto(page, "<b>" + "x".repeat(397) + "</b>");
+    expect(page.host.querySelector(".notes-editor-counter")!.textContent).toBe("401 / 400");
     const doneButton = page.host.querySelector<HTMLElement>(".notes-editor-done")!;
     expect(doneButton.getAttribute("aria-disabled")).toBe("true");
     doneButton.click();
@@ -165,12 +165,12 @@ describe("notes editor", () => {
     expect(doneButton.getAttribute("aria-disabled")).toBe("false");
   });
 
-  it("keeps Notes and 300 without those options (TWEAK279)", () => {
+  it("keeps Notes and 400 without those options (TWEAK279, TWEAK38)", () => {
     const page = openPage();
     page.api.open(page.host, { html: "", onDone: () => {}, confirmDiscard: async () => true });
     expect(page.host.querySelector(".notes-editor")!.getAttribute("aria-label")).toBe("Notes editor");
     expect(textBox(page).getAttribute("aria-label")).toBe("Notes");
-    expect(page.host.querySelector(".notes-editor-counter")!.textContent).toBe("0 / 300");
+    expect(page.host.querySelector(".notes-editor-counter")!.textContent).toBe("0 / 400");
   });
 
   it("gives Done the stored notes and their HTML", () => {

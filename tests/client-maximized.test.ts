@@ -8,6 +8,7 @@ import { newestSweep, trendingSweep } from "../src/polls/sweeps.js";
 import type { Poll } from "../src/polls/store.js";
 import { countVote } from "../src/polls/counters.js";
 import { addBookmark } from "../src/polls/bookmarks.js";
+// TWEAK42: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The instructions write "Choice" and "Choices".
 
 let ctx: TestContext;
 let page: BrowserPage | null = null;
@@ -1001,11 +1002,11 @@ describe("a long maximized ballot repeats its actions under the title", () => {
     const multi = await openBallot("Many", 10, { choiceMode: "Multiple-Choice Poll" });
     expect(multi.querySelector(".multi-help")).toBeNull();
     expect(instruction(multi).hidden).toBe(false);
-    expect(instruction(multi).textContent).toContain("Select one or more of the 10 choices below.");
+    expect(instruction(multi).textContent).toContain("Select one or more of the 10 Choices below.");
     page!.close();
 
     const single = await openBallot("One", 10);
-    expect(instruction(single).textContent).toContain("Select one of the 10 choices below.");
+    expect(instruction(single).textContent).toContain("Select one of the 10 Choices below.");
   });
 
   it("returns to the grid once a ballot that a grid bar opened maximized is cast", async () => {
@@ -1278,7 +1279,7 @@ describe("the Voting Instructions panel of the maximized card", () => {
     expect(instructionPanel(page!).querySelector(".maximized-instruction-title")!.textContent).toBe("Voting Instructions:");
     expect(instructionPanel(page!).querySelector(".maximized-instruction-title .voting-instruction-icon")).not.toBeNull();
     const lines = panelLines(page!);
-    expect(lines.slice(0, 2)).toEqual(["Select one of the 3 choices.", 'Then click "Cast this vote".']);
+    expect(lines.slice(0, 2)).toEqual(["Select one of the 3 Choices.", 'Then click "Cast this vote".']);
     expect(lines.join(" ")).not.toContain("below");
     // Lines break only after a sentence's period, so every line is a whole sentence ("this poll" stays whole).
     for (const line of lines) expect(line).toMatch(/\.$/);
@@ -1293,9 +1294,9 @@ describe("the Voting Instructions panel of the maximized card", () => {
   it("reads the same on both faces, before a vote: one or more choices, then Cast this vote", async () => {
     const card = await maximized("Panel follows", { choiceMode: "Multiple-Choice Poll" });
     const expected = [
-      "Select one or more of the 3 choices.",
+      "Select one or more of the 3 Choices.",
       'Then click "Cast this vote".',
-      "You may select more than one choice.",
+      "You may select more than one Choice.",
       "You may change your vote any number of times until voting ends."
     ];
     expect(panelLines(page!).slice(0, 4)).toEqual(expected);

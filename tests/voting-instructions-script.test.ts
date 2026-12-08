@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OUTPUT_FILE, buildVotingInstructions, loadVotingInstructionLines } from "../devScripts/generateVotingInstructions.js";
+// TWEAK42: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The instructions write "Choice" and "Choices".
 
 describe("npm run voting-instructions", () => {
   const text = buildVotingInstructions(loadVotingInstructionLines());
@@ -16,7 +17,7 @@ describe("npm run voting-instructions", () => {
 
   it("titles each instruction with the poll state, the viewer, the face and the place", () => {
     expect(unnumbered).toContain("### OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · not voted · Front face · grid card\n\n" +
-      "> **Voting Instructions:** **Select one of the 3 choices** below. Then click \"**Cast this vote**\". This is a **Public Poll**: anybody may **vote** in or **view** this poll.");
+      "> **Voting Instructions:** **Select one of the 3 Choices** below. Then click \"**Cast this vote**\". This is a **Public Poll**: anybody may **vote** in or **view** this poll.");
     expect(unnumbered).toContain("### OPEN · May vote, touch only · Multiple-Choice · Final-Vote · voted for two choices · Voting face · maximized panel (beside the card)");
     expect(unnumbered).toContain("### OPEN · Logged out · any poll, vote, face and place\n\n> **Voting Instructions:** Log in to vote.");
     expect(unnumbered).toContain("### OPEN · Logged in, removed from the poll · any poll, vote, face and place\n\n" +
@@ -48,10 +49,10 @@ describe("npm run voting-instructions", () => {
   });
 
   it("marks bold words and voted choices as the card shows them (TWEAK99)", () => {
-    expect(text).toContain("> **Voting Instructions:** **You voted**: *\"Beta\"*. To change this, **select a choice** below, followed by \"**Cast this vote**\".");
-    expect(text).toContain("**click one of the other choices**");
+    expect(text).toContain("> **Voting Instructions:** **You voted**: *\"Beta\"*. To change this, **select a Choice** below, followed by \"**Cast this vote**\".");
+    expect(text).toContain("**click one of the other Choices**");
     expect(text).toContain("\"**Remove this vote**\"");
-    expect(text).toContain("**Tap a bar** below. Then **select one or more of the 3 choices**.");
+    expect(text).toContain("**Tap a bar** below. Then **select one or more of the 3 Choices**.");
   });
 
   it("matches the committed VOTING-INSTRUCTIONS.md (run npm run voting-instructions after a wording change)", () => {
