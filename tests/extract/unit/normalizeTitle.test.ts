@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeTitle } from "../../../devScripts/extract/normalizeTitle.js";
+import { normalizeTitle, sameTitle } from "../../../devScripts/extract/normalizeTitle.js";
 
 describe("normalizeTitle", () => {
   it("turns typographic apostrophes and quotes into straight ones", () => {
@@ -13,5 +13,13 @@ describe("normalizeTitle", () => {
 
   it("collapses whitespace runs and trims the ends", () => {
     expect(normalizeTitle("  France \t —  approval \n")).toBe("France - approval");
+  });
+});
+
+describe("sameTitle", () => {
+  it("matches titles that differ only in capitals, spacing, quotes or dashes", () => {
+    expect(sameTitle("TIME Person of the Year 2026", "Time Person of the Year 2026")).toBe(true);
+    expect(sameTitle("  France — approval ", "france - APPROVAL")).toBe(true);
+    expect(sameTitle("Time Person of the Year 2026", "Time Person of the Year 2025")).toBe(false);
   });
 });

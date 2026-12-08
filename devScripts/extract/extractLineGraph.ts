@@ -1,5 +1,5 @@
 import * as cheerio from "cheerio";
-import { normalizeTitle } from "./normalizeTitle.js";
+import { sameTitle } from "./normalizeTitle.js";
 
 type DataPoint = { date: string } & Record<string, string | number>;
 
@@ -57,8 +57,7 @@ function readCharts(html: string): Chart[] {
 }
 
 function findChart(charts: Chart[], graphTitle: string): Chart {
-  const wanted = normalizeTitle(graphTitle);
-  const matches = charts.filter((chart) => normalizeTitle(chart.title) === wanted);
+  const matches = charts.filter((chart) => sameTitle(chart.title, graphTitle));
   if (matches.length === 0) {
     const titles = charts.map((chart) => JSON.stringify(chart.title)).join(", ");
     throw new GraphError("not-found", titles === "" ? "none" : titles);

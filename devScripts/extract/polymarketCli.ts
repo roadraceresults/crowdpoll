@@ -4,7 +4,7 @@ import { OUTPUT_KEYS, parseSettings } from "./graphConfig.js";
 import { ExtractError, type GraphInput, type GraphResult, messageOf, writeGraph } from "./graphExtraction.js";
 import { checkOwnType } from "./graphTypeNames.js";
 import { type PricePoint, readPriceHistories } from "./harPriceHistory.js";
-import { normalizeTitle } from "./normalizeTitle.js";
+import { sameTitle } from "./normalizeTitle.js";
 import { isSamePath } from "./outputPath.js";
 import { type PolymarketChart, readPolymarketChart } from "./polymarketChart.js";
 import { buildPolymarketGraph } from "./polymarketGraph.js";
@@ -57,7 +57,7 @@ export async function extractPolymarket(input: GraphInput): Promise<GraphResult>
   } catch (error) {
     throw new ExtractError(`page ${inputHtml}: ${messageOf(error)}`);
   }
-  if (normalizeTitle(chart.title) !== normalizeTitle(graphTitle)) {
+  if (!sameTitle(chart.title, graphTitle)) {
     throw new ExtractError(`graph ${JSON.stringify(graphTitle)} not found in ${inputHtml}; the page's graph is ${JSON.stringify(chart.title)}`);
   }
 

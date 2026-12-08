@@ -1,5 +1,5 @@
 import * as cheerio from "cheerio";
-import { normalizeTitle } from "./normalizeTitle.js";
+import { sameTitle } from "./normalizeTitle.js";
 
 export interface PixelPoint {
   x: number;
@@ -63,8 +63,7 @@ export function readPoliticoChart(html: string, graphTitle: string): PoliticoCha
     else blocks.push({ heading: lastHeading, element });
   }
 
-  const wanted = normalizeTitle(graphTitle);
-  const matches = blocks.filter((block) => normalizeTitle(block.heading) === wanted);
+  const matches = blocks.filter((block) => sameTitle(block.heading, graphTitle));
   if (matches.length === 0) {
     const headings = blocks.map((block) => JSON.stringify(block.heading)).join(", ");
     throw new Error(`graph ${JSON.stringify(graphTitle)} not found; chart headings found: ${headings === "" ? "none" : headings}`);

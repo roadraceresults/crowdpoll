@@ -1,7 +1,7 @@
 import * as cheerio from "cheerio";
 import { EASTERN_DATE, type GraphFile } from "./extractLineGraph.js";
 import { ExtractError, type GraphInput, type GraphResult } from "./graphExtraction.js";
-import { normalizeTitle } from "./normalizeTitle.js";
+import { sameTitle } from "./normalizeTitle.js";
 import { percentOf } from "./polymarketGraph.js";
 
 interface Market {
@@ -81,7 +81,7 @@ export function readPolymarketEvents(html: string): PolymarketEvent[] {
 // A page saved after moving to another event within Polymarket still carries the first event's data,
 // so the event in its heading is read from the drawn rows: each Buy Yes button names its row by aria-labelledby.
 function renderedEvent($: cheerio.CheerioAPI, graphTitle: string): PolymarketEvent | undefined {
-  const title = $("h1").toArray().map((heading) => $(heading).text().trim()).find((text) => normalizeTitle(text) === normalizeTitle(graphTitle));
+  const title = $("h1").toArray().map((heading) => $(heading).text().trim()).find((text) => sameTitle(text, graphTitle));
   if (title === undefined) return undefined;
   const markets: Market[] = [];
   for (const button of $("button[aria-labelledby]").toArray()) {
@@ -103,23 +103,33 @@ function valueOf(bestAsk: unknown): number {
   return typeof bestAsk === "number" && Number.isFinite(bestAsk) ? percentOf(bestAsk) : 0;
 }
 
+// A poll takes at most MAX_OUTCOMES choices: a page with more keeps its most likely ones, in the page's order (ties go
+// to the earlier row), and names the rest in a warning.
+function likeliestOutcomes(markets: Market[]): { kept: Market[]; dropped: Market[] } {
+  if (markets.length <= MAX_OUTCOMES) return { kept: markets, dropped: [] };
+  const ranked = markets.map((market, index) => ({ market, index })).sort((a, b) => valueOf(b.market.bestAsk) - valueOf(a.market.bestAsk) || a.index - b.index);
+  const keep = new Set(ranked.slice(0, MAX_OUTCOMES).map(({ index }) => index));
+  return { kept: markets.filter((_, index) => keep.has(index)), dropped: markets.filter((_, index) => !keep.has(index)) };
+}
+
 export async function extractYesNo(input: GraphInput): Promise<GraphResult> {
   const { graphTitle, inputHtml, html } = input;
   const $ = cheerio.load(html);
   const events = eventsOf($).filter((event) => event.markets.length > 0);
-  const event = events.find((candidate) => normalizeTitle(candidate.title) === normalizeTitle(graphTitle)) ?? renderedEvent($, graphTitle);
+  const event = events.find((candidate) => sameTitle(candidate.title, graphTitle)) ?? renderedEvent($, graphTitle);
   if (event === undefined) {
     if (events.length === 0) throw new ExtractError(`no Polymarket yes/no table found in ${inputHtml}`);
     throw new ExtractError(`graph ${JSON.stringify(graphTitle)} not found in ${inputHtml}; the page's event is ${JSON.stringify(events[0]!.title)}`);
   }
-  if (event.markets.length > MAX_OUTCOMES) throw new ExtractError(`page ${inputHtml}: has more than ${MAX_OUTCOMES} outcomes`);
+  const { kept, dropped } = likeliestOutcomes(event.markets);
+  const warnings = dropped.length === 0 ? [] : [`page ${inputHtml}: has ${event.markets.length} outcomes; kept the ${MAX_OUTCOMES} most likely, left out ${dropped.map((market) => JSON.stringify(market.name)).join(", ")}`];
 
   const point: GraphFile["data_points"][number] = { date: EASTERN_DATE.format(new Date()) };
   const graph: GraphFile = { graph_title: event.title, data_points: [point] };
-  event.markets.forEach((market, index) => {
+  kept.forEach((market, index) => {
     if (market.name === "") throw new ExtractError(`page ${inputHtml}: outcome ${index + 1} has no name`);
     graph[`label_${letterOf(index)}`] = market.name;
     point[letterOf(index)] = valueOf(market.bestAsk);
   });
-  return { graph, warnings: [] };
+  return { graph, warnings };
 }

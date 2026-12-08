@@ -129,9 +129,24 @@ describe("extractYesNo", () => {
     expect(Object.keys(graph.data_points[0]!).at(-1)).toBe("ax");
   });
 
-  it("refuses more than 50 outcomes", async () => {
-    const markets = Array.from({ length: 51 }, (_, index) => ({ groupItemTitle: `O${index}`, bestAsk: 0.01 }));
-    await expect(extract(eventPage(markets))).rejects.toThrow(`page ${PAGE}: has more than 50 outcomes`);
+  it("keeps the 50 most likely of more than 50 outcomes, in the page's order, and names the rest", async () => {
+    const markets = Array.from({ length: 52 }, (_, index) => ({ groupItemTitle: `O${index + 1}`, bestAsk: 0.02 }));
+    markets[1]!.bestAsk = 0.001;
+    markets[51]!.bestAsk = 0.5;
+    const { graph, warnings } = await extract(eventPage(markets));
+    const labels = Object.keys(graph).filter((key) => key.startsWith("label_")).map((key) => graph[key]);
+    expect(labels).toHaveLength(50);
+    expect(labels[0]).toBe("O1");
+    expect(labels).not.toContain("O2");
+    expect(labels).not.toContain("O51");
+    expect(labels.at(-1)).toBe("O52");
+    expect(graph.data_points[0]!.ax).toBe(50);
+    expect(warnings).toEqual([`page ${PAGE}: has 52 outcomes; kept the 50 most likely, left out \"O2\", \"O51\"`]);
+  });
+
+  it("finds the event whatever the capitals of the configured title", async () => {
+    const { graph } = await extract(eventPage([{ groupItemTitle: "A", bestAsk: 0.5 }], "TIME Person of the Year 2026"), "Time Person of the Year 2026");
+    expect(graph).toMatchObject({ graph_title: "TIME Person of the Year 2026", label_a: "A" });
   });
 
   it("refuses an outcome without a name", async () => {
