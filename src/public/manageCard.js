@@ -1261,7 +1261,14 @@
           renderWizard();
         }, false, infoButton(option.label, WHO_TITLE, whoHelp())));
         if (option.key === "link" && wizard.who === "link") {
-          section.appendChild(m3LinkPreviewField().wrap); // TWEAK213
+          // TWEAK53: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The rich text field, as on /admin: its preview opens the editor (TWEAK213's plain text area undone).
+          section.appendChild(m3RichTextField({
+            key: "linkPreviewMessage", htmlKey: "linkPreviewMessageHtml", idPrefix: "pollLinkPreviewMessage-",
+            label: "Link Preview Message",
+            support: "Optional. If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here.",
+            max: 100, editLabel: "Edit link preview message",
+            fieldClass: "m3-field--link-preview", supportAbove: true // TWEAK281, TWEAK282
+          }).wrap);
         }
         if (option.key === "invite" && wizard.who === "invite") {
           section.appendChild(m3RichTextField({
@@ -1448,58 +1455,6 @@
       return { ...field, input };
     }
 
-    // TWEAK213: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. For regular users the Link Preview
-    // Message is a plain text area, 3 lines to start and growing with its text, its help above it; no rich text
-    // editor. Its text is stored as the editor stored it, escaped, so a typed * or + is never read as formatting.
-    const LINK_PREVIEW_MAX = 100;
-
-    function plainRuns(value) {
-      const text = value.replace(/\r\n?/g, "\n").replace(/\n+$/, "");
-      return text ? [{ text, bold: false, italic: false, underline: false }] : [];
-    }
-
-    // The stored text without its formatting marks: \* \+ \\ unescaped, ** ++ * dropped.
-    function plainOfStored(stored) {
-      return (stored || "").replace(/\\([\\*+])|\*\*|\+\+|\*/g, (_, escaped) => escaped || "");
-    }
-
-    function m3LinkPreviewField() {
-      const id = "pollLinkPreviewMessage-" + current.pid;
-      const field = m3Field("Link Preview Message", id,
-        "If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here. This is optional.");
-      field.wrap.classList.add("m3-field--link-preview", "m3-field--support-above"); // TWEAK282
-      const input = el("textarea", "m3-field-input");
-      input.id = id;
-      // TWEAK228, TWEAK280: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. One line to start on every device.
-      input.rows = 1;
-      input.value = plainOfStored(wizard.linkPreviewMessage);
-      input.setAttribute("aria-describedby", field.support.id);
-      // The help above the text area, under the label.
-      field.box.append(field.support, input);
-
-      function grow() {
-        input.style.height = "auto";
-        input.style.height = input.scrollHeight + "px";
-      }
-      input.addEventListener("input", () => {
-        let runs = plainRuns(input.value);
-        // The limit counts the stored text, escapes included: a paste over it is cut to fit.
-        while (window.NotesEditor.serializeRuns(runs).length > LINK_PREVIEW_MAX) {
-          input.value = input.value.slice(0, -1);
-          runs = plainRuns(input.value);
-        }
-        wizard.linkPreviewMessage = window.NotesEditor.serializeRuns(runs);
-        wizard.linkPreviewMessageHtml = window.NotesEditor.htmlOf(runs);
-        field.counter.textContent = wizard.linkPreviewMessage.length + " / " + LINK_PREVIEW_MAX;
-        grow();
-        syncWizardDirty();
-        refreshWizardChrome();
-      });
-      field.counter.textContent = (wizard.linkPreviewMessage || "").length + " / " + LINK_PREVIEW_MAX;
-      requestAnimationFrame(grow);   // scrollHeight is only known once it is in the page
-      return field;
-    }
-
     function commitNotes() {
       return Object.values(richEditors).every((editor) => editor.commit());
     }
@@ -1511,7 +1466,8 @@
         support: "Optional notes to guide the voters",
         max: window.NotesEditor.NOTES_MAX, editLabel: "Edit notes",
         info: infoButton("Voting Notes", "Voting Notes", helpLines(null, NOTES_HELP)), // TWEAK347
-        fieldClass: "m3-field--poll-notes"
+        fieldClass: "m3-field--poll-notes",
+        supportAbove: true // TWEAK52: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Its help under the label, as the Custom Email Message's.
       });
     }
 

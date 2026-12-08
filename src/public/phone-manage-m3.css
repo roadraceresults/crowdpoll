@@ -1,6 +1,8 @@
 @media (max-width: 640px){
   .admin-head{ --admin-head-gap:18px; }
-  .admin-toolbar{ gap:16px; min-height:64px; margin-top:-13px; margin-bottom:0; }
+  /* TWEAK54: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. /manage's head, card and help lines on a phone exactly as /admin's (TWEAK278's toolbar and tabs, 24px summary lines,
+     no TWEAK288 margin, no TWEAK238 three-quarter help lines). */
+  .admin-toolbar{ gap:16px; min-height:30px; margin-top:4px; margin-bottom:0; }
   .admin-toolbar .admin-create-btn{
     position:relative;
     height:24px;
@@ -13,12 +15,12 @@
 
   .admin-tab-bar{
     width:100%;
-    margin:0 0 16px;
+    margin:-6px 0 10px;
     justify-content:safe center;
   }
   .admin-tab-bar .tab{
     height:auto;
-    min-height:64px;
+    min-height:48px;
     padding:0 14px;
     font-size:var(--md-sys-typescale-label-small-size);
     line-height:var(--md-sys-typescale-label-small-line-height);
@@ -168,7 +170,7 @@
   .poll-admin-card .wizard-summary-text{
     margin-top:4px;
     font-size:var(--md-sys-typescale-body-small-size);
-    line-height:18px;
+    line-height:24px;
   }
   .poll-admin-card .wizard-summary-title + .wizard-summary-text,
   .poll-admin-card .wizard-summary-subtitle + .wizard-summary-text{ margin-top:8px; }
@@ -187,8 +189,6 @@
     line-height:1.2;
   }
   .poll-admin-card .wizard-summary .wizard-summary-copy-link::after{ content:''; position:absolute; inset:-12px 0; }
-  /* TWEAK288: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Room above Copy poll link, as /admin has from its 24px summary lines (6px over this sheet's 18px). */
-  .poll-admin-card .wizard-summary .wizard-summary-copy-link{ margin-top:6px; }
 
   .poll-admin-card--new{ gap:12px; }
   .poll-admin-card .wizard-steps::before{ top:40px; }
@@ -225,7 +225,7 @@
   .poll-admin-card .notes-editor-text,
   .poll-admin-card .m3-datetime{
     font-size:max(16px, var(--md-sys-typescale-body-medium-size));
-    line-height:24px; /* TWEAK291: as on /admin */
+    line-height:18px; /* TWEAK291: as on /admin; TWEAK48: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. 18px since, set by hand on both pages */
   }
   .poll-admin-card .m3-field--choices .m3-field-input{ min-height:calc(4 * 24px + 24px); }
   /* TWEAK310: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The typed title and subtitle only. */
@@ -261,19 +261,11 @@
      the three message fields in the labels font. */
   .poll-admin-card .m3-field--support-above .wizard-notes-preview{ padding-block:8px; } /* TWEAK291: as on /admin */
   .poll-admin-card .m3-field--support-above .wizard-notes-preview::after{ inset:-4px 0; }
-  /* TWEAK289: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Custom Email Message preview twice as tall (40px to 80px). */
-  .poll-admin-card .m3-field--email-message .wizard-notes-preview{ box-sizing:border-box; min-height:30px; }
-  /* TWEAK290: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Its text sits at the bottom, 2px above the field's line. */
-  .poll-admin-card .m3-field--email-message .wizard-notes-preview{
-    display:flex;
-    flex-direction:column;
-    justify-content:flex-end;
-    padding-bottom:2px;
-  }
+  /* TWEAK289 and TWEAK290 (the Custom Email Message taller, its text at the bottom) removed by
+     TWEAK50: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. It is styled exactly as the Link Preview Message. */
   .poll-admin-card .m3-field--notes .wizard-notes-preview,
   .poll-admin-card .m3-field--notes .notes-editor-text{ font-family:var(--crowdpoll-branding-labels-font); }
-  .poll-admin-card .m3-field--link-preview .m3-field-input{ min-height:40px; padding-block:8px; }
-  .poll-admin-card .wizard-choices-preview{ min-height:48px; }
+  .poll-admin-card .wizard-choices-preview{ min-height:48px; line-height:20px; } /* TWEAK55: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A little more room between its lines than the typed fields' 18px. */
   .poll-admin-card .wizard-info{ overflow:visible; }
   .poll-admin-card .notes-editor-bar{ gap:16px; padding:4px 8px 4px 16px; }
   /* TWEAK41: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A second Done row under the Choices help line, like the top bar. */
@@ -377,7 +369,4 @@
   }
   .admin-result:is(:first-child, :last-child){ border-radius:0; }
   .admin-result-panel{ padding-inline:0; }
-
-  .poll-admin-card :is(.m3-radio-support, .m3-switch-support){ line-height:calc(0.75 * var(--md-sys-typescale-body-medium-line-height)); }
-  .poll-admin-card :is(.m3-field-below, .wizard-note, .wizard-tz, .wizard-copy-note, .wizard-added-by, .wizard-locked, .wizard-review-note){ line-height:calc(0.75 * var(--md-sys-typescale-body-small-line-height)); }
 }

@@ -358,34 +358,25 @@ describe("archiving a poll (TWEAK209)", () => {
 });
 
 // TWEAK213: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-describe("the Link Preview Message for a regular user (TWEAK213)", () => {
-  it("is a plain text area, one line to start (TWEAK280), with its help above it, storing its text escaped", async () => {
-    const creator = await forgeSession(ctx, "creator-link-preview@example.com");
-    const p = await openManage(creator.cookie);
+// TWEAK53: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The plain text area is gone: the rich text field on both pages.
+describe("the Link Preview Message for a regular user (TWEAK213, TWEAK53)", () => {
+  for (const page of ["manage", "admin"] as const) it(`is the rich text field on /${page}, its preview opening the editor`, async () => {
+    const creator = page === "admin" ? await adminSession() : await forgeSession(ctx, "creator-link-preview@example.com");
+    const p = page === "admin" ? await openAdmin(creator.cookie) : await openManage(creator.cookie);
     await p.click("#createPollBtn");
     await p.settle(200);
     const card = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
-    const box = card.querySelector<HTMLTextAreaElement>('textarea[id^="pollLinkPreviewMessage-"]')!;
-    expect(box.rows).toBe(1);
-    const field = box.closest<HTMLElement>(".m3-field")!;
-    expect(field.querySelector(".notes-editor, .wizard-notes-preview, .notes-editor-toolbar")).toBeNull();
-    const support = field.querySelector<HTMLElement>(".m3-field-support")!;
-    expect(support.textContent).toBe("If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here. This is optional.");
-    expect(support.compareDocumentPosition(box) & p.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    box.value = "2*3 is six";
-    box.dispatchEvent(new p.window.Event("input", { bubbles: true }));
-    await p.settle();
-    expect(field.querySelector(".m3-field-counter")!.textContent).toBe("11 / 100");
-    expect(card.querySelector(".wizard-summary")!.textContent).toContain("A Link Preview Message has been entered");
-  });
-
-  it("keeps the rich text editor on /admin", async () => {
-    const admin = await adminSession();
-    const p = await openAdmin(admin.cookie);
-    await p.click("#createPollBtn");
-    await p.settle(200);
-    const card = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
+    if (page === "admin") {
+      card.querySelector<HTMLInputElement>('input[value="link"]')!.click();
+      await p.settle(200);
+    }
     expect(card.querySelector('textarea[id^="pollLinkPreviewMessage-"]')).toBeNull();
+    const field = card.querySelector<HTMLElement>(".m3-field--link-preview")!;
+    expect(field.classList.contains("m3-field--notes")).toBe(true);
+    expect(field.querySelector(".m3-field-support")!.textContent).toBe("Optional. If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here.");
+    field.querySelector<HTMLElement>(".wizard-notes-preview")!.click();
+    await p.settle();
+    expect(field.querySelector(".notes-editor")).not.toBeNull();
   });
 
   // TWEAK281, TWEAK282: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
@@ -421,31 +412,15 @@ describe("the Link Preview Message for a regular user (TWEAK213)", () => {
   });
 });
 
-// TWEAK228: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-describe("the regular user's Link Preview Message (TWEAK228)", () => {
-  it("starts one line tall on a phone", async () => {
-    const creator = await forgeSession(ctx, "creator-link-preview-phone@example.com");
-    const p = await openManage(creator.cookie);
-    p.window.matchMedia = ((query: string) => ({ matches: query === "(max-width: 640px)", media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof p.window.matchMedia;
-    await p.click("#createPollBtn");
-    await p.settle(200);
-    const box = p.document.querySelector<HTMLTextAreaElement>('.poll-admin-card--new textarea[id^="pollLinkPreviewMessage-"]')!;
-    expect(box.rows).toBe(1);
-  });
-
-  // TWEAK280: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-  it("starts one line tall on a larger screen too", async () => {
-    const creator = await forgeSession(ctx, "creator-link-preview-wide@example.com");
-    const p = await openManage(creator.cookie);
-    await p.click("#createPollBtn");
-    await p.settle(200);
-    const box = p.document.querySelector<HTMLTextAreaElement>('.poll-admin-card--new textarea[id^="pollLinkPreviewMessage-"]')!;
-    expect(box.rows).toBe(1);
-  });
-
-  it("sets its help in the labels font", () => {
+// TWEAK228 (the regular user's text area one line tall, its help in the labels font) removed by TWEAK53: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the regular user's Link Preview Message sheet rules (TWEAK228, TWEAK53)", () => {
+  it("keeps no rule for the text area that is gone", () => {
     const css = readFileSync(path.resolve("src/public/manage-card-m3.css"), "utf8");
-    expect(css).toContain(".poll-admin-card .m3-field--link-preview .m3-field-support{ margin:0 0 4px; font-family:var(--crowdpoll-branding-labels-font); }");
+    expect(css).not.toContain(".m3-field--link-preview .m3-field-input");
+    expect(css).not.toContain(".poll-admin-card .m3-field--link-preview .m3-field-support{");
+    // TWEAK54: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Nor on /admin.
+    expect(readFileSync(path.resolve("src/public/admin-card-m3.css"), "utf8")).not.toContain(".m3-field--link-preview .m3-field-input");
+    expect(readFileSync(path.resolve("src/public/phone-manage-m3.css"), "utf8")).not.toContain(".m3-field--link-preview .m3-field-input");
   });
 });
 

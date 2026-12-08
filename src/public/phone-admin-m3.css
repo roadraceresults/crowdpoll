@@ -227,7 +227,7 @@
   .poll-admin-card .notes-editor-text,
   .poll-admin-card .m3-datetime{
     font-size:max(16px, var(--md-sys-typescale-body-medium-size));
-    line-height:24px;
+    line-height:18px;
   }
   .poll-admin-card .m3-field--choices .m3-field-input{ min-height:calc(4 * 24px + 24px); }
   /* TWEAK310: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The typed title and subtitle only. */
@@ -264,18 +264,11 @@
      the three message fields in the labels font. */
   .poll-admin-card .m3-field--support-above .wizard-notes-preview{ padding-block:8px; }
   .poll-admin-card .m3-field--support-above .wizard-notes-preview::after{ inset:-4px 0; }
-  /* TWEAK289: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Custom Email Message preview twice as tall (40px to 80px). */
-  .poll-admin-card .m3-field--email-message .wizard-notes-preview{ box-sizing:border-box; min-height:30px; }
-  /* TWEAK290: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Its text sits at the bottom, 2px above the field's line. */
-  .poll-admin-card .m3-field--email-message .wizard-notes-preview{
-    display:flex;
-    flex-direction:column;
-    justify-content:flex-end;
-    padding-bottom:2px;
-  }
+  /* TWEAK289 and TWEAK290 (the Custom Email Message taller, its text at the bottom) removed by
+     TWEAK50: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. It is styled exactly as the Link Preview Message. */
   .poll-admin-card .m3-field--notes .wizard-notes-preview,
   .poll-admin-card .m3-field--notes .notes-editor-text{ font-family:var(--crowdpoll-branding-labels-font); }
-  .poll-admin-card .wizard-choices-preview{ min-height:48px; }
+  .poll-admin-card .wizard-choices-preview{ min-height:48px; line-height:20px; } /* TWEAK55: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A little more room between its lines than the typed fields' 18px. */
   .poll-admin-card .wizard-info{ overflow:visible; }
   .poll-admin-card .notes-editor-bar{ gap:16px; padding:4px 8px 4px 16px; }
   /* TWEAK41: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A second Done row under the Choices help line, like the top bar. */

@@ -1276,7 +1276,7 @@
             key: "linkPreviewMessage", htmlKey: "linkPreviewMessageHtml", idPrefix: "pollLinkPreviewMessage-",
             label: "Link Preview Message",
             // TWEAK210
-            support: "If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here. This is optional.",
+            support: "Optional. If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here.",
             max: 100, editLabel: "Edit link preview message",
             fieldClass: "m3-field--link-preview", supportAbove: true // TWEAK281, TWEAK282
           }).wrap);
@@ -1579,7 +1579,8 @@
         support: "Optional notes to guide the voters",
         max: window.NotesEditor.NOTES_MAX, editLabel: "Edit notes",
         info: infoButton("Voting Notes", "Voting Notes", helpLines(null, NOTES_HELP)), // TWEAK347
-        fieldClass: "m3-field--poll-notes"
+        fieldClass: "m3-field--poll-notes",
+        supportAbove: true // TWEAK52: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Its help under the label, as the Custom Email Message's.
       });
     }
 

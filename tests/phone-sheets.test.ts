@@ -112,7 +112,11 @@ describe("the administrators' head on a phone (TWEAK278)", () => {
     expect(declarationsOf(css, ".admin-toolbar")).toBe("gap:16px;min-height:30px;margin-top:4px;margin-bottom:0;");
     expect(declarationsOf(css, ".admin-tab-bar")).toContain("margin:-6px010px;");
     expect(declarationsOf(css, ".admin-tab-bar .tab")).toContain("min-height:48px;");
-    expect(declarationsOf(read("phone-manage-m3.css"), ".admin-toolbar")).toContain("min-height:64px;");
+    // TWEAK54: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. /manage's head the same.
+    const manage = read("phone-manage-m3.css");
+    expect(declarationsOf(manage, ".admin-toolbar")).toBe("gap:16px;min-height:30px;margin-top:4px;margin-bottom:0;");
+    expect(declarationsOf(manage, ".admin-tab-bar")).toContain("margin:-6px010px;");
+    expect(declarationsOf(manage, ".admin-tab-bar .tab")).toContain("min-height:48px;");
   });
 });
 
@@ -443,7 +447,8 @@ describe("touch targets in the phone layout (contract P3)", () => {
       expect(declarationsOf(css, ".poll-admin-card .m3-chip"), sheet)
         .toContain("font-family:var(--crowdpoll-branding-labels-font);font-size:calc(var(--md-sys-typescale-label-small-size)*1.25);"); // TWEAK327
       expect(declarationsOf(css, ".poll-admin-card .m3-field-label"), sheet).toContain("font-size:var(--md-sys-typescale-label-small-size);");
-      expect(css.replace(/\s+/g, ""), sheet).toContain(".poll-admin-card.m3-field--poll-notes:is(.wizard-notes-preview,.notes-editor-text){line-height:1.2;}");
+      // TWEAK52: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. TWEAK324's 1.2 removed: the Voting Notes take the Custom Email Message's lines.
+      expect(css.replace(/\s+/g, ""), sheet).not.toContain(".poll-admin-card.m3-field--poll-notes:is(.wizard-notes-preview,.notes-editor-text){line-height:1.2;}");
     }
     expect(read("adminCard.js")).toContain('field.wrap.classList.add("m3-field--chips", "m3-field--inline");');
   });
@@ -583,12 +588,16 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(read("adminCard.js")).toContain('readOnlyField("Banned Voter Count", String(current.bannedVoterCount ?? 0), "card-banned-count")');
   });
 
-  it("sets every typed field of the wizard at 16px on 24px lines, the Choices text area at least four lines tall", () => {
+  it("sets every typed field of the wizard at 16px on 18px lines, on both pages, the Choices text area at least four lines tall", () => {
     const phone = read("phone-admin-m3.css");
     // TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-    const typed = "font-size:max(16px,var(--md-sys-typescale-body-medium-size));line-height:24px;";
-    for (const selector of [".m3-field-input", ".wizard-notes-preview", ".notes-editor-text", ".m3-datetime"]) {
-      expect(declarationsOf(phone, `.poll-admin-card ${selector}`), selector).toContain(typed);
+    // TWEAK48: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. 16px lines, set by hand on /admin, on /manage too.
+    // TWEAK55: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. 18px lines, set by hand on both pages since TWEAK48.
+    const typed = "font-size:max(16px,var(--md-sys-typescale-body-medium-size));line-height:18px;";
+    for (const sheet of [phone, read("phone-manage-m3.css")]) {
+      for (const selector of [".m3-field-input", ".wizard-notes-preview", ".notes-editor-text", ".m3-datetime"]) {
+        expect(declarationsOf(sheet, `.poll-admin-card ${selector}`), selector).toContain(typed);
+      }
     }
     expect(declarationsOf(phone, ".poll-admin-card .m3-field-input")).toContain("min-height:48px;padding-block:12px;");
     expect(declarationsOf(phone, ".poll-admin-card .m3-field--choices .m3-field-input")).toBe("min-height:calc(4*24px+24px);");
@@ -607,14 +616,14 @@ describe("touch targets in the phone layout (contract P3)", () => {
     for (const sheet of [phone, read("phone-manage-m3.css")]) {
       expect(declarationsOf(sheet, ".poll-admin-card .m3-field--support-above .wizard-notes-preview")).toBe("padding-block:8px;");
       expect(declarationsOf(sheet, ".poll-admin-card .m3-field--support-above .wizard-notes-preview::after")).toBe("inset:-4px0;");
-      // TWEAK289: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-      expect(declarationsOf(sheet, ".poll-admin-card .m3-field--email-message .wizard-notes-preview")).toBe(
-        "box-sizing:border-box;min-height:30px;;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:2px;"); // TWEAK290
+      // TWEAK289, TWEAK290 removed by TWEAK50: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Custom Email Message has no phone rule of its own.
+      expect(declarationsOf(sheet, ".poll-admin-card .m3-field--email-message .wizard-notes-preview")).toBe("");
       for (const part of [".wizard-notes-preview", ".notes-editor-text"]) {
         expect(declarationsOf(sheet, `.poll-admin-card .m3-field--notes ${part}`)).toBe("font-family:var(--crowdpoll-branding-labels-font);");
       }
     }
-    expect(declarationsOf(read("phone-manage-m3.css"), ".poll-admin-card .m3-field--link-preview .m3-field-input")).toBe("min-height:40px;padding-block:8px;");
+    // TWEAK53: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. /manage's text area is gone, and its phone rule with it.
+    expect(declarationsOf(read("phone-manage-m3.css"), ".poll-admin-card .m3-field--link-preview .m3-field-input")).toBe("");
     // TWEAK283: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The keyword chips 24px tall, the remove button's halo 48px; the Title and Subtitle 36px.
     for (const sheet of [phone, read("phone-manage-m3.css")]) {
       expect(declarationsOf(sheet, ".poll-admin-card .m3-chip-input")).toContain("height:24px;");
@@ -1151,11 +1160,13 @@ describe("the next step's link drawn as the Summary's links (TWEAK07)", () => {
 });
 
 // TWEAK211: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-describe("the next step and the summary's sentences in the labels font (TWEAK211)", () => {
+// TWEAK46: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Voting Notes line is no longer excepted.
+describe("the next step and the summary's sentences in the labels font (TWEAK211, TWEAK46)", () => {
   for (const card of ["admin-card-m3.css", "manage-card-m3.css"]) {
-    it(`${card} sets them in crowdpoll-branding-labels-font, the notes excepted`, () => {
+    it(`${card} sets them, the Voting Notes line included, in crowdpoll-branding-labels-font`, () => {
       const css = read(card);
-      for (const selector of [".poll-admin-card .card-publish-step-text", ".poll-admin-card .wizard-summary-text:not(.wizard-summary-notes)"]) {
+      expect(css).not.toContain(":not(.wizard-summary-notes)");
+      for (const selector of [".poll-admin-card .card-publish-step-text", ".poll-admin-card .wizard-summary-text"]) {
         expect(declarationsOf(css, selector), selector).toContain("font-family:var(--crowdpoll-branding-labels-font)");
       }
     });
@@ -1163,14 +1174,15 @@ describe("the next step and the summary's sentences in the labels font (TWEAK211
 });
 
 // TWEAK238: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-describe("the regular users' help text on a phone (TWEAK238)", () => {
-  it("sets every help line at three quarters of its line spacing", () => {
+// TWEAK54: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. TWEAK238's three-quarter help lines and 18px summary lines removed: /manage as /admin.
+describe("the regular users' help text on a phone (TWEAK238, TWEAK54)", () => {
+  it("sets the help and summary lines as /admin does", () => {
     const phone = readFileSync(path.resolve("src/public/phone-manage-m3.css"), "utf8");
     expect(declarationsOf(phone, ".poll-admin-card .wizard-summary-text")).toBe(
-      "margin-top:4px;font-size:var(--md-sys-typescale-body-small-size);line-height:18px;",
+      "margin-top:4px;font-size:var(--md-sys-typescale-body-small-size);line-height:24px;",
     );
-    expect(phone).toContain(".poll-admin-card :is(.m3-radio-support, .m3-switch-support){ line-height:calc(0.75 * var(--md-sys-typescale-body-medium-line-height)); }");
-    expect(phone).toContain(".poll-admin-card :is(.m3-field-below, .wizard-note, .wizard-tz, .wizard-copy-note, .wizard-added-by, .wizard-locked, .wizard-review-note){ line-height:calc(0.75 * var(--md-sys-typescale-body-small-line-height)); }");
+    expect(phone).not.toContain("calc(0.75 * var(--md-sys-typescale-body-medium-line-height))");
+    expect(phone).not.toContain("calc(0.75 * var(--md-sys-typescale-body-small-line-height))");
     // TWEAK281, TWEAK282: the Link Preview Message's help takes its size from the card sheet (tested above).
     expect(declarationsOf(readFileSync(path.resolve("src/public/phone-admin-m3.css"), "utf8"), ".poll-admin-card .wizard-summary-text")).toContain("line-height:24px;");
   });
@@ -1190,10 +1202,10 @@ describe("the regular users' Create New Poll and Copy poll link (TWEAK239)", () 
     expect(copy).toContain("height:auto;");
     expect(copy).toContain("font:inherit;");
     expect(copy).toContain("margin:0004px;");
-    expect(copy).toContain("margin-top:6px;"); // TWEAK288
+    expect(copy).not.toContain("margin-top:6px;"); // TWEAK288 removed by TWEAK54: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
     const adminPhone = readFileSync(path.resolve("src/public/phone-admin-m3.css"), "utf8");
-    // TWEAK288: the room above it is /manage's only; /admin has it from its 24px summary lines.
-    expect(declarationsOf(adminPhone, ".poll-admin-card .wizard-summary .wizard-summary-copy-link")).toBe(copy.replace(";margin-top:6px;", ""));
+    // TWEAK54: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The same on both pages now that /manage's summary lines are 24px too.
+    expect(declarationsOf(adminPhone, ".poll-admin-card .wizard-summary .wizard-summary-copy-link")).toBe(copy);
     expect(declarationsOf(adminPhone, ".poll-admin-card .wizard-summary-copy-link")).toBe("");
     const card = declarationsOf(readFileSync(path.resolve("src/public/manage-card-m3.css"), "utf8"), ".poll-admin-card .wizard-summary-copy-link");
     expect(card).toContain("display:inline-block;");
@@ -1254,4 +1266,13 @@ describe("Help icons one icon width further right (TWEAK353)", () => {
       expect(css).toContain(".poll-admin-card :is(.wizard-question, .wizard-tz) .wizard-info{ margin-left:28px; }");
     });
   }
+});
+
+// TWEAK55: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the Choices preview's lines on a phone (TWEAK55)", () => {
+  it("sets them 20px apart on both pages, a little more than the typed fields' 18px", () => {
+    for (const sheet of ["phone-admin-m3.css", "phone-manage-m3.css"]) {
+      expect(declarationsOf(read(sheet), ".poll-admin-card .wizard-choices-preview"), sheet).toContain("min-height:48px;line-height:20px;");
+    }
+  });
 });

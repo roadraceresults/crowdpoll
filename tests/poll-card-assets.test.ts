@@ -668,9 +668,8 @@ describe("A disabled create control looks disabled (014 FR-037)", () => {
     for (const sheet of ["src/public/phone-admin-m3.css", "src/public/phone-manage-m3.css"]) {
       const css = readFileSync(sheet, "utf8");
       // TWEAK247: the administrators' toolbar loses its spare 16px on a phone, so its margin keeps 13px above the button.
-      expect(css, sheet).toContain(sheet.includes("phone-admin")
-        ? ".admin-toolbar{ gap:16px; min-height:30px; margin-top:4px; margin-bottom:0; }" // TWEAK278
-        : ".admin-toolbar{ gap:16px; min-height:64px; margin-top:-13px; margin-bottom:0; }");
+      // TWEAK54: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The same toolbar on both pages (TWEAK278).
+      expect(css, sheet).toContain(".admin-toolbar{ gap:16px; min-height:30px; margin-top:4px; margin-bottom:0; }");
       expect(/\.admin-toolbar \.admin-create-btn\{([^}]*)\}/.exec(css)![1], sheet).toContain("border-radius:var(--md-sys-shape-corner-full);");
     }
   });
@@ -680,8 +679,10 @@ describe("A disabled create control looks disabled (014 FR-037)", () => {
     for (const sheet of ["src/public/admin-card-m3.css", "src/public/manage-card-m3.css"]) {
       const css = readFileSync(sheet, "utf8");
       expect(css, sheet).toMatch(/\.poll-admin-card \.m3-field--poll-notes :is\(\.wizard-notes-preview, \.notes-editor-text\)\{\s*font-family:var\(--crowdpoll-branding-labels-font\);/);
-      expect(css, sheet).toContain(".poll-admin-card .m3-field--poll-notes :is(.wizard-notes-preview, .notes-editor-text){ font-size:17px; line-height:1.4; }");
-      expect(css, sheet).toContain("font:400 17px/1.4 var(--crowdpoll-branding-labels-font);");
+      // TWEAK52: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. No size of its own: it takes the Custom Email Message's.
+      expect(css, sheet).not.toContain("font-size:17px; line-height:1.4; }");
+      // TWEAK48: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The typed fields at 18px, set by hand on /admin, on /manage too.
+      expect(css, sheet).toMatch(/font-weight:400;\s*font-size:18px;\s*line-height:1\.4;\s*font-family:var\(--crowdpoll-branding-labels-font\);/);
     }
   });
 
@@ -693,7 +694,8 @@ describe("A disabled create control looks disabled (014 FR-037)", () => {
     expect(wide).toBeGreaterThan(-1);
     expect(rule).toBeGreaterThan(wide);
     expect(css.slice(wide, rule)).not.toContain("\n}");
-    expect(readFileSync("src/public/admin-card-m3.css", "utf8")).not.toContain(".admin-toolbar:last-child");
+    // TWEAK54: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. /admin has the same rule (copied by hand).
+    expect(readFileSync("src/public/admin-card-m3.css", "utf8")).toContain(".admin-head > .admin-toolbar:last-child{ margin-bottom:10px; }");
   });
 
   it("labels the card shell's actions in the filled button's text colour, ahead of the disabled and running rules", () => {
@@ -924,7 +926,8 @@ describe("the administrators' view tabs (TWEAK247)", () => {
     expect(card).toContain(".admin-tab-bar .tab{ height:40px; }");
     const phone = readFileSync("src/public/phone-admin-m3.css", "utf8");
     expect(/\.admin-tab-bar \.tab\{([^}]*)\}/.exec(phone)![1]).toContain("min-height:48px;");
-    expect(readFileSync("src/public/manage-card-m3.css", "utf8")).not.toContain(".admin-tab-bar .tab{ height:40px; }");
+    // TWEAK54: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. /manage has the same rules (copied by hand).
+    expect(readFileSync("src/public/manage-card-m3.css", "utf8")).toContain(".admin-tab-bar .tab{ height:40px; }");
   });
 });
 

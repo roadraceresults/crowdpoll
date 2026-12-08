@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261206-110940-LOGIN-VERIFICATION-CODE` |
 | Tweak file created | 2026-12-08 08:56 |
-| Last updated | 2026-12-08 14:44 |
+| Last updated | 2026-12-08 18:38 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -1952,25 +1952,401 @@ Artifacts: `tasks.md` (T078 added).
 
 2026-12-08 14:44  
 
-## TWEAK46 <short title here>  
+## TWEAK46 Voting Notes Line In The Labels Font  
+[ ] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All user types  
+all devices  
+all viewport sizes:  
+
+
+![alt text](image-41.png)
+
+### RECOMMENDATION
+
+2026-12-08 17:01  
+
+- The `Voting Notes:` line of the creator's poll card summary was kept out of the labels font on purpose (TWEAK211's `:not(.wizard-summary-notes)`), so it fell back to the body font while the sharing paragraph below it used `--crowdpoll-branding-labels-font`.  
+- Drop that exception in `admin-card-m3.css` and `manage-card-m3.css`, so the notes line takes the labels font like every other summary sentence.  
+  Its size, colour and one-line ellipsis are already the same as the paragraph's, so only the typeface changes.  
+- This applies on every device and viewport size, for every user type, since the phone sheets do not set a typeface for the summary.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 17:01  
+
+- Implemented as recommended, picked from the candidate list (Ready for Implementation was not ticked).  
+- `src/public/admin-card-m3.css`, `src/public/manage-card-m3.css`: the rule is now `.poll-admin-card .wizard-summary-text{ font-family:var(--crowdpoll-branding-labels-font); }`.  
+- `tests/phone-sheets.test.ts`: the TWEAK211 test now expects the rule without the exception, and that no `:not(.wizard-summary-notes)` remains.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T079.  
+
+## TWEAK47 Link Preview Message Line And Type Off Phones  
+[ ] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For viewport larger than 640-px:
+
+![alt text](image-44.png)
+
+### RECOMMENDATION
+
+2026-12-08 17:18  
+
+- Wider than 640px, Step 1's Link Preview Message showed its text in Body Large in the default font, with only the field's line below it.  
+  On a phone it is in the labels font at `max(16px, body-medium)`, 24px lines, with 8px above and below.  
+- Add a rule to `admin-card-m3.css` and `manage-card-m3.css`, inside `@media not all and (max-width: 640px)`, that gives the message (shown and being edited) the phone's type and spacing.  
+- Draw a 1px line above the shown message in the colour of the field's line below (`inset 0 1px 0 var(--md-sys-color-on-surface)`).  
+- Phones and the Custom Email Message are unchanged.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 17:18  
+
+- Implemented as recommended, picked from the candidate list (Ready for Implementation was not ticked).  
+- `src/public/admin-card-m3.css`, `src/public/manage-card-m3.css`: the TWEAK47 block at the end of each sheet.  
+- `tests/m3-assets.test.ts`: 1 test, for both sheets.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T080.  
+
+## TWEAK48 Copy Manual Admin CSS Edits To Manage  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I have made manual changes to 
+admin-card-m3.css 
+manage-card-m3.css  
+phone-admin-m3.css  
+phone-manage-m3.css   
+
+And my mistake has been not making the corresponding changes in the other related CSS files.  
+
+Please check the diffeences between the  
+manage and admin versions.
+
+### RECOMMENDATION
+
+2026-12-08 17:36  
+
+- The uncommitted hand edits are all in the /admin sheets; `manage-card-m3.css` and `phone-manage-m3.css` had none of them:  
+  - `admin-card-m3.css`: the typed fields at `18px` (the shorthand `font:400 17px/1.4 …` split into `font-weight`, `font-size:18px`, `line-height:1.4`, `font-family`);  
+  - `admin-card-m3.css`: TWEAK47's Link Preview Message at `max(14px, var(--md-sys-typescale-body-small-size))` on `16px` lines;  
+  - `phone-admin-m3.css`: the typed fields, previews, editor and date inputs on `16px` lines instead of `24px`.  
+- Copy the three to the /manage sheets.  
+- Leave the other differences between the twins alone: each is labelled with its own tweak (TWEAK200, TWEAK213, TWEAK228, TWEAK239, TWEAK247, TWEAK275, TWEAK278, TWEAK288, TWEAK291) and is meant.  
+- Bring TWEAK47's comment and the tests that pinned the old values into line.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 17:36  
+
+- Implemented as recommended.  
+- `src/public/manage-card-m3.css`: the typed fields at `18px`; TWEAK47's size and lines as on /admin.  
+- `src/public/phone-manage-m3.css`: the typed fields on `16px` lines.  
+- `src/public/admin-card-m3.css`, `src/public/manage-card-m3.css`: TWEAK47's comment now states the size and lines in use.  
+- Tests updated: `tests/m3-assets.test.ts` (TWEAK47's values), `tests/phone-sheets.test.ts` (16px lines, both phone sheets), `tests/poll-card-assets.test.ts` (18px, both card sheets).  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T081.  
+
+## TWEAK49 Link Preview Message Line On Phones  
+[ ] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For all user types  
+
+Render a line above the Link Preview message field 
+for 640px and less,  
+just as for greater than 640px
+
+![alt text](image-45.png)
+
+### RECOMMENDATION
+
+2026-12-08 17:41  
+
+- TWEAK47 drew the line above the Link Preview Message inside `@media not all and (max-width: 640px)`, so phones had none.  
+- Move that `box-shadow` out of the media query into its own rule in `admin-card-m3.css` and `manage-card-m3.css`, so every device draws it, for every user type.  
+- The message's type and spacing stay as they are on each side of 640px.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 17:41  
+
+- Implemented as recommended, picked from the candidate list.  
+- `src/public/admin-card-m3.css`, `src/public/manage-card-m3.css`: `.poll-admin-card .m3-field--link-preview .wizard-notes-preview{ box-shadow:inset 0 1px 0 var(--md-sys-color-on-surface); }` after the TWEAK47 block, outside the media query.  
+- `tests/m3-assets.test.ts`: the TWEAK47 test checks the line is outside the media query.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T082.  
+
+## TWEAK50 Custom Email Message Styled As Link Preview Message  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Style the  
+Custom Email Message field 
+exactly like the
+Link Preview Message field,  
+including the line above the field.
+
+### RECOMMENDATION
+
+2026-12-08 17:48  
+
+- The two fields already share the help above the field and the counter below it (TWEAK282), and on phones the 8px above and below (TWEAK286).  
+- They differed in two places:  
+  - wider than a phone, TWEAK47's type and spacing and TWEAK49's line above were written for `.m3-field--link-preview` only;  
+  - on phones, TWEAK289 and TWEAK290 made the Custom Email Message taller (`min-height:30px`) with its text at the bottom.  
+- Write the TWEAK47 and TWEAK49 rules for `:is(.m3-field--link-preview, .m3-field--email-message)` in `admin-card-m3.css` and `manage-card-m3.css`.  
+- Remove the TWEAK289 and TWEAK290 rules from `phone-admin-m3.css` and `phone-manage-m3.css`.  
+- Only the content still differs: the label, the help text and the limit (`100` and `1000`).  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 17:48  
+
+- Implemented as recommended.  
+- `src/public/admin-card-m3.css`, `src/public/manage-card-m3.css`: the TWEAK47 and TWEAK49 rules cover both fields.  
+- `src/public/phone-admin-m3.css`, `src/public/phone-manage-m3.css`: the TWEAK289 and TWEAK290 rules removed, a comment left in their place.  
+- Tests updated: `tests/m3-assets.test.ts` (both fields), `tests/phone-sheets.test.ts` (no phone rule of the Custom Email Message's own).  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T083.  
+
+## TWEAK51 Link Preview Message On Manage Styled As Custom Email Message  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I can't figure by looking at the CSS  
+why on viewports > 640px  
+the Link Pfeview Message field   
+![alt text](image-47.png)
+
+differs from the Custom Email Message field  
+![alt text](image-46.png)    
+
+Please ensure that for all size  
+and Manage user vs Admin users  
+both fields  
+are styled the same,  
+including the line above the field.
+
+### RECOMMENDATION
+
+2026-12-08 18:07  
+
+- Why they differ: on /manage the Link Preview Message is not the rich text field /admin uses.  
+  TWEAK213 (VOTING-FACE-INSTRUCTIONS) made it a plain text area for regular users (`m3LinkPreviewField` in `manageCard.js`: no heading bar, Done or B I U).  
+  The TWEAK47 to TWEAK50 rules style `.wizard-notes-preview` and `.notes-editor-text`, the rich field's parts, so they never reach that text area.  
+  It keeps the general `.m3-field-input` style instead: `18px` on `1.4` lines, growing to its whole text, with no line above.  
+- The Custom Email Message is a rich text field on both pages, and the Link Preview Message is one on /admin, so those three already match.  
+
+Options:  
+
+- **A (recommended): style the /manage text area like the rich field's preview.**  
+  In `manage-card-m3.css`, give `.m3-field--link-preview .m3-field-input` the labels font, `max(14px, Body Small)` on `16px` lines and `8px` above and below wider than a phone, and the line above on every device.  
+  On phones the text area already takes the phone's typed-field size and lines (TWEAK48), so only the line is added there.  
+  Regular users keep the plain text area TWEAK213 chose.  
+  It still grows to show the whole message where the rich preview stops at two lines, which suits a 100-character limit.  
+- **B: give /manage the rich text field /admin uses.**  
+  Replace `m3LinkPreviewField()` with the same `m3RichTextField({...})` call as `adminCard.js`, undoing TWEAK213.  
+  Every TWEAK47 to TWEAK50 rule then applies as is, but regular users get the B I U editor with its Done bar.  
+  The TWEAK213 test in `tests/client-admin-creator.test.ts` would be rewritten.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 18:09  
+
+- Option A, chosen by the developer.  
+- `src/public/manage-card-m3.css`: a TWEAK51 block at the end of the sheet.  
+  - Wider than a phone, `.m3-field--link-preview .m3-field-input` has `min-height:24px`, `padding-block:8px`, the labels font, `max(14px, var(--md-sys-typescale-body-small-size))` and `16px` lines.  
+  - On every device it has the line above, `box-shadow:inset 0 1px 0 var(--md-sys-color-on-surface)`.  
+- On phones the text area already has the phone's typed-field size and lines (TWEAK48) and `min-height:40px; padding-block:8px`, the rich preview's 24px plus 8px above and below.  
+- Regular users keep the plain text area (TWEAK213).  
+  It still grows to show the whole message.  
+- `tests/m3-assets.test.ts`: 1 test.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T084.  
+
+## TWEAK52 Voting Notes Styled As Custom Email Message  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Now, make the Voting Notes field  
+is the same as the Custom Email Message field
+as all sizes and
+and Manage user vs Admin users  
+including the line above the field
+
+### RECOMMENDATION
+
+2026-12-08 18:12  
+
+- The Voting Notes (Step 2) are the same rich text field as the Custom Email Message, on /admin and /manage alike, but styled apart from it in three ways:  
+  - their help sat below the field beside the counter; the Custom Email Message's sits under its label (`supportAbove`, TWEAK282);  
+  - wider than a phone they were `17px` on `1.4` lines (TWEAK279), then `1.2` lines on every device (TWEAK324);  
+  - they were not in the TWEAK47 to TWEAK50 rules (type, `8px` above and below, the line above).  
+- Pass `supportAbove: true` for the Voting Notes in `adminCard.js` and `manageCard.js`.  
+- Add `.m3-field--poll-notes` to the TWEAK47 to TWEAK50 selectors in both card sheets.  
+- Remove the TWEAK279 `17px` rule and the TWEAK324 `1.2` rule, which would otherwise override them.  
+- On phones the field then takes the same `.m3-field--support-above` spacing and typed-field size and lines as the Custom Email Message.  
+- The Voting Notes keep their own content: the info button, the help text and the `400` limit.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 18:12  
+
+- Implemented as recommended.  
+- `src/public/adminCard.js`, `src/public/manageCard.js`: `supportAbove: true` in `m3NotesField`.  
+- `src/public/admin-card-m3.css`, `src/public/manage-card-m3.css`: `.m3-field--poll-notes` in the three TWEAK47 to TWEAK50 rules; the TWEAK279 `17px` and TWEAK324 `1.2` rules removed, a comment left in their place.  
+- Tests updated: `tests/m3-assets.test.ts`, `tests/poll-card-assets.test.ts`, `tests/phone-sheets.test.ts`, `tests/client-admin-wizard.test.ts` (the help under the label).  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T085.  
+
+## TWEAK53 Link Preview Message Not Clickable On Manage  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+The Link Preview Message is no longer clickable  
+for Manage users.
+
+### CLARIFICATIONS
+
+2026-12-08 18:16  
+
+- What was found: on /manage the Link Preview Message is a plain text area (TWEAK213), not the rich field.  
+  No rule from TWEAK47 to TWEAK52 sets `pointer-events`, covers it or disables it.  
+  TWEAK51 only gave it a type, `8px` above and below and a line above.  
+  The summary's `A Link Preview Message has been entered` link is coded the same on both pages.  
+- Q1: Which one does not respond?  
+  - a) In Step 1, clicking the message's text area does not place the cursor, so you cannot type.  
+  - b) In the poll's summary, `A Link Preview Message has been entered` does not open Step 1.  
+  - c) Something else (please say what).  
+- Q2: At which screen width: wider than 640px, a phone, or both?  
+- Q3: Where: on Digital Ocean (the release with tweaks 26 to 45) or on your local server with today's uncommitted changes?  
+  If both, please say whether it worked on Digital Ocean.  
+- Answers:  
+  - Q1: on /manage it is a text field, but a rich field on /admin.  
+  - Q2: both.  
+  - Q3: local server.  
+
+### RECOMMENDATION
+
+2026-12-08 18:23  
+
+- Read from the answers: the field should be the rich text field on /manage too, its preview clicked to open the editor, as on /admin; that is TWEAK51's option B.  
+- In `manageCard.js`, replace `m3LinkPreviewField()` with the same `m3RichTextField({...})` call as `adminCard.js`, and remove the text area's code (`LINK_PREVIEW_MAX`, `plainRuns`, `plainOfStored`, `m3LinkPreviewField`).  
+  This undoes TWEAK213: regular users get the B I U editor and its Done bar for this message.  
+- Remove the rules written for the text area, now unused: TWEAK51's block and the TWEAK213 and TWEAK228 rules in `manage-card-m3.css`, and the `.m3-field--link-preview .m3-field-input` rule in `phone-manage-m3.css`.  
+  The TWEAK47 to TWEAK52 rules then style it as on /admin.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 18:23  
+
+- Implemented as recommended.  
+- `src/public/manageCard.js`: the rich text field for the Link Preview Message; the text area's code removed.  
+- `src/public/manage-card-m3.css`, `src/public/phone-manage-m3.css`: the text area's rules removed (TWEAK51, TWEAK213, TWEAK228 and the phone rule).  
+- Tests updated: `tests/client-admin-creator.test.ts` (the TWEAK213 and TWEAK228 tests now check the rich field on both pages and that no text-area rule is left), `tests/phone-sheets.test.ts`, `tests/m3-assets.test.ts` (TWEAK51's test).  
+  Tests written, not run (Run Tests not ticked); `npx tsc --noEmit` passes.  
+- `tasks.md`: T086.  
+
+## TWEAK54 Manage Styled Exactly As Admin  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I can't think of any styling differences between the Manage users UI/UX  
+and the Admin users UI/UX.  
+I think it is just some features aren't available to Manage users compared to Admin users.  
+
+Please check if there are any styling differences.
+
+### RECOMMENDATION
+
+2026-12-08 18:27  
+
+- The two pages load matching sheets: `admin.css`/`manage.css`, `admin-card-m3.css`/`manage-card-m3.css`, `admin-search-m3.css`/`manage-search-m3.css`, `phone-admin-m3.css`/`phone-manage-m3.css`.  
+  Compared with their comments ignored, the search sheets were identical; the others differed in these rules:  
+  - on a phone, the toolbar and view tabs: /admin `min-height:30px`, tabs `48px`, bar margin `-6px 0 10px` (TWEAK278); /manage `64px`, `64px`, `0 0 16px`;  
+  - on a phone, the summary lines: /admin `24px`, /manage `18px` (TWEAK238), so /manage also had `6px` above Copy poll link (TWEAK288);  
+  - on a phone, /manage's help lines at three quarters of their line spacing (TWEAK238); /admin's at full spacing;  
+  - `.m3-field-support`: `margin: 0 0 8px 0` in `admin.css`, `margin: 0` in `manage.css`;  
+  - two rules for /manage's old Link Preview text area (TWEAK213, TWEAK228), now in `admin-card-m3.css` only and unused since TWEAK53.  
+- The toolbar and view tab rules of TWEAK247 and TWEAK275, copied by hand into both card sheets, were already alike.  
+- Make /manage match /admin, the sheets the developer edits first, and drop the two unused text-area rules.  
+  The pages then differ only in what they offer (features), not in how it looks.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 18:27  
+
+- Implemented as recommended.  
+- `src/public/phone-manage-m3.css`: the toolbar and tabs as /admin's, `24px` summary lines, the TWEAK288 margin and TWEAK238 help line spacing removed.  
+- `src/public/manage.css`: `.m3-field-support { margin: 0 0 8px 0; … }`.  
+- `src/public/admin-card-m3.css`: the two text-area rules removed.  
+- Ignoring comments, each pair of sheets is now identical.  
+- Tests updated: `tests/phone-sheets.test.ts` (TWEAK278, TWEAK238, TWEAK288), `tests/poll-card-assets.test.ts` (TWEAK247's toolbar, TWEAK275, TWEAK247's tabs, which the hand copies had made stale), `tests/client-admin-creator.test.ts`.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T087.  
+
+## TWEAK55 Choices Preview Line Height On Phones  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For all user types  
+viewports 640px and less  
+
+Please increase the line-height slightly  
+of the Choice preview field:  
+
+![alt text](image-48.png)
+
+### RECOMMENDATION
+
+2026-12-08 18:38  
+
+- On a phone the Choices preview (Step 3) shares the typed fields' rule: `max(16px, Body Medium)` on `18px` lines, set by hand on both phone sheets since TWEAK48's `16px`.  
+- Give it `line-height:20px` in its own phone rule (`.wizard-choices-preview{ min-height:48px; … }`) in `phone-admin-m3.css` and `phone-manage-m3.css`, so its lines sit a little further apart while the other typed fields keep `18px`.  
+- Bring TWEAK48's comment in `phone-manage-m3.css` and its test up to the hand-set `18px`.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 18:38  
+
+- Implemented as recommended.  
+- `src/public/phone-admin-m3.css`, `src/public/phone-manage-m3.css`: `.poll-admin-card .wizard-choices-preview{ min-height:48px; line-height:20px; }`.  
+- `tests/phone-sheets.test.ts`: 1 test added; TWEAK48's typed-field test now expects `18px` lines.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T088.  
+
+## TWEAK56 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK47 <short title here>  
+## TWEAK57 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK48 <short title here>  
+## TWEAK58 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK49 <short title here>  
+## TWEAK59 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  

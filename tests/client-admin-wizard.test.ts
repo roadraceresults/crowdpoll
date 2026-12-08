@@ -1689,6 +1689,10 @@ describe("notes in Step 2", () => {
     expect(editButton(p).getAttribute("aria-label")).toBe("Edit notes");
     const notesField = notesHost(p).closest(".m3-field")!;
     expect(notesField.querySelector(".m3-field-support")!.textContent).toBe("Optional notes to guide the voters");
+    // TWEAK52: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Its help under the label, as the Custom Email Message's; the counter alone below.
+    expect(notesField.classList.contains("m3-field--support-above")).toBe(true);
+    expect(notesField.querySelector(".m3-field-support")!.parentElement!.classList.contains("m3-field-box")).toBe(true);
+    expect(notesField.querySelector(".m3-field-below .m3-field-support")).toBeNull();
     expect(notesField.querySelector(".m3-field-counter")!.textContent).toBe("19 / 400"); // TWEAK38: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   });
 

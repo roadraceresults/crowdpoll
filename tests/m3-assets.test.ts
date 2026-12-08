@@ -1160,3 +1160,38 @@ describe("the poll list's title and subtitle sizes (TWEAK45)", () => {
     }
   });
 });
+
+// TWEAK47: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+// TWEAK52: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Voting Notes in the same rules.
+describe("the three message fields wider than a phone, and their line on every device (TWEAK47-TWEAK50, TWEAK52)", () => {
+  for (const card of ["admin-card-m3.css", "manage-card-m3.css"]) {
+    it(`${card} sets it in the phone's type with a line above it, off phones only`, () => {
+      const css = readFileSync(path.resolve("src/public", card), "utf8");
+      const at = css.indexOf("TWEAK47");
+      expect(at).toBeGreaterThan(-1);
+      const block = css.slice(at);
+      expect(block).toContain("@media not all and (max-width: 640px){");
+      // TWEAK50: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Both message fields.
+      expect(block).toContain(".poll-admin-card :is(.m3-field--link-preview, .m3-field--email-message, .m3-field--poll-notes) :is(.wizard-notes-preview, .notes-editor-text){");
+      expect(block).toContain(".poll-admin-card :is(.m3-field--link-preview, .m3-field--email-message, .m3-field--poll-notes) .wizard-notes-preview{\n    min-height:24px;\n    padding-block:8px;\n  }");
+      expect(block).toContain("font-family:var(--crowdpoll-branding-labels-font);");
+      // TWEAK48: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The size and line set by hand on /admin, on both pages.
+      expect(block).toContain("font-size:max(14px, var(--md-sys-typescale-body-small-size));");
+      expect(block).toContain("line-height:16px;");
+      // TWEAK49: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The line above is outside the media query, so phones draw it too.
+      const media = block.slice(block.indexOf("@media"), block.indexOf("\n}\n", block.indexOf("@media")) + 3);
+      expect(media).not.toContain("box-shadow");
+      expect(block).toContain(".poll-admin-card :is(.m3-field--link-preview, .m3-field--email-message, .m3-field--poll-notes) .wizard-notes-preview{ box-shadow:inset 0 1px 0 var(--md-sys-color-on-surface); }");
+    });
+  }
+});
+
+// TWEAK51: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+// TWEAK53: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. /manage's text area is now the rich field, so TWEAK51's rules for it are gone.
+describe("/manage's Link Preview Message is the rich field, with no text-area rules (TWEAK51, TWEAK53)", () => {
+  it("keeps no TWEAK51 rule in manage-card-m3.css", () => {
+    const css = readFileSync(path.resolve("src/public/manage-card-m3.css"), "utf8");
+    expect(css).not.toContain("TWEAK51");
+    expect(css).not.toContain(".m3-field--link-preview .m3-field-input");
+  });
+});
