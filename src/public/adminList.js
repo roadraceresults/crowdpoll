@@ -181,12 +181,13 @@
   // dialog as deleting (TWEAK208), not the browser's.
   function askToArchivePoll(poll) {
     return window.DiscardDialog.ask({
-      headline: "Archive this poll?",
+      // TWEAK04: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+      headline: "Hide this poll?",
       subtitle: (poll.title || "").trim() || "(untitled)",
-      text: "This poll will be archived. This cannot be undone.",
+      text: "This poll will be hidden from CrowdPoll users.",
       actions: [
         { label: "Cancel", value: false, className: "modal-keep" },
-        { label: "Archive this poll", value: true, className: "modal-discard" } // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+        { label: "Hide poll", value: true, className: "modal-discard" } // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
       ],
       escapeValue: false,
       backdropValue: false
@@ -394,7 +395,7 @@
       title: resultTitle(result.poll),
       subtitle: (result.poll.subtitle || "").trim(),
       visibility: resultVisibility(result.poll),
-      state: window.AdminCard.stateWords(result.poll.pollState), // TWEAK270, TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      state: window.AdminCard.rowStateWords(result.poll), // TWEAK270, TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. TWEAK17: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
       creator: resultCreator(result.poll),
       voters: resultVoters(result.poll)
     };

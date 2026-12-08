@@ -341,7 +341,7 @@ describe("colors through the wizard's requests", () => {
     await polls(ctx).insertOne(poll);
     await addVote(poll._id);
     expect((await editSession(poll._id, "tab-1")).body.mode).toBe("UPDATE");
-    const res = await publish(poll._id, { clientGuid: "tab-1", subtitle: "Now with colors", colors: ["#C8468B", null] });
+    const res = await publish(poll._id, { clientGuid: "tab-1", subtitle: "Now with colors", colors: ["#C74389", null] });
     expect(res.status).toBe(200);
     // EDITING-POLL-AVAILABLE: the colours apply in the save transaction while the
     // subtitle, a reviewed field, waits as the pending update; the poll stays OPEN.
@@ -350,6 +350,6 @@ describe("colors through the wizard's requests", () => {
     expect(stored.pollState).toBe("OPEN");
     expect(stored.subtitle).toBe("");
     expect(stored.pendingUpdate).toEqual({ subtitle: "Now with colors" });
-    expect(stored.choices.map((c) => [c.id, c.label, c.color])).toEqual([["a", "Left", "#C8468B"], ["b", "Right", undefined]]);
+    expect(stored.choices.map((c) => [c.id, c.label, c.color])).toEqual([["a", "Left", "#C74389"], ["b", "Right", undefined]]);
   });
 });

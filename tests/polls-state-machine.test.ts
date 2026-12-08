@@ -134,17 +134,21 @@ describe("Archiving and deletion (011 US9, T088/T089/T090)", () => {
     }
   });
 
-  it("T088: archiving is terminal — every transition out is refused (FR-050)", async () => {
-    const poll = makePoll({ pollState: "ARCHIVED" });
+  // TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. FR-050's terminal archive now has one way out: back to CLOSED.
+  it("T088: a hidden poll can only be shown again, to CLOSED, its end date unchanged (FR-050, TWEAK19)", async () => {
+    const endAt = new Date(Date.now() - 3600_000);
+    const poll = makePoll({ pollState: "ARCHIVED", endAt });
     await polls(ctx).insertOne(poll);
-    for (const target of ["CLOSED", "ARCHIVED"] as const) {
-      const res = await request(ctx.app)
-        .patch(`/api/admin/polls/${poll._id}`)
-        .set("Cookie", cookie)
-        .send({ pollState: target });
-      expect(res.status).toBe(409);
+    for (const target of ["OPEN", "ARCHIVED"] as const) {
+      const res = await request(ctx.app).patch(`/api/admin/polls/${poll._id}`).set("Cookie", cookie).send({ pollState: target });
+      expect(res.status, target).toBe(409);
     }
     expect((await reload(poll._id))!.pollState).toBe("ARCHIVED");
+    const shown = await request(ctx.app).patch(`/api/admin/polls/${poll._id}`).set("Cookie", cookie).send({ pollState: "CLOSED" });
+    expect(shown.status).toBe(200);
+    const after = (await reload(poll._id))!;
+    expect(after.pollState).toBe("CLOSED");
+    expect(after.endAt!.getTime()).toBe(endAt.getTime());
   });
 
   it("T088: an archived poll keeps its votes and stays admin-visible, not public (FR-051)", async () => {
@@ -388,7 +392,8 @@ describe("Manual state transitions (012 US3)", () => {
       await polls(ctx).insertOne(poll);
       expect((await patch(poll._id, "CLOSED")).status, from).toBe(200);
     }
-    for (const from of ["INITIALIZED", "EDITING", "AWAITING APPROVAL", "REJECTED", "CLOSED", "ARCHIVED"] as const) {
+    // ARCHIVED to CLOSED is Un-Hide (TWEAK19), tested under T088.
+    for (const from of ["INITIALIZED", "EDITING", "AWAITING APPROVAL", "REJECTED", "CLOSED"] as const) {
       const poll = makePoll({ pollState: from });
       await polls(ctx).insertOne(poll);
       expect((await patch(poll._id, "CLOSED")).status, from).toBe(409);

@@ -118,7 +118,7 @@ describe("leaving a changed ballot from the card", () => {
     expect(view.dialog()!.querySelector(".modal-headline")!.textContent).toBe("Discard your changed vote?");
     expect(view.dialog()!.querySelector(".modal-subtitle")!.textContent).toBe("Poll of 4");
     expect(view.dialog()!.textContent).toContain("Your vote has not been removed yet. Do you want to remove it?");
-    expect(Array.from(view.dialog()!.querySelectorAll(".modal-action")).map((b) => b.textContent)).toEqual(["Discard change", "Remove vote"]);
+    expect(Array.from(view.dialog()!.querySelectorAll(".modal-action")).map((b) => b.textContent)).toEqual(["Discard change", "Remove this vote"]); // the Cast button's own label
     await view.click(view.dialogAction("Discard change"));
     expect(view.vote.calls).toEqual([]);
     expect(view.isFlipped()).toBe(false);
@@ -288,6 +288,8 @@ describe("leaving a changed maximized ballot from the page", () => {
 
   it("asks from the phone's Submit bar Back", async () => {
     const card = await openLong("Barred", true);
+    // R4: the phone card shows six of the twelve bars, so the bar opened the ballot unchanged; pick a choice there.
+    await clickIn(page!, page!.document.querySelector(".maximized-card-flip .voting-list > .vote-row"));
     await clickIn(page!, page!.document.querySelector("#voteBar .vote-bar-back"));
     expect(dialog(page!)).not.toBeNull();
     expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(true);

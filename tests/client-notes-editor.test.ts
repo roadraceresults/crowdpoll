@@ -74,7 +74,7 @@ describe("notes editor", () => {
     const page = openPage();
     page.api.open(page.host, { html: "<strong>Hi</strong>", onDone: () => {}, confirmDiscard: async () => true });
     expect(page.host.querySelector(".notes-editor-heading")!.textContent).toBe("Notes");
-    expect([...page.host.querySelectorAll(".notes-editor-actions button")].map((b) => b.textContent)).toEqual(["Cancel", "Done"]);
+    expect([...page.host.querySelectorAll(".notes-editor-actions button")].map((b) => b.textContent)).toEqual(["Done"]); // TWEAK210: no Cancel, Done is the only way out
     const marks = [...page.host.querySelectorAll<HTMLElement>(".notes-editor-toolbar button")];
     expect(marks.map((b) => b.getAttribute("aria-label"))).toEqual(["Bold", "Italic", "Underline"]);
     expect(marks.every((b) => b.title.includes("Ctrl+") && b.getAttribute("aria-pressed") === "false")).toBe(true);
@@ -165,12 +165,12 @@ describe("notes editor", () => {
     expect(doneButton.getAttribute("aria-disabled")).toBe("false");
   });
 
-  it("keeps Notes and 6000 without those options", () => {
+  it("keeps Notes and 300 without those options (TWEAK279)", () => {
     const page = openPage();
     page.api.open(page.host, { html: "", onDone: () => {}, confirmDiscard: async () => true });
     expect(page.host.querySelector(".notes-editor")!.getAttribute("aria-label")).toBe("Notes editor");
     expect(textBox(page).getAttribute("aria-label")).toBe("Notes");
-    expect(page.host.querySelector(".notes-editor-counter")!.textContent).toBe("0 / 6000");
+    expect(page.host.querySelector(".notes-editor-counter")!.textContent).toBe("0 / 300");
   });
 
   it("gives Done the stored notes and their HTML", () => {

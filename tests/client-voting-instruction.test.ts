@@ -408,8 +408,7 @@ describe("the Voting Instruction on the card", () => {
     // TWEAK94 as Option B (TWEAK96): on the front, the notes and the Voting Instruction have 8px less left padding, on every device.
     expect(css).toContain(".card-front :is(.poll-notes, .voting-instruction){ padding-left:6px; }");
     const phoneCss = readFileSync(path.resolve("src/public/phone-card-m3.css"), "utf8");
-    expect(phoneCss).toContain("  .card-flip:not(.maximized-card-flip) .card-front .poll-notes:not([hidden]),
-  .card-front .voting-instruction:not([hidden]){ padding-left:8px; }");
+    expect(phoneCss).toContain("  .card-flip:not(.maximized-card-flip) .card-front .poll-notes:not([hidden]),\n  .card-front .voting-instruction:not([hidden]){ padding-left:8px; }");
     // TWEAK130: the Voting Instruction's text 6px clear of the box's right edge, on phones and above.
     expect(readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8")).toContain(".card-face .voting-instruction:not([hidden]){ padding-right:6px; }");
     expect(readFileSync(path.resolve("src/public/phone-card-m3.css"), "utf8")).toContain(".card-face .voting-instruction:not([hidden]){ padding:6px 6px 6px 16px; }");
@@ -424,7 +423,7 @@ describe("the Voting Instruction on the card", () => {
     expect(more).toContain("background:var(--poll-notes-background)");
     expect(more).toContain("font-weight:700");
     expect(css.match(/\.card-face \.poll-notes-more\{([^}]*)\}/)![1]).toContain("font-weight:700");
-    expect(css).toMatch(/.card-face .voting-instruction-more:hover{ background:var(--crowdpoll-green-100-percent); color:#FFFFFF; }/);
+    expect(css).toContain(".card-face .voting-instruction-more:hover{ background:var(--crowdpoll-green-100-percent); color:#FFFFFF; }");
   });
 
   it("replaces the separate multiple-choice hint", async () => {

@@ -10,7 +10,7 @@ The standard is [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA, measured wit
 [contrast ratio](https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio):
 
 - text at least 4.5:1 against what it sits on; a control's boundary, a selected state or a chart mark at least 3:1;
-- house rules above that: 7:1 for text on a vote row, an amber selected row and a result bar's track; 4.5:1 for text
+- house rules above that: 7:1 for text on a Light card and on a vote row, an amber selected row and a result bar's track; 4.5:1 for text
   over a bar's fill (black or white), and white text at 4.5:1 on a selected vote row, drawn in its bar's fill
   darkened until white reaches it; 1.5:1 for a bar's track against the card unless `--bar-track-contrast` (or its `-dark`
   twin) in `m3-tokens.css` sets another ratio; a card's border at least 1.5:1 and below
@@ -29,7 +29,7 @@ These colours are the brand: their values never change, in either scheme.
 |---|---|---|
 | `--crowdpoll-color-control` | `#2C6A46` | `#2C6A46` |
 | `--crowdpoll-color-on-control` | `#FFFFFF` | `#FFFFFF` |
-| `--crowdpoll-color-control-on-card` | `#2C6A46` | `#96B5A3` |
+| `--crowdpoll-color-control-on-card` | `#2C6A46` | `#D5E1DA` |
 | `--crowdpoll-color-on-control-on-card` | `#FFFFFF` | `#00391E` |
 | `--crowdpoll-color-alternate-control` | `#FFCD50` | `#FFCD50` |
 | `--crowdpoll-color-on-alternate-control` | `#000000` | `#000000` |
@@ -50,7 +50,8 @@ These colours are the brand: their values never change, in either scheme.
 | `--line` | `--paper-raised` | 1.5–<3 | both | a card's border is seen on the card, without outshouting its content |
 | `--line` | `--paper` | 1.5–<3 | both | a card's border is seen on the page |
 | `--md-sys-color-on-surface` | `--paper` | 4.5 | both | text on the page |
-| `--md-sys-color-on-surface` | `--paper-raised` | 7 | both | text on a card |
+| `--md-sys-color-on-surface` | `--paper-raised` | 7 | light | text on a card |
+| `--md-sys-color-on-surface` | `--paper-raised` | 4.5 | dark | text on a card: on the `#707070` Dark card no colour reaches 7:1 (white is 4.95:1) |
 | `--card-head-text` | `--card-head-background` | 7 | both | a poll card's title and subtitle |
 | `--card-head-icon` | `--card-head-background` | 3 | both | the icons in a poll card's title section |
 | `--crowdpoll-color-control` | `--card-head-background` | 3 | both | a Follow that is on, in a poll card's title section |
@@ -85,7 +86,7 @@ These colours are the brand: their values never change, in either scheme.
 
 A result bar's colour is stored once (a creator's choice, Yes/No green and red, or the poll's palette entry) and is
 never changed. `pollCard.js` derives what is drawn from it, once per colour and scheme, against the card colour
-(`#FFFFFF` in Light, `#344534` in Dark):
+(`#FFFFFF` in Light, `#707070` in Dark):
 
 - **Fill**: the stored colour if it already stands 3:1 from the card, else the nearest shade of its hue that does
   (darker on the light card, lighter on the dark one). The results graph draws its line for that choice in the same
@@ -223,6 +224,33 @@ White is not one of them: it stays `#FFFFFF`. The Google sign-in button's border
 `--line` and `--track` are 20%; their other colours are their own.
 
 ## Change log
+
+### 2026-12-07 — the Dark card at #707070
+
+The developer set Dark `--paper-raised` (cards, menus, panels) to `#707070`, from `#344534` (3.92:1 from the page).
+On a mid grey no colour reaches 7:1 (white 4.95:1, black 4.24:1), so the Required pair for text on a card is 7:1 in Light
+and 4.5:1 in Dark. To keep every other pair, these Dark colours move:
+
+| Role | Was | Now | On the card |
+|---|---|---|---|
+| `--md-sys-color-on-surface-variant` (and `--muted`, radio and checkbox rings) | green 30 % | green 5 % `#F4F8F6` | 4.62:1 |
+| `--md-sys-color-outline` (and `--choice-edge`) | green 70 % | green 20 % `#D5E1DA` | 3.68:1 |
+| `--line` | `#545F55` | `#454E46` | 1.74:1 (2.25:1 on the page) |
+| `--crowdpoll-color-control-on-card` (Frozen) | green 50 % `#96B5A3` | green 20 % `#D5E1DA` | 3.68:1, 12.15:1 on the notes |
+| `--crowdpoll-color-on-control-on-card` (Frozen) | `#00391E` | `#00391E` (unchanged) | 9.73:1 on the control |
+| `--card-lift-edge` | `#4A90FF` | `#B5D3FF` | 3.24:1 |
+
+Secondary text is now nearly as light as the main text, since 4.5:1 on the card leaves only the palest shades.
+`pollCard.js`'s `RESULTS_DARK_SURFACE` follows the card, so the Dark bar fills, tracks and graph lines are derived
+against `#707070`.
+
+On a mid grey a fill stands 3:1 only when very light or very dark, and lightening every Dark twin left seven palette
+pairs closer than ΔE 13. Five Dark twins change (`RESULTS_PALETTE_ENTRIES_DARK` in `pollCard.js` and
+`RESULTS_PALETTE_DARK` in `src/polls/barPalette.ts`): four become deep shades that already stand 3:1 and are drawn as
+they are, with white text: maroon `#500010` (was mediumvioletred `#D900B6`), midnightblue `#0A1E58` (was blueviolet
+`#5353FE`), black `#000000` (was darkgray `#9E9E9E`, 4.24:1 on the card) and indigo `#3A0A5A` (was plum `#C8A8FF`);
+hotpink moves from `#FF82C8` to `#FF5FA0`. `TEXT_ON_FILL_OVERRIDES_DARK` follows. Every other Dark fill is lightened to
+3:1 and takes black text.
 
 ### 2026-12-01 — a black edge on Dark result bars
 

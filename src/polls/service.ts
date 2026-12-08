@@ -230,7 +230,7 @@ export function editModeFor(
     return { refusal: "INELIGIBLE", message: "This poll is awaiting approval and cannot be edited." };
   }
   if (poll.pollState === "ARCHIVED") {
-    return { refusal: "INELIGIBLE", message: "This poll is archived and cannot be changed." };
+    return { refusal: "INELIGIBLE", message: "This poll is hidden." };
   }
   if (poll.pendingUpdate) {
     return { refusal: "PENDING_REVIEW", message: "Changes are being reviewed. Try again shortly." };
@@ -250,6 +250,7 @@ export interface PollCapabilities {
   canOpen: boolean;
   canClose: boolean;
   canArchive: boolean;
+  canUnhide: boolean;
   canDelete: boolean;
   canRescreen: boolean;
   canCopyLink: boolean;
@@ -276,6 +277,8 @@ export function capabilitiesFor(
     canClose: (CLOSEABLE_STATES as readonly string[]).includes(poll.pollState),
     // FR-049 (011): archiving is only ever from CLOSED.
     canArchive: poll.pollState === "CLOSED",
+    // TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A hidden poll can be shown again.
+    canUnhide: poll.pollState === "ARCHIVED",
     canDelete: (DELETABLE_STATES as readonly string[]).includes(poll.pollState),
     // FR-040 (011): the escape hatch is offered only once the budget is spent —
     // before that the sweep is still retrying on its own.
@@ -758,9 +761,12 @@ export function validateStateAction(
   if (target !== "OPEN" && target !== "CLOSED" && target !== "ARCHIVED") {
     throw new AdminError(400, "pollState must be OPEN, CLOSED or ARCHIVED.");
   }
-  // FR-050 (011): archiving is terminal — nothing transitions out of it.
+  // FR-050 (011) made archiving terminal; TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  // The one way out is back to CLOSED (Un-Hide/Show Poll), writing nothing but the state: hiding wrote
+  // nothing else either, so the poll returns exactly as it was when voting ended.
   if (poll.pollState === "ARCHIVED") {
-    throw new AdminError(409, "This poll is archived and cannot be changed.");
+    if (target === "CLOSED") return { pollState: "CLOSED" };
+    throw new AdminError(409, "This poll is hidden.");
   }
 
   /**
@@ -801,7 +807,7 @@ export function validateStateAction(
   // The blanket `endAt = now` this replaces rewrote a poll's real closing date and
   // corrupted the JSON and Markdown exports that carry it.
   if (poll.pollState !== "CLOSED") {
-    throw new AdminError(409, "A poll can only be archived from the CLOSED state.");
+    throw new AdminError(409, "A poll can only be hidden once voting has ended.");
   }
   return { pollState: "ARCHIVED" };
 }

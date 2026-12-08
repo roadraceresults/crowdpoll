@@ -31,6 +31,7 @@ devScripts/*
 !devScripts/VOTING-INSTRUCTIONS.md
 !devScripts/COLOR-CONTRAST.md
 !devScripts/MIGRATIONS-HOWTO.md
+!devScripts/CLOUDFLARE-TUNNEL-HOWTO.md
 !devScripts/load/
 !devScripts/populate/
 devScripts/populate/*

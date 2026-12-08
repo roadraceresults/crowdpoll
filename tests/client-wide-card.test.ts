@@ -274,7 +274,7 @@ describe("the wide card", () => {
   it("opens the ballot from a bar: maximized when it does not fit, in place when it does", async () => {
     const view = await mount(poll(37), { heights: fits });
     await view.click(".results-list > .result-row");
-    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c1" }]]);
+    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: null }]]); // R4: choices are left out, so the bar names none
     const small = await mount(poll(3), { heights: fits });
     await small.click(".results-list > .result-row");
     expect(small.isFlipped()).toBe(true);
@@ -298,7 +298,8 @@ describe("the wide card", () => {
     expect(view.moreRow()).toBeNull();
     heights.results = 129;
     view.card.render();
-    expect(view.resultRows()).toHaveLength(4);
+    // (129 + 12 - 36 + 4) / (28 + 4): three bars above the More choices row (TWEAK153).
+    expect(view.resultRows()).toHaveLength(3);
     expect(view.moreRow()).not.toBeNull();
   });
 
@@ -318,7 +319,8 @@ describe("the wide card", () => {
     it(`shows the row alone in a bar area ${height} px tall`, async () => {
       const view = await mount(poll(12), { heights: { results: height, voting: TEN_BARS } });
       expect(view.resultRows()).toHaveLength(0);
-      expect(view.el.querySelector(".results-list")!.children).toHaveLength(1);
+      // TWEAK168: More choices is in the card's foot, so the bar area holds no row at all.
+      expect(view.el.querySelector(".results-list")!.children).toHaveLength(0);
       expect(view.moreRow()).not.toBeNull();
     });
   }
@@ -339,7 +341,7 @@ describe("voting from the wide card", () => {
     await view.click(".result-row");
     expect(view.isFlipped()).toBe(false);
     expect(view.voteRows()).toHaveLength(0);
-    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c1" }]]);
+    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: null }]]); // R4: choices are left out, so the bar names none
   });
 
   it("flips in place when only the bars do not fit", async () => {

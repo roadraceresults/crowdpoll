@@ -44,21 +44,21 @@ const RESULTS_PALETTE_ENTRIES = [
 // Yes and No have their own Dark colours (SEMANTIC_..._DARK); any other colour (an older creator's) is drawn from
 // itself in both schemes. src/polls/barPalette.ts holds the same list (RESULTS_PALETTE_DARK), for the creator's picker.
 const RESULTS_PALETTE_ENTRIES_DARK = [
-  { name: "mediumvioletred", hex: "#D900B6" },
+  { name: "maroon", hex: "#500010" },
   { name: "royalblue", hex: "#006EFE" },
-  { name: "blueviolet", hex: "#5353FE" },
+  { name: "midnightblue", hex: "#0A1E58" },
   { name: "deepskyblue", hex: "#00D4FF" },
   { name: "darkturquoise", hex: "#00C1C7" },
   { name: "mediumorchid", hex: "#C434C4" },
-  { name: "darkgray", hex: "#9E9E9E" },
+  { name: "black", hex: "#000000" },
   { name: "gainsboro", hex: "#E0E0E0" },
   { name: "yellow", hex: "#FFF500" },
   { name: "mediumspringgreen", hex: "#02F2A4" },
   { name: "olivedrab", hex: "#4F8400" },
   { name: "chocolate", hex: "#C84F00" },
   { name: "gold", hex: "#FFD201" },
-  { name: "plum", hex: "#C8A8FF" },
-  { name: "hotpink", hex: "#FF82C8" }
+  { name: "indigo", hex: "#3A0A5A" },
+  { name: "hotpink", hex: "#FF5FA0" }
 ];
 
 const SEMANTIC_AFFIRMATIVE_COLOR = '#006120';
@@ -97,17 +97,13 @@ const TEXT_ON_FILL_OVERRIDES = new Map(Object.entries({
 const TEXT_ON_FILL_OVERRIDES_DARK = new Map(Object.entries({
   '#00872C': '#000000',
   '#EC0606': '#000000',
-  '#D900B6': '#000000',
-  '#FF82C8': '#000000',
+  '#FF5FA0': '#000000',
   '#006EFE': '#000000',
-  '#5353FE': '#000000',
   '#00D4FF': '#000000',
   '#00C1C7': '#000000',
   '#C434C4': '#000000',
-  '#9E9E9E': '#000000',
   '#E0E0E0': '#000000',
   '#FFF500': '#000000',
-  '#C8A8FF': '#000000',
   '#C84F00': '#000000',
   '#02F2A4': '#000000',
   '#4F8400': '#000000',
@@ -149,7 +145,7 @@ function inkOnFillFor(fill, stored = fill, overrides = TEXT_ON_FILL_OVERRIDES){
 }
 
 const RESULTS_LIGHT_SURFACE = '#FFFFFF';
-const RESULTS_DARK_SURFACE = '#344534';
+const RESULTS_DARK_SURFACE = '#707070';
 const RESULTS_TRACK_TARGET_CONTRAST = 1.5;
 const RESULTS_TRACK_TINT_STEP = 0.05;
 const RESULTS_DARK_INK_START_LIGHTNESS = 0.75;
@@ -1043,6 +1039,8 @@ function votingDatesLine(poll){
   // TWEAK253, TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Start and end, not open and close.
   if (poll.pollState === 'CLOSED') return 'Voting has ended.';
   if (poll.pollState === 'WAITING TO OPEN'){
+    // Without a start date there is no start to name ("Voting starts ." otherwise).
+    if (!start) return end ? 'Voting ends ' + end + '.' : '';
     return end ? 'Voting starts ' + start + ', and ends ' + end + '.' : 'Voting starts ' + start + '.';
   }
   // An open poll with no end date needs no sentence: the card already reads as open.
@@ -1057,16 +1055,20 @@ const INSTRUCTION_BOLD = new RegExp([
   'Cast these votes', 'Cast this vote', 'Remove these votes', 'Remove this vote',
   '\\b(?:click|tap) a bar\\b', '\\b(?:click|tap) one of the other choices\\b',
   '\\bselect one or more of the \\d+ choices\\b', '\\bselect one of the \\d+ choices\\b', '\\bselect a choice\\b',
-  '\\byou voted\\b', 'Private Poll', 'Public Poll', '\\bview\\b', '(?<=\\bmay )vote(?= in\\b)', '(?<=\\bthis poll or )vote\\b'
+  '\\byou voted\\b', 'Private Poll', 'Public Poll', '\\bview\\b', '\\bmay vote(?= in\\b)', '\\bthis poll or vote\\b'
 ].join('|'), 'gi');
+// The words matched before a bold "vote" that stay plain (no lookbehind: Safari before 16.4 cannot parse one).
+const INSTRUCTION_PLAIN_PREFIX = /^(?:may |this poll or )/i;
 
 // A sentence's text as runs, each bold or not.
 function instructionTextRuns(text){
   const runs = [];
   let at = 0;
   for (const match of text.matchAll(INSTRUCTION_BOLD)){
-    if (match.index > at) runs.push({ text: text.slice(at, match.index), bold: false });
-    runs.push({ text: match[0], bold: true });
+    const prefix = (match[0].match(INSTRUCTION_PLAIN_PREFIX) || [''])[0];
+    const start = match.index + prefix.length;
+    if (start > at) runs.push({ text: text.slice(at, start), bold: false });
+    runs.push({ text: match[0].slice(prefix.length), bold: true });
     at = match.index + match[0].length;
   }
   if (at < text.length || !runs.length) runs.push({ text: text.slice(at), bold: false });
@@ -1253,7 +1255,7 @@ function panelInstructionLines(sentences){
   sentences.forEach((sentence) => {
     (Array.isArray(sentence) ? sentence : [sentence]).forEach((part) => {
       if (typeof part !== 'string'){ line.push(part); return; }
-      part.split(/(?<=\.)\s+/).forEach((piece, i, pieces) => {
+      part.split(/\.\s+/).map((piece, i, pieces) => (i < pieces.length - 1 ? piece + '.' : piece)).forEach((piece, i, pieces) => {
         if (piece) line.push(piece);
         if (i < pieces.length - 1 && line.length){ lines.push(line); line = []; }
       });
@@ -3024,7 +3026,7 @@ function initPollCard(viewport, opts){
     return true;
   }
 
-  // TWEAK131: the Vote tab can be used while a signed-in viewer may open the ballot.
+  // TWEAK131: the Vote tab can be used while a logged-in viewer may open the ballot.
   function mayVote(){
     return Boolean(poll) && mayOpenBallot() && !(opts.isSignedIn && !opts.isSignedIn());
   }

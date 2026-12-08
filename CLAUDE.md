@@ -108,6 +108,10 @@ npx vitest run -t "name of the test"   # tests matching a name
   `tests/color-contrast.test.ts` reads those tables and checks them against `m3-tokens.css` and `pollCard.js`.
 - A back arrow or Cancel that leaves a page goes through `window.SiteBack` (`backArrow.js`), never its own
   `history.back()`; a new home tab joins `TAB_NAMES` in `tabs.js`, and tab changes use `replaceState`, never `pushState`.
+- A `verification` row that is not a login link must not have a value starting `{"email":`, or `supersedeLoginLinks`
+  (`src/auth/auth.ts`) deletes it (`createAccountLinks.ts`, `loginCodes.ts`).
+- A new way off the voting face (back, minimize, Escape, history) awaits the card's `confirmLeave()`; forced flips
+  never ask (`tests/client-discard-choices.test.ts`).
 - Bookmark is "Favorites" in the UI only; routes, tables and identifiers keep `bookmark`; stored enumerations stay verbatim.
 - Watch is "Follow" in the UI only; the tab name `watching`, `mayWatch`/`canWatch` and the `#watching-eye` symbols keep their names.
 

@@ -142,7 +142,7 @@ describe("both mode", () => {
     const wrap = page.document.querySelector(".oauth-providers")!;
     const divider = page.document.querySelector(".oauth-divider")!;
     const form = page.document.getElementById("login-form")!;
-    expect(divider.textContent).toBe("or");
+    expect(divider.textContent).toBe("OR"); // TWEAK215: the divider reads OR
     expect(wrap.compareDocumentPosition(divider) & page.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(divider.compareDocumentPosition(form) & page.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const terms = page.document.querySelectorAll(".login-terms-line");

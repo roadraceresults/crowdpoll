@@ -10,7 +10,7 @@ import { openPage, type BrowserPage } from "./helpers/browser.js";
 import { BAR_PALETTE } from "../src/polls/barPalette.js";
 
 const LIGHT = "#FFFFFF";
-const DARK = "#344534";
+const DARK = "#707070"; // the Dark card (devScripts/COLOR-CONTRAST.md)
 
 let ctx: TestContext;
 let page: BrowserPage;
@@ -82,14 +82,16 @@ describe("line colours on the graph's surface (C1)", () => {
         const before = hueAndSaturation(hex);
         const after = hueAndSaturation(out);
         if (before.s > 0) expect(hueDistance(before.h, after.h), hex).toBeLessThanOrEqual(1);
-        expect(Math.abs(before.s - after.s), hex).toBeLessThanOrEqual(0.01);
+        // Rounding to #RRGGBB moves HSL saturation most for the palest shades, which the mid-grey Dark card asks for.
+        expect(Math.abs(before.s - after.s), hex).toBeLessThanOrEqual(0.02);
       }
     });
   }
 
   it("shades to the nearest passing shade", () => {
-    expect(lineColorOn("#000000", DARK)).toBe("#8C8C8C");
-    expect(lineColorOn("#880015", DARK)).toBe("#FF425F");
+    // Black already stands 4.24:1 on the mid-grey Dark card, so it is left as it is.
+    expect(lineColorOn("#000000", DARK)).toBe("#000000");
+    expect(lineColorOn("#880015", DARK)).toBe("#FFB8C3");
     expect(lineColorOn("#FFFF00", LIGHT)).toBe("#999900");
     expect(lineColorOn("#E0E0E0", LIGHT)).toBe("#949494");
   });

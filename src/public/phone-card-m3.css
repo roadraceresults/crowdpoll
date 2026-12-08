@@ -75,7 +75,6 @@
   .card-face .voting-instruction:not([hidden]){ padding:6px 6px 6px 16px; }
   .card-flip:not(.maximized-card-flip) .card-front .poll-notes:not([hidden]),
   .card-front .voting-instruction:not([hidden]){ padding-left:8px; }
-  /* Read more and read less are 4px shorter than a line. */
   .card-face .voting-instruction-more{
     min-height:calc(var(--md-sys-typescale-body-medium-line-height) - 4px);
     margin:0;

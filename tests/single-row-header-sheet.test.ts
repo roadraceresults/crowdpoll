@@ -78,7 +78,11 @@ describe("the single-row header sheet", () => {
     expect(inside).toContain(
       "@media (max-width: 900px){ .header-actions :is(.btn-header-ghost, .btn-header-primary){ padding:0 16px; font-size:var(--md-sys-typescale-label-large-size); } }"
     );
-    expect(inside).not.toMatch(/btn-header-primary\)\{[^}]*height:32px/);
+    // The Search field and the guest buttons are both 32px tall.
+    const field = /\.site-header > \.header-search:focus-within\{ height:(\d+)px; \}/.exec(inside)?.[1];
+    const button = /\.header-actions :is\(\.btn-header-ghost, \.btn-header-primary\)\{ height:(\d+)px; \}/.exec(inside)?.[1];
+    expect(field).toBeDefined();
+    expect(button).toBe(field);
   });
 
   it("never hides the word mark, the avatar button or the guest buttons", () => {

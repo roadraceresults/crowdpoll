@@ -124,6 +124,8 @@
   .poll-admin-card .card-readonly-header{ row-gap:8px; }
   /* TWEAK288: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The next step's name link drawn like the Summary's links, its underline 3px below the text. */
   .poll-admin-card .card-publish-step-link{ text-underline-offset:3px; }
+  /* TWEAK07: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Summary's sentence size on a phone. */
+  .poll-admin-card .card-publish-step-link{ font-size:var(--md-sys-typescale-body-small-size); line-height:18px; }
   /* TWEAK272: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Text buttons are 24px tall; their halo stays. */
   .poll-admin-card :is(.admin-state-btn, .admin-rescreen-btn){ height:24px; padding:0 20px; overflow:visible; }
   .poll-admin-card .card-readonly{ gap:16px; margin-inline:-20px; } /* TWEAK284: the panels reach the card's sides, without its 20px padding. */
@@ -248,6 +250,8 @@
   .poll-admin-card textarea[id^="pollSubtitle-"]{ min-height:36px; padding-block:6px; }
   .poll-admin-card .wizard-paste{ gap:16px; margin-top:0; }
   .poll-admin-card :is(.m3-filled-btn, .m3-tonal-btn, .btn-header-primary, .btn-header-ghost){ height:24px; overflow:visible; }
+  /* TWEAK17: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The card's Go Live sized as the Copy poll link here too. */
+  .poll-admin-card .card-readonly-header .card-publish-btn{ height:auto; padding:1px 8px; line-height:1.2; }
   .poll-admin-card .wizard-footer{ flex-wrap:wrap; gap:16px; padding-block:0; }
   .poll-admin-card .wizard-footer-right{ gap:16px; margin-left:auto; }
   .poll-admin-card .wizard-footer :is(.btn-header-ghost, .btn-header-primary){ padding:0 24px; }

@@ -5,6 +5,47 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
+`specs/20261206-110940-LOGIN-VERIFICATION-CODE/plan.md` (research R1–R14, `data-model.md` — the verification code row,
+no migration; the contracts `contracts/api.md` A1–A5, `ui.md` C1–C19, `email.md` E1–E3 and the quickstart live alongside it).
+The requirements report is `requirements/20261206-110940-login-verification-code/requirements-report.md`: 16 findings, all
+resolved. Built on `origin/voting2` (`a970217`, R1).
+Decisions that are easy to get wrong:
+- **Own code rows, not BetterAuth's email-OTP plugin** (R2): `src/auth/loginCodes.ts` stores one code per request in the
+  existing `verification` table; one code and one link from one request, finishing through the link's own path.
+- **A code row is keyed by the browser** (R3): identifier `login-code:<hashToken(signin_binding)>`, value
+  `{"loginCode": <email>, "kind": "login"|"create", "mac", "tries", "linkId", "stay", "pid", "tab"}`, `expiresAt` the
+  link's (15 minutes). It must never start `{"email":`, or `supersedeLoginLinks` (a `LIKE` on that prefix) deletes it.
+- **Code and link share a fate through `linkId`** (R4): a code is valid only while its link row exists (the magic-link
+  row `hashToken(token)`, or `create-account:<hashToken(token)>`); using the link deletes that row, a new request
+  supersedes it, and a correct code finishes through `mintLoginToken` (which supersedes the link) + `completeSignIn`.
+- **Where the code is made** (R5): since TWEAK02 four characters (`CODE_LENGTH`) from `CODE_ALPHABET` (a–z and 2–9
+  without `0`, `o`, `1`, `l`, `i`), drawn by `crypto.randomInt` in `issueLoginLink` and passed in the magic-link
+  `metadata`; `sendMagicLink` stores the row and calls `mailer.sendLoginLink(email, url, code)`. For an address with no
+  account `request-login-link` issues the create-account token, stores the row and sets `signin_binding` too (R11, so the
+  response does not reveal registration; the honeypot branch sets none). The minted-token path stores no code.
+- **Never stored readable or logged** (R6): `mac = HMAC-SHA256(ENV_BETTER_AUTH_SECRET, bindingHash + ":" + code)`,
+  compared with `timingSafeEqual`; codes never go in a log, URL, subject or preheader.
+- **Tries** (R7): a wrong code increments `tries` under `SELECT … FOR UPDATE`; the fifth deletes the row
+  (`MAX_CODE_TRIES`). Separately `RATE_LIMITED.verifyCode` with a fixed `VERIFY_CODE_CHECKS_PER_WINDOW = 10` per client
+  in the email window, the existing 429.
+- **`POST /api/auth/verify-code`** (R8): `nativeOnly`, same-origin check, no human check; body
+  `{code, acceptedTerms?, termsVersion?}`; `stay`, `pid`, `tab` come from the row. Login: `isAllowed`, delete the row,
+  `mintLoginToken`, `completeSignIn` → `{redirect}`.
+- **A new-account code is not used up by the Create Account step** (R9): without accepted Terms it answers
+  `{step: "create-account", email: <masked>, termsVersion}`; with them, `finishCreateAccount` (shared with
+  `createAccountFromLink`) creates the account, records the agreement and uses up both rows.
+- **Restoring after a reload** (R10): `GET /api/auth/verify-code/pending` (`no-store`) answers `{email}` while a code row
+  exists for the binding cookie; the Log in card and Create Account page call it before `HumanCheck.gate`. No storage key.
+- **The code field** (R12): one input (`autocomplete="one-time-code"`, now `inputmode="text"`, no `maxlength`) over
+  presentational boxes, `codeEntry.js` (`window.CodeEntry.create` / `createStep`) shared by both pages, with
+  `code-entry-m3.css` after `human-check-m3.css` in `LAYER_ORDER`.
+- **Emails** (R13): `layout()` gains `code` (under the heading) and `link` (one plain line); the login and create-account
+  emails lose their button; the policy links show for an `action` or a `link`.
+
+No migration, table, cookie, storage key or setting change; two routes (`verify-code`, `verify-code/pending`) and the
+wording on the card, Create Account page, Privacy Policy and cookie banner.
+
+The preceding feature is
 `specs/20261129-003702-VOTING-FACE-INSTRUCTIONS/plan.md` (research R1–R17, `data-model.md` — the Voting Instruction
 tables and the ballot selection rules, nothing stored; the contract `contracts/ui.md` V1–V24 and the quickstart live
 alongside it).

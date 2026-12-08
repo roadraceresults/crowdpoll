@@ -109,7 +109,8 @@ describe("site.css poll card rules (008 FR-001/FR-002)", () => {
     expect(res.text).toContain(".poll-listed-because[hidden]{ display:none; }");
     const m3 = await request(ctx.app).get("/pollCard-m3.css");
     expect(m3.text).toMatch(/\.card-face \.poll-vote-notice,\s*\.card-face \.poll-listed-because\{ color:var\(--md-sys-color-outline\); \}/);
-    expect(m3.text).not.toMatch(/font-style:normal/);
+    // TWEAK87, TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Only the foot's bullets stand upright.
+    expect(m3.text.replace(/[^{}]*::before\{[^}]*\}/g, "")).not.toMatch(/font-style:normal/);
     for (const sheet of [res.text, m3.text]) {
       expect(sheet).not.toContain("poll-anonymous");
       expect(sheet).not.toContain("poll-ballot-rules");
@@ -129,14 +130,12 @@ describe("site.css poll card rules (008 FR-001/FR-002)", () => {
 });
 
 describe("pollCard.js card template (008 FR-004)", () => {
-  it("renders a participation count on both faces", async () => {
+  // TWEAK70: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The voting face has no foot.
+  it("renders the participation count on the front only", async () => {
     const res = await request(ctx.app).get("/pollCard.js");
     expect(res.status).toBe(200);
-    // Counts the markup form, NOT the bare string "poll-totals": that occurs
-    // three times in this file already (a querySelectorAll call, a comment and
-    // the front-face element), so a `toContain` check would pass even with the
-    // back-face copy missing. class="poll-totals" goes 1 -> 2 with the fix.
-    expect(res.text.match(/class="poll-totals"/g)).toHaveLength(2);
+    // Counts the markup form, NOT the bare string "poll-totals", which also occurs in selectors and comments.
+    expect(res.text.match(/class="poll-totals"/g)).toHaveLength(1);
   });
 
   it("carries the ballot's width sizers on its own Cast labels", async () => {
@@ -281,7 +280,8 @@ describe("pollCard.js choice colours", () => {
   // semanticColorFor and the lists above it, run exactly as shipped.
   async function servedSemanticColorFor(): Promise<(label: unknown) => string | null> {
     const text = (await request(ctx.app).get("/pollCard.js")).text;
-    const start = text.indexOf("const SEMANTIC_AFFIRMATIVE_COLOR");
+    // From the palette list: the semantic colours now sit above code that reads it.
+    const start = text.indexOf("const RESULTS_PALETTE_ENTRIES = [");
     const end = text.indexOf("\n}\n", text.indexOf("function semanticColorFor")) + 3;
     return new Function(`${text.slice(start, end)}; return semanticColorFor;`)() as (label: unknown) => string | null;
   }
@@ -696,9 +696,9 @@ describe("A disabled create control looks disabled (014 FR-037)", () => {
     expect(readFileSync("src/public/admin-card-m3.css", "utf8")).not.toContain(".admin-toolbar:last-child");
   });
 
-  it("labels the card shell's actions in the surface colour, ahead of the disabled and running rules", () => {
+  it("labels the card shell's actions in the filled button's text colour, ahead of the disabled and running rules", () => {
     const css = readFileSync("src/public/card-shell-m3.css", "utf8");
-    const label = css.search(/\.card-shell-face \.card-shell-action \.btn-primary\s*{[^}]*color:\s*var\(--md-sys-color-surface\)/);
+    const label = css.search(/\.card-shell-face \.card-shell-action \.btn-primary\s*{[^}]*color:\s*var\(--crowdpoll-on-filled-button\)/);
     expect(label).toBeGreaterThan(-1);
     expect(label).toBeLessThan(css.indexOf(".card-shell-face .btn-primary.is-running"));
   });
@@ -755,9 +755,12 @@ describe("pollCard.css title wrapping (032 FIX05)", () => {
 describe("the card without a scrolling list", () => {
   it("holds no arrow rows, drag scrolling or scrolling layout", async () => {
     const js = (await request(ctx.app).get("/pollCard.js")).text;
-    for (const gone of ["arrow-row", "is-dragging", "computeBarLayout", "initScrollArrows", "initDragScroll", "attachArrowBehavior", "updateArrowRows", "scrolling:"]) {
+    for (const gone of ["arrow-row", "computeBarLayout", "initScrollArrows", "initDragScroll", "attachArrowBehavior", "updateArrowRows", "scrolling:"]) {
       expect(js).not.toContain(gone);
     }
+    // TWEAK116: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Only the floating panels are dragged.
+    expect(js.match(/classList\.(add|remove)\('is-dragging'\)/g)).toHaveLength(2);
+    expect(js).toContain("function wireFloatDrag(panel, ignore, topOf, place)");
     const css = (await request(ctx.app).get("/pollCard.css")).text;
     expect(css).not.toContain("arrow-row");
     expect(css).not.toContain("is-dragging");
@@ -767,7 +770,7 @@ describe("the card without a scrolling list", () => {
     }
     const m3 = (await request(ctx.app).get("/pollCard-m3.css")).text;
     expect(m3).not.toContain("arrow-row");
-    expect(m3).not.toContain("is-dragging");
+    expect(m3.replace(".voting-instruction-float.is-dragging,\n.add-own-float.is-dragging{ cursor:grabbing; }", "")).not.toContain("is-dragging");
     expect((await request(ctx.app).get("/single-column-m3.css")).text).not.toContain("arrow-row");
   });
 
@@ -776,7 +779,10 @@ describe("the card without a scrolling list", () => {
     const blocks = m3.split("@media not all and (max-width: 640px){");
     expect(blocks).toHaveLength(2);
     const block = blocks[1]!.slice(0, blocks[1]!.indexOf("\n}\n"));
-    expect(m3.replace(block, "")).not.toMatch(/more-row|show-all-row|more-item/);
+    // TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The grid foot's layout is on every device.
+    const gridFoot = ".card-flip:not(.maximized-card-flip) .card-face .card-foot :is(.add-own-btn, .more-row){ flex:0 0 auto; margin-bottom:4px; }";
+    expect(m3).toContain(gridFoot);
+    expect(m3.replace(block, "").replace(gridFoot, "")).not.toMatch(/more-row|show-all-row|more-item/);
     for (const part of [
       ".card-face .more-row,\n  .card-face .show-all-row,\n  .card-face .add-own-btn{",
       // TWEAK110: filled in the control green.
@@ -814,10 +820,13 @@ describe("the card without a scrolling list", () => {
   it("gives every filled button on the card the inner ring, thicker on keyboard focus (TWEAK125)", async () => {
     const m3 = (await request(ctx.app).get("/pollCard-m3.css")).text;
     const flat = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    // The rule whose selector is this one alone, not a list that ends in it (".add-own-cancel, .add-own-save{").
     const rule = (css: string, selector: string) => {
-      const at = flat(css).indexOf(selector + "{");
-      expect(at).toBeGreaterThan(-1);
-      return flat(css).slice(at, flat(css).indexOf("}", at));
+      const text = flat(css);
+      const match = new RegExp("(^|\\} ?)" + selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\{").exec(text);
+      expect(match).not.toBeNull();
+      const at = match!.index + match![1]!.length;
+      return text.slice(at, text.indexOf("}", at));
     };
     expect(rule(m3, ".card-face .btn-vote")).toContain("outline:2px solid currentColor; outline-offset:-5px;");
     expect(rule(m3, ".card-face .btn-vote:focus-visible")).toContain("outline:3px solid currentColor; outline-offset:-6px;");
@@ -902,7 +911,8 @@ describe("Dark read more and the floating panel's border (TWEAK114)", () => {
   it("borders the floating Voting Instructions in Dark with the text colour", () => {
     // TWEAK115: the panel's rules moved to the every-device sheet.
     const css = readFileSync("src/public/pollCard-m3.css", "utf8");
-    expect(css).toContain(':root[data-theme="dark"] .voting-instruction-float{ border:1px solid var(--md-sys-color-on-surface); }');
+    // TWEAK116: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The add-your-own panel shares it.
+    expect(css).toContain(':root[data-theme="dark"] :is(.voting-instruction-float, .add-own-float){ border:1px solid var(--md-sys-color-on-surface); }');
   });
 });
 

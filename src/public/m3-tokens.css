@@ -175,8 +175,8 @@
 
   --crowdpoll-color-control:var(--crowdpoll-green-100-percent);
   --crowdpoll-color-on-control:#FFFFFF;
-  --crowdpoll-color-control-on-card:var(--crowdpoll-green-100-percent);
-  --crowdpoll-color-on-control-on-card:#ffffff;
+  --crowdpoll-color-control-on-card:var(--crowdpoll-green-20-percent);  /* 3.68:1 on the #707070 card */
+  --crowdpoll-color-on-control-on-card:#00391E;
   --crowdpoll-on-selected-choice:#FFFFFF;
 
   --crowdpoll-color-alternate-control:var(--crowdpoll-tan-light);
@@ -198,8 +198,8 @@
   --on-cookie-banner:#000000;                                           /* its text and Cookie Use link */
   --md-sys-color-on-surface:#FFFFFF;
 
-  --md-sys-color-on-surface-variant:var(--crowdpoll-green-30-percent);
-  --md-sys-color-outline:var(--crowdpoll-green-70-percent);
+  --md-sys-color-on-surface-variant:var(--crowdpoll-green-5-percent); /* 4.62:1 on the #707070 card */
+  --md-sys-color-outline:var(--crowdpoll-green-20-percent);            /* 3.68:1 on the #707070 card */
   --md-sys-color-outline-variant:var(--crowdpoll-green-90-percent);
 
   --md-sys-color-inverse-surface:var(--crowdpoll-green-20-percent);
@@ -210,14 +210,14 @@
   --card-head-background:var(--crowdpoll-tan-light);
   --card-head-text:#000000;
   --card-head-icon:var(--crowdpoll-green-100-percent);
-  --line:#545F55;
+  --line:#454E46;
   --track:#313631;
   --choice-unselected:#313631;
   --choice-edge:var(--md-sys-color-outline);
   --result-edge:#000000;                                              /* Dark only: a result bar's 1px edge (TWEAK113) */
   --muted:var(--md-sys-color-on-surface-variant);
   --shadow:none;
-  --card-lift-edge:#4A90FF;
+  --card-lift-edge:#B5D3FF;
   --card-lift-glow:#55A6FF;
 
   --page-glow-1-color:var(--crowdpoll-green-30-percent);    /* page background */

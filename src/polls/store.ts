@@ -759,7 +759,8 @@ export async function updatePoll(
     if (!before) return null;
 
     const columns = columnsFor($set);
-    if ($set.pollState === "CLOSED" && before.poll_state !== "CLOSED") columns.closed_at = new Date();
+    // TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Shown again after hiding, a poll keeps the date voting really ended.
+    if ($set.pollState === "CLOSED" && before.poll_state !== "CLOSED" && before.poll_state !== "ARCHIVED") columns.closed_at = new Date();
     if (
       $set.pollState === "OPEN" &&
       before.poll_state !== "OPEN" &&

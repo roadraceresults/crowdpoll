@@ -44,6 +44,11 @@ describe("editModeFor (011 FR-006/FR-008)", () => {
       expect(r).toHaveProperty("refusal", "INELIGIBLE");
     }
   });
+
+  // TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  it("tells the owner an ARCHIVED poll is hidden, without the word archived", () => {
+    expect((editModeFor({ pollState: "ARCHIVED" }, false) as { message: string }).message).toBe("This poll is hidden.");
+  });
 });
 
 describe("hasEverBeenVotedOn (011 FR-007)", () => {
@@ -207,7 +212,7 @@ describe("Explicit publish replaces autosave (011 FR-012, FR-013, FR-030)", () =
   it("keeps the back link, and publishes only from the wizard's footers", () => {
     expect(html).toContain("admin-back-link");
     expect(js).toContain('el("button", "btn-header-primary", "Go Live")');
-    expect(js).toContain('el("button", "btn-header-primary", "Save changes")');
+    expect(js).toContain('el("button", "btn-header-primary wizard-save", "Save changes")');
   });
 
   it("has no autosave left — nothing PATCHes a field (FR-012)", () => {
@@ -331,6 +336,22 @@ describe("Every exit route warns (011 FR-014, FR-016, T067-T070)", () => {
     expect(js).toMatch(/addEventListener\("beforeunload", onBeforeUnload\)/);
   });
 
+  // TWEAK11: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  it("asks with the app's discard dialog for a keyboard reload while an edit is unsaved, on /admin and /manage", () => {
+    for (const file of ["adminCard.js", "manageCard.js"]) {
+      const src = readFileSync(`src/public/${file}`, "utf8");
+      const handler = src.slice(src.indexOf("async function onReloadKey"), src.indexOf("function armExitGuards"));
+      expect(handler, file).toContain("if (!dirty) return;");
+      expect(handler, file).toContain('key === "F5" || ((event.ctrlKey || event.metaKey) && !event.altKey && (key === "r" || key === "R"))');
+      expect(handler, file).toContain("event.preventDefault();");
+      expect(handler, file).toContain("await confirmDiscard()");
+      expect(handler.indexOf("disarmExitGuards();"), file).toBeLessThan(handler.indexOf("window.location.reload();"));
+      const arm = src.slice(src.indexOf("function armExitGuards"), src.indexOf("function armExitGuards") + 600);
+      expect(arm, file).toContain('window.addEventListener("keydown", onReloadKey);');
+      expect(arm, file).toContain('window.removeEventListener("keydown", onReloadKey);');
+    }
+  });
+
   /*
    * 014: the history-entry guard is gone. It existed so the browser Back button
    * could be intercepted on a dedicated edit page; a card never navigates, so
@@ -421,15 +442,17 @@ describe("Action menu is rendered from the server's booleans (011 T095/T096)", (
     expect(cardJs).not.toContain("Edit Poll");
   });
 
-  it("gates archive, delete and re-screen on their own booleans", () => {
+  it("gates archive and re-screen on their own booleans, and always offers delete (TWEAK332)", () => {
     expect(cardJs).toMatch(/if \(current\.canRescreen\)/);
     expect(cardJs).toMatch(/if \(current\.canArchive\)/);
-    expect(cardJs).toMatch(/if \(current\.canDelete\)/);
+    // TWEAK332: Delete is always offered; a poll the server's canDelete refuses explains why instead.
+    expect(cardJs).not.toMatch(/if \(current\.canDelete\)/);
+    expect(cardJs).toContain('menuItem("Delete This Poll", "Delete This Poll: " + current.title');
   });
 
   it("confirms before deleting and before archiving — both are irreversible", () => {
     expect(js).toMatch(/headline: "Delete this poll\?"/); // TWEAK208: the application's dialog
-    expect(js).toMatch(/headline: "Archive this poll\?"/); // TWEAK209: the application's dialog
+    expect(js).toMatch(/headline: "Hide this poll\?"/); // TWEAK209: the application's dialog; TWEAK04: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
     expect(js).not.toContain("window.confirm(");
   });
 

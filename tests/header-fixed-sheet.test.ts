@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { withoutTweakComments } from "./helpers/tweak-comments";
 
-const sheet = readFileSync(path.resolve("src/public/header-fixed-m3.css"), "utf8");
+const sheet = withoutTweakComments(readFileSync(path.resolve("src/public/header-fixed-m3.css"), "utf8"));
 const flat = (css: string) => css.replace(/\s+/g, " ");
 
 describe("the header-fixed sheet", () => {

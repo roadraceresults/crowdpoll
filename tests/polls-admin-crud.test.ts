@@ -169,7 +169,7 @@ describe("Admin poll CRUD (US4)", () => {
     const created = await request(ctx.app).post("/api/admin/polls").set("Cookie", cookie);
     expect(created.status).toBe(201);
     const detail = await request(ctx.app).get(`/api/admin/polls/${created.body.pid}`).set("Cookie", cookie);
-    expect(detail.body.title).toMatch(/^New Poll \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+    expect(detail.body.title).toBe(""); // TWEAK204: a new poll starts with no title
     expect(detail.body.subtitle).toBe("");
     expect(detail.body.choiceMode).toBe("Single-Choice Poll");
     expect(detail.body.voteMutability).toBe("Dynamic-Vote Poll");
@@ -647,6 +647,22 @@ describe("Admin poll CRUD (US4)", () => {
     expect(voterRes.status).toBe(404);
     const adminRes = await request(ctx.app).get(`/api/admin/polls/${poll._id}`).set("Cookie", cookie);
     expect(adminRes.status).toBe(200);
+  });
+
+  // TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The refusals say hidden, not archived.
+  it("refuses hiding a poll before voting has ended, and any change to a hidden poll, in Hide wording", async () => {
+    const cookie = await adminCookie();
+    const open = makePoll({ pollState: "OPEN" });
+    const hidden = makePoll({ pollState: "ARCHIVED" });
+    await polls(ctx).insertOne(open);
+    await polls(ctx).insertOne(hidden);
+    const early = await request(ctx.app).patch(`/api/admin/polls/${open._id}`).set("Cookie", cookie).send({ pollState: "ARCHIVED" });
+    expect(early.status).toBe(409);
+    expect(JSON.stringify(early.body)).toContain("A poll can only be hidden once voting has ended.");
+    // TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Showing it again (CLOSED) is allowed; hiding it again is refused.
+    const again = await request(ctx.app).patch(`/api/admin/polls/${hidden._id}`).set("Cookie", cookie).send({ pollState: "ARCHIVED" });
+    expect(again.status).toBe(409);
+    expect(JSON.stringify(again.body)).toContain("This poll is hidden.");
   });
 
   it("rejects startAt >= endAt (FR-046)", async () => {

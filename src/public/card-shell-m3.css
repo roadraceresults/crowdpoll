@@ -435,6 +435,14 @@
 #login-form .login-send.has-code .card-shell-action{ display:contents; }
 #login-form .login-send.has-code .card-shell-status{ grid-area:status; text-align:right; }
 #login-form .login-send.has-code .code-entry{ grid-area:entry; margin:0; }
+/* TWEAK01: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. */
+#login-form:has(.login-send.has-code) > label:not(.checkbox){ color:var(--crowdpoll-green-100-percent); }
+#login-form:has(.login-send.has-code) input[type="email"],
+#login-form:has(.login-send.has-code) input[type="email"]:focus{ box-shadow:inset 0 -2px 0 var(--crowdpoll-green-100-percent); }
+#login-form .login-send.has-code .card-shell-status:not(.error){ /* TWEAK02: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. */
+  font-size:var(--md-sys-typescale-body-large-size);
+  line-height:var(--md-sys-typescale-body-large-line-height);
+}
 .card-shell-face #login-form .login-send.has-code .card-shell-action .btn-primary{
   grid-area:button;
   align-self:start;

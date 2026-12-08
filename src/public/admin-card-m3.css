@@ -60,7 +60,16 @@
   line-height:var(--md-sys-typescale-body-medium-line-height);
   letter-spacing:var(--md-sys-typescale-body-medium-tracking);
 }
-.poll-admin-card .card-publish-step-link{ color:var(--md-sys-color-primary); }
+/* TWEAK07: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The step link drawn as the Summary's links. */
+.poll-admin-card .card-publish-step-link{
+  color:var(--md-sys-color-on-surface);
+  text-decoration:underline;
+  text-decoration-color:var(--crowdpoll-color-control);
+  text-decoration-thickness:2px;
+  text-underline-offset:3px;
+}
+.poll-admin-card .card-publish-step-link:hover,
+.poll-admin-card .card-publish-step-link:focus-visible{ color:var(--crowdpoll-color-control); }
 /* TWEAK211: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The next step and the summary's sentences (not the notes) in the labels font. */
 .poll-admin-card .card-publish-step-text,
 .poll-admin-card .wizard-summary-text:not(.wizard-summary-notes){ font-family:var(--crowdpoll-branding-labels-font); }
@@ -245,7 +254,7 @@
    Material 3 has no stepper; the circles take the roles. Current: a
    primary ring and a bold primary name. Visited: a filled primary circle with
    an on-primary check. Not yet visited: an outline-variant ring, its number
-   and name at 38%. */
+   and name in on-surface, never greyed out (TWEAK03). */
 .poll-admin-card .wizard-steps::before{ background:var(--md-sys-color-outline-variant); }
 .poll-admin-card .wizard-step-btn{
   border:0;
@@ -288,11 +297,12 @@
   letter-spacing:var(--md-sys-typescale-label-medium-tracking);
   color:var(--crowdpoll-color-control);
 }
+/* TWEAK03: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. */
 .poll-admin-card .is-unvisited .wizard-step-circle{
-  color:color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  color:var(--md-sys-color-on-surface);
 }
 .poll-admin-card .is-unvisited .wizard-step-label{
-  color:color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  color:var(--md-sys-color-on-surface);
 }
 /* The state layer and focus ring sit on the circle, not the whole column. */
 .poll-admin-card .wizard-step-btn:not(:disabled):hover .wizard-step-circle{
@@ -389,10 +399,10 @@
 .modal--info .modal-text .modal-info-heading{
   margin-bottom:2px;
   color:var(--md-sys-color-on-surface);
-  font-size:var(--md-sys-typescale-title-small-size);
-  font-weight:var(--md-sys-typescale-title-small-weight);
-  line-height:var(--md-sys-typescale-title-small-line-height);
-  letter-spacing:var(--md-sys-typescale-title-small-tracking);
+  font-size:var(--md-sys-typescale-title-medium-size);
+  font-weight:900;
+  line-height:var(--md-sys-typescale-title-medium-line-height);
+  letter-spacing:var(--md-sys-typescale-title-medium-tracking);
 }
 
 /* ---------- 5b. Colors step ---------- */
@@ -570,6 +580,20 @@
   padding:4px;
 }
 .poll-admin-card .m3-radio-list:has(> .wizard-who-section){ gap:12px; }
+/* TWEAK12: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Each question of Steps 3, 5 and 6 and its answers in one
+   bordered box, drawn as Step 1's sections; on Step 3 the yes/no group's top rule becomes the box's border. */
+.poll-admin-card .wizard-option-group,
+.poll-admin-card .m3-yesno.wizard-option-group{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  border:1px solid var(--md-sys-color-on-surface);
+  border-radius:var(--md-sys-shape-corner-medium);
+  padding:8px;
+}
+/* TWEAK14: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Boxes 12px apart, as Step 1's, on every device. */
+.poll-admin-card .wizard-step-body:has(> .wizard-option-group){ row-gap:12px; }
+.poll-admin-card .wizard-option-group > .wizard-question{ margin:0; }
 .poll-admin-card .wizard-who-section > .m3-yesno--voters{
   border-top:none;
   margin-inline-start:40px;
@@ -788,12 +812,11 @@
 .poll-admin-card .wizard-choices-preview{ cursor:pointer; }
 .poll-admin-card :is(.wizard-notes-preview, .wizard-choices-preview)[aria-disabled="true"]{ cursor:default; }
 /* TWEAK299, TWEAK300: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The choices separated by commas, on as many
-   lines as they need; the placeholder in italics; a line above the preview like the one under it. */
+   lines as they need; the placeholder in italics. TWEAK15: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. No line above the preview (it is in a box). */
 .poll-admin-card .wizard-choices-preview{
   display:flex;
   align-items:center;
   min-height:var(--md-sys-typescale-body-large-line-height);
-  border-top:1px solid var(--md-sys-color-on-surface);
 }
 .poll-admin-card .wizard-choices-lines{
   flex:1;
@@ -987,6 +1010,10 @@
    the Open, Close and Archive buttons. */
 /* TWEAK245: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. On every screen, in the sharing sentence's line, in the
    summary text's own font (family, size and weight), a few pixels taller than it. */
+/* TWEAK17: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The card's Go Live, after "Last step: Click "Go Live":" on the same
+   line, drawn as the Copy poll link: its colours, outline, padding, type and height. */
+.poll-admin-card .card-publish-step:has(> .card-publish-btn){ flex-wrap:nowrap; }
+.poll-admin-card .card-publish-btn,
 .poll-admin-card .wizard-summary-copy-link{
   display:inline-block;
   vertical-align:baseline;
@@ -1001,7 +1028,7 @@
 .poll-admin-card .btn-header-ghost{
   border:1px solid var(--crowdpoll-color-on-light-control);
   background:var(--crowdpoll-color-light-control);
-  color:var(--crowdpoll-color-light-control);
+  color:var(--crowdpoll-color-on-light-control);
 }
 /* Production's hover fills go: the state layer (section 12) shows hover. */
 .poll-admin-card :is(.m3-filled-btn, .btn-header-primary):hover{ background:var(--crowdpoll-tan-light); }
@@ -1516,7 +1543,7 @@
    at 70% of their height: 40px to 28px, the Open/Close/Hide buttons 32px to 22.4px.
    Not the Summary's in-line Copy poll link, nor Create new poll (outside the card). */
 @media not all and (max-width: 640px){
-  .poll-admin-card :is(.m3-filled-btn, .m3-tonal-btn, .btn-header-primary, .btn-header-ghost):not(.wizard-summary-copy-link){ height:calc(40px * 0.7); }
+  .poll-admin-card :is(.m3-filled-btn, .m3-tonal-btn, .btn-header-primary, .btn-header-ghost):not(.wizard-summary-copy-link, .card-publish-btn){ height:calc(40px * 0.7); }
   .poll-admin-card :is(.admin-state-btn, .admin-rescreen-btn){ height:calc(32px * 0.7); }
   .poll-admin-card :is(.notes-editor-actions button, .notes-editor-mark, .invitees-invite-btn, .invitee-confirm button){ min-height:calc(40px * 0.7); }
 }

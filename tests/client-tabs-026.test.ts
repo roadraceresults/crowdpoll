@@ -74,7 +74,8 @@ describe("the tab bar", () => {
   it("shows the nine tabs in order, Home first, with Trending active after a landing on it", async () => {
     page = await open(fast, "tabs026-order@example.com");
     const tabs = Array.from(page.document.querySelectorAll("#tabBar .tab"));
-    expect(tabs.map((t) => t.getAttribute("data-tab"))).toEqual(["home", "your-polls", "shared-with-you", "your-votes", "trending", "newest", "watching", "live", "search"]);
+    // TWEAK151: the personal tabs sit in the Your Polls group, Trending and Newest in the Popular group.
+    expect(tabs.map((t) => t.getAttribute("data-tab"))).toEqual(["home", "your-votes", "your-polls", "shared-with-you", "watching", "live", "trending", "newest", "search"]);
     expect(tabs.filter((t) => t.classList.contains("is-active")).map((t) => t.getAttribute("data-tab"))).toEqual(["trending"]);
   });
 
@@ -341,18 +342,22 @@ describe("the tab bar as M3 scrollable tabs", () => {
     const requestsBefore = page.requests.length;
     const scrolled: Array<{ id: string; options: unknown }> = [];
     for (const tab of tabs(page)) tab.scrollIntoView = (options?: unknown) => scrolled.push({ id: tab.id, options });
-    const newest = page.document.getElementById("tab-newest") as HTMLElement;
+    // TWEAK151: the keys move over the bar's own items: Home, the Your Polls and Popular group buttons, and Search.
+    for (const btn of Array.from(page.document.querySelectorAll<HTMLElement>(".tab-group-btn"))) {
+      btn.scrollIntoView = (options?: unknown) => scrolled.push({ id: btn.id, options });
+    }
+    const popular = page.document.getElementById("tabGroup-popular") as HTMLElement;
     const focusOptions: unknown[] = [];
-    const focusNewest = newest.focus.bind(newest);
-    newest.focus = (options?: FocusOptions) => {
+    const focusPopular = popular.focus.bind(popular);
+    popular.focus = (options?: FocusOptions) => {
       focusOptions.push(options);
-      focusNewest(options);
+      focusPopular(options);
     };
-    (page.document.getElementById("tab-trending") as HTMLElement).focus();
+    (page.document.getElementById("tabGroup-yours") as HTMLElement).focus();
     press(page, "ArrowRight");
-    expect(page.document.activeElement!.id).toBe("tab-newest");
+    expect(page.document.activeElement!.id).toBe("tabGroup-popular");
     expect(focusOptions).toEqual([{ preventScroll: true }]);
-    expect(scrolled).toEqual([{ id: "tab-newest", options: { inline: "nearest", block: "nearest" } }]);
+    expect(scrolled).toEqual([{ id: "tabGroup-popular", options: { inline: "nearest", block: "nearest" } }]);
     press(page, "End");
     expect(page.document.activeElement!.id).toBe("tab-search");
     press(page, "ArrowRight");
@@ -369,8 +374,9 @@ describe("the tab bar as M3 scrollable tabs", () => {
 
   it("stacks the icon over the label in a 64px tab at least 90px wide, on the home bar only", () => {
     const css = readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8");
-    expect(css).toMatch(/#tabBar \.tab\{[^}]*flex-direction:column[^}]*min-width:90px[^}]*height:64px/);
-    expect(css).toMatch(/#tabBar \.tab \.tab-icon\{ width:24px; height:24px; \}/);
+    // TWEAK151: the same rules hold the group buttons.
+    expect(css).toMatch(/#tabBar \.tab,\s*#tabBar \.tab-group-btn\{[^}]*flex-direction:column[^}]*min-width:90px[^}]*height:64px/);
+    expect(css).toMatch(/#tabBar \.tab \.tab-icon,\s*#tabBar \.tab-group-btn \.tab-icon\{ width:24px; height:24px; \}/);
     expect(css).not.toMatch(/\.tab-bar \.tab\{[^}]*flex-direction:column/);
   });
 
@@ -383,7 +389,7 @@ describe("the tab bar as M3 scrollable tabs", () => {
 
   it("pulls the bar left by the tab's padding, so the first tab's icon starts under the logo", () => {
     const css = readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8");
-    expect(css).toMatch(/\.tab-bar \.tab\{[^}]*padding:0 16px;/);
+    expect(css).toMatch(/\.tab-bar \.tab,\s*\.tab-bar \.tab-group-btn\{[^}]*padding:0 16px;/); // TWEAK151: and the group buttons
     expect(css).toMatch(/#tabBar\{\s*margin-left:-16px;\s*scroll-padding:0 16px;/);
   });
 

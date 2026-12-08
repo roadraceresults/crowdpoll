@@ -1,9 +1,13 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { withoutTweakComments } from "./helpers/tweak-comments";
 
 const publicDir = path.resolve("src/public");
-const read = (name: string) => readFileSync(path.join(publicDir, name), "utf8");
+const read = (name: string) => {
+  const text = readFileSync(path.join(publicDir, name), "utf8");
+  return name.endsWith(".css") ? withoutTweakComments(text) : text;
+};
 const PHONE_BLOCK = "@media (max-width: 640px){";
 const TABLET_BLOCK = "@media (max-width: 900px){";
 
@@ -56,7 +60,9 @@ describe("the single-column sheets", () => {
     const all = [...rest.matchAll(/([^{}]+)\{/g)].map((match) => match[1].trim());
     // The all-tabs button and its menu, at every width, then the Search tab field.
     const firstSearch = all.indexOf(".search-tab-form");
-    for (const selector of all.slice(0, firstSearch)) expect(selector).toMatch(/^(\.tab-menu|@media \(hover:hover\))/);
+    // TWEAK154/TWEAK156/TWEAK157/TWEAK158: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The dropdown's
+    // swipe stops under reduced motion.
+    for (const selector of all.slice(0, firstSearch)) expect(selector).toMatch(/^(\.tab-menu|@media \(hover:hover\)|@media \(prefers-reduced-motion: reduce\))/);
     expect(all.slice(0, firstSearch)).toContain(".tab-menu-btn");
     expect(all.slice(0, firstSearch)).toContain(".tab-menu");
     const selectors = all.slice(firstSearch);
@@ -215,7 +221,7 @@ describe("the Refresh row", () => {
     expect(menu).toContain(".tab-menu-btn .tab-menu-list{ display:none; }");
     expect(menu).toContain(".tab-menu-kebab-dot{ fill:var(--tab-bar-background); }");
     expect(menu).toMatch(/\.tab-menu\{[^}]*top:100%;[^}]*right:var\(--tab-edge, 0px\);/);
-    expect(menu).toContain("font-size:calc(var(--md-sys-typescale-title-small-size) * var(--tab-label-scale, 1));");
+    expect(menu).toContain("font-size:calc(var(--md-sys-typescale-title-small-size) * var(--tab-label-scale, 1.0));");
     // The tabs take the row's spare width, so the kebab stays at the right edge when Refresh is hidden (Live Results) or absent (the other pages).
     expect(menu.startsWith(".tab-more{ display:none; } #tabBar{ flex-grow:1; }")).toBe(true);
     // The Refresh icon under the row takes the right-hand place when the Back arrow holds the left.

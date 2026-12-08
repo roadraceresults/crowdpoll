@@ -32,7 +32,7 @@ describe("the page-load bucket", () => {
     expect(limited.body.error).toBe("too-many-loads");
     expect(limited.body.retryAfterMs).toBeGreaterThan(0);
     expect(limited.headers["retry-after"]).toBeTruthy();
-    expect((await guest("198.51.100.51")).status).toBe(401);
+    expect((await guest("198.51.100.51")).status).toBe(200); // a guest is answered 200 and null, not 401
     expect(await ctx.cache.pttl(PAGE_LOAD_KEY("ip:198.51.100.50"))).toBeGreaterThan(0);
 
     const { cookie } = await forgeSession(ctx, "loads@example.com");

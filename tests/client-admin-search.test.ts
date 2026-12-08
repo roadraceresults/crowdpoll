@@ -573,9 +573,10 @@ describe("the search results list", () => {
     const cells = (result: HTMLElement) =>
       Array.from(result.querySelectorAll(".admin-result-heading > span, .admin-result-facts > span")).map((cell) => cell.textContent);
     expect(results(page).map(cells)).toEqual([
-      ["Kettle with a name", "", "OPEN", "Everyone on CrowdPoll", `Created by: Olive Owner on ${date(named)}`, (1204).toLocaleString() + " voters"],
-      ["(untitled)", "kettle spare", "CLOSED", "Shared link", `Created by: row-owner@example.com on ${date(emailOnly)}`, "1 voter"],
-      ["Kettle alone", "", "OPEN", "Everyone on CrowdPoll", `Created on ${date(ownerless)}`, "0 voters"]
+      // TWEAK253, TWEAK302: the state in words, as on /manage.
+      ["Kettle with a name", "", "Voting has started", "Everyone on CrowdPoll", `Created by: Olive Owner on ${date(named)}`, (1204).toLocaleString() + " voters"],
+      ["(untitled)", "kettle spare", "Voting has ended", "Shared link", `Created by: row-owner@example.com on ${date(emailOnly)}`, "1 voter"],
+      ["Kettle alone", "", "Voting has started", "Everyone on CrowdPoll", `Created on ${date(ownerless)}`, "0 voters"]
     ]);
     expect(results(page).map((result) => result.querySelector(".admin-result-row")!.getAttribute("title"))).toEqual(["Kettle with a name", "(untitled)", "Kettle alone"]);
   });

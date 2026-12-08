@@ -862,7 +862,7 @@
     border-radius:var(--md-sys-shape-corner-small);
     background:var(--poll-notes-background);
   }
-  :is(.maximized-space-right, .maximized-space-below) > .maximized-voters::before{ background:var(--crowdpoll-color-light-control); }
+  :is(.maximized-space-right, .maximized-space-below) > .maximized-voters::before{ background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control); }
   :is(.maximized-space-right, .maximized-space-below) > .maximized-graph:empty{ display:none; }
 }
 

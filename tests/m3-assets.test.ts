@@ -790,7 +790,8 @@ describe("Material 3 page assets", () => {
   it("keeps Maximize beside the card title's first line, and sets Share and Follow at the end of the subtitle's line", () => {
     const css = read("pollCard-m3.css").replace(/\s+/g, " ");
     expect(css).toContain(".card-face .poll-title-row{ --title-icon-size:32px; display:block; position:relative; }");
-    expect(css).toContain(".card-face .poll-title-row .bookmark-btn, .card-face .poll-title-row .share-btn, .card-face .poll-title-row .maximize-btn{ position:absolute; top:0;");
+    // TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The pencil sits with them.
+    expect(css).toContain(".card-face .poll-title-row .bookmark-btn, .card-face .poll-title-row .share-btn, .card-face .poll-title-row .edit-poll-link, .card-face .poll-title-row .maximize-btn{ position:absolute; top:0;");
     expect(css).toContain(".card-face .poll-title-row .maximize-btn{ right:0; }");
     // Share and Follow hang below the title row, centred on the subtitle's line, Follow outermost.
     // Set on the section, so the subtitle beside the row reads it too.
@@ -820,10 +821,23 @@ describe("Material 3 page assets", () => {
     const dark = tokens.slice(tokens.indexOf(':root[data-theme="dark"]{')).split("}")[0]!;
     const light = tokens.slice(tokens.indexOf("--md-sys-typescale-label-large-tracking:0.1px;")).split("}")[0]!;
     const values: [string, string][] = [["font", "var(--crowdpoll-branding-poll-labels-font)"], ["weight", "var(--md-sys-typescale-label-large-weight)"], ["tracking", "var(--md-sys-typescale-label-large-tracking)"], ["size-scale", "1"]];
+    // The type scale's defaults; tweaks 142-250 override them in both scheme blocks: twice the label-large weight
+    // and tracking, at the label-large size.
+    const lightScheme = tokens.slice(tokens.indexOf(':root:not([data-theme="dark"]){')).split("}")[0]!;
+    const schemeValues: [string, RegExp][] = [
+      ["font", /:var\(--crowdpoll-branding-poll-labels-font\);/],
+      ["weight", /:calc\(var\(--md-sys-typescale-label-large-weight\)\*2\.0\);/],
+      ["tracking", /:calc\( ?var\(--md-sys-typescale-label-large-tracking\) \* 2\);/],
+      ["size-scale", /:1(\.0)?;/],
+    ];
     for (const part of ["label", "pct"]) {
       for (const [prop, value] of values) {
         expect(light, `light ${part} ${prop}`).toContain(`--crowdpoll-bar-${part}-${prop}:${value};`);
-        expect(dark, `dark ${part} ${prop}`).toContain(`--crowdpoll-bar-${part}-${prop}:${value};`);
+      }
+      for (const [name, block] of [["light", lightScheme], ["dark", dark]] as const) {
+        for (const [prop, value] of schemeValues) {
+          expect(block, `${name} ${part} ${prop}`).toMatch(new RegExp(`--crowdpoll-bar-${part}-${prop}${value.source}`));
+        }
       }
     }
     const card = read("pollCard-m3.css").replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
@@ -841,8 +855,15 @@ describe("Material 3 page assets", () => {
   it("sets the poll editor's support and help text in the labels font and the text colour", () => {
     const css = read("admin-card-m3.css");
     expect(css).toContain(".poll-admin-card :is(.m3-field-below, .m3-radio-support, .m3-switch-support, .wizard-note, .wizard-tz, .wizard-copy-note, .wizard-added-by, .wizard-locked, .wizard-review-note){\n  font-family:var(--crowdpoll-branding-labels-font);\n  color:var(--md-sys-color-on-surface);\n}");
-    // Last in the sheet, so it wins over the earlier variant colour; errors and disabled rows are more specific.
-    expect(css.trimEnd().endsWith("color:var(--md-sys-color-on-surface);\n}")).toBe(true);
+    // After the earlier variant colour, and no later rule recolours these lines (tweaks 279-355 added rules after it);
+    // errors and disabled rows are more specific.
+    const helpRule = ".poll-admin-card :is(.m3-field-below, .m3-radio-support, .m3-switch-support, .wizard-note, .wizard-tz, .wizard-copy-note, .wizard-added-by, .wizard-locked, .wizard-review-note){";
+    const later = css.slice(css.indexOf(helpRule) + helpRule.length).replace(/\/\*[\s\S]*?\*\//g, "");
+    const helpClasses = ["m3-field-below", "m3-radio-support", "m3-switch-support", "wizard-note", "wizard-tz", "wizard-copy-note", "wizard-added-by", "wizard-locked", "wizard-review-note"];
+    const recoloured = [...later.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, selectors, body]) => /(^|[;\s])color:/.test(body!) && helpClasses.some((name) => new RegExp(`\\.${name}(?![\\w-])`).test(selectors!)))
+      .map(([, selectors]) => selectors!.trim());
+    expect(recoloured).toEqual([]);
     expect(css).toContain(".poll-admin-card .m3-field.is-error .m3-field-support,");
   });
 
@@ -859,7 +880,8 @@ describe("Material 3 page assets", () => {
     expect(tokens).toContain("--header-search-icon-glyph-size:20px;");
     expect(tokens).toContain("--header-search-icon-background:var(--crowdpoll-green-100-percent);");
     expect(tokens).toContain("--header-search-icon-color:#FFFFFF;");
-    expect(tokens.slice(tokens.indexOf(':root[data-theme="dark"]'))).not.toContain("--header-search-icon-");
+    // The Dark block alone (the phone sizes come after it, in their own :root).
+    expect(tokens.slice(tokens.indexOf(':root[data-theme="dark"]')).split(/\r?\n\}/)[0]).not.toContain("--header-search-icon-");
     expect(read("avatar-default.svg")).toContain('<circle cx="32" cy="32" r="32" fill="#2C6A46"/>');
     // On phones, the size of the header avatar there (22 px).
     expect(tokens).toMatch(/@media \(max-width: 640px\)\{\s*:root\{[^}]*--header-search-icon-size:22px;\s*--header-search-icon-glyph-size:14px;/);
@@ -909,13 +931,13 @@ describe("Material 3 page assets", () => {
     expect(read("settings.html")).toContain('<main id="card-root" class="settings-page">');
   });
 
-  it("gives a poll card its own control colour, green 50 % in Dark, and keeps the head's icon colour in its title section", () => {
+  it("gives a poll card its own control colour, green 20 % in Dark (3:1 on the #707070 card), and keeps the head's icon colour in its title section", () => {
     const tokens = read("m3-tokens.css");
     const light = tokens.slice(0, tokens.indexOf(':root[data-theme="dark"]'));
     const dark = tokens.slice(tokens.indexOf(':root[data-theme="dark"]'));
     expect(light).toContain("--crowdpoll-color-control-on-card:var(--crowdpoll-color-control);");
     expect(light).toContain("--crowdpoll-color-on-control-on-card:var(--crowdpoll-color-on-control);");
-    expect(dark).toContain("--crowdpoll-color-control-on-card:var(--crowdpoll-green-50-percent);");
+    expect(dark).toContain("--crowdpoll-color-control-on-card:var(--crowdpoll-green-20-percent);");
     expect(dark).toContain("--crowdpoll-color-on-control-on-card:#00391E;");
     const card = read("pollCard-m3.css");
     expect(card).toContain(".card-face{ --crowdpoll-color-control:var(--crowdpoll-color-control-on-card); --crowdpoll-color-on-control:var(--crowdpoll-color-on-control-on-card); }");

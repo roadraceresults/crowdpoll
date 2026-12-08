@@ -186,7 +186,7 @@
       // TWEAK255: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       headline: "Hide this poll?",
       subtitle: (poll.title || "").trim() || "(untitled)",
-      text: "This poll will be hidden. This cannot be undone.",
+      text: "Confirm that you want to hide this poll.", // TWEAK18: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
       actions: [
         { label: "Cancel", value: false, className: "modal-keep" },
         { label: "Hide poll", value: true, className: "modal-discard" } // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
@@ -397,7 +397,7 @@
       title: resultTitle(result.poll),
       subtitle: (result.poll.subtitle || "").trim(),
       visibility: resultVisibility(result.poll),
-      state: window.AdminCard.stateWords(result.poll.pollState), // TWEAK253, TWEAK270: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      state: window.AdminCard.rowStateWords(result.poll), // TWEAK253, TWEAK270: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. TWEAK17: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
       creator: resultCreator(result.poll),
       voters: resultVoters(result.poll)
     };

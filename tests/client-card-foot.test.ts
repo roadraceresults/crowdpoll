@@ -100,7 +100,7 @@ describe("the card's foot as one run of text (TWEAK87)", () => {
     const css = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8").replace(/\r\n/g, "\n");
     expect(css).toContain(".card-face .card-foot .card-foot-item + .card-foot-item::before{");
     const js = readFileSync(path.resolve("src/public/pollCard.js"), "utf8");
-    expect(js).toContain("span.className = link ? 'card-foot-item card-foot-link' : 'card-foot-item';");
+    expect(js).toContain("span.className = share ? 'card-foot-item card-foot-link card-foot-share' : link ? 'card-foot-item card-foot-link' : 'card-foot-item';");
     expect(js).not.toContain("' · ' + poll.totalNotYetVoted");
     expect(js).not.toContain("marks.push('Private')");
   });
@@ -145,11 +145,11 @@ describe("the grid card's foot in two columns (TWEAK168)", () => {
 
   it("lays the columns out in the sheet, a column's first line centred on the other's button, Initialized alone", () => {
     const m3 = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8").replace(/\r\n/g, "\n");
-    const grid = m3.slice(m3.indexOf(".card-flip:not(.maximized-card-flip) .card-face .card-foot{")).split("}")[0]!;
+    const grid = m3.slice(m3.indexOf(".card-flip .card-face .card-foot{")).split("}")[0]!;
     expect(grid).toContain("display:grid;");
     expect(grid).toContain("grid-template-columns:minmax(0, 1fr) minmax(0, auto);");
     expect(m3).toContain("padding-top:calc((var(--foot-button-height) - var(--foot-line)) / 2);");
-    expect(m3).toContain(".card-flip:not(.maximized-card-flip) .card-face .card-foot-end :is(.card-foot-item, .poll-vote-notice)::before{");
+    expect(m3).toContain(".card-flip .card-face .card-foot-end :is(.card-foot-item, .poll-vote-notice)::before{");
     expect(m3).toContain(".card-face .card-foot.is-initialized .card-foot-start > :not(.poll-initialized-message),\n.card-face .card-foot.is-initialized .card-foot-end{ display:none; }");
     const phone = readFileSync(path.resolve("src/public/phone-card-m3.css"), "utf8");
     expect(phone).toContain(".card-flip:not(.maximized-card-flip) .card-face .card-foot :is(.add-own-btn, .more-row){ margin:-8px 0 -4px; }");
@@ -189,8 +189,8 @@ describe("the reasons a poll is listed (TWEAK178)", () => {
 describe("editing your own poll from its card (TWEAK179)", () => {
   const editHref = (pid: string) => "/admin?PID=" + encodeURIComponent(pid) + "&edit=1";
   function maySignIn(card: Card, may: boolean) {
-    const win = card.element.ownerDocument.defaultView as unknown as { Session?: { canCreatePolls?: () => boolean } };
-    win.Session = Object.assign(win.Session ?? {}, { canCreatePolls: () => may });
+    const win = card.element.ownerDocument.defaultView as unknown as { Session?: { canCreatePolls?: () => boolean; getSession?: () => unknown } };
+    win.Session = Object.assign(win.Session ?? {}, { canCreatePolls: () => may, getSession: () => null });
   }
 
   it("puts the pencil before Share and makes Your poll a link, both to Poll Administration editing the poll", async () => {
@@ -383,8 +383,8 @@ describe("the pencils level with their neighbours, and no bullet before Your pol
 
   it("lets the pencil stand in for the bullet before Your poll", async () => {
     const card = await mountCard(false);
-    const win = card.element.ownerDocument.defaultView as unknown as { Session?: { canCreatePolls?: () => boolean } };
-    win.Session = Object.assign(win.Session ?? {}, { canCreatePolls: () => true });
+    const win = card.element.ownerDocument.defaultView as unknown as { Session?: { canCreatePolls?: () => boolean; getSession?: () => unknown } };
+    win.Session = Object.assign(win.Session ?? {}, { canCreatePolls: () => true, getSession: () => null });
     card.applyPoll(poll({ ownPoll: true, listedBecause: ["created"] }));
     const yours = card.element.querySelector<HTMLElement>(".card-front .poll-totals .card-foot-link")!;
     expect(yours.classList.contains("has-icon-bullet")).toBe(true);
@@ -405,7 +405,7 @@ describe("Your poll at the right of the first column without Add your own choice
 describe("an Initialized poll's Voting Instructions (TWEAK236)", () => {
   async function mountOwn(overrides: object = {}) {
     home = await openStubbedHome({ scripts: ["discardDialog.js", "pollCard.js"], phone: false, phoneLayout: false });
-    (home.window as unknown as { Session: object }).Session = { canCreatePolls: () => true, subscribe: () => () => {} };
+    (home.window as unknown as { Session: object }).Session = { canCreatePolls: () => true, getSession: () => null, subscribe: () => () => {} };
     const grid = home.document.querySelector('.tab-panel[data-panel="trending"] .card-grid')!;
     const card = (home.window as unknown as { PollCard: { mount(el: Element, pid: string, opts: object): Card } }).PollCard.mount(grid, "pid-1", {
       isSignedIn: () => true,

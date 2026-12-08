@@ -53,12 +53,14 @@ const WHO_HELP: Record<string, string[]> = {
 };
 const VOTERS_HELP = [
   "No: votes are anonymous.",
-  "Voters can see how many votes each choice has, but not who cast them.",
-  "Yes: a list of the voters and which choice(s) they voted for will be available on the Poll Details page."
+  "Voters can see how many votes each choice has received, but not who cast them.",
+  "Yes: a list of the voters and which choice(s) they voted for, will be available on the Poll Details page."
 ];
 const NOTES_HELP = [
-  "The first lines of your notes appear under the title on the polls card.",
-  "The entire notes appear on the Poll Details view."
+  "You can give the voters guidance beyond just the basic site-wide instructions on how to cast a vote.",
+  "Such as, why the poll was created or how the results will be used.",
+  "You could also provide background information or where to find more details related to the topic.",
+  "The Voting Notes appear on the Poll Details view."
 ];
 const ORDER_BLOCKS = [
   ["modal-info-heading", "Results order"],
@@ -169,7 +171,8 @@ describe("U11: the icons", () => {
   });
 
   const TABLE: [number, string[]][] = [
-    [1, ["Anyone you send the link to", "Only people you invite", "Everyone on CrowdPoll", "Users can see who voted for what"]],
+    // TWEAK349: the voters setting sits in the chosen answer's own section, under "Anyone you send the link to".
+    [1, ["Anyone you send the link to", "Users can see who voted for what", "Only people you invite", "Everyone on CrowdPoll"]],
     [2, ["Voting Notes"]], // TWEAK279
     // TWEAK343: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. One icon after each radio's label, none on the headings.
     [3, ["Results order", "Natural order", "Voters may add choices: Yes", "Voters may add choices: No"]],
@@ -291,7 +294,7 @@ describe("U12: the dialog", () => {
   it("leaves the add-choices entry out of a public poll's Choices dialog", async () => {
     const p = await step(3);
     await press(p, "Results order"); // TWEAK343
-    expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("What order are the Choices displayed on the Poll Card"); // TWEAK333, TWEAK340
+    expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("What order are the Choices displayed on the Poll Card?"); // TWEAK333, TWEAK340
     expect(blocks(p)).toEqual(orderBlocks);
     // TWEAK337: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     const rows = Array.from(dialogs(p)[0]!.querySelectorAll<HTMLElement>(".modal-text > .modal-info-examples"));
@@ -379,7 +382,7 @@ describe("U12: the dialog", () => {
 
 describe("U14: wording", () => {
   const COLORS_HELP = "Optional. Leave a choice on Automatic and an appropriate color is automatically assigned.";
-  const LINE_GRAPH_ON = "Yes: the line graph is drawn on the Poll Details view of a poll."; // TWEAK329
+  const LINE_GRAPH_ON = "Yes: the line graph is shown on the Poll Details view."; // TWEAK329; TWEAK08: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 
   it("says how Automatic colors are assigned when the colors are set by hand", async () => {
     const p = await step(4, { choices: [{ id: "c1", label: "Red", position: 0, color: "#ec0606" }] });
@@ -402,6 +405,21 @@ describe("U14: wording", () => {
       const text = readFileSync(file, "utf8");
       expect(text, name).not.toContain("Leave a choice on Automatic to color it for you.");
       expect(text, name).not.toContain("drawn beside the poll when it is maximized.");
+    }
+  });
+});
+
+// TWEAK09: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The developer's heading style, on both cards' sheets.
+describe("the info dialog's headings (TWEAK09)", () => {
+  it("are Title Medium at weight 900 in on-surface on the admin and the manage card", () => {
+    for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
+      const css = readFileSync(path.join(process.cwd(), "src/public", sheet), "utf8");
+      const rule = css.match(/
+.modal--info .modal-text .modal-info-heading{([^}]*)}/)![1];
+      for (const d of ["margin-bottom:2px;", "color:var(--md-sys-color-on-surface);", "font-size:var(--md-sys-typescale-title-medium-size);",
+        "font-weight:900;", "line-height:var(--md-sys-typescale-title-medium-line-height);", "letter-spacing:var(--md-sys-typescale-title-medium-tracking);"]) {
+        expect(rule, `${sheet}: ${d}`).toContain(d);
+      }
     }
   });
 });

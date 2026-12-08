@@ -468,7 +468,7 @@ describe("a new poll's wizard", () => {
 
     p = await open();
     const card = cardWith(p, "Picnic spot");
-    link(card, "Private Poll").click();
+    link(card, "Anyone you send the link to").click(); // TWEAK301: the Who line in words
     await p.settle(50);
     const reopened = wizardCard(p);
     expect(heading(reopened)).toBe("Step 1 · Who can vote");
@@ -486,7 +486,9 @@ describe("a new poll's wizard", () => {
     await p.settle(50);
     const card = wizardCard(p);
     expect(heading(card)).toBe("Step 2 · Title and Notes");
-    expect(Array.from(card.querySelectorAll(".wizard-footer button")).map((b) => b.textContent)).toEqual(["Cancel", "Save", "Go Live"]);
+    // TWEAK325: the same buttons also sit above the steps, in .wizard-footer--top.
+    const footers = Array.from(card.querySelectorAll<HTMLElement>(".wizard-footer"));
+    expect(footers.map((f) => Array.from(f.querySelectorAll("button")).map((b) => b.textContent))).toEqual([["Cancel", "Save", "Go Live"], ["Cancel", "Save", "Go Live"]]);
     expect(card.querySelector(".wizard-review-note")).toBeNull();
     // TWEAK106: Cancel in the medium tan, Save in the light tan.
     expect(footerButton(card, "Cancel").classList.contains("wizard-cancel")).toBe(true);
@@ -820,7 +822,7 @@ describe("the View step", () => {
     await p.settle(100);
 
     p = await open();
-    link(cardWith(p, "Bake sale"), "Public Poll").click();
+    link(cardWith(p, "Bake sale"), "Everyone on CrowdPoll").click(); // TWEAK301: the Who line in words
     await p.settle(50);
     for (let i = 0; i < 3; i++) await next(p);
     expect(heading(wizardCard(p))).toBe("Step 4 · View");
@@ -1435,10 +1437,10 @@ describe("the read-only face", () => {
     const card = cardWith(p, "With notes");
     const line = card.querySelector<HTMLElement>(".card-readonly .wizard-summary .wizard-summary-notes")!;
     expect(line.previousElementSibling!.classList.contains("wizard-summary-subtitle")).toBe(true);
-    expect(line.textContent).toBe("Notes: Bring a plate");
+    expect(line.textContent).toBe("Voting Notes: Bring a plate");
     expect(line.querySelector(".wizard-summary-notes-text")!.innerHTML).toBe("<strong>Bring</strong> a plate");
     const part = line.querySelector<HTMLElement>(".wizard-summary-link")!;
-    expect(part.getAttribute("aria-label")).toBe("Notes: change in Step 2");
+    expect(part.getAttribute("aria-label")).toBe("Voting Notes: change in Step 2");
     // TWEAK214, TWEAK279: the "Voting Notes" label is the link, not the notes.
     expect(part.textContent).toBe("Voting Notes");
     expect(part.contains(line.querySelector(".wizard-summary-notes-text"))).toBe(false);
@@ -1446,7 +1448,7 @@ describe("the read-only face", () => {
 
     const archived = cardWith(p, "Archived notes").querySelector(".wizard-summary-notes")!;
     expect(archived.querySelector(".wizard-summary-link")).toBeNull();
-    expect(archived.textContent).toBe("Notes: Kept");
+    expect(archived.textContent).toBe("Voting Notes: Kept");
     expect(cardWith(p, "No notes").querySelector(".wizard-summary-notes")).toBeNull();
 
     cardWith(p, "With notes").querySelector<HTMLElement>(".wizard-summary-notes .wizard-summary-link")!.click();
@@ -1542,7 +1544,8 @@ describe("an existing poll in the wizard", () => {
     type(p, titleField(p), "Running");
     expect(wizardCard(p).querySelector(".wizard-review-note")).toBeNull();
     card = wizardCard(p);
-    expect(Array.from(card.querySelectorAll(".wizard-footer button")).map((b) => b.textContent)).toEqual(["Cancel", "Save changes"]);
+    // TWEAK325: the same buttons also sit above the steps, in .wizard-footer--top.
+    expect(Array.from(card.querySelectorAll<HTMLElement>(".wizard-footer")).map((f) => Array.from(f.querySelectorAll("button")).map((b) => b.textContent))).toEqual([["Cancel", "Save changes"], ["Cancel", "Save changes"]]);
     (circles(card)[0]!.querySelector("button") as HTMLButtonElement).click();
     await p.settle();
     card = wizardCard(p);
@@ -1673,7 +1676,7 @@ describe("notes in Step 2", () => {
     expect(editButton(p).tabIndex).toBe(0);
     expect(editButton(p).getAttribute("aria-label")).toBe("Edit notes");
     const notesField = notesHost(p).closest(".m3-field")!;
-    expect(notesField.querySelector(".m3-field-support")!.textContent).toBe("Optional. Shown under the title on the poll card.");
+    expect(notesField.querySelector(".m3-field-support")!.textContent).toBe("Optional notes to guide the voters");
     expect(notesField.querySelector(".m3-field-counter")!.textContent).toBe("19 / 300");
   });
 
@@ -1701,7 +1704,7 @@ describe("notes in Step 2", () => {
     expect(previewHtml(p)).toBe("<strong>Bring</strong> two <em>plates</em>");
     expect(p.document.activeElement).toBe(editButton(p));
     const summaryNotes = wizardCard(p).querySelector(".wizard-summary .wizard-summary-notes")!;
-    expect(summaryNotes.textContent).toBe("Notes: Bring two plates");
+    expect(summaryNotes.textContent).toBe("Voting Notes: Bring two plates");
     expect(summaryNotes.querySelector(".wizard-summary-notes-text")!.innerHTML).toBe("<strong>Bring</strong> two <em>plates</em>");
     footerButton(wizardCard(p), "Save").click();
     await p.settle(100);
@@ -2127,7 +2130,8 @@ describe("the line graph switch on the View step", () => {
       expect(card.querySelector(".wizard-summary")).toBeNull();
       expect(card.querySelector(".card-status-line")).not.toBeNull();
       expect(circles(card).length).toBe(6);
-      if (!phone) expect(card.firstElementChild!.nextElementSibling!.classList.contains("wizard-steps")).toBe(true);
+      // TWEAK325: Cancel, Save and Go Live sit between the status line and the step circles.
+      if (!phone) expect(card.firstElementChild!.nextElementSibling!.nextElementSibling!.classList.contains("wizard-steps")).toBe(true);
     });
   }
 
@@ -2868,7 +2872,8 @@ describe("an unpublished poll's next step to publish (TWEAK203)", () => {
   });
 
   it("says the next step is Publish when every value is set, with the wizard's Publish button, which publishes", async () => {
-    await seed(makePoll({ title: "Ready draft", pollState: "INITIALIZED" }));
+    // Choices of its own: the default "Choice 1, Choice 2" still has to be replaced before Go Live.
+    await seed(makePoll({ title: "Ready draft", pollState: "INITIALIZED", choices: [{ id: "c1", label: "Tea", position: 0 }, { id: "c2", label: "Coffee", position: 1 }] }));
     const p = await open();
     const card = cardWith(p, "Ready draft");
     const line = step(card)!;
@@ -2905,7 +2910,9 @@ describe("an unpublished poll's next step to publish (TWEAK203)", () => {
   it("starts a new poll's Title empty, with a hint, and asks for a title first", async () => {
     await seed(makePoll({ title: "", pollState: "INITIALIZED" }));
     const p = await open();
-    expect(step(cardWith(p, "(untitled)"))!.textContent).toContain("Step 2, Title and Notes: give your poll a title.");
+    // An untitled poll's card has no summary title to find it by: its row is the only one, and opens by itself.
+    expect(p.document.querySelector("#pollList .admin-result-title")!.textContent).toBe("(untitled)");
+    expect(step(p.document.querySelector<HTMLElement>("#pollList .poll-admin-card")!)!.textContent).toContain("Step 2, Title and Notes: give your poll a title.");
     p.document.querySelector<HTMLButtonElement>("#pollList .card-publish-step-link")!.click();
     await p.settle(100);
     const field = p.document.querySelector<HTMLTextAreaElement>('[id^="pollTitle-"]')!;
@@ -2925,9 +2932,10 @@ describe("Step 1's support lines (TWEAK206)", () => {
   it("words each answer's support line anew", async () => {
     const p = await open();
     const card = await createPoll(p);
-    expect(card.textContent).toContain("Only people you send the link to will be able to view your poll and vote.");
-    expect(card.textContent).toContain("You will enter their email addresses after the poll is created. An invitation email will be sent to them. Nobody else will be able to view your poll or vote.");
-    expect(card.textContent).toContain("This is a Public poll. Anyone will be able to view and vote in your poll.");
+    // Reworded since TWEAK206 (TWEAK347, TWEAK349): the support lines as they now read in the wizard.
+    expect(card.textContent).toContain("Only people you send the link to will be able to vote in and view your poll.");
+    expect(card.textContent).toContain("An Invitation Email will be sent to the email addresses you enter, after the poll is Live. Nobody else will be able to vote in or view your poll.");
+    expect(card.textContent).toContain("Anyone will be able to view and vote in your poll.");
     expect(card.textContent).not.toContain("Public polls are reviewed before they appear.");
   });
 });
@@ -2960,7 +2968,121 @@ describe("the summary's Notes line (TWEAK214)", () => {
     const p = await open();
     const line = cardWith(p, "Lines").querySelector<HTMLElement>(".card-readonly .wizard-summary .wizard-summary-notes")!;
     expect(line.querySelector("br")).toBeNull();
-    expect(line.textContent).toBe("Notes: First line Second line");
+    expect(line.textContent).toBe("Voting Notes: First line Second line");
     expect(line.querySelector(".wizard-summary-link")!.textContent).toBe("Voting Notes");
+  });
+});
+
+// TWEAK03: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the wizard's numbered circles (TWEAK03)", () => {
+  it("draws a step not yet visited in full on-surface, never greyed out, on the admin and the manage card", () => {
+    for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
+      const css = readFileSync(path.join(process.cwd(), "src/public", sheet), "utf8");
+      for (const part of ["wizard-step-circle", "wizard-step-label"]) {
+        const rule = css.match(new RegExp(`\.poll-admin-card \.is-unvisited \.${part}\{([^}]*)\}`))![1];
+        expect(rule, `${sheet} ${part}`).toContain("color:var(--md-sys-color-on-surface);");
+        expect(rule, `${sheet} ${part}`).not.toContain("38%");
+      }
+    }
+  });
+
+  it("lets every circle but the current one open its step, in any order", async () => {
+    const p = await open();
+    const card = await createPoll(p);
+    const buttons = circles(card).map((s) => s.querySelector("button")!);
+    expect(buttons.every((b) => !b.disabled)).toBe(true);
+    buttons[4]!.click();
+    await p.settle();
+    expect(heading(card)).toMatch(/^Step 5 /);
+    circles(card)[1]!.querySelector("button")!.click();
+    await p.settle();
+    expect(heading(card)).toMatch(/^Step 2 /);
+  });
+});
+
+// TWEAK12: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. (TWEAK10's one box per answer replaced.)
+describe("the questions of Steps 3, 5 and 6 (TWEAK12)", () => {
+  it("draws each question and its answers in one bordered box (Steps 3 to 6, TWEAK13 adding Step 4 and the Choices field), and none on Step 1", async () => {
+    const p = await open();
+    const card = await createPoll(p);
+    const openStep = async (n: number) => { circles(card)[n - 1]!.querySelector("button")!.click(); await p.settle(); };
+    const groups = () => Array.from(card.querySelectorAll<HTMLElement>(".wizard-step-body .wizard-option-group"));
+    for (const [n, questions] of [
+      [5, ["How many choices can each voter select?", "Can voters change their vote?"]],
+      [6, ["When does voting start?", "When does voting end?"]]
+    ] as const) {
+      await openStep(n);
+      expect(groups(), `Step ${n}`).toHaveLength(2);
+      questions.forEach((q, k) => expect(groups()[k]!.querySelector(".wizard-question")!.textContent!.startsWith(q), `Step ${n}: ${q}`).toBe(true));
+      for (const g of groups()) expect(g.querySelectorAll(":scope > .m3-radio-list .m3-radio-item").length, `Step ${n}`).toBe(2);
+    }
+    await openStep(3);
+    // TWEAK13: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Choices field is boxed too.
+    expect(groups()[0]!.classList.contains("m3-field--choices")).toBe(true);
+    for (const g of groups().slice(1)) {
+      expect(g.classList.contains("m3-yesno")).toBe(true);
+      expect(g.querySelectorAll(".m3-radio-item").length).toBe(2);
+    }
+    expect(groups().length).toBeGreaterThanOrEqual(2);
+    // TWEAK13: Step 4's questions are boxed (the line graph one for site admins only).
+    await openStep(4);
+    expect(groups().some((g) => g.classList.contains("m3-yesno--colors"))).toBe(true);
+    for (const g of groups()) expect(g.querySelectorAll(".m3-radio-item").length).toBe(2);
+    await openStep(1);
+    expect(groups(), "Step 1").toHaveLength(0);
+    expect(card.querySelector(".wizard-option-section")).toBeNull();
+  });
+
+  it("borders the box as Step 1's sections in both cards' sheets", () => {
+    for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
+      const css = readFileSync(path.join(process.cwd(), "src/public", sheet), "utf8");
+      const rule = css.slice(css.indexOf(".poll-admin-card .wizard-option-group,
+.poll-admin-card .m3-yesno.wizard-option-group{"));
+      const body = rule.slice(0, rule.indexOf("}"));
+      expect(body, sheet).toContain("border:1px solid var(--md-sys-color-on-surface);");
+      expect(body, sheet).toContain("border-radius:var(--md-sys-shape-corner-medium);");
+      expect(css, sheet).not.toContain("wizard-option-section");
+      // TWEAK14: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+      expect(css, sheet).toContain(".poll-admin-card .wizard-step-body:has(> .wizard-option-group){ row-gap:12px; }");
+      expect(css, sheet).not.toContain(".wizard-option-group + .wizard-option-group");
+    }
+  });
+});
+
+// TWEAK15: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the Choices field on Step 3 (TWEAK15)", () => {
+  it("draws no line above the choices preview, in either card's sheet", () => {
+    for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
+      const css = readFileSync(path.join(process.cwd(), "src/public", sheet), "utf8");
+      const rule = css.match(/
+.poll-admin-card .wizard-choices-preview{([^}]*)}/)![1];
+      expect(rule, sheet).not.toContain("border-top");
+    }
+  });
+});
+
+// TWEAK17: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("a poll whose last step is Go Live (TWEAK17)", () => {
+  it("reads 'Poll setup incomplete. Last step: (Go Live)' in its list row only when nothing else is missing", async () => {
+    const p = await open();
+    const words = (poll: Record<string, unknown>) => (p.window as unknown as { AdminCard: { rowStateWords(poll: unknown): string } }).AdminCard.rowStateWords(poll);
+    const choices = [{ label: "Red", position: 0 }, { label: "Blue", position: 1 }];
+    expect(words({ pollState: "INITIALIZED", title: "Lunch", choices })).toBe("Poll setup incomplete. Last step: (Go Live)");
+    expect(words({ pollState: "INITIALIZED", title: "", choices })).toBe("Poll setup incomplete");
+    expect(words({ pollState: "INITIALIZED", title: "Lunch", choices: choices.slice(0, 1) })).toBe("Poll setup incomplete");
+    expect(words({ pollState: "INITIALIZED", title: "Lunch", choices, endAt: "2001-01-01T00:00:00.000Z" })).toBe("Poll setup incomplete");
+    expect(words({ pollState: "OPEN", title: "Lunch", choices })).toBe("Voting has started");
+  });
+
+  it("draws the card's Go Live as the Copy poll link, on the line of its words, on both cards' sheets", () => {
+    for (const [sheet, phone] of [["admin-card-m3.css", "phone-admin-m3.css"], ["manage-card-m3.css", "phone-manage-m3.css"]]) {
+      const css = readFileSync(path.join(process.cwd(), "src/public", sheet), "utf8");
+      expect(css, sheet).toContain(".poll-admin-card .card-publish-step:has(> .card-publish-btn){ flex-wrap:nowrap; }");
+      expect(css, sheet).toContain(".poll-admin-card .card-publish-btn,
+.poll-admin-card .wizard-summary-copy-link{");
+      expect(css, sheet).toContain(":not(.wizard-summary-copy-link, .card-publish-btn){ height:calc(40px * 0.7); }");
+      expect(readFileSync(path.join(process.cwd(), "src/public", phone), "utf8"), phone)
+        .toContain(".poll-admin-card .card-readonly-header .card-publish-btn{ height:auto; padding:1px 8px; line-height:1.2; }");
+    }
   });
 });

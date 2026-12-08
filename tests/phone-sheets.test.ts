@@ -5,9 +5,13 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { withoutTweakComments } from "./helpers/tweak-comments";
 
 const publicDir = path.resolve("src/public");
-const read = (name: string) => readFileSync(path.join(publicDir, name), "utf8");
+const read = (name: string) => {
+  const text = readFileSync(path.join(publicDir, name), "utf8");
+  return name.endsWith(".css") ? withoutTweakComments(text) : text;
+};
 const PHONE_QUERY = "(max-width: 640px)";
 // TWEAK200: manage.html's copy of the admin sheet is a phone sheet too.
 const PHONE_SHEETS = ["phone-m3.css", "phone-card-m3.css", "phone-admin-m3.css", "phone-manage-m3.css"];
@@ -139,10 +143,13 @@ describe("touch targets in the phone layout (contract P3)", () => {
 
   for (const [sheet, selectors] of Object.entries(HALOED)) {
     for (const selector of selectors) {
-      it(`${sheet}: ${selector} is 48px with a halo`, () => {
+      it(`${sheet}: ${selector} reaches a 48px target with its halo`, () => {
         const css = read(sheet);
         expect(declarationsOf(css, `${selector}::after`)).toContain("position:absolute;inset:-8px");
-        expect(declarationsOf(css, selector)).toMatch(/height:48px/);
+        // The drawn control may be shorter (the header's 34px buttons, the card's 40px ones); its 8px halo on each
+        // side makes up the 48px target.
+        const height = Number(/(?:^|;)height:(\d+)px/.exec(declarationsOf(css, selector))?.[1]);
+        expect(height + 16).toBeGreaterThanOrEqual(48);
       });
     }
   }
@@ -235,7 +242,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(declarationsOf(css, ".brand-logo")).toBe("width:24px;height:auto;");
     expect(declarationsOf(css, ".brand-wordmark")).toBe("height:26px;width:auto;");
     expect(declarationsOf(css, ".header-search-tab-btn")).toContain("width:var(--header-search-icon-size);padding:0;");
-    expect(declarationsOf(css, ".header-search-tab-btn .search-icon")).toBe("box-sizing:border-box;width:var(--header-search-icon-size);height:var(--header-search-icon-size);padding:calc((var(--header-search-icon-size) - var(--header-search-icon-glyph-size)) / 2);border-radius:50%;background:var(--header-search-icon-background);color:var(--header-search-icon-color);");
+    expect(declarationsOf(css, ".header-search-tab-btn .search-icon")).toBe("box-sizing:border-box;width:var(--header-search-icon-size);height:var(--header-search-icon-size);padding:calc((var(--header-search-icon-size)-var(--header-search-icon-glyph-size))/2);border-radius:50%;background:var(--header-search-icon-background);color:var(--header-search-icon-color);");
     expect(declarationsOf(css, ".site-header > .header-search-tab-btn")).toBe("margin-left:auto;");
     expect(declarationsOf(css, ".header-search-tab-btn + .header-nav")).toBe("margin-left:0;");
     expect(declarationsOf(css, ".header-user .avatar-btn .avatar")).toBe("width:24px;height:24px;");
@@ -304,8 +311,9 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(read("phone-m3.css")).toMatch(/\.card-shell-body input:is\(\[type="text"\], \[type="email"\]\)[^{]*\{[^}]*min-height:64px/);
   });
 
-  it("draws vote rows 48px tall from the script", () => {
-    expect(read("pollCard.js")).toContain("const PHONE_VOTE_ROW_HEIGHT = 48;");
+  // TWEAK198: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("draws maximized vote rows 40px tall from the script (TWEAK198)", () => {
+    expect(read("pollCard.js")).toContain("const PHONE_VOTE_ROW_HEIGHT = 40;");
   });
 
   it("gives the admin sheet halos and 64px rows", () => {
@@ -323,8 +331,8 @@ describe("touch targets in the phone layout (contract P3)", () => {
   it("sets the typed title and subtitle's letter spacing to -0.7px on every device, on /manage and /admin, and nothing else (TWEAK310, TWEAK313, TWEAK314)", () => {
     for (const sheet of ["phone-admin-m3.css", "phone-manage-m3.css"]) {
       const css = read(sheet);
-      expect(declarationsOf(css, '.poll-admin-card textarea[id^="pollTitle-"]'), sheet).toBe("letter-spacing:-0.7px;"); // TWEAK319
-      expect(declarationsOf(css, '.poll-admin-card textarea[id^="pollSubtitle-"]'), sheet).toBe("letter-spacing:-0.7px;"); // TWEAK319
+      expect(declarationsOf(css, '.poll-admin-card textarea[id^="pollTitle-"]'), sheet).toContain("letter-spacing:-0.7px;"); // TWEAK319
+      expect(declarationsOf(css, '.poll-admin-card textarea[id^="pollSubtitle-"]'), sheet).toContain("letter-spacing:-0.7px;"); // TWEAK319
       expect(declarationsOf(css, ".poll-admin-card .m3-field-input"), sheet).not.toContain("letter-spacing");
       expect(declarationsOf(css, ".poll-admin-card .m3-field-label"), sheet).not.toContain("letter-spacing");
     }
@@ -578,7 +586,8 @@ describe("touch targets in the phone layout (contract P3)", () => {
 
   it("sets every typed field of the wizard at 16px on 24px lines, the Choices text area at least four lines tall", () => {
     const phone = read("phone-admin-m3.css");
-    const typed = "font-size:max(16px,var(--md-sys-typescale-body-small-size));line-height:24px;";
+    // TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    const typed = "font-size:max(16px,var(--md-sys-typescale-body-medium-size));line-height:24px;";
     for (const selector of [".m3-field-input", ".wizard-notes-preview", ".notes-editor-text", ".m3-datetime"]) {
       expect(declarationsOf(phone, `.poll-admin-card ${selector}`), selector).toContain(typed);
     }
@@ -613,7 +622,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
       expect(declarationsOf(sheet, ".poll-admin-card .m3-chip")).toContain("height:24px;");
       expect(declarationsOf(sheet, ".poll-admin-card .m3-chip-remove")).toContain("width:24px;height:24px;");
       expect(declarationsOf(sheet, ".poll-admin-card .m3-chip-remove::after")).toContain("inset:-12px;");
-      for (const field of ["pollTitle-", "pollSubtitle-"]) expect(declarationsOf(sheet, `.poll-admin-card textarea[id^="${field}"]`)).toBe("min-height:36px;padding-block:6px;");
+      for (const field of ["pollTitle-", "pollSubtitle-"]) expect(declarationsOf(sheet, `.poll-admin-card textarea[id^="${field}"]`)).toContain("min-height:36px;padding-block:6px;");
     }
     expect(declarationsOf(phone, ".poll-admin-card .wizard-step-circle")).toBe("width:40px;height:40px;");
     expect(declarationsOf(phone, ".poll-admin-card .wizard-step-btn")).toBe("grid-template-rows:20px40px;");
@@ -652,7 +661,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(declarationsOf(phone, ".poll-admin-card .card-readonly-header .card-actions")).toContain("gap:8px;");
     expect(declarationsOf(phone, ".poll-admin-card:has(> .card-readonly-header)")).toBe("padding-top:10px;");
     expect(declarationsOf(phone, ".poll-admin-card .card-readonly-header")).toContain("row-gap:8px;");
-    expect(declarationsOf(phone, ".poll-admin-card .card-publish-step-link")).toBe("text-underline-offset:3px;");
+    expect(declarationsOf(phone, ".poll-admin-card .card-publish-step-link")).toContain("text-underline-offset:3px;"); // TWEAK07 adds its size
     expect(declarationsOf(phone, ".poll-admin-card .card-readonly")).toBe("gap:16px;margin-inline:-20px;");
     expect(declarationsOf(read("phone-m3.css"), ".poll-admin-card")).toContain("padding:20px;");
   });
@@ -662,7 +671,8 @@ describe("touch targets in the phone layout (contract P3)", () => {
     const phone = read("phone-admin-m3.css");
     const sized = [...base.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
       .filter(([, , body]) => body!.includes("font-size:var(--md-sys-typescale-label-medium-size)"))
-      .map(([, selectors]) => selectors!.replace(/\/\*[\s\S]*?\*\//g, "").trim());
+      .map(([, selectors]) => selectors!.replace(/\/\*[\s\S]*?\*\//g, "").trim())
+      .filter((selectors) => selectors.startsWith(".poll-admin-card")); // the info dialog's example is not on the card
     expect(sized).toEqual([
       ".poll-admin-card .card-field-label",
       ".poll-admin-card .is-current .wizard-step-label",
@@ -791,7 +801,8 @@ describe("the extras tab bar and the Submit bar", () => {
     const button = declarationsOf(phone, ".maximized-actions > button");
     expect(button).toContain("color:var(--crowdpoll-color-control)");
     expect(button).toContain("background:transparent");
-    expect(phone).toContain(".maximized-card-viewport .maximized-card-flip .card-face .poll-title-row :is(.share-btn, .bookmark-btn){ display:none; }");
+    // TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The pencil goes with Share and Follow.
+    expect(phone).toContain(".maximized-card-viewport .maximized-card-flip .card-face .poll-title-row :is(.share-btn, .bookmark-btn, .edit-poll-link){ display:none; }");
     // TWEAK139: the menu in the card's head, square at the bottom over a rule.
     const menu = declarationsOf(phone, ".extras-tabs");
     expect(menu).not.toContain("position:sticky");
@@ -1085,7 +1096,8 @@ describe("the Manage Your Polls list on a phone (TWEAK205)", () => {
       expect(list).toContain("width:auto");
       expect(list).toContain("border-inline:0");
       expect(list).toContain("border-radius:0");
-      expect(declarationsOf(css, ".admin-result:is(:first-child, :last-child)")).toContain("border-radius:0");
+      // declarationsOf splits selectors at commas, so this one is matched as written.
+      expect(css).toContain(".admin-result:is(:first-child, :last-child){ border-radius:0; }");
       expect(declarationsOf(css, ".admin-result-panel")).toContain("padding-inline:0");
       // The 14px the list reaches out by is the phone page's side padding.
       expect(declarationsOf(read("phone-m3.css"), ".container")).toContain("padding-inline:14px");
@@ -1098,7 +1110,7 @@ describe("a message's help under its label on every device (TWEAK281, TWEAK282)"
   for (const card of ["admin-card-m3.css", "manage-card-m3.css"]) it(`${card} sets it like the help below a field, the counter at the right`, () => {
     const css = read(card);
     expect(declarationsOf(css, ".poll-admin-card .m3-field--support-above .m3-field-box > .m3-field-support")).toBe(
-      "margin:0004px;font-family:var(--crowdpoll-branding-labels-font);font-size:var(--md-sys-typescale-body-small-size);line-height:calc(var(--md-sys-typescale-body-small-line-height)*.8);letter-spacing:calc(var(--md-sys-typescale-body-small-tracking)*.6);color:var(--md-sys-color-on-surface);");
+      "margin:004px;font-family:var(--crowdpoll-branding-labels-font);font-size:var(--md-sys-typescale-body-small-size);line-height:calc(var(--md-sys-typescale-body-small-line-height)*.8);letter-spacing:calc(var(--md-sys-typescale-body-small-tracking)*.6);color:var(--md-sys-color-on-surface);");
     expect(declarationsOf(css, ".poll-admin-card .m3-field--support-above .m3-field-below")).toBe("justify-content:flex-end;");
   });
   for (const phone of ["phone-admin-m3.css", "phone-manage-m3.css"]) it(`${phone} leaves it to the card sheet`, () => {
@@ -1122,6 +1134,19 @@ describe("the message editor's bar, toolbar and text (TWEAK210)", () => {
       expect(declarationsOf(small, ".poll-admin-card .notes-editor-toolbar")).toContain("padding:4px8px");
       expect(declarationsOf(small, ".poll-admin-card .notes-editor-text")).toContain("min-height:24px");
       expect(small).not.toContain(".wizard-notes-edit");
+    });
+  }
+});
+
+// TWEAK07: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the next step's link drawn as the Summary's links (TWEAK07)", () => {
+  for (const [card, phone] of [["admin-card-m3.css", "phone-admin-m3.css"], ["manage-card-m3.css", "phone-manage-m3.css"]]) {
+    it(`${card} and ${phone}`, () => {
+      const link = declarationsOf(read(card), ".poll-admin-card .card-publish-step-link");
+      for (const d of ["color:var(--md-sys-color-on-surface)", "text-decoration:underline", "text-decoration-color:var(--crowdpoll-color-control)",
+        "text-decoration-thickness:2px", "text-underline-offset:3px"]) expect(link, d).toContain(d);
+      for (const state of [":hover", ":focus-visible"]) expect(declarationsOf(read(card), ".poll-admin-card .card-publish-step-link" + state), state).toContain("color:var(--crowdpoll-color-control)");
+      expect(read(phone)).toContain(".poll-admin-card .card-publish-step-link{ font-size:var(--md-sys-typescale-body-small-size); line-height:18px; }");
     });
   }
 });
@@ -1168,7 +1193,8 @@ describe("the regular users' Create New Poll and Copy poll link (TWEAK239)", () 
     expect(copy).toContain("margin:0004px;");
     expect(copy).toContain("margin-top:6px;"); // TWEAK288
     const adminPhone = readFileSync(path.resolve("src/public/phone-admin-m3.css"), "utf8");
-    expect(declarationsOf(adminPhone, ".poll-admin-card .wizard-summary .wizard-summary-copy-link")).toBe(copy);
+    // TWEAK288: the room above it is /manage's only; /admin has it from its 24px summary lines.
+    expect(declarationsOf(adminPhone, ".poll-admin-card .wizard-summary .wizard-summary-copy-link")).toBe(copy.replace(";margin-top:6px;", ""));
     expect(declarationsOf(adminPhone, ".poll-admin-card .wizard-summary-copy-link")).toBe("");
     const card = declarationsOf(readFileSync(path.resolve("src/public/manage-card-m3.css"), "utf8"), ".poll-admin-card .wizard-summary-copy-link");
     expect(card).toContain("display:inline-block;");
@@ -1178,7 +1204,8 @@ describe("the regular users' Create New Poll and Copy poll link (TWEAK239)", () 
 
   it("puts Copy poll link straight after the sharing sentence, before the link preview sentence", () => {
     const js = readFileSync(path.resolve("src/public/manageCard.js"), "utf8");
-    const sharing = js.indexOf('" can vote.");', js.indexOf('part("Anyone you send the link to"'));
+    // TWEAK301: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The sentence's new wording.
+    const sharing = js.indexOf('" can vote in and view your poll.");', js.indexOf('part("Anyone you send the link to"'));
     const copy = js.indexOf('who1.append(" ", copyLinkButton());', sharing);
     const preview = js.indexOf('el("span", "wizard-summary-link-preview-message")', sharing);
     expect(sharing).toBeGreaterThan(-1);
@@ -1224,7 +1251,8 @@ describe("Help icons one icon width further right (TWEAK353)", () => {
     it(sheet, () => {
       const css = read(sheet);
       expect(declarationsOf(css, ".poll-admin-card .wizard-info")).toContain("margin-inline-start:24px");
-      expect(declarationsOf(css, ".poll-admin-card :is(.wizard-question, .wizard-tz) .wizard-info")).toBe("margin-left:28px;");
+      // declarationsOf splits selectors at commas, so this one is matched as written.
+      expect(css).toContain(".poll-admin-card :is(.wizard-question, .wizard-tz) .wizard-info{ margin-left:28px; }");
     });
   }
 });

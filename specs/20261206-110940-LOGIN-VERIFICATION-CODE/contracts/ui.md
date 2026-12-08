@@ -30,6 +30,8 @@ Strings are exact. "Card" is the Log in card (`loginCard.js`) unless stated.
   first in the `.login-send` slot, which gains `has-code` (TWEAK05: the status right-aligned on its first row, then the
   boxes on the left and the button on the right); the new-account hint is hidden;
   the button label becomes **Send again** and stays usable (not settled); the code entry is focused.
+  TWEAK01: from then on the Email address label and the line under the field are `--crowdpoll-green-100-percent`
+  (never the error red), and the "Check your inbox for your code." status is Body Large on every device (TWEAK02; Body Medium before).
 - **C9** Pressing **Send again** sends again with the same handling; the code entry is cleared.
 - **C10** Editing the address while the code entry shows removes it, shows the hint, restores **Send Log in email** and
   clears the status.

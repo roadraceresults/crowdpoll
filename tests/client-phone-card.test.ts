@@ -153,10 +153,10 @@ describe("the compact card in the phone layout", () => {
     expect(view.el.querySelector(".voting-list > .vote-row.is-selected")!.textContent!.trim()).toBe("Choice 2");
   });
 
-  it("opens the maximized view on its voting side from a bar when choices are left out, naming the choice", async () => {
+  it("opens the maximized view on its voting side from a bar when choices are left out, naming no choice (R4)", async () => {
     const view = await mount(poll(12));
     await view.click(".results-list > .result-row");
-    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c1" }]]);
+    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: null }]]); // R4: choices are left out, so the bar names none
   });
 
   it("opens nothing from a bar for a guest", async () => {
@@ -222,14 +222,15 @@ describe("the compact card in the phone layout", () => {
 });
 
 describe("voting in the phone layout", () => {
-  it("flips a card that shows every choice, with 48px rows on its back", async () => {
+  // TWEAK196, TWEAK198: a grid ballot row is PHONE_GRID_VOTE_ROW_HEIGHT (30px), the rows apart by the bar spacing.
+  it("flips a card that shows every choice, with 30px rows on its back", async () => {
     const view = await mount(poll(4));
     await view.click(".result-row");
     expect(view.isFlipped()).toBe(true);
     expect(view.maximizeCalls).toEqual([]);
     expect(view.voteRows()).toHaveLength(4);
-    for (const row of view.voteRows()) expect(row.style.height).toBe("48px");
-    expect(view.el.querySelector<HTMLElement>(".voting-list")!.style.rowGap).toBe("0px");
+    for (const row of view.voteRows()) expect(row.style.height).toBe("30px");
+    expect(view.el.querySelector<HTMLElement>(".voting-list")!.style.rowGap).not.toBe("0px");
     expect(view.faces).toEqual(["vote"]);
   });
 
@@ -237,7 +238,7 @@ describe("voting in the phone layout", () => {
     const view = await mount(poll(12));
     await view.click(".result-row");
     expect(view.isFlipped()).toBe(false);
-    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c1" }]]);
+    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: null }]]); // R4: choices are left out, so the bar names none
   });
 
   it("builds no ballot behind a card that will not flip", async () => {
@@ -264,7 +265,7 @@ describe("voting in the phone layout", () => {
     await home!.settle();
     expect(view.isFlipped()).toBe(false);
     expect(view.voteRows()).toHaveLength(0);
-    expect(view.resultRows()).toHaveLength(4);
+    expect(view.resultRows()).toHaveLength(6); // COMPACT_LIMITS lead 6: the phone grid's six bars
     expect(view.faces).toEqual(["vote", "results"]);
   });
 
@@ -527,7 +528,7 @@ describe("the maximized card in the phone layout", () => {
     await view.click(".results-list .show-all-row");
     expect(view.resultRows()).toHaveLength(10);
     view.card.setMaximized(false);
-    expect(view.resultRows()).toHaveLength(4);
+    expect(view.resultRows()).toHaveLength(6); // COMPACT_LIMITS lead 6: the phone grid's six bars
     view.card.setMaximized(true);
     expect(view.resultRows()).toHaveLength(37);
     expect(view.showAllRow()!.textContent).toBe("Show fewer choices");

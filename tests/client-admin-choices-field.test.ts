@@ -16,8 +16,8 @@ const ADMIN = "admin-choices-field@example.com";
 // TWEAK339: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The label without its colon, the description under it.
 const OFF = "Results order";
 const ON = "Natural order";
-const OFF_SUPPORT = "choices are displayed to the user from most votes to least votes.";
-const ON_SUPPORT = "choices are displayed to the user in the order you entered them above.";
+const OFF_SUPPORT = "choices are displayed to the user with most votes at the top";
+const ON_SUPPORT = "choices are displayed to the user in the order you entered them above";
 let ctx: TestContext;
 let cookie = "";
 let page: BrowserPage | null = null;
@@ -94,7 +94,7 @@ async function stepThree(overrides: Partial<Poll>, voted = false): Promise<Brows
 const orderSwitch = (p: BrowserPage) => {
   const group = wizardCard(p).querySelector<HTMLElement>(".m3-yesno--entered-order");
   if (!group) return null;
-  expect(group.querySelector(".m3-yesno-label")!.textContent).toBe("What order are the Choices displayed on the Poll Card"); // TWEAK333, TWEAK340
+  expect(group.querySelector(".m3-yesno-label")!.textContent).toBe("What order are the Choices displayed on the Poll Card?"); // TWEAK333, TWEAK340
   return group.querySelector<HTMLInputElement>('input[value="yes"]');
 };
 /** The line of the checked radio in the input's Yes / No group. */
@@ -185,11 +185,11 @@ async function typeChoices(p: BrowserPage, text: string) {
 
 describe("U13: the Choices field", () => {
   // TWEAK299: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-  it("opens as a one-line preview of every choice, the preview being the button, with no ... edit and no textarea", async () => {
+  it("opens as a one-line preview of every choice, the preview being the button, with no ... edit and no textarea, and the line-per-choice help under it", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", choices: labels(7) });
     expect(box(p)).toBeNull();
     expect(previewLines(p)).toEqual(labels(7).map((c) => c.label));
-    expect(choicesField(p).querySelector(".m3-field-support")!.textContent).toBe(""); // TWEAK300: no help under the field
+    expect(choicesField(p).querySelector(".m3-field-support")!.textContent).toBe("Enter each Choice on a new line."); // TWEAK16: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. (TWEAK300 had none)
     expect(Array.from(wizardCard(p).querySelectorAll("button")).some((b) => b.textContent === "Paste choices")).toBe(false); // TWEAK300
     expect(wizardCard(p).textContent).not.toContain("Adds choices copied from another app");
     expect(preview(p)!.querySelector(".wizard-notes-edit")).toBeNull();

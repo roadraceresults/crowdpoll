@@ -165,15 +165,20 @@ describe("A poll's whole life (011 quickstart Part 2)", () => {
     expect(res.body.error).toMatch(/not open for voting/i);
   });
 
-  it("G: archiving is offered only from CLOSED, and is terminal", async () => {
+  it("G: archiving is offered only from CLOSED, and can be undone only back to CLOSED (TWEAK19)", async () => {
     const archived = await admin("patch", `/api/admin/polls/${pid}`).send({ pollState: "ARCHIVED" });
     expect(archived.status).toBe(200);
     expect(await state()).toBe("ARCHIVED");
     expect(await publicList()).not.toContain(pid);
     expect((await polls(ctx).findOne({ _id: pid }))!.currentVotes).toHaveLength(1);
 
-    const again = await admin("patch", `/api/admin/polls/${pid}`).send({ pollState: "CLOSED" });
-    expect(again.status).toBe(409);
+    // TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+    const shown = await admin("patch", `/api/admin/polls/${pid}`).send({ pollState: "CLOSED" });
+    expect(shown.status).toBe(200);
+    expect(await state()).toBe("CLOSED");
+    expect((await admin("patch", `/api/admin/polls/${pid}`).send({ pollState: "ARCHIVED" })).status).toBe(200);
+    expect(await state()).toBe("ARCHIVED");
+    expect((await admin("patch", `/api/admin/polls/${pid}`).send({ pollState: "OPEN" })).status).toBe(409);
   });
 
   it("G2: an archived poll offers neither edit nor update, but can be deleted", async () => {

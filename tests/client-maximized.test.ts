@@ -163,12 +163,13 @@ describe("maximizing and restoring", () => {
     page = await open();
     const row = cardByTitle(page, "Alpha").querySelector(".poll-title-row")!;
     const buttons = Array.from(row.children).map((el) => el.className);
-    expect(buttons).toEqual(["poll-title", "share-btn", "bookmark-btn", "maximize-btn", "maximize-hint"]);
+    // TWEAK179: the pencil (hidden unless the poll is the viewer's own) stands before Share.
+    expect(buttons).toEqual(["poll-title", "edit-poll-link", "share-btn", "bookmark-btn", "maximize-btn", "maximize-hint"]);
     const icon = row.querySelector(".maximize-btn")!;
     expect(icon.tagName).toBe("BUTTON");
     expect(icon.getAttribute("aria-label")).toBe("Show Poll Details");
     expect(icon.getAttribute("title")).toBe("Show Poll Details");
-    expect(icon.querySelector("svg")!.getAttribute("stroke")).toBe("currentColor");
+    expect(icon.querySelector("svg.maximize-icon")!.getAttribute("fill")).toBe("currentColor"); // a filled glyph now, in the icon colour
   });
 
   it("shows both the Maximize icon and the Watch control on a Shared With You card", async () => {
@@ -951,8 +952,9 @@ describe("a long maximized ballot repeats its actions under the title", () => {
 
   it("keeps the front's spacing tight: 6px under the notes and the instructions, 8px over the foot, 12px below it", () => {
     const css = readFileSync(path.join(process.cwd(), "src/public/pollCard-m3.css"), "utf8");
-    expect(css).toMatch(/\.card-face \.poll-notes\{\s*position:relative;\s*margin:0 0 6px;/);
-    expect(css).toMatch(/\.card-face \.voting-instruction\{\s*position:relative;\s*margin:0 0 6px;/);
+    // Each rule now opens with its own --notes-line.
+    expect(css).toMatch(/\.card-face \.poll-notes\{[^}]*position:relative;\s*margin:0 0 6px;/);
+    expect(css).toMatch(/\.card-face \.voting-instruction\{[^}]*position:relative;\s*margin:0 0 6px;/);
     expect(css).toContain(".card-front .bar-scroll-wrap{ margin-bottom:8px; }");
     // TWEAK70: the voting face's gap above the Cast row is half its old 16px (12px on phones).
     expect(css).toContain(".card-back .bar-scroll-wrap{ margin-bottom:8px; }");

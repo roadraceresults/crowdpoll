@@ -333,7 +333,7 @@ describe("bar colours and text on every card", () => {
       for (const text of textsOf(row)) expect(text.style.color).toBe("");
       for (const copy of Array.from(row.querySelectorAll(".result-ink-on-fill > *")) as HTMLElement[]) expect(copy.style.color).toBe("");
       const darkFill = barProperty(row, "--bar-fill-dark");
-      expect(contrast(darkFill, "#344534")).toBeGreaterThanOrEqual(3);
+      expect(contrast(darkFill, "#707070")).toBeGreaterThanOrEqual(3); // the Dark card
       expect(contrast(barProperty(row, "--bar-ink-on-fill-dark"), darkFill)).toBeGreaterThanOrEqual(4.5);
       const darkTrack = barProperty(row, "--bar-track-dark");
       const darkInk = barProperty(row, "--bar-ink-dark");

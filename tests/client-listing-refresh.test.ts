@@ -12,7 +12,10 @@ beforeAll(async () => {
   ctx = await startTestContext({
     ENV_MIN_MANUAL_REFRESH_INTERVAL: "1",
     ENV_TRENDING_POLLS_RECOMPUTE_SWEEP_INTERVAL: "2000",
-    ENV_NEWEST_POLLS_RECOMPUTE_SWEEP_INTERVAL: "2000"
+    ENV_NEWEST_POLLS_RECOMPUTE_SWEEP_INTERVAL: "2000",
+    // The first request after start-up measures the start-up's event-loop lag; shedding /api/config for it would
+    // leave the page on the 10 s default max-age. This suite is about the countdown, not shedding.
+    ENV_INSTANCE_MAX_EVENT_LOOP_LAG: "10000"
   });
   await polls(ctx).insertOne(makePoll({ title: "Listed" }));
   await trendingSweep(ctx, ctx.config, ctx.trendingPublisher);

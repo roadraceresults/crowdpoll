@@ -92,7 +92,7 @@ describe("native mode", () => {
     };
     p.window.fetch = ((input: RequestInfo | URL) =>
       String(input).endsWith("/api/auth/request-login-link")
-        ? Promise.resolve(new p.window.Response(JSON.stringify({ message: "Check your inbox" }), { status: 200, headers: { "Content-Type": "application/json" } }))
+        ? Promise.resolve(new Response(JSON.stringify({ message: "Check your inbox" }), { status: 200, headers: { "Content-Type": "application/json" } }))
         : Promise.reject(new Error("unexpected " + String(input)))) as typeof p.window.fetch;
     const input = p.document.getElementById("email") as HTMLInputElement;
     input.value = "reader@example.com";
@@ -262,5 +262,18 @@ describe("the Log in card's subtitle lines (TWEAK226)", () => {
     expect(note).toContain("font-size:var(--md-sys-typescale-body-small-size);");
     const phone = readFileSync(path.join(process.cwd(), "src/public/phone-m3.css"), "utf8");
     expect(phone).toMatch(/\.card-shell-face \.card-shell-subtitle-line,\s*\.card-shell-face \.card-shell-subtitle-note\{/);
+  });
+});
+
+// TWEAK01: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the Log in card's Email address field after a code is sent (TWEAK01)", () => {
+  it("draws the label and line in green, outranking the field-error rule, and the sent status one size up", () => {
+    const css = readFileSync(path.join(process.cwd(), "src/public/card-shell-m3.css"), "utf8");
+    expect(css).toContain("#login-form:has(.login-send.has-code) > label:not(.checkbox){ color:var(--crowdpoll-green-100-percent); }");
+    expect(css).toContain('#login-form:has(.login-send.has-code) input[type="email"],\n#login-form:has(.login-send.has-code) input[type="email"]:focus{ box-shadow:inset 0 -2px 0 var(--crowdpoll-green-100-percent); }');
+    const status = css.match(/#login-form \.login-send\.has-code \.card-shell-status:not\(\.error\)\{([^}]*)\}/)![1];
+    // TWEAK02: Body Large on every device.
+    expect(status).toContain("font-size:var(--md-sys-typescale-body-large-size);");
+    expect(status).toContain("line-height:var(--md-sys-typescale-body-large-line-height);");
   });
 });

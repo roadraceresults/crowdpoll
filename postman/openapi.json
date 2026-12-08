@@ -530,6 +530,10 @@
           "canArchive": {
             "type": "boolean"
           },
+          "canUnhide": {
+            "type": "boolean",
+            "description": "True when pollState is ARCHIVED (Hidden): PATCH pollState CLOSED shows the poll again, its closing date unchanged."
+          },
           "canCopyLink": {
             "type": "boolean",
             "description": "False for an ARCHIVED poll, whose link opens nothing, as a deleted poll's: the card offers no Copy poll link control."

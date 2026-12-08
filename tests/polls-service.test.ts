@@ -301,6 +301,14 @@ describe("capabilitiesFor (012 FR-030/FR-031)", () => {
     }
   });
 
+  // TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  it("offers Un-Hide only on a hidden (ARCHIVED) poll", () => {
+    expect(caps("ARCHIVED").canUnhide).toBe(true);
+    for (const st of ["INITIALIZED", "EDITING", "AWAITING APPROVAL", "REJECTED", "WAITING TO OPEN", "OPEN", "CLOSED"]) {
+      expect(caps(st).canUnhide, st).toBe(false);
+    }
+  });
+
   it("offers Archive only from CLOSED", () => {
     expect(caps("CLOSED").canArchive).toBe(true);
     for (const st of ["INITIALIZED", "EDITING", "AWAITING APPROVAL", "REJECTED", "WAITING TO OPEN", "OPEN", "ARCHIVED"]) {

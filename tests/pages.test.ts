@@ -131,7 +131,7 @@ const ADMIN_PAGES = ["/admin", "/manage"]; // TWEAK200
  * silently stops rendering is not something any server-side test would catch.
  */
 describe("Avatar menu carries Poll Administration (012 FR-052)", () => {
-  it("renders it only when isAdmin is true, between Edit Profile and Logout", async () => {
+  it("renders it only for a user who may create polls, first in the menu, above Edit Profile and Log out", async () => {
     const res = await request(ctx.app).get("/app.js");
     expect(res.status).toBe(200);
     // TWEAK197: the item reads Manage Your Polls.
@@ -142,9 +142,10 @@ describe("Avatar menu carries Poll Administration (012 FR-052)", () => {
     const edit = res.text.indexOf('"Edit Profile"');
     const admin = res.text.indexOf('"Manage Your Polls"');
     const logout = res.text.indexOf('"Log out"'); // TWEAK216
-    expect(edit).toBeGreaterThan(-1);
-    expect(admin).toBeGreaterThan(edit);
-    expect(logout).toBeGreaterThan(admin);
+    // The poll page comes first in the menu, then Edit Profile, and Log out last.
+    expect(admin).toBeGreaterThan(-1);
+    expect(edit).toBeGreaterThan(admin);
+    expect(logout).toBeGreaterThan(edit);
   });
 
   it("is absent rather than disabled when the flag is false", async () => {
@@ -166,7 +167,8 @@ describe("The tabbed home page (017)", () => {
   it("serves the eight tabs in order and the Refresh control, with TRENDING selected and no search box of its own (FIX013)", async () => {
     const res = await request(ctx.app).get("/");
     expect(res.status).toBe(200);
-    const order = ["your-polls", "shared-with-you", "your-votes", "trending", "newest", "watching", "live", "search"];
+    // TWEAK151: the personal tabs in the Your Polls group, Trending and Newest in the Popular group, then Search.
+    const order = ["your-votes", "your-polls", "shared-with-you", "watching", "live", "trending", "newest", "search"];
     const positions = order.map((tab) => res.text.indexOf(`<button class="tab`) >= 0 ? res.text.indexOf(`data-tab="${tab}"`) : -1);
     expect(positions.every((p) => p > 0)).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);

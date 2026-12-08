@@ -280,16 +280,23 @@ describe("COLOR-CONTRAST.md: result colours", () => {
   });
 
   it("draws the Dark colours lightened to 3:1 on the Dark card, where white no longer reaches 4.5:1, so with black text, as on mediumspringgreen", () => {
-    // Light colour → its Dark twin, lightened where it was under 3:1 on the Dark card (#344534); white text, once
+    // Light colour → its Dark twin, lightened where it was under 3:1 on the Dark card (#707070); white text, once
     // listed for these, falls below 4.5:1 on them, so they take black.
     const blackInDark: Record<string, string> = {
-      "#006120": "#00A335", "#EC0606": "#FA4C4C", "#880015": "#FF00D6", "#0808FD": "#338BFF",
-      "#B045B0": "#D35AD3", "#C75000": "#F05F00", "#7B7924": "#5F9E00"
+      "#006120": "#00EB4C", "#EC0606": "#FDB9B9", "#0808FD": "#A8CEFF",
+      "#B045B0": "#EDBAED", "#C75000": "#FFBB8F", "#7B7924": "#89E600"
     };
     for (const [light, dark] of Object.entries(blackInDark)) {
       const drawn = barColorsOf(light).dark;
       expect(drawn.fill.toUpperCase(), light).toBe(dark);
       expect(drawn.inkOnFill.toUpperCase(), light).toBe("#000000");
+    }
+    // On the mid-grey #707070 card a deep twin already stands 3:1 (black 4.24:1), so it is drawn as it is, with white text.
+    const deepInDark: Record<string, string> = { "#880015": "#500010", "#1A539E": "#0A1E58", "#000000": "#000000", "#800080": "#3A0A5A" };
+    for (const [light, dark] of Object.entries(deepInDark)) {
+      const drawn = barColorsOf(light).dark;
+      expect(drawn.fill.toUpperCase(), light).toBe(dark);
+      expect(drawn.inkOnFill.toUpperCase(), light).toBe("#FFFFFF");
     }
     const teal = barColorsOf("#007A7E").dark;
     expect(teal.fill.toUpperCase()).toBe("#02F2A4");
@@ -485,11 +492,11 @@ describe("CrowdPoll green shades", () => {
     expect(rule).toContain("color:var(--crowdpoll-color-on-light-control);");
   });
 
-  it("lifts a Dark card to #344534, with the border, lift edge and result surface that go with it", () => {
-    expect(resolve("--paper-raised", "dark")).toBe("#344534");
-    expect(resolve("--line", "dark")).toBe("#545F55");
-    expect(resolve("--card-lift-edge", "dark")).toBe("#4A90FF");
-    expect(resolve("--card-lift-edge", "light")).toBe("#2178F5");
+  it("lifts a Dark card to #707070, with the border, lift edge and result surface that go with it", () => {
+    expect(resolve("--paper-raised", "dark")).toBe("#707070");
+    expect(resolve("--line", "dark")).toBe("#454E46");
+    expect(resolve("--card-lift-edge", "dark")).toBe("#B5D3FF");
+    expect(resolve("--card-lift-edge", "light")).toBe("#455163");
     // pollCard.js derives the Dark bar fills, tracks and graph lines against the Dark card.
     expect(constantOf("RESULTS_DARK_SURFACE")).toBe(resolve("--paper-raised", "dark"));
   });
@@ -595,7 +602,8 @@ describe("CrowdPoll green shades", () => {
       expect(read(path.join(publicDir, name)), name).not.toMatch(/--moss(-dark)?[:)]/);
     }
     expect(read(path.join(publicDir, "site.css"))).toContain(".btn-header-primary:hover{ background:var(--crowdpoll-green-100-percent); }");
-    expect(read(path.join(publicDir, "tabs.css")).match(/color:var\(--crowdpoll-green-100-percent\);/g)).toHaveLength(2);
+    // The third is the open Tab Bar group button (tweaks 142-250).
+    expect(read(path.join(publicDir, "tabs.css")).match(/color:var\(--crowdpoll-green-100-percent\);/g)).toHaveLength(3);
     const site = read(path.join(publicDir, "site.css"));
     expect(site).toMatch(/\.card-shell-body :focus-visible\{\s*outline:3px solid var\(--crowdpoll-color-control\);/);
     expect(site).toMatch(/\.maximize-btn:focus-visible\{[^}]*outline:3px solid var\(--crowdpoll-color-control\);/);

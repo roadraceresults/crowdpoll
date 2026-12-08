@@ -197,12 +197,13 @@ describe("re-measuring", () => {
     expect(fit(home)).toBe("search-icon");
     await resizeTo(home, 680);
     expect(fit(home)).toBe("search-icon");
-    await resizeTo(home, 700);
+    // The guest header (logo, wordmark, search, menu button, Log in) needs 733px in the model.
+    await resizeTo(home, 740);
     expect(fit(home)).toBeNull();
   });
 
   it("measures the new header after a login or a sign-out", async () => {
-    const home = await open(700);
+    const home = await open(740);
     expect(fit(home)).toBeNull();
     await signInAs(home, MEMBER);
     expect(fit(home)).toBe("search-icon");

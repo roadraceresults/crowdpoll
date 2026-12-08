@@ -81,7 +81,9 @@ describe("landing", () => {
     expect(homeTab(page).hidden).toBe(false);
     expect(page.document.querySelector("#tabBar .tab")!.getAttribute("data-tab")).toBe("home");
     expect(page.cardTitles("home")).toEqual(["Shared and watched", "My own", "Popular"]);
-    expect(reasonOf(homeCard(page, "Shared and watched"))).toBe("You have been invited · Following this poll");
+    // TWEAK87, TWEAK109: each reason is its own item, after an icon bullet; no middle dot in the text.
+    expect(reasonOf(homeCard(page, "Shared and watched"))).toBe("You have been invitedFollowing this poll");
+    expect([...homeCard(page, "Shared and watched").querySelectorAll(".card-front .poll-listed-because .card-foot-item")].map((item) => item.textContent)).toEqual(["You have been invited", "Following this poll"]);
     // TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Your poll follows the count.
     expect(reasonOf(homeCard(page, "My own"))).toBe("");
     expect(homeCard(page, "My own").querySelector(".card-front .poll-totals")!.textContent).toContain("Your poll");
@@ -135,11 +137,12 @@ describe("guests", () => {
     page = await open({ scripts: SCRIPTS });
     const press = (key: string) =>
       page!.document.activeElement!.dispatchEvent(new page!.window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
-    (page.document.getElementById("tab-your-polls") as HTMLElement).focus();
+    // TWEAK151: the keys move over the bar's own items; the Your Polls group button is first for a guest.
+    (page.document.getElementById("tabGroup-yours") as HTMLElement).focus();
     press("ArrowLeft");
     expect(page.document.activeElement!.id).toBe("tab-search");
     press("Home");
-    expect(page.document.activeElement!.id).toBe("tab-your-polls");
+    expect(page.document.activeElement!.id).toBe("tabGroup-yours");
   });
 
   it("hides Home and opens Trending on sign-out, and shows it again on login without leaving the tab", async () => {

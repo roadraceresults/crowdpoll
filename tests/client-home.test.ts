@@ -76,7 +76,7 @@ describe("the home page in a browser", () => {
     await page.settle(50);
     const actions = page.document.getElementById("header-actions")!;
     const buttons = Array.from(actions.querySelectorAll("button"));
-    expect(buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Search", "Log in", "Menu"]);
+    expect(buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Search", "Log in", "Menu", "Close menu"]); // TWEAK161: the menu's own Close menu button
     const search = buttons[0]!;
     expect(search.classList.contains("header-search-tab-btn")).toBe(true);
     // The header draws the tab's magnifier on its own, without the tab icon's disc.
@@ -103,7 +103,8 @@ describe("the home page in a browser", () => {
     });
     const live = page.document.querySelector('.tab[data-tab="live"] .live-bars')!;
     expect(live.querySelectorAll("i").length).toBe(3);
-    expect(page.document.querySelector('.tab[data-tab="your-polls"] svg')!.getAttribute("viewBox")).toBe("0 0 64 64");
+    // TWEAK151: the avatar's 64-unit icon is the Your Polls group button's; Polls You Created has a pencil.
+    expect(page.document.querySelector("#tabGroup-yours svg.tab-icon")!.getAttribute("viewBox")).toBe("0 0 64 64");
   });
 
   it("a guest's page load costs one instance request plus the cached configuration, and renders TRENDING", async () => {
@@ -287,7 +288,7 @@ describe("the Refresh control across the reordered bar (FR-003)", () => {
     expect(page.document.querySelector('.tab[data-tab="trending"]')!.classList.contains("is-active")).toBe(true);
 
     await page.click('.tab[data-tab="live"]');
-    expect(tabs[7]!.getAttribute("data-tab")).toBe("live");
+    expect(tabs[5]!.getAttribute("data-tab")).toBe("live"); // TWEAK151: Live Results is in the Your Polls group
     expect(wrap.getAttribute("data-active")).toBe("live");
   });
 });
@@ -556,7 +557,9 @@ describe("the Search tab in a browser", () => {
     page = await openPage(ctx, "index.html");
     // FIX013: the Search tab, opened without terms, asks for them.
     await page.click('.tab[data-tab="search"]');
-    expect(page.document.querySelector('.tab-panel[data-panel="search"] .tab-empty')!.textContent).toContain("Search CrowdPoll");
+    // TWEAK160: no prompt line; the tab has its own Search CrowdPoll field.
+    expect((page.document.querySelector('.tab-panel[data-panel="search"] .tab-empty') as HTMLElement).hidden).toBe(true);
+    expect(page.document.querySelector('.tab-panel[data-panel="search"] #searchTabBox')!.getAttribute("placeholder")).toBe("Search CrowdPoll");
     await page.submitForm("#siteSearch", { siteSearchBox: "kettle" });
     expect(page.document.querySelector('.tab[data-tab="search"]')!.classList.contains("is-active")).toBe(true);
     // FIX012/FIX013: the words stay, the X shows, and pressing it clears the text only.
@@ -592,7 +595,9 @@ describe("the Search tab in a browser", () => {
     expect(clear.hidden).toBe(true);
     expect(page.document.querySelector('.tab[data-tab="search"]')!.classList.contains("is-active")).toBe(true);
     expect(page.cardTitles("search")).toEqual([]);
-    expect(page.document.querySelector('.tab-panel[data-panel="search"] .tab-empty')!.textContent).toContain("Search CrowdPoll");
+    // TWEAK160: no prompt line; the tab has its own Search CrowdPoll field.
+    expect((page.document.querySelector('.tab-panel[data-panel="search"] .tab-empty') as HTMLElement).hidden).toBe(true);
+    expect(page.document.querySelector('.tab-panel[data-panel="search"] #searchTabBox')!.getAttribute("placeholder")).toBe("Search CrowdPoll");
     await page.settle(1300);
     await page.click("#refreshBtn");
     expect(requestsTo(page, "/api/search/refresh").length).toBe(2);

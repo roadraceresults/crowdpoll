@@ -233,7 +233,8 @@ describe("the result rows' style", () => {
     expect(row).toContain("min-height:64px");
     expect(row).toContain("border-radius:inherit");
     expect(row).toContain("font-size:var(--md-sys-typescale-body-medium-size)");
-    expect(row).toContain("scroll-margin-top:calc(var(--fixed-chrome-height, 0px) + 8px)");
+    // TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Below the fixed head too.
+    expect(row).toContain("scroll-margin-top:calc(var(--fixed-chrome-height, 0px) + var(--admin-head-height, 0px) + 8px)");
     expect(rule(".admin-result-main{")).toContain("flex-direction:column");
   });
 

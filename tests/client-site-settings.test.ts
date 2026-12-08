@@ -230,7 +230,7 @@ describe("the Site Settings card (C3)", () => {
   it("is titled Site Settings, shows the gear and the Color Scheme group, and nothing from Profile", async () => {
     const page = await openSettings(await signIn());
     const doc = page.document;
-    expect(doc.querySelector("h1.question")!.textContent).toBe("Site Settings");
+    expect(doc.querySelector("h1.poll-title")!.textContent).toBe("Site Settings");
     expect(doc.title).toBe("Site Settings");
     expect(doc.querySelector(".card-shell-subtitle svg[aria-hidden='true'][viewBox='0 0 64 64']")).not.toBeNull();
     const group = doc.querySelector('[role="radiogroup"]')!;

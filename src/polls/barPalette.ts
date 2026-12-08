@@ -37,21 +37,21 @@ export const NEGATIVE_COLOR: BarPaletteColor = { name: "red", hex: CROWDPOLL_RED
  * src/public/pollCard.js holds the same list as RESULTS_PALETTE_ENTRIES_DARK; tests/bar-palette.test.ts keeps the two in step.
  */
 export const RESULTS_PALETTE_DARK: readonly BarPaletteColor[] = [
-  { name: "mediumvioletred", hex: "#D900B6" },
+  { name: "maroon", hex: "#500010" },
   { name: "royalblue", hex: "#006EFE" },
-  { name: "blueviolet", hex: "#5353FE" },
+  { name: "midnightblue", hex: "#0A1E58" },
   { name: "deepskyblue", hex: "#00D4FF" },
   { name: "darkturquoise", hex: "#00C1C7" },
   { name: "mediumorchid", hex: "#C434C4" },
-  { name: "darkgray", hex: "#9E9E9E" },
+  { name: "black", hex: "#000000" },
   { name: "gainsboro", hex: "#E0E0E0" },
   { name: "yellow", hex: "#FFF500" },
   { name: "mediumspringgreen", hex: "#02F2A4" },
   { name: "olivedrab", hex: "#4F8400" },
   { name: "chocolate", hex: "#C84F00" },
   { name: "gold", hex: "#FFD201" },
-  { name: "plum", hex: "#C8A8FF" },
-  { name: "hotpink", hex: "#FF82C8" }
+  { name: "indigo", hex: "#3A0A5A" },
+  { name: "hotpink", hex: "#FF5FA0" }
 ];
 
 /** The Yes and No colours for DARK MODE (SEMANTIC_AFFIRMATIVE_COLOR_DARK and SEMANTIC_NEGATIVE_COLOR_DARK in pollCard.js). */
