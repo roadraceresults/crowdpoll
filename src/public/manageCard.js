@@ -66,6 +66,20 @@
   }
 
   // The Not Saved page dialog: Keep editing, Escape and the scrim answer false.
+  // The snackbar: one per page, at the bottom of the screen (Material 3); the list uses it too.
+  function snackbar(message) {
+    let bar = document.querySelector(".m3-snackbar");
+    if (!bar) {
+      bar = el("div", "m3-snackbar");
+      bar.setAttribute("role", "status");
+      document.body.appendChild(bar);
+    }
+    bar.textContent = message;
+    bar.classList.add("is-shown");
+    clearTimeout(bar._hideTimer);
+    bar._hideTimer = setTimeout(() => bar.classList.remove("is-shown"), 3000);
+  }
+
   function askToDiscard() {
     return window.DiscardDialog.ask({
       headline: DISCARD_HEADLINE,
@@ -273,12 +287,10 @@
   // "Go Live" says so; the checks are a card's nextPublishStep, on the stored poll.
   function readyToGoLive(poll) {
     const title = poll.title || "";
-    if (title.trim() === "" || /^New Poll d{4}-d{2}-d{2} d{2}:d{2}(:d{2})?$/.test(title)) return false;
-    let text = [...(poll.choices || [])].sort((a, b) => a.position - b.position).map((c) => c.label).join("
-");
+    if (title.trim() === "" || /^New Poll \d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(title)) return false;
+    let text = [...(poll.choices || [])].sort((a, b) => a.position - b.position).map((c) => c.label).join("\n");
     if (holdsOnlyDefaultChoices(text)) text = "";
-    if (text.split("
-").filter((l) => l.trim() !== "").length < runtime.minChoices) return false;
+    if (text.split("\n").filter((l) => l.trim() !== "").length < runtime.minChoices) return false;
     if (firstDuplicateChoice(text)) return false;
     const start = poll.startAt ? new Date(poll.startAt) : null;
     const end = poll.endAt ? new Date(poll.endAt) : null;
@@ -914,20 +926,6 @@
       return false;
     }
 
-    // The snackbar: one per page, at the bottom of the screen (Material 3).
-    function snackbar(message) {
-      let bar = document.querySelector(".m3-snackbar");
-      if (!bar) {
-        bar = el("div", "m3-snackbar");
-        bar.setAttribute("role", "status");
-        document.body.appendChild(bar);
-      }
-      bar.textContent = message;
-      bar.classList.add("is-shown");
-      clearTimeout(bar._hideTimer);
-      bar._hideTimer = setTimeout(() => bar.classList.remove("is-shown"), 3000);
-    }
-
     // ── Settings Summary ──
     // A part is tappable only once its step has been answered (Next pressed on it).
     // A tappable part is inline text with a button's role: a real <button> is an
@@ -1002,6 +1000,7 @@
       const brief = part === summaryPart && isPhoneLayout();
       if (title) {
         const heading = el("p", "poll-title wizard-summary-title");
+        heading.id = "card-title-" + current.pid; // names the phone dialog that shows this card (cardDialog.js)
         heading.appendChild(brief ? plainPart(title) : part(title, 2, "title"));
         section.appendChild(heading);
       }
@@ -1056,13 +1055,15 @@
         messageLine.classList.add("wizard-summary-invitation-message");
         messageLine.append(invitationMessagePart(s, part), ".");
       }
-      if (who === "public" && s.answered.has(2) && s.keywords.length) {
+      // TWEAK02: See specs/20261207-140613-POLL-CARD-MODAL for details. Each line shows whenever its setting has
+      // something to say, whether or not its step has been answered.
+      if (who === "public" && s.keywords.length) {
         const keywordsLine = line();
         keywordsLine.classList.add("wizard-summary-keywords");
         keywordsLine.append("It can be found by searching for ", plainPart(s.keywords.join(", ")), "."); // TWEAK322: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Not a link: no field to open
       }
-      // The choices themselves, once Step 3 is answered.
-      if (s.answered.has(3) && choiceLines(s).length) {
+      // The choices themselves.
+      if (choiceLines(s).length) {
         const choicesLine = line();
         choicesLine.classList.add("wizard-summary-choices");
         // The summary names five choices at most and counts the rest, at rest and in the
@@ -1074,38 +1075,31 @@
         if (more) choicesLine.append("... (" + more + (more === 1 ? " more choice)" : " more choices)"));
         choicesLine.append(".");
       }
-      if (s.answered.has(3)) {
-        if (who !== "public") {
-          const addLine = line();
-          addLine.classList.add("wizard-summary-add-choices");
-          // TWEAK298: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Said only when voters may add choices.
-          if (s.addChoices) addLine.append(part("Voters may add choices.", 3, "votersAddChoices"));
-          else addLine.remove();
-        }
-        if (s.enteredOrder) {
-          const orderLine = line();
-          orderLine.classList.add("wizard-summary-entered-order");
-          orderLine.append(part("Choices are shown in the order entered.", 3, "choicesInEnteredOrder"));
-        }
+      if (who !== "public") {
+        const addLine = line();
+        addLine.classList.add("wizard-summary-add-choices");
+        // TWEAK298: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Said only when voters may add choices.
+        if (s.addChoices) addLine.append(part("Voters may add choices.", 3, "votersAddChoices"));
+        else addLine.remove();
       }
-      if (s.answered.has(4)) buildColorsSummaryLine(s, line, part);
-      // How to vote, once Step 5 is answered.
-      if (s.answered.has(5)) {
-        const howLine = line();
-        howLine.classList.add("wizard-summary-how");
-        howLine.append("Each voter selects ", part(howPhrase(howPlan(s)), 5, "choiceMode"), ", and ",
-          part(s.mutable ? "can change their vote" : "their vote is final", 5, "voteMutability"), ".");
+      if (s.enteredOrder) {
+        const orderLine = line();
+        orderLine.classList.add("wizard-summary-entered-order");
+        orderLine.append(part("Choices are shown in the order entered.", 3, "choicesInEnteredOrder"));
       }
-      // When to vote, once Step 6 is answered (its first change).
-      if (s.answered.has(6)) {
-        const whenLine = line();
-        whenLine.classList.add("wizard-summary-when");
-        // The opening phrase is the start's part, the closing phrase the end's.
-        for (const [lead, text, field] of whenPhrases(s.state || "INITIALIZED", startDate(s), endDate(s))) {
-          whenLine.append(lead, part(text, 6, field));
-        }
-        whenLine.append(".");
+      buildColorsSummaryLine(s, line, part);
+      // How to vote.
+      const howLine = line();
+      howLine.classList.add("wizard-summary-how");
+      howLine.append("Each voter selects ", part(howPhrase(howPlan(s)), 5, "choiceMode"), ", and ",
+        part(s.mutable ? "can change their vote" : "their vote is final", 5, "voteMutability"), ".");
+      // When to vote. The opening phrase is the start's part, the closing phrase the end's.
+      const whenLine = line();
+      whenLine.classList.add("wizard-summary-when");
+      for (const [lead, text, field] of whenPhrases(s.state || "INITIALIZED", startDate(s), endDate(s))) {
+        whenLine.append(lead, part(text, 6, field));
       }
+      whenLine.append(".");
       return section;
     }
 
@@ -1153,7 +1147,7 @@
       if (existing) {
         const note = card.querySelector(".wizard-review-note");
         const needed = reviewNeeded();
-        const fresh = card.querySelector(".wizard-footer:not(.wizard-footer--top)");
+        const fresh = card.querySelector(".wizard-footer");
         if (needed && !note && fresh) fresh.before(reviewNote());
         else if (!needed && note) note.remove();
       }
@@ -1186,24 +1180,31 @@
 
     // ── Named Circles ──
     // TWEAK331: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Every circle but the current one opens its step, in any order.
-    // Visited steps are a filled check, unvisited steps an outlined number,
-    // and the current step an outlined number with a thick accent ring. Every short
-    // name sits above its circle.
+    // A complete step is a filled check, an incomplete one an outlined number, and the current step an outlined number
+    // with a thick accent ring; all of them in the control colour. Every short name sits above its circle.
+    // A step is complete when its answers would let the poll go live, whether or not it was visited.
+    function stepComplete(n) {
+      if (n === 2) return titleIsSet();
+      if (n === 3) return choicesProblem() === "" && duplicateMessage() === "";
+      if (n === 6) return scheduleProblem() === "";
+      return true;
+    }
+
     function buildCircles() {
       const nav = el("ol", "wizard-steps");
       nav.setAttribute("aria-label", "Steps");
       for (const st of WIZARD_STEPS) {
         const li = el("li", "wizard-step");
         const isCurrent = st.n === wizard.step;
-        const isVisited = wizard.visited.has(st.n);
-        li.classList.add(isCurrent ? "is-current" : isVisited ? "is-visited" : "is-unvisited");
+        const isComplete = !isCurrent && stepComplete(st.n);
+        li.classList.add(isCurrent ? "is-current" : isComplete ? "is-complete" : "is-incomplete");
         const btn = el("button", "wizard-step-btn");
         btn.type = "button";
         btn.setAttribute("aria-label", "Step " + st.n + ", " + st.name +
-          (isCurrent ? " (current)" : isVisited ? " (visited)" : " (not yet visited)"));
+          (isCurrent ? " (current)" : isComplete ? " (complete)" : " (not complete)"));
         if (isCurrent) btn.setAttribute("aria-current", "step");
         const label = el("span", "wizard-step-label", st.short);
-        const circle = el("span", "wizard-step-circle", isVisited && !isCurrent ? "✓" : String(st.n));
+        const circle = el("span", "wizard-step-circle", isComplete ? "✓" : String(st.n));
         circle.setAttribute("aria-hidden", "true");
         label.setAttribute("aria-hidden", "true");
         btn.append(label, circle);
@@ -2363,13 +2364,6 @@
       return footer;
     }
 
-    // The footer's buttons are also above the step circles, since the step can be taller
-    // than the screen (TWEAK44: the phone layout; TWEAK325: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. every device).
-    function buildTopFooter() {
-      const footer = buildFooter();
-      footer.classList.add("wizard-footer--top");
-      return footer;
-    }
 
     // /publish sends every saved poll back to screening, with or without votes, so
     // the card says so first.
@@ -2395,8 +2389,9 @@
         document.activeElement.closest(".poll-admin-card") === card;
       const listed = !existing && showsInvitees();
       // Editing an existing poll shows no summary: the banner sits over the step circles, at every width.
-      card.replaceChildren(status, ...(existing ? [] : [buildSummary()]), buildTopFooter(), buildCircles(), buildStepPanel(),
-        ...(existing && reviewNeeded() ? [reviewNote()] : []), buildFooter(), ...(listed ? [inviteesPanel()] : []));
+      // One button row, last; in the phone dialog it stays pinned to the bottom edge (card-dialog-m3.css).
+      card.replaceChildren(status, ...(existing ? [] : [buildSummary()]), buildCircles(), buildStepPanel(),
+        ...(listed ? [inviteesPanel()] : []), ...(existing && reviewNeeded() ? [reviewNote()] : []), buildFooter());
       if (listed && invitees.data === null) loadInvitees();
       if (focusedStep) {
         const target = card.querySelector(".m3-radio:checked:not(:disabled)") ||
@@ -2716,9 +2711,30 @@
         event.stopPropagation();
         deps.onMenuToggle(trigger, menu);
       });
-      icons.append(trigger, menu);
+      icons.append(trigger, menu, closeX());
       header.appendChild(icons);
       return header;
+    }
+
+    // TWEAK01: See specs/20261207-140613-POLL-CARD-MODAL for details.
+    function closeX() {
+      const btn = el("button", "card-close");
+      btn.type = "button";
+      btn.title = "Close";
+      btn.setAttribute("aria-label", "Close poll: " + current.title);
+      btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      btn.addEventListener("click", () => deps.onClose(current));
+      return btn;
+    }
+
+    function closeFooter() {
+      const footer = el("div", "card-readonly-footer");
+      const btn = el("button", "btn-header-ghost card-close-btn", "Close");
+      btn.type = "button";
+      btn.setAttribute("aria-label", "Close poll: " + current.title);
+      btn.addEventListener("click", () => deps.onClose(current));
+      footer.appendChild(btn);
+      return footer;
     }
 
     // The editor opens from the Summary Text while the poll can be edited or
@@ -2808,7 +2824,7 @@
                   dates,
                   ...(phone && !showsInvitees() ? [] : [readOnlyPanel("card-counts-panel", counts)]),
                   ...(showsInvitees() ? [inviteesPanel()] : []));
-      card.replaceChildren(status, buildReadOnlyHeader(now), body);
+      card.replaceChildren(status, buildReadOnlyHeader(now), body, closeFooter());
       if (focused && focused.isConnected) {
         focused.focus({ preventScroll: true });
         if (selection) focused.setSelectionRange(selection[0], selection[1]);
@@ -3401,5 +3417,5 @@
     };
   }
 
-  window.AdminCard = { create, setRuntimeConfig, sanitizeChoicesText, runtime, showInfo, stateWords, rowStateWords };
+  window.AdminCard = { create, setRuntimeConfig, sanitizeChoicesText, runtime, showInfo, stateWords, rowStateWords, snackbar };
 })();

@@ -182,7 +182,7 @@ describe("the Create Account step (C12)", () => {
     expect(page.document.getElementById("login-form")!.hidden).toBe(true);
     const terms = page.document.querySelector(".code-entry-step-box #terms") as HTMLInputElement;
     const create = page.document.querySelector(".code-entry-step-action button") as HTMLButtonElement;
-    expect(create.textContent).toBe("Create account");
+    expect(create.textContent).toBe("Create account"); // TWEAK296
     expect(create.disabled).toBe(true);
     terms.click();
     expect(create.disabled).toBe(false);

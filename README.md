@@ -321,10 +321,24 @@ delivery network.
   list keeps itself current without opening, closing or moving anything. While you edit a poll, the rows, the view
   tabs, **Search** and **Clear** are held ("Finish editing the open poll first") until you save or cancel. The
   edited poll's own row is Cancel: clicking it ends the edit (asking first if you changed something) and closes it.
+- **On a phone** — on `/manage` and `/admin`, a tapped row's card opens over the page, just under the site header,
+  which stays visible and usable; the rest of the page is dimmed and does not scroll. The card keeps its usual width,
+  is as tall as its content, grows when a step needs more room (never shrinking while it is open) and scrolls inside
+  itself past the bottom of the screen, with **Cancel**, **Save** and **Go Live** kept at its bottom edge. It closes on
+  **Save**, **Go Live**, **Cancel**, a confirmed delete, **Duplicate This Poll** (the copy's row is then brought into
+  view), archiving or hiding it from its menu, a tap on the dimmed page, **Escape** or the phone's Back. While you edit
+  with unsaved changes, each of the last three asks "Discard changes?" first. After a save or Go Live, the poll's row is
+  shown and the server's message appears in a snackbar; the state buttons (**Start voting**, **End voting**, **Hide
+  poll**) and **Re-attempt screening** leave the card open with its new state. **Create new poll** and a `?PID=` link
+  open the card the same way, and a list of one poll does not open its card by itself. Turning the phone or widening
+  the window past 640 px moves an open card to its row, and back, with your changes kept.
 - **View Poll** — a round button at the left of a row opens the poll itself (`/?PID=…`), as a voter sees it. It
   shows only on a poll you can open from its link, so never on a poll that has not been published.
 - **Create new poll** opens the new poll's card, in its row of the Newest view, as a six-step wizard: Who can
-  vote, Title & Tags, Choices, View, How to vote, and When to vote; its numbered circles open the steps in any order. **Save** keeps your answers so you can
+  vote, Title & Tags, Choices, View, How to vote, and When to vote; its numbered circles, all in the button colour, open
+  the steps in any order, and a check mark replaces the number of each step whose answers are complete (a title, at
+  least two different choices, and dates that work), whether or not you have visited it. **Cancel**, **Save** and
+  **Go Live** are in one row at the bottom of the card. **Save** keeps your answers so you can
   finish later; **Go Live** (Publish), available once the poll is complete (its title names what is missing),
   sends the poll to be reviewed. New polls are public and let voters change their vote unless
   you choose otherwise.

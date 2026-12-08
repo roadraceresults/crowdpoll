@@ -107,8 +107,20 @@
   async function actDuplicate(poll) {
     selectItem();
     const res = await fetch("/api/admin/polls/" + encodeURIComponent(poll.pid) + "/duplicate", { method: "POST" });
-    if (res.ok) loadList();
-    else reportOnCard(poll, "Could not duplicate this poll.");
+    if (!res.ok) {
+      reportOnCard(poll, "Could not duplicate this poll.");
+      return;
+    }
+    if (!dialogShows(poll.pid)) {
+      loadList();
+      return;
+    }
+    // On a phone the dialog closes and the copy's row, when the list being shown holds it, comes into view.
+    const { pid } = await res.json().catch(() => ({}));
+    closeResult();
+    await loadList();
+    const copy = pid ? resultRows.get(pid) : null;
+    if (copy) copy.button.scrollIntoView({ block: "nearest" });
   }
 
   // The card copies the link itself (adminCard.js copyPollLink); this only closes the menu.
@@ -173,8 +185,13 @@
     }
     if (!(await askToDeletePoll(poll))) return;
     const res = await fetch("/api/admin/polls/" + encodeURIComponent(poll.pid), { method: "DELETE" });
-    if (res.ok) loadList();
-    else reportOnCard(poll, "Could not delete this poll.");
+    if (!res.ok) {
+      reportOnCard(poll, "Could not delete this poll.");
+      return;
+    }
+    if (openPid === poll.pid) closeResult();
+    await loadList();
+    window.AdminCard.snackbar("Poll deleted.");
   }
 
   // TWEAK209: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Archiving is confirmed in the same
@@ -197,10 +214,11 @@
   async function actArchive(poll) {
     selectItem();
     if (!(await askToArchivePoll(poll))) return;
-    await changeState(poll, "ARCHIVED");
+    await changeState(poll, "ARCHIVED", null, { closeCard: true });
   }
 
-  async function changeState(poll, target, button) {
+  // `closeCard`: the phone dialog showing the poll closes once the change is made (the actions menu's archive).
+  async function changeState(poll, target, button, { closeCard = false } = {}) {
     if (target === "ARCHIVED" && button && !(await askToArchivePoll(poll))) return; // TWEAK209
     if (button) button.disabled = true;
     const res = await fetch("/api/admin/polls/" + encodeURIComponent(poll.pid), {
@@ -209,6 +227,7 @@
       body: JSON.stringify({ pollState: target, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone })
     });
     if (res.ok) {
+      if (closeCard && dialogShows(poll.pid)) closeResult();
       loadList();
       return;
     }
@@ -251,7 +270,7 @@
       refreshCreateButton();
       redrawIdleCards();
     },
-    refresh: (options) => loadList(options),
+    refresh: finishCard,
     onDuplicate: actDuplicate,
     onCopyLink: actCopyLink,
     onRescreen: actRescreen,
@@ -259,8 +278,27 @@
     onArchive: actArchive,
     onState: (poll, target, button) => changeState(poll, target, button),
     onMenuToggle: toggleMenu,
+    onClose: (poll) => closeFromCard(poll.pid), // TWEAK01: See specs/20261207-140613-POLL-CARD-MODAL for details.
     onStepChange: rowToTop // TWEAK295: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   };
+
+  // Save, Go Live and Cancel end here. On a phone the dialog closes, and the poll's row is brought into view and
+  // focused, with the server's message in the snackbar; elsewhere the card stays open with the message on it.
+  async function finishCard(options = {}) {
+    const pid = options.focusPid;
+    if (!pid || !dialogShows(pid)) {
+      await loadList(options);
+      return;
+    }
+    closeResult();
+    await loadList();
+    const result = resultRows.get(pid);
+    if (result && result.button.isConnected) {
+      result.button.scrollIntoView({ block: "nearest" });
+      result.button.focus({ preventScroll: true });
+    }
+    if (options.message) window.AdminCard.snackbar(options.message);
+  }
 
   function redrawIdleCards() {
     for (const controller of controllers.values()) {
@@ -404,6 +442,8 @@
     }
     paintOpenLink(result);
     holdResult(result, editingPid !== null);
+    if (onPhone()) result.button.setAttribute("aria-haspopup", "dialog");
+    else result.button.removeAttribute("aria-haspopup");
   }
 
   function resultCells(className, names, cells) {
@@ -445,11 +485,75 @@
     return result;
   }
 
+  /* On a phone the open card is shown in a dialog under the header (cardDialog.js) instead of its row's panel. */
+  const phoneQuery = typeof window.matchMedia === "function" ? window.matchMedia("(max-width: 640px)") : null;
+
+  function onPhone() {
+    return Boolean(window.CardDialog && phoneQuery && phoneQuery.matches);
+  }
+
+  function dialogShows(pid) {
+    const controller = controllers.get(pid);
+    return Boolean(controller && window.CardDialog && window.CardDialog.shows(controller.element));
+  }
+
+  // A tap outside the dialog, Escape or Back: an open actions menu closes alone; a card being edited cancels as its
+  // Cancel does (asking first when there are changes, then closing through finishCard); any other card closes.
+  async function dismissOpenCard() {
+    if (openMenu) {
+      closeMenu();
+      return;
+    }
+    const controller = openPid === null ? null : controllers.get(openPid);
+    if (controller && controller.isEditing()) {
+      await controller.requestCancel();
+      return;
+    }
+    closeResult();
+  }
+
+  function showInPanel(result, controller) {
+    result.panel.appendChild(controller.element);
+    result.panel.hidden = false;
+    result.button.setAttribute("aria-expanded", "true");
+    result.element.classList.add("admin-result--open");
+  }
+
+  function showInDialog(result, controller) {
+    result.panel.hidden = true;
+    result.button.removeAttribute("aria-expanded");
+    result.element.classList.add("admin-result--open");
+    window.CardDialog.open(controller.element, {
+      pid: result.poll.pid,
+      labelledBy: "card-title-" + result.poll.pid,
+      label: resultTitle(result.poll),
+      returnFocus: result.button,
+      onDismiss: dismissOpenCard
+    });
+  }
+
+  // Crossing the phone width moves an open card between the dialog and its row's panel, as it is (face, step, edits).
+  function followPhoneWidth() {
+    for (const result of resultRows.values()) paintResult(result);
+    if (openPid === null) return;
+    const result = resultRows.get(openPid);
+    const controller = controllers.get(openPid);
+    if (!result || !controller) return;
+    if (onPhone()) {
+      if (!dialogShows(openPid)) showInDialog(result, controller);
+    } else if (dialogShows(openPid)) {
+      window.CardDialog.close();
+      showInPanel(result, controller);
+    }
+  }
+
   function closeResult() {
     if (openPid === null) return;
     const controller = controllers.get(openPid);
     if (controller) {
+      const inDialog = dialogShows(openPid);
       controller.element.remove();
+      if (inDialog) window.CardDialog.close();
       if (!controller.hasSavedProgress()) controllers.delete(openPid);
     }
     const result = resultRows.get(openPid);
@@ -459,6 +563,14 @@
       result.element.classList.remove("admin-result--open");
     }
     openPid = null;
+  }
+
+  function closeFromCard(pid) {
+    closeMenu();
+    if (openPid !== pid) return;
+    closeResult();
+    const result = resultRows.get(pid);
+    if (result && result.button.isConnected) result.button.focus({ preventScroll: true });
   }
 
   function openResult(pid) {
@@ -471,11 +583,9 @@
       controller.poll = result.poll;
       controllers.set(pid, controller);
     }
-    result.panel.appendChild(controller.element);
-    result.panel.hidden = false;
-    result.button.setAttribute("aria-expanded", "true");
-    result.element.classList.add("admin-result--open");
     openPid = pid;
+    if (onPhone()) showInDialog(result, controller);
+    else showInPanel(result, controller);
   }
 
   // TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The fixed head's height, which the rows'
@@ -491,6 +601,7 @@
   // TWEAK295: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The editing poll's row back at the top, under the
   // page's head (its scroll margin), as when its editing started.
   function rowToTop(pid) {
+    if (window.CardDialog && window.CardDialog.isOpen()) return; // the row is behind the dialog
     const result = resultRows.get(pid);
     if (!result) return;
     const row = result.button;
@@ -540,6 +651,7 @@
       return;
     }
     openResult(pid);
+    if (dialogShows(pid)) return;
     const row = resultRows.get(pid).button;
     makeRoomFor(window.scrollY + row.getBoundingClientRect().top - (parseFloat(getComputedStyle(row).scrollMarginTop) || 0));
     // TWEAK243: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. As on /manage (TWEAK242), a row opened by a click
@@ -786,7 +898,7 @@
     if (fresh && editingPid === null) closeResult();
     syncChildren(container, resultElements(container, polls));
     dropControllers(new Set(openPid === null ? [] : [openPid]));
-    if (fresh && editingPid === null && polls.length === 1) openResult(polls[0].pid);
+    if (fresh && editingPid === null && polls.length === 1 && !onPhone()) openResult(polls[0].pid);
 
     if (focusPid) {
       const controller = controllers.get(focusPid);
@@ -878,7 +990,7 @@
     const result = resultRows.get(linkedPid);
     if (!result) return;
     openResult(linkedPid);
-    revealRow(result.button);
+    if (!dialogShows(linkedPid)) revealRow(result.button);
     const controller = controllers.get(linkedPid);
     if (linkedEdit && editingPid === null && controller) void controller.openWizard();
   }
@@ -895,6 +1007,7 @@
     await loadList({ fresh: true });
     if (linkedPid) openLinkedPoll();
     guardNavigation();
+    phoneQuery?.addEventListener?.("change", followPhoneWidth);
     startAutoRefresh(intervalMs);
     document.getElementById("adminTabBar")?.addEventListener("click", (event) => {
       const btn = event.target.closest(".tab");
@@ -935,7 +1048,7 @@
       const result = resultRows.get(pid);
       if (!result) return;
       openResult(pid);
-      revealRow(result.button);
+      if (!dialogShows(pid)) revealRow(result.button);
       controllers.get(pid).openWizard();
     });
   });

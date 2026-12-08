@@ -6,17 +6,18 @@ The full description, every earlier feature's decisions and the settings table a
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/20261206-110940-LOGIN-VERIFICATION-CODE/plan.md` (research R1–R14, `data-model.md` — the verification code row,
-no migration; the contracts `contracts/api.md` A1–A5, `ui.md` C1–C19, `email.md` E1–E3 and the quickstart live alongside it).
-The requirements report is `requirements/20261206-110940-login-verification-code/requirements-report.md`: 16 findings, all
-resolved. Built on `origin/voting2` (R1).
+`specs/20261207-140613-POLL-CARD-MODAL/plan.md` (research R1–R16, `data-model.md` — page state only, no server change;
+the contract `contracts/ui.md` C1–C14 and the quickstart live alongside it).
+The requirements report is `requirements/20261207-140613-poll-card-modal/requirements-report.md`: 15 findings, all
+resolved. Built on `origin/voting2` (tweaks up to 355), merged at `8a56329`.
 Decisions that are easy to get wrong:
-- **A code row is keyed by the browser**, `login-code:<hashToken(signin_binding)>`, and its value starts `{"loginCode":`,
-  never `{"email":`, or `supersedeLoginLinks` deletes it (R3).
-- **Code and link share a fate through `linkId`**: a code is valid only while its link row exists; a correct code finishes
-  through `mintLoginToken` + `completeSignIn`, which supersedes the link (R4, R8).
-- **A new-account code is not used up by the Create Account step**, only by account creation (R9).
-- **Codes are never logged, put in a URL, subject or preheader**; stored as an HMAC with the auth secret (R6).
+- **The phone card dialog is hand-built, never `<dialog>`/`showModal()`**: the header must stay usable; the dialog and
+  scrim sit at `z-index: 40` after `.tab-bar-wrap`, under the header (41) (R2, R3).
+- **Its height only grows while open**: `min(var(--card-dialog-grown), 100dvh − header)`; the grown value resets on
+  each open (R4).
+- **Closing after Save / Go Live / Cancel hooks onto the card's `deps.refresh`**, not the card's save code (R9).
+- **Step ✓ means "complete", not "visited"**: `stepComplete(n)` reuses `titleIsSet`, `choicesProblem`,
+  `duplicateMessage`, `scheduleProblem`; `wizard.visited` stays for its other readers (R13).
 <!-- SPECKIT END -->
 
 ## Project Overview

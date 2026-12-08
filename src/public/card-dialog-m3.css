@@ -1,0 +1,45 @@
+/* A poll card shown over the page below the site header, on phones (cardDialog.js).
+   Pattern: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
+   Scrim: https://m3.material.io/components/dialogs/specs (the scrim of tabs-modal-m3.css).
+   The header (z-index 41) stays above both and stays usable; the Tab Bar comes earlier in the page, so the
+   scrim covers it at the same z-index. */
+.card-dialog-scrim{
+  position:fixed;
+  top:var(--fixed-chrome-height-header);
+  left:0;
+  right:0;
+  bottom:0;
+  z-index:40;
+  background:color-mix(in srgb, var(--md-sys-color-scrim) 32%, transparent);
+}
+
+/* Its height is the tallest the card has been since it opened, so it grows with a taller step and never shrinks,
+   up to the bottom of the screen; past that the card scrolls inside it. Before the first measure the height is
+   auto, capped the same way. A pull down at its top passes on to the browser, so pull-to-refresh still works
+   (TWEAK03: See specs/20261207-140613-POLL-CARD-MODAL for details). */
+.card-dialog{
+  position:fixed;
+  top:var(--fixed-chrome-height-header);
+  left:0;
+  right:0;
+  z-index:40;
+  box-sizing:border-box;
+  overflow-y:auto;
+  height:min(var(--card-dialog-grown), calc(100dvh - var(--fixed-chrome-height-header)));
+  max-height:calc(100dvh - var(--fixed-chrome-height-header));
+}
+.card-dialog > .poll-admin-card{ margin:0; }
+
+/* The button row stays at the dialog's bottom edge while the steps above it scroll; it reaches over the card's
+   bottom padding (20px on phones, phone-m3.css) so nothing shows under it. The card in the selector outweighs the
+   phone sheets' own footer padding. */
+.card-dialog .poll-admin-card .wizard-footer{
+  position:sticky;
+  bottom:0;
+  z-index:1;
+  margin-bottom:-20px;
+  padding-block:12px 20px;
+  background:var(--paper-raised);
+}
+
+html.card-dialog-open{ overflow:hidden; }

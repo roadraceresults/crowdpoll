@@ -191,7 +191,7 @@
     var group = el("div", "card-shell-action code-entry-step-action");
     var button = el("button", "btn-primary btn-vote");
     button.type = "button";
-    button.textContent = "Create account"; // TWEAK296: sentence case
+    button.textContent = "Create account"; // TWEAK296: sentence case, as the Create Account card's button
     var status = el("p", "card-shell-status");
     status.setAttribute("role", "status");
     group.append(button, status);

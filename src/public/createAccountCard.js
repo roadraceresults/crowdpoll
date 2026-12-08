@@ -140,7 +140,7 @@
   }
 
   /* C15: the Create Account button's label, restored from here when the code entry goes. */
-  var CREATE_LABEL = "Create account"; // TWEAK296: sentence case
+  var CREATE_LABEL = "Create account"; // TWEAK296: the button is in sentence case; the card and page title stay "Create Account".
   var SEND_AGAIN_LABEL = "Send again";
   var CODE_SENT = "Check your inbox for your code.";
 
@@ -252,7 +252,7 @@
     }
 
     var action;
-    action = card.addAction(CREATE_LABEL, function (status) {
+    action = card.addAction(CREATE_LABEL, function (status) { // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       return termsVersion.then(function (version) {
         var body = window.CardShell.withSharedLink({ email: input.value, acceptedTerms: terms.checked, termsVersion: version, homepage: homepage.value });
         return fetch("/api/auth/create-account", {

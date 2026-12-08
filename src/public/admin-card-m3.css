@@ -251,10 +251,9 @@
 }
 
 /* ---------- 4. Named Circles ----------
-   Material 3 has no stepper; the circles take the roles. Current: a
-   primary ring and a bold primary name. Visited: a filled primary circle with
-   an on-primary check. Not yet visited: an outline-variant ring, its number
-   and name in on-surface, never greyed out (TWEAK03). */
+   Material 3 has no stepper; the circles take the roles, all in the control colour, as every step can be opened.
+   Current: a thick ring and a bold name. Complete: a filled circle with an on-control check. Not complete: a
+   ring with its number. */
 .poll-admin-card .wizard-steps::before{ background:var(--md-sys-color-outline-variant); }
 .poll-admin-card .wizard-step-btn{
   border:0;
@@ -263,7 +262,6 @@
   color:var(--md-sys-color-on-surface);
   cursor:pointer;
 }
-.poll-admin-card .wizard-step-btn:disabled{ cursor:default; }
 .poll-admin-card .wizard-step-label{
   font-size:var(--md-sys-typescale-label-small-size);
   font-weight:var(--md-sys-typescale-label-small-weight);
@@ -280,13 +278,13 @@
   color:var(--md-sys-color-on-surface);
   transition:box-shadow 0.15s ease;
 }
-.poll-admin-card .is-visited .wizard-step-circle{
+.poll-admin-card .is-complete .wizard-step-circle{
   border-color:var(--crowdpoll-color-control);
   background:var(--crowdpoll-color-control);
   color:var(--crowdpoll-color-on-control);
   font-size:18px;
 }
-.poll-admin-card .is-visited .wizard-step-label{ color:var(--md-sys-color-on-surface); }
+.poll-admin-card :is(.is-complete, .is-incomplete) .wizard-step-label{ color:var(--crowdpoll-color-control); }
 .poll-admin-card .is-current .wizard-step-circle{
   border:3px solid var(--crowdpoll-color-control);
   color:var(--crowdpoll-color-control);
@@ -297,15 +295,12 @@
   letter-spacing:var(--md-sys-typescale-label-medium-tracking);
   color:var(--crowdpoll-color-control);
 }
-/* TWEAK03: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. */
-.poll-admin-card .is-unvisited .wizard-step-circle{
-  color:var(--md-sys-color-on-surface);
-}
-.poll-admin-card .is-unvisited .wizard-step-label{
-  color:var(--md-sys-color-on-surface);
+.poll-admin-card .is-incomplete .wizard-step-circle{
+  border-color:var(--crowdpoll-color-control);
+  color:var(--crowdpoll-color-control);
 }
 /* The state layer and focus ring sit on the circle, not the whole column. */
-.poll-admin-card .wizard-step-btn:not(:disabled):hover .wizard-step-circle{
+.poll-admin-card .wizard-step-btn:hover .wizard-step-circle{
   box-shadow:0 0 0 6px color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-hover-state-layer-opacity) * 100%), transparent);
 }
 .poll-admin-card .wizard-step-btn:focus-visible{ outline:none; }
@@ -1047,6 +1042,17 @@
   background:var(--crowdpoll-color-alternate-control);
   color:var(--crowdpoll-color-on-alternate-control);
 }
+/* TWEAK01: See specs/20261207-140613-POLL-CARD-MODAL for details. The read-only face's Close is styled as Save, and its X as
+   the site menu's close (header-tab-bar-m3.css). */
+.poll-admin-card .card-close-btn,
+.poll-admin-card .card-close-btn:hover{
+  border:0;
+  background:var(--crowdpoll-color-alternate-control);
+  color:var(--crowdpoll-color-on-alternate-control);
+}
+.poll-admin-card .card-readonly-footer{ display:flex; justify-content:flex-end; margin-top:12px; }
+.poll-admin-card .card-close{ display:inline-flex; align-items:center; justify-content:center; flex:none; width:30px; height:30px; min-height:0; padding:0; border:0; border-radius:50%; background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control); cursor:pointer; }
+.poll-admin-card .card-close svg{ width:18px; height:18px; }
 /* Create New Poll is a filled button, white on green 100 % in both schemes. */
 /* TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The toolbar and the view tabs stay under the site's
    fixed bars while the poll list scrolls. The head starts at the bars' foot and carries the page's top

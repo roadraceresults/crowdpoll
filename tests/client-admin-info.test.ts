@@ -414,8 +414,7 @@ describe("the info dialog's headings (TWEAK09)", () => {
   it("are Title Medium at weight 900 in on-surface on the admin and the manage card", () => {
     for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
       const css = readFileSync(path.join(process.cwd(), "src/public", sheet), "utf8");
-      const rule = css.match(/
-.modal--info .modal-text .modal-info-heading{([^}]*)}/)![1];
+      const rule = css.match(/\n\.modal--info \.modal-text \.modal-info-heading\{([^}]*)\}/)![1];
       for (const d of ["margin-bottom:2px;", "color:var(--md-sys-color-on-surface);", "font-size:var(--md-sys-typescale-title-medium-size);",
         "font-weight:900;", "line-height:var(--md-sys-typescale-title-medium-line-height);", "letter-spacing:var(--md-sys-typescale-title-medium-tracking);"]) {
         expect(rule, `${sheet}: ${d}`).toContain(d);
