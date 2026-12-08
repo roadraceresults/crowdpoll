@@ -255,22 +255,15 @@ describe("the graph route follows the setting", () => {
   });
 });
 
-describe("a non-Administrator cannot change the setting", () => {
-  it("a publish, save and colors request carrying the field answers 403 and writes nothing", async () => {
+// TWEAK260: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A poll's creator sets it too.
+describe("a non-Administrator creator changes the setting", () => {
+  it("a save carrying the field stores it", async () => {
     const poll = await seed({ pollState: "INITIALIZED" });
     await ownedBy(poll._id, creatorId);
     expect((await creatorApi.editSession(poll._id)).status).toBe(200);
 
-    for (const send of [
-      () => creatorApi.publish(poll._id, { lineGraphEnabled: true }),
-      () => creatorApi.save(poll._id, { lineGraphEnabled: true }),
-      () => creatorApi.colors(poll._id, { lineGraphEnabled: true })
-    ]) {
-      const res = await send();
-      expect(res.status).toBe(403);
-      expect(res.body).toEqual({ error: "Only an Administrator can change the line graph." });
-    }
-    expect(await storedSetting(poll._id)).toBe(false);
+    expect((await creatorApi.save(poll._id, { lineGraphEnabled: true })).status).toBe(200);
+    expect(await storedSetting(poll._id)).toBe(true);
   });
 
   it("the same requests without the field leave a stored true as it is", async () => {

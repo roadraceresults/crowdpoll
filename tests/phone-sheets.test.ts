@@ -101,13 +101,23 @@ describe("the phone sheets", () => {
   });
 });
 
+// TWEAK278: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the administrators' head on a phone (TWEAK278)", () => {
+  it("fits the toolbar to the back arrow and pulls the tabs up, keeping each tab 48px", () => {
+    const css = read("phone-admin-m3.css");
+    expect(declarationsOf(css, ".admin-toolbar")).toBe("gap:16px;min-height:30px;margin-top:4px;margin-bottom:0;");
+    expect(declarationsOf(css, ".admin-tab-bar")).toContain("margin:-6px010px;");
+    expect(declarationsOf(css, ".admin-tab-bar .tab")).toContain("min-height:48px;");
+    expect(declarationsOf(read("phone-manage-m3.css"), ".admin-toolbar")).toContain("min-height:64px;");
+  });
+});
+
 describe("touch targets in the phone layout (contract P3)", () => {
   /** A 48px control whose transparent ::after reaches 8px past each edge. */
   const HALOED: Record<string, string[]> = {
     "phone-m3.css": [
       ".header-actions .btn-header-ghost",
       ".header-actions .btn-header-primary",
-      ".back-arrow",
       "#cookie-banner button",
       ".card-shell-face .btn-vote",
       ".card-shell-face .card-shell-close"
@@ -136,6 +146,15 @@ describe("touch targets in the phone layout (contract P3)", () => {
       });
     }
   }
+
+  // TWEAK276: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  // TWEAK277: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. 30px, not TWEAK276's 24px.
+  it("phone-m3.css: .back-arrow is 30px with an 18px arrow, and keeps its 8px halo (TWEAK276, TWEAK277)", () => {
+    const css = read("phone-m3.css");
+    expect(declarationsOf(css, ".back-arrow")).toBe("width:30px;height:30px;overflow:visible;");
+    expect(declarationsOf(css, ".back-arrow svg")).toBe("width:18px;height:18px;");
+    expect(css).toMatch(/\.back-arrow::after,[^{]*\{ content:''; position:absolute; inset:-8px; \}/);
+  });
 
   for (const [sheet, selectors] of Object.entries(ROWS)) {
     for (const selector of selectors) {
@@ -300,9 +319,179 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(declarationsOf(read("phone-admin-m3.css"), ".admin-search .admin-field-pair")).toBe("gap:16px;");
   });
 
-  it("draws the Home tab bar's faint line under the admin tab bar", () => {
-    expect(read("header-tab-bar-m3.css")).toMatch(/\.tab-bar-wrap::after\{[^}]*height:1px;[^}]*background:var\(--tab-bar-divider\)/);
-    expect(declarationsOf(read("phone-admin-m3.css"), ".admin-tab-bar")).toContain("border-bottom:1pxsolidvar(--md-sys-color-outline-variant)");
+  // TWEAK310: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("sets the typed title and subtitle's letter spacing to -0.7px on every device, on /manage and /admin, and nothing else (TWEAK310, TWEAK313, TWEAK314)", () => {
+    for (const sheet of ["phone-admin-m3.css", "phone-manage-m3.css"]) {
+      const css = read(sheet);
+      expect(declarationsOf(css, '.poll-admin-card textarea[id^="pollTitle-"]'), sheet).toBe("letter-spacing:-0.7px;"); // TWEAK319
+      expect(declarationsOf(css, '.poll-admin-card textarea[id^="pollSubtitle-"]'), sheet).toBe("letter-spacing:-0.7px;"); // TWEAK319
+      expect(declarationsOf(css, ".poll-admin-card .m3-field-input"), sheet).not.toContain("letter-spacing");
+      expect(declarationsOf(css, ".poll-admin-card .m3-field-label"), sheet).not.toContain("letter-spacing");
+    }
+    for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) { // TWEAK314: and off a phone
+      const css = read(sheet);
+      expect(declarationsOf(css, '.poll-admin-card textarea[id^="pollTitle-"]'), sheet).toBe("letter-spacing:-0.7px;;font-size:calc(var(--md-sys-typescale-label-small-size)*1.25);"); // TWEAK319
+      expect(declarationsOf(css, '.poll-admin-card textarea[id^="pollSubtitle-"]'), sheet).toBe("letter-spacing:-0.7px;;font-size:calc(var(--md-sys-typescale-label-small-size)*1.25);");
+    }
+    // TWEAK316, TWEAK318: 1.25 times the labels' token, on every device; no phone sheet sizes the two fields.
+    for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+      expect(declarationsOf(read(sheet), ".poll-admin-card .m3-field-label"), sheet).toContain("font-size:var(--md-sys-typescale-label-small-size);");
+    }
+    for (const sheet of ["phone-admin-m3.css", "phone-manage-m3.css"]) {
+      expect(declarationsOf(read(sheet), '.poll-admin-card textarea[id^="pollTitle-"]'), sheet).not.toContain("font-size");
+    }
+    for (const card of ["manageCard.js", "adminCard.js"]) {
+      const js = read(card);
+      expect(js, card).toContain('m3TextField("Title", "pollTitle-" + current.pid');
+      expect(js, card).toContain('m3TextField("Subtitle", "pollSubtitle-" + current.pid');
+    }
+  });
+
+  // TWEAK345: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("centres a keyword chip's label on its letters (TWEAK345)", () => {
+    for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+      expect(read(sheet).replace(/\s+/g, ""), sheet)
+        .toContain(".poll-admin-card.m3-chip-text{line-height:1;text-box:trim-bothcapalphabetic;}");
+    }
+  });
+
+  // TWEAK342: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("puts every help dialog on --paper (TWEAK342)", () => {
+    for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+      expect(declarationsOf(read(sheet), ".modal.modal--info"), sheet).toBe("background:var(--paper);");
+    }
+  });
+
+  // TWEAK341: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("keeps the selected radio's row highlighted with the focus state layer (TWEAK341)", () => {
+    for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+      expect(declarationsOf(read(sheet), ".poll-admin-card .m3-radio-item:has(> .m3-radio:checked)::before"), sheet)
+        .toBe("opacity:var(--md-sys-state-focus-state-layer-opacity);");
+    }
+  });
+
+  // TWEAK337: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("sets the Choices help's example lists side by side in rounded outlined boxes (TWEAK337)", () => {
+    for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+      const css = read(sheet);
+      expect(declarationsOf(css, ".modal--info .modal-text .modal-info-examples"), sheet).toContain("display:flex;flex-wrap:wrap;");
+      expect(declarationsOf(css, ".modal--info .modal-text .modal-info-example"), sheet)
+        .toContain("border:1pxsolidvar(--md-sys-color-on-surface);border-radius:var(--md-sys-shape-corner-medium);");
+    }
+  });
+
+  // TWEAK334: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("fills the help icon's disc with the control colour and its ? with the on-control colour (TWEAK334)", () => {
+    for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+      const css = read(sheet);
+      expect(declarationsOf(css, ".poll-admin-card .wizard-info .wizard-info-disc"), sheet).toBe("fill:var(--crowdpoll-color-control);");
+      expect(declarationsOf(css, ".poll-admin-card .wizard-info .wizard-info-mark"), sheet).toBe("fill:var(--crowdpoll-color-on-control);");
+    }
+  });
+
+  // TWEAK330: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("colours the wizard's Prev and Next with the control colours, a blocked Next excepted (TWEAK330)", () => {
+    const selector = '.poll-admin-card :is(.wizard-prev, .wizard-next):not(:disabled, [aria-disabled="true"])';
+    for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+      const css = read(sheet).replace(/\s+/g, "");
+      expect(css, sheet).toContain(
+        selector.replace(/\s+/g, "") + "," + selector.replace(/\s+/g, "") + ":hover{"
+        + "background:var(--crowdpoll-color-control);color:var(--crowdpoll-color-on-control);}");
+    }
+  });
+
+  // TWEAK329: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("styles the Yes / No groups that replaced the switches: a rule above, the name in the switch label's type (TWEAK329)", () => {
+    for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+      const css = read(sheet);
+      expect(declarationsOf(css, ".poll-admin-card .m3-yesno"), sheet)
+        .toBe("display:flex;flex-direction:column;gap:4px;padding-top:8px;border-top:1pxsolidvar(--md-sys-color-outline-variant);");
+      expect(declarationsOf(css, ".poll-admin-card .m3-yesno-label"), sheet).toContain("font-size:var(--md-sys-typescale-body-medium-size);");
+    }
+    for (const card of ["manageCard.js", "adminCard.js"]) {
+      const js = read(card);
+      expect(js, card).not.toContain('setAttribute("role", "switch")');
+      expect(js, card).toContain("function yesNoGroup(");
+    }
+  });
+
+  // TWEAK326: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("sets the card's text buttons at 70% of their height off a phone, not the Copy poll link (TWEAK326)", () => {
+    for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+      const css = read(sheet).replace(/\s+/g, "");
+      const block = css.slice(css.lastIndexOf("@medianotalland(max-width:640px){"));
+      expect(block, sheet).toContain(".poll-admin-card:is(.m3-filled-btn,.m3-tonal-btn,.btn-header-primary,.btn-header-ghost):not(.wizard-summary-copy-link){height:calc(40px*0.7);}");
+      expect(block, sheet).toContain(".poll-admin-card:is(.admin-state-btn,.admin-rescreen-btn){height:calc(32px*0.7);}");
+      expect(block, sheet).toContain(".poll-admin-card:is(.notes-editor-actions button,.notes-editor-mark,.invitees-invite-btn,.invitee-confirm button){min-height:calc(40px*0.7);}".replace(/\s+/g, ""));
+      expect(block, sheet).not.toContain("admin-create-btn");
+    }
+  });
+
+  // TWEAK324: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("puts Step 2's fields 6px apart, the Keywords chips beside their label in its font size, and the Voting Notes at line-height 1.2 (TWEAK324)", () => {
+    for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+      const css = read(sheet);
+      expect(declarationsOf(css, ".poll-admin-card .wizard-fields:has(> .m3-field--inline)"), sheet).toBe("gap:6px;");
+      expect(declarationsOf(css, ".poll-admin-card .m3-field--inline .m3-chip-row"), sheet).toBe("flex:1;min-width:0;");
+      expect(declarationsOf(css, ".poll-admin-card .m3-chip"), sheet)
+        .toContain("font-family:var(--crowdpoll-branding-labels-font);font-size:calc(var(--md-sys-typescale-label-small-size)*1.25);"); // TWEAK327
+      expect(declarationsOf(css, ".poll-admin-card .m3-field-label"), sheet).toContain("font-size:var(--md-sys-typescale-label-small-size);");
+      expect(css.replace(/\s+/g, ""), sheet).toContain(".poll-admin-card.m3-field--poll-notes:is(.wizard-notes-preview,.notes-editor-text){line-height:1.2;}");
+    }
+    expect(read("adminCard.js")).toContain('field.wrap.classList.add("m3-field--chips", "m3-field--inline");');
+  });
+
+  // TWEAK323: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("puts Step 2's fields 12px apart off a phone, as on a phone, and shortens the Keywords help (TWEAK323)", () => {
+    for (const page of ["manage.css", "admin.css"]) expect(read(page), page).toContain(".wizard-fields { display: flex; flex-direction: column; gap: 24px; }");
+    for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+      expect(declarationsOf(read(sheet), ".poll-admin-card .wizard-fields:has(> .m3-field--inline)"), sheet).toBe("gap:6px;"); // TWEAK324
+    }
+    for (const sheet of ["phone-manage-m3.css", "phone-admin-m3.css"]) {
+      expect(declarationsOf(read(sheet), ".poll-admin-card .wizard-fields"), sheet).toBe("gap:12px;");
+    }
+    const admin = read("adminCard.js");
+    expect(admin).toContain('"Keywords are used by Search.\\nComma separates keywords (keyword1, keyword 2)."');
+    expect(admin).not.toContain("Can include letters, numbers and spaces.");
+  });
+
+  // TWEAK321: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("sets the Title and Subtitle on their labels' line, out to the Step panel's right border (TWEAK321)", () => {
+    for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+      const css = read(sheet);
+      expect(declarationsOf(css, ".poll-admin-card .m3-field--inline .m3-field-box"), sheet).toBe("flex-direction:row;align-items:baseline;gap:8px;margin-right:-14px;");
+      expect(declarationsOf(css, ".poll-admin-card .m3-field--inline .m3-field-input"), sheet).toBe("flex:1;min-width:0;");
+    }
+    for (const page of ["manage.css", "admin.css"]) expect(read(page), page).toContain(".wizard-panel { padding: 14px 14px 12px;");
+    for (const sheet of ["phone-manage-m3.css", "phone-admin-m3.css"]) {
+      const css = read(sheet);
+      expect(declarationsOf(css, ".poll-admin-card .m3-field--inline .m3-field-box"), sheet).toBe("margin-right:-16px;");
+      expect(declarationsOf(css, ".poll-admin-card .wizard-panel"), sheet).toContain("padding:12px16px;");
+    }
+  });
+
+  // TWEAK320: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("lets the card's panels and Step panel reach the card's sides off a phone too, as on a phone (TWEAK320)", () => {
+    for (const page of ["manage.css", "admin.css"]) {
+      expect(read(page), page).toMatch(/\.poll-admin-card,\s*\.admin-search \{[^}]*padding: 16px 18px;/);
+    }
+    for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+      const css = read(sheet);
+      expect(declarationsOf(css, ".poll-admin-card .card-readonly"), sheet).toBe("margin-inline:-18px;");
+      expect(declarationsOf(css, ".poll-admin-card .wizard-panel"), sheet).toContain("margin-inline:-18px;");
+    }
+    for (const sheet of ["phone-manage-m3.css", "phone-admin-m3.css"]) {
+      const css = read(sheet);
+      expect(declarationsOf(css, ".poll-admin-card .card-readonly"), sheet).toContain("margin-inline:-20px;");
+      expect(declarationsOf(css, ".poll-admin-card .wizard-panel"), sheet).toContain("margin-inline:-20px;");
+    }
+  });
+
+  // TWEAK251: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The head's bevel replaces the tabs' line.
+  it("draws no line of its own under the admin tab bar", () => {
+    for (const sheet of ["phone-admin-m3.css", "phone-manage-m3.css"]) {
+      expect(declarationsOf(read(sheet), ".admin-tab-bar"), sheet).not.toContain("border-bottom");
+    }
   });
 
   it("draws the admin search toggle as a control bar on top of the search form", () => {
@@ -400,17 +589,72 @@ describe("touch targets in the phone layout (contract P3)", () => {
 
   it("draws the wizard's fields and rows 48px tall and its parts closer together, the buttons keeping their halo", () => {
     const phone = read("phone-admin-m3.css");
-    for (const selector of [".m3-radio-item", ".m3-switch-row", ".m3-field-input", ".wizard-notes-preview", ".m3-datetime", ".wizard-color-row"]) {
+    for (const selector of [".m3-radio-item", ".m3-switch-row", ".m3-field-input", ".m3-datetime", ".wizard-color-row"]) {
       expect(declarationsOf(phone, `.poll-admin-card ${selector}`), selector).toContain("min-height:48px;");
     }
-    expect(declarationsOf(phone, ".poll-admin-card .m3-chip-input")).toContain("height:48px;");
+    // TWEAK280: the notes preview is one line tall, its halo keeping the 48px target.
+    expect(declarationsOf(phone, ".poll-admin-card .wizard-notes-preview")).toContain("min-height:24px;");
+    expect(declarationsOf(phone, ".poll-admin-card .m3-field--notes .wizard-notes-preview::after")).toBe('content:"";position:absolute;inset:-12px0;');
+    // TWEAK286: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    for (const sheet of [phone, read("phone-manage-m3.css")]) {
+      expect(declarationsOf(sheet, ".poll-admin-card .m3-field--support-above .wizard-notes-preview")).toBe("padding-block:8px;");
+      expect(declarationsOf(sheet, ".poll-admin-card .m3-field--support-above .wizard-notes-preview::after")).toBe("inset:-4px0;");
+      // TWEAK289: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      expect(declarationsOf(sheet, ".poll-admin-card .m3-field--email-message .wizard-notes-preview")).toBe(
+        "box-sizing:border-box;min-height:30px;;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:2px;"); // TWEAK290
+      for (const part of [".wizard-notes-preview", ".notes-editor-text"]) {
+        expect(declarationsOf(sheet, `.poll-admin-card .m3-field--notes ${part}`)).toBe("font-family:var(--crowdpoll-branding-labels-font);");
+      }
+    }
+    expect(declarationsOf(read("phone-manage-m3.css"), ".poll-admin-card .m3-field--link-preview .m3-field-input")).toBe("min-height:40px;padding-block:8px;");
+    // TWEAK283: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The keyword chips 24px tall, the remove button's halo 48px; the Title and Subtitle 36px.
+    for (const sheet of [phone, read("phone-manage-m3.css")]) {
+      expect(declarationsOf(sheet, ".poll-admin-card .m3-chip-input")).toContain("height:24px;");
+      expect(declarationsOf(sheet, ".poll-admin-card .m3-chip")).toContain("height:24px;");
+      expect(declarationsOf(sheet, ".poll-admin-card .m3-chip-remove")).toContain("width:24px;height:24px;");
+      expect(declarationsOf(sheet, ".poll-admin-card .m3-chip-remove::after")).toContain("inset:-12px;");
+      for (const field of ["pollTitle-", "pollSubtitle-"]) expect(declarationsOf(sheet, `.poll-admin-card textarea[id^="${field}"]`)).toBe("min-height:36px;padding-block:6px;");
+    }
     expect(declarationsOf(phone, ".poll-admin-card .wizard-step-circle")).toBe("width:40px;height:40px;");
     expect(declarationsOf(phone, ".poll-admin-card .wizard-step-btn")).toBe("grid-template-rows:20px40px;");
     expect(declarationsOf(phone, ".poll-admin-card .wizard-steps::before")).toBe("top:40px;");
     expect(declarationsOf(phone, ".poll-admin-card--new")).toBe("gap:12px;");
-    expect(declarationsOf(phone, ".poll-admin-card .wizard-panel")).toBe("gap:12px;padding:12px16px;");
+    // TWEAK285: the Step panel reaches the card's sides.
+    expect(declarationsOf(phone, ".poll-admin-card .wizard-panel")).toBe("gap:12px;padding:12px16px;margin-inline:-20px;");
+    expect(declarationsOf(read("phone-manage-m3.css"), ".poll-admin-card .wizard-panel")).toBe("gap:12px;padding:12px16px;margin-inline:-20px;");
     expect(declarationsOf(phone, ".poll-admin-card .wizard-fields")).toBe("gap:12px;");
-    expect(phone).toContain(".poll-admin-card :is(.m3-filled-btn, .m3-tonal-btn, .btn-header-primary, .btn-header-ghost){ height:48px; overflow:visible; }");
+    expect(phone).toContain(".poll-admin-card :is(.m3-filled-btn, .m3-tonal-btn, .btn-header-primary, .btn-header-ghost){ height:24px; overflow:visible; }");
+  });
+
+  // TWEAK272: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("draws the poll management text buttons 24px tall on a phone, keeping their halo, and the icon buttons 48px (TWEAK272)", () => {
+    for (const sheet of ["phone-admin-m3.css", "phone-manage-m3.css"]) {
+      const phone = read(sheet);
+      expect(declarationsOf(phone, ".admin-toolbar .admin-create-btn"), sheet).toContain("height:24px;");
+      expect(phone, sheet).toContain(".poll-admin-card :is(.admin-state-btn, .admin-rescreen-btn){ height:24px; padding:0 20px; overflow:visible; }");
+      expect(phone, sheet).toContain(".poll-admin-card :is(.m3-filled-btn, .m3-tonal-btn, .btn-header-primary, .btn-header-ghost){ height:24px; overflow:visible; }");
+      expect(phone, sheet).toContain(".poll-admin-card .notes-editor-actions button{ min-height:24px; }");
+      expect(declarationsOf(phone, ".poll-admin-card .invitees-invite-btn"), sheet).toContain("min-height:24px;");
+      expect(declarationsOf(phone, ".poll-admin-card .invitee-confirm button"), sheet).toContain("min-height:24px;");
+      expect(phone, sheet).toContain(".modal .modal-ok{ height:24px; min-width:64px; padding:0 20px; overflow:visible; }");
+      expect(phone, sheet).toContain("content:''; position:absolute; inset:-8px; }");
+      expect(declarationsOf(phone, ".poll-admin-card .invitees-page-btn"), sheet).toContain("height:48px;");
+      expect(phone, sheet).toContain(".poll-admin-card .actions-menu-trigger{ width:48px; height:48px; overflow:visible; }");
+    }
+  });
+
+  // TWEAK284: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  for (const sheet of ["phone-admin-m3.css", "phone-manage-m3.css"]) it(`${sheet} halves the card head icons' side padding and lets the panels reach the card's sides (TWEAK284)`, () => {
+    const phone = read(sheet);
+    // TWEAK288: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. 36px: the side padding 75% of TWEAK284's, rounded.
+    // TWEAK292: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. 32px (2px each side), 8px apart; 10px above the head, 8px under its top row.
+    for (const icon of [".admin-icon-btn", ".actions-menu-trigger"]) expect(declarationsOf(phone, `.poll-admin-card .card-readonly-header .card-actions ${icon}`)).toBe("width:32px;");
+    expect(declarationsOf(phone, ".poll-admin-card .card-readonly-header .card-actions")).toContain("gap:8px;");
+    expect(declarationsOf(phone, ".poll-admin-card:has(> .card-readonly-header)")).toBe("padding-top:10px;");
+    expect(declarationsOf(phone, ".poll-admin-card .card-readonly-header")).toContain("row-gap:8px;");
+    expect(declarationsOf(phone, ".poll-admin-card .card-publish-step-link")).toBe("text-underline-offset:3px;");
+    expect(declarationsOf(phone, ".poll-admin-card .card-readonly")).toBe("gap:16px;margin-inline:-20px;");
+    expect(declarationsOf(read("phone-m3.css"), ".poll-admin-card")).toContain("padding:20px;");
   });
 
   it("sets every label-medium text of the admin poll card in the small label size", () => {
@@ -455,7 +699,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(declarationsOf(phone, ".admin-search .admin-search-clear-text")).toBe("width:min-content;line-height:15px;text-align:right;");
     expect(declarationsOf(phone, ".admin-search .admin-search-clear svg")).toBe("width:28px;height:28px;");
     const html = read("admin.html");
-    expect(html.match(/<span class="admin-search-clear-text">Reset search fields<\/span>/g)).toHaveLength(2);
+    expect(html.match(/<span class="admin-search-clear-text">Reset query fields<\/span>/g)).toHaveLength(2);
     expect(html.match(/id="adminSearchClear"/g)).toHaveLength(1);
   });
 
@@ -554,7 +798,8 @@ describe("the extras tab bar and the Submit bar", () => {
     expect(phone).toContain(".maximized-card-flip .card-face .poll-title-wrap:has(> .extras-tabs){ padding-bottom:0; border-bottom:2px solid var(--md-sys-color-on-surface); }");
     expect(menu).toContain("border-radius:var(--md-sys-shape-corner-small)var(--md-sys-shape-corner-small)00");
     expect(declarationsOf(read("phone-m3.css"), ".back-arrow-bar")).toContain("padding-inline:16px");
-    expect(declarationsOf(read("phone-m3.css"), ".back-arrow")).toContain("width:48px");
+    // TWEAK276, TWEAK277: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    expect(declarationsOf(read("phone-m3.css"), ".back-arrow")).toContain("width:30px;height:30px");
     // TWEAK149: a maximized card's bar labels are the grid's size (TWEAK133's smaller size is gone).
     expect(read("phone-card-m3.css")).toContain(".card-face .result-row.is-phone{ --bar-font-size:calc(var(--md-sys-typescale-label-large-size) * 1.25); }");
     expect(read("phone-card-m3.css")).not.toMatch(/\.maximized-card-flip [^{]*\.result-row\.is-phone\{[^}]*--bar-font-size/);
@@ -848,20 +1093,34 @@ describe("the Manage Your Polls list on a phone (TWEAK205)", () => {
   }
 });
 
+// TWEAK281, TWEAK282: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("a message's help under its label on every device (TWEAK281, TWEAK282)", () => {
+  for (const card of ["admin-card-m3.css", "manage-card-m3.css"]) it(`${card} sets it like the help below a field, the counter at the right`, () => {
+    const css = read(card);
+    expect(declarationsOf(css, ".poll-admin-card .m3-field--support-above .m3-field-box > .m3-field-support")).toBe(
+      "margin:0004px;font-family:var(--crowdpoll-branding-labels-font);font-size:var(--md-sys-typescale-body-small-size);line-height:calc(var(--md-sys-typescale-body-small-line-height)*.8);letter-spacing:calc(var(--md-sys-typescale-body-small-tracking)*.6);color:var(--md-sys-color-on-surface);");
+    expect(declarationsOf(css, ".poll-admin-card .m3-field--support-above .m3-field-below")).toBe("justify-content:flex-end;");
+  });
+  for (const phone of ["phone-admin-m3.css", "phone-manage-m3.css"]) it(`${phone} leaves it to the card sheet`, () => {
+    expect(read(phone)).not.toContain(".m3-field-box > .m3-field-support");
+  });
+});
+
 // TWEAK210: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("the message editor's bar, toolbar and text (TWEAK210)", () => {
   for (const [card, phone] of [["admin-card-m3.css", "phone-admin-m3.css"], ["manage-card-m3.css", "phone-manage-m3.css"]]) {
-    it(`${card} and ${phone} halve the bar's and toolbar's padding, set the heading in the labels font and start 3 lines tall`, () => {
+    it(`${card} and ${phone} halve the bar's and toolbar's padding, set the heading in the labels font and start one line tall (TWEAK280)`, () => {
       const desk = read(card);
       expect(declarationsOf(desk, ".poll-admin-card .notes-editor-bar")).toContain("padding:2px4px2px12px");
       expect(declarationsOf(desk, ".poll-admin-card .notes-editor-toolbar")).toContain("padding:2px8px");
       expect(declarationsOf(desk, ".poll-admin-card .notes-editor-heading")).toContain("font-family:var(--crowdpoll-branding-labels-font)");
-      expect(declarationsOf(desk, ".poll-admin-card .notes-editor-text")).toContain("min-height:calc(3*var(--md-sys-typescale-body-large-line-height))");
+      expect(declarationsOf(desk, ".poll-admin-card .notes-editor-text")).toContain("min-height:var(--md-sys-typescale-body-large-line-height)");
+      expect(declarationsOf(desk, ".poll-admin-card .wizard-notes-preview")).toContain("min-height:var(--md-sys-typescale-body-large-line-height)");
       expect(desk).not.toContain(".wizard-notes-edit");
       const small = read(phone);
       expect(declarationsOf(small, ".poll-admin-card .notes-editor-bar")).toContain("padding:4px8px4px16px");
       expect(declarationsOf(small, ".poll-admin-card .notes-editor-toolbar")).toContain("padding:4px8px");
-      expect(declarationsOf(small, ".poll-admin-card .notes-editor-text")).toContain("min-height:calc(3*24px)");
+      expect(declarationsOf(small, ".poll-admin-card .notes-editor-text")).toContain("min-height:24px");
       expect(small).not.toContain(".wizard-notes-edit");
     });
   }
@@ -888,7 +1147,7 @@ describe("the regular users' help text on a phone (TWEAK238)", () => {
     );
     expect(phone).toContain(".poll-admin-card :is(.m3-radio-support, .m3-switch-support){ line-height:calc(0.75 * var(--md-sys-typescale-body-medium-line-height)); }");
     expect(phone).toContain(".poll-admin-card :is(.m3-field-below, .wizard-note, .wizard-tz, .wizard-copy-note, .wizard-added-by, .wizard-locked, .wizard-review-note){ line-height:calc(0.75 * var(--md-sys-typescale-body-small-line-height)); }");
-    expect(declarationsOf(phone, ".poll-admin-card .m3-field--link-preview .m3-field-support")).toBe("line-height:0.75lh;");
+    // TWEAK281, TWEAK282: the Link Preview Message's help takes its size from the card sheet (tested above).
     expect(declarationsOf(readFileSync(path.resolve("src/public/phone-admin-m3.css"), "utf8"), ".poll-admin-card .wizard-summary-text")).toContain("line-height:24px;");
   });
 });
@@ -907,6 +1166,7 @@ describe("the regular users' Create New Poll and Copy poll link (TWEAK239)", () 
     expect(copy).toContain("height:auto;");
     expect(copy).toContain("font:inherit;");
     expect(copy).toContain("margin:0004px;");
+    expect(copy).toContain("margin-top:6px;"); // TWEAK288
     const adminPhone = readFileSync(path.resolve("src/public/phone-admin-m3.css"), "utf8");
     expect(declarationsOf(adminPhone, ".poll-admin-card .wizard-summary .wizard-summary-copy-link")).toBe(copy);
     expect(declarationsOf(adminPhone, ".poll-admin-card .wizard-summary-copy-link")).toBe("");
@@ -925,4 +1185,46 @@ describe("the regular users' Create New Poll and Copy poll link (TWEAK239)", () 
     expect(copy).toBeGreaterThan(sharing);
     expect(preview).toBeGreaterThan(copy);
   });
+});
+
+describe("Step 1 answers as bordered sections (TWEAK349)", () => {
+  for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+    it(sheet, () => {
+      const css = read(sheet);
+      const section = declarationsOf(css, ".poll-admin-card .wizard-who-section");
+      expect(section).toContain("border:1pxsolidvar(--md-sys-color-on-surface)");
+      expect(section).toContain("border-radius:var(--md-sys-shape-corner-medium)");
+      const voters = declarationsOf(css, ".poll-admin-card .wizard-who-section > .m3-yesno--voters");
+      expect(voters).toContain("border-top:none");
+      expect(voters).toContain("margin-inline-start:40px");
+      expect(css).not.toContain(".wizard-who-divider");
+      // TWEAK350: compact anonymity rows.
+      expect(declarationsOf(css, ".poll-admin-card .wizard-who-section > .m3-yesno--voters .m3-radio-item"))
+        .toBe("min-height:32px;padding-top:2px;padding-bottom:2px;align-items:center;");
+      expect(declarationsOf(css, ".poll-admin-card .wizard-who-section > .m3-yesno--voters .m3-radio-list")).toBe("gap:0;");
+      // TWEAK351: the two message fields are indented as the anonymity setting is.
+      for (const field of [".m3-field--link-preview", ".m3-field--email-message"]) {
+        expect(declarationsOf(css, ".poll-admin-card .wizard-who-section > " + field)).toBe("margin-inline-start:40px;");
+      }
+    });
+  }
+});
+
+describe("Yes / No rows without a minimum height (TWEAK352)", () => {
+  for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+    it(sheet, () => {
+      // The row is its text plus equal padding; the phone sheets' 48px minimum is outranked by this rule.
+      expect(declarationsOf(read(sheet), ".poll-admin-card .m3-yesno .m3-radio-item")).toBe("min-height:0;");
+    });
+  }
+});
+
+describe("Help icons one icon width further right (TWEAK353)", () => {
+  for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
+    it(sheet, () => {
+      const css = read(sheet);
+      expect(declarationsOf(css, ".poll-admin-card .wizard-info")).toContain("margin-inline-start:24px");
+      expect(declarationsOf(css, ".poll-admin-card :is(.wizard-question, .wizard-tz) .wizard-info")).toBe("margin-left:28px;");
+    });
+  }
 });

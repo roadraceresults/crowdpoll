@@ -84,7 +84,7 @@ describe("notes editor", () => {
     expect(text.getAttribute("aria-multiline")).toBe("true");
     expect(text.innerHTML).toBe("<strong>Hi</strong>");
     expect(page.document.activeElement).toBe(text);
-    expect(page.host.querySelector(".notes-editor-counter")!.textContent).toBe("6 / 6000");
+    expect(page.host.querySelector(".notes-editor-counter")!.textContent).toBe("6 / 300");
   });
 
   it("applies a mark from its button and shows the marks at the cursor", () => {
@@ -131,17 +131,17 @@ describe("notes editor", () => {
     expect(fire("insertText")).toBe(false);
   });
 
-  it("counts the stored length and disables Done above 6000", () => {
+  it("counts the stored length and disables Done above 300 (TWEAK279)", () => {
     const page = openPage();
     const done: string[] = [];
     page.api.open(page.host, { html: "", onDone: (notes: string) => done.push(notes), confirmDiscard: async () => true });
-    typeInto(page, "<b>" + "x".repeat(5997) + "</b>");
-    expect(page.host.querySelector(".notes-editor-counter")!.textContent).toBe("6001 / 6000");
+    typeInto(page, "<b>" + "x".repeat(297) + "</b>");
+    expect(page.host.querySelector(".notes-editor-counter")!.textContent).toBe("301 / 300");
     const doneButton = page.host.querySelector<HTMLElement>(".notes-editor-done")!;
     expect(doneButton.getAttribute("aria-disabled")).toBe("true");
     doneButton.click();
     expect(done).toEqual([]);
-    typeInto(page, "<b>" + "x".repeat(5996) + "</b>");
+    typeInto(page, "<b>" + "x".repeat(296) + "</b>");
     expect(doneButton.getAttribute("aria-disabled")).toBe("false");
   });
 

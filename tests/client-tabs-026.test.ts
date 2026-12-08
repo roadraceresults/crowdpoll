@@ -218,7 +218,7 @@ describe("Your Polls cards", () => {
     await page.settle(200);
     const waiting = cardOf(page, "Waiting one");
     const rejected = cardOf(page, "Rejected one");
-    expect(waiting.querySelector(".poll-state-message")!.textContent).toBe("Awaiting Approval");
+    expect(waiting.querySelector(".poll-state-message")!.textContent).toBe("Being approved");
     expect(rejected.querySelector(".poll-state-message")!.textContent).toBe("Rejected — Not acceptable");
     for (const card of [waiting, rejected]) {
       expect(card.querySelector(".result-row.is-votable")).toBeNull();

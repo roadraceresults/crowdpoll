@@ -364,7 +364,7 @@ export function viewerVoteBlock(
   config?: Pick<AppConfig, "maxPrivatePollVoters">
 ): { status: number; message: string } | null {
   if (poll.bannedVoterList.includes(callerEmail)) {
-    return { status: 403, message: "You have been removed from this poll and cannot vote in it." };
+    return { status: 403, message: "You have been removed from this poll and cannot vote." };
   }
   if (isInvitationOnly(poll) && !poll.invitedVoterList.includes(callerEmail)) {
     return { status: 403, message: "You are not invited to this poll." };
@@ -470,7 +470,7 @@ export function validateVoteChoicesAndState(
   if (poll.pollState === "EDITING") {
     throw new VoteError(
       409,
-      "This poll is momentarily unavailable to cast a vote. Please try again shortly.",
+      "This poll is momentarily unavailable for voting. Please try again shortly.",
       "POLL_EDITING"
     );
   }

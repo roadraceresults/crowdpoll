@@ -111,7 +111,7 @@ async function assertEligible(
   isNewVoter: boolean
 ): Promise<void> {
   if (await deps.rosters.isBanned(projection.pid, email)) {
-    throw new VoteError(403, "You have been removed from this poll and cannot vote in it.");
+    throw new VoteError(403, "You have been removed from this poll and cannot vote.");
   }
   const invitationOnly = projection.pollVisibility === "Private Poll" && projection.pollSharingMode === "Invitation Only";
   if (!isNewVoter && !invitationOnly) return;

@@ -796,6 +796,9 @@ describe("the Live Results tab in a browser", () => {
 
       const card = livePage.document.querySelector('.tab-panel[data-panel="live"] .card-viewport')!;
       expect((card.querySelector(".card-front .poll-closed-message") as HTMLElement).hidden).toBe(false);
+      // TWEAK253: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      expect(card.querySelector(".card-front .poll-closed-message")!.textContent).toMatch(/^Voting ended /); // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      expect(card.querySelector(".poll-closed-message--back")!.textContent).toMatch(/^Voting ended /);
       expect(card.querySelector(".card-front .result-row.is-votable")).toBeNull();
       const link = card.querySelector(".live-link") as HTMLAnchorElement;
       expect(link.hasAttribute("hidden")).toBe(false);
@@ -1014,14 +1017,14 @@ describe("the date fields on an admin card", () => {
           el.querySelector(".card-field-label")!.textContent,
           el.querySelector(".card-field-value")!.textContent
         ]);
-      expect((await fieldsOf("Running")).map((f) => f[0])).toEqual(["Created", "Launched"]);
+      expect((await fieldsOf("Running")).map((f) => f[0])).toEqual(["Created", "Go Live date"]); // TWEAK302
       expect((await fieldsOf("Running"))[1]![1]).toBe(new Date(launchedAt).toLocaleString());
-      expect((await fieldsOf("Finished"))[1]![1]).toBe("not launched");
-      expect((await fieldsOf("Waiting"))[1]![1]).toBe("not launched");
+      expect((await fieldsOf("Finished"))[1]![1]).toBe("not Live");
+      expect((await fieldsOf("Waiting"))[1]![1]).toBe("not Live");
       // The start and end are the Settings Summary's when-line now
       // (client-admin-wizard.test.ts covers its wording in each state).
-      expect((await cardOf("Running")).querySelector(".wizard-summary-when")!.textContent).toContain("is open now");
-      expect((await cardOf("Waiting")).querySelector(".wizard-summary-when")!.textContent).toMatch(/^Voting opens on /);
+      expect((await cardOf("Running")).querySelector(".wizard-summary-when")!.textContent).toMatch(/^Voting (has )?started/); // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      expect((await cardOf("Waiting")).querySelector(".wizard-summary-when")!.textContent).toMatch(/^Voting starts (Sun|Mon|Tue|Wed|Thu|Fri|Sat), /);
     } finally {
       adminPage?.close();
       await admin.stop();

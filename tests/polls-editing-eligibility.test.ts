@@ -206,7 +206,7 @@ describe("Explicit publish replaces autosave (011 FR-012, FR-013, FR-030)", () =
   // is covered in client-admin-wizard.test.ts.
   it("keeps the back link, and publishes only from the wizard's footers", () => {
     expect(html).toContain("admin-back-link");
-    expect(js).toContain('el("button", "btn-header-primary", "Publish")');
+    expect(js).toContain('el("button", "btn-header-primary", "Go Live")');
     expect(js).toContain('el("button", "btn-header-primary", "Save changes")');
   });
 
@@ -236,7 +236,10 @@ describe("Editing surfaces prevent an inverted schedule (011 FR-047, T055)", () 
   });
 
   it("blocks publishing and explains why when start is not before end", () => {
-    expect(js).toContain('if (start && end && start >= end) return "Start must be before End.";');
+    // TWEAK263: worded for the date changed last.
+    expect(js).toContain('if (start && end && start >= end) return wizard.lastDateEdited === "start" ? START_AFTER_END : END_BEFORE_START;');
+    expect(js).toContain('const START_AFTER_END = "Start must be before end.";');
+    expect(js).toContain('const END_BEFORE_START = "End must be after start.";');
   });
 });
 

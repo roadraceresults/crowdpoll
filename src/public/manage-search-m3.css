@@ -40,6 +40,11 @@
   font-weight:var(--md-sys-typescale-body-large-weight);
   letter-spacing:var(--md-sys-typescale-body-large-tracking);
 }
+/* TWEAK311: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The listed states, one size below the field's. */
+.admin-search .m3-outlined select option{
+  font-size:var(--md-sys-typescale-body-medium-size);
+  line-height:var(--md-sys-typescale-body-medium-line-height);
+}
 .admin-search .m3-outlined :is(input, select):hover{ border-color:var(--md-sys-color-on-surface); }
 .admin-search .m3-outlined :is(input, select):focus{
   outline:none;

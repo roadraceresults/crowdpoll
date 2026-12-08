@@ -261,7 +261,7 @@ describe("deleting a poll (TWEAK208)", () => {
       const dialog = p.document.querySelector<HTMLElement>('.modal[role="alertdialog"]')!;
       expect(dialog.querySelector(".modal-headline")!.textContent).toBe("Delete this poll?");
       expect(dialog.querySelector(".modal-subtitle")!.textContent).toBe("Doomed");
-      expect(Array.from(dialog.querySelectorAll(".modal-action")).map((b) => b.textContent)).toEqual(["Cancel", "Delete This Poll"]);
+      expect(Array.from(dialog.querySelectorAll(".modal-action")).map((b) => b.textContent)).toEqual(["Cancel", "Delete this poll"]); // TWEAK296
       dialog.querySelector<HTMLButtonElement>(".modal-keep")!.click();
       await p.settle(100);
       expect(await polls(ctx).findOne({ _id: poll._id })).not.toBeNull();
@@ -271,6 +271,42 @@ describe("deleting a poll (TWEAK208)", () => {
       await p.settle(300);
       expect(await polls(ctx).findOne({ _id: poll._id })).toBeNull();
       expect(native).toBe(0);
+    });
+  }
+});
+
+// TWEAK332: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("deleting a poll that cannot be deleted (TWEAK332)", () => {
+  for (const [page, open] of [["/manage", openManage], ["/admin", openAdmin]] as const) {
+    it(`keeps Delete enabled on ${page} and explains, with only OK, why a Live poll cannot be deleted`, async () => {
+      const owner = page === "/admin" ? await forgeSession(ctx, ADMIN) : await forgeSession(ctx, "creator-nodelete@example.com");
+      const poll = makePoll({ title: "Running", pollState: "OPEN" });
+      await polls(ctx).insertOne(poll);
+      await ctx.db.updateTable("polls").set({ created_by_id: owner.userId }).where("id", "=", poll._id).execute();
+      const p = await open(owner.cookie);
+      let deletes = 0;
+      const send = p.window.fetch;
+      p.window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        if ((init?.method ?? "GET").toUpperCase() === "DELETE") deletes++;
+        return send(input, init);
+      }) as typeof fetch;
+      p.document.querySelector<HTMLButtonElement>("#pollList .admin-result-row")!.click();
+      await p.settle(50);
+      const remove = p.document.querySelector<HTMLButtonElement>('#pollList button.admin-icon-btn[aria-label="Delete This Poll: Running"]')!;
+      expect(remove.disabled).toBe(false);
+      expect(p.document.querySelector('#pollList [role="menuitem"][aria-label="Delete This Poll: Running"]')).not.toBeNull();
+      remove.click();
+      await p.settle();
+      const dialog = p.document.querySelector<HTMLElement>('.modal[role="alertdialog"]')!;
+      expect(dialog.querySelector(".modal-headline")!.textContent).toBe("This poll can't be deleted");
+      expect(dialog.querySelector(".modal-text")!.textContent)
+        .toBe('Running is Live and can not be deleted. First, you must "End voting" and then "Hide poll".');
+      expect(Array.from(dialog.querySelectorAll(".modal-action")).map((b) => b.textContent)).toEqual(["OK"]);
+      dialog.querySelector<HTMLButtonElement>(".modal-keep")!.click();
+      await p.settle(100);
+      expect(p.document.querySelector('.modal[role="alertdialog"]')).toBeNull();
+      expect(deletes).toBe(0);
+      expect(await polls(ctx).findOne({ _id: poll._id })).not.toBeNull();
     });
   }
 });
@@ -288,13 +324,15 @@ describe("archiving a poll (TWEAK209)", () => {
       p.window.confirm = () => { native++; return true; };
       p.document.querySelector<HTMLButtonElement>("#pollList .admin-result-row")!.click();
       await p.settle(50);
-      const archive = () => p.document.querySelector<HTMLButtonElement>('#pollList button[aria-label="Archive poll: Shelved"]')!;
+      // TWEAK255: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Archive is Hide Poll on /manage.
+      const manage = page === "/manage";
+      const archive = () => p.document.querySelector<HTMLButtonElement>(`#pollList button[aria-label="${manage ? "Hide Poll: Shelved" : "Archive poll: Shelved"}"]`)!;
       archive().click();
       await p.settle();
       const dialog = p.document.querySelector<HTMLElement>('.modal[role="alertdialog"]')!;
-      expect(dialog.querySelector(".modal-headline")!.textContent).toBe("Archive this poll?");
+      expect(dialog.querySelector(".modal-headline")!.textContent).toBe(manage ? "Hide this poll?" : "Archive this poll?");
       expect(dialog.querySelector(".modal-subtitle")!.textContent).toBe("Shelved");
-      expect(Array.from(dialog.querySelectorAll(".modal-action")).map((b) => b.textContent)).toEqual(["Cancel", "Archive This Poll"]);
+      expect(Array.from(dialog.querySelectorAll(".modal-action")).map((b) => b.textContent)).toEqual(["Cancel", manage ? "Hide poll" : "Archive this poll"]); // TWEAK296
       dialog.querySelector<HTMLButtonElement>(".modal-keep")!.click();
       await p.settle(100);
       expect((await polls(ctx).findOne({ _id: poll._id }))!.pollState).toBe("CLOSED");
@@ -310,14 +348,14 @@ describe("archiving a poll (TWEAK209)", () => {
 
 // TWEAK213: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("the Link Preview Message for a regular user (TWEAK213)", () => {
-  it("is a plain text area, 3 lines to start, with its help above it, storing its text escaped", async () => {
+  it("is a plain text area, one line to start (TWEAK280), with its help above it, storing its text escaped", async () => {
     const creator = await forgeSession(ctx, "creator-link-preview@example.com");
     const p = await openManage(creator.cookie);
     await p.click("#createPollBtn");
     await p.settle(200);
     const card = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
     const box = card.querySelector<HTMLTextAreaElement>('textarea[id^="pollLinkPreviewMessage-"]')!;
-    expect(box.rows).toBe(3);
+    expect(box.rows).toBe(1);
     const field = box.closest<HTMLElement>(".m3-field")!;
     expect(field.querySelector(".notes-editor, .wizard-notes-preview, .notes-editor-toolbar")).toBeNull();
     const support = field.querySelector<HTMLElement>(".m3-field-support")!;
@@ -338,6 +376,33 @@ describe("the Link Preview Message for a regular user (TWEAK213)", () => {
     const card = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
     expect(card.querySelector('textarea[id^="pollLinkPreviewMessage-"]')).toBeNull();
   });
+
+  // TWEAK281, TWEAK282: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  for (const page of ["admin", "manage"] as const) it(`puts the Link Preview and Custom Email Message help under the label on /${page}, on a phone and a larger screen`, async () => {
+    const user = page === "admin" ? await forgeSession(ctx, ADMIN) : await forgeSession(ctx, "creator-support-above@example.com");
+    for (const phone of [true, false]) {
+      const p = page === "admin" ? await openAdmin(user.cookie) : await openManage(user.cookie);
+      if (phone) {
+        p.window.matchMedia = ((query: string) => ({ matches: query === "(max-width: 640px)", media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof p.window.matchMedia;
+      }
+      await p.click("#createPollBtn");
+      await p.settle(200);
+      const card = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
+      const underLabel = (field: HTMLElement, label: string) => {
+        expect(field.classList.contains("m3-field--support-above"), label).toBe(true);
+        const support = field.querySelector<HTMLElement>(".m3-field-support")!;
+        expect(support.parentElement!.classList.contains("m3-field-box"), label + " " + phone).toBe(true);
+        expect(support.previousElementSibling!.textContent, label).toContain(label);
+        expect(field.querySelector(".m3-field-below .m3-field-support"), label).toBeNull();
+      };
+      underLabel(card.querySelector<HTMLElement>(".m3-field--link-preview")!, "Link Preview Message");
+      card.querySelector<HTMLInputElement>('input[value="invite"]')!.click();
+      await p.settle(200);
+      const email = card.querySelector<HTMLElement>('[id^="pollInvitationMessage-"]')!.closest<HTMLElement>(".m3-field")!;
+      underLabel(email, "Custom Email Message");
+      expect(email.classList.contains("m3-field--email-message")).toBe(true); // TWEAK289
+    }
+  });
 });
 
 // TWEAK228: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
@@ -346,6 +411,16 @@ describe("the regular user's Link Preview Message (TWEAK228)", () => {
     const creator = await forgeSession(ctx, "creator-link-preview-phone@example.com");
     const p = await openManage(creator.cookie);
     p.window.matchMedia = ((query: string) => ({ matches: query === "(max-width: 640px)", media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as typeof p.window.matchMedia;
+    await p.click("#createPollBtn");
+    await p.settle(200);
+    const box = p.document.querySelector<HTMLTextAreaElement>('.poll-admin-card--new textarea[id^="pollLinkPreviewMessage-"]')!;
+    expect(box.rows).toBe(1);
+  });
+
+  // TWEAK280: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("starts one line tall on a larger screen too", async () => {
+    const creator = await forgeSession(ctx, "creator-link-preview-wide@example.com");
+    const p = await openManage(creator.cookie);
     await p.click("#createPollBtn");
     await p.settle(200);
     const box = p.document.querySelector<HTMLTextAreaElement>('.poll-admin-card--new textarea[id^="pollLinkPreviewMessage-"]')!;
@@ -376,5 +451,234 @@ describe("an opened row on Manage Your Polls (TWEAK242, TWEAK243)", () => {
     await p.settle(50);
     expect(scrolled.map((one) => one.row)).toContain(last);
     expect(scrolled.find((one) => one.row === last)!.options).toEqual({ block: "start" });
+  });
+
+  // TWEAK262: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  for (const page of ["manage", "admin"] as const) it(`makes room below the list of /${page}, so a last row reaches the top and stays there when closed (TWEAK262)`, async () => {
+    const creator = await forgeSession(ctx, page === "admin" ? ADMIN : "creator-row-room@example.com");
+    await seedOwned(creator.userId, 3);
+    const p = page === "admin" ? await openAdmin(creator.cookie) : await openManage(creator.cookie);
+    p.window.HTMLElement.prototype.scrollIntoView = () => {};
+    Object.defineProperty(p.document.documentElement, "scrollHeight", { configurable: true, get: () => 1500 });
+    Object.defineProperty(p.window, "innerHeight", { configurable: true, value: 700 });
+    const rows = p.document.querySelectorAll<HTMLButtonElement>("#pollList .admin-result-row");
+    const last = rows[rows.length - 1]!;
+    last.getBoundingClientRect = () => ({ top: 1200, bottom: 1260, left: 0, right: 400, width: 400, height: 60, x: 0, y: 1200, toJSON() {} }) as DOMRect;
+    last.click();
+    await p.settle(50);
+    const room = p.document.querySelector<HTMLElement>("#pollList + .admin-list-room")!;
+    expect(room.getAttribute("aria-hidden")).toBe("true");
+    // The page reaches 1500 - 700 = 800; the row needs 1200.
+    expect(room.style.height).toBe("400px");
+    Object.defineProperty(p.window, "scrollY", { configurable: true, value: 1200 });
+    last.click();
+    await p.settle(50);
+    expect(last.getAttribute("aria-expanded")).toBe("false");
+    // jsdom's offsetHeight is 0, so the page still reaches 800 without the room: 400px keeps the row where it was.
+    expect(room.style.height).toBe("400px");
+  });
+});
+
+// TWEAK253: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("poll states in words on Manage Your Polls (TWEAK253)", () => {
+  it("words each state for a regular user", async () => {
+    const creator = await forgeSession(ctx, "creator-state-words@example.com");
+    await seedOwned(creator.userId, 1);
+    const p = await openManage(creator.cookie);
+    const words = (p.window as unknown as { AdminCard: { stateWords(state: string): string } }).AdminCard.stateWords;
+    expect(["INITIALIZED", "EDITING", "AWAITING APPROVAL", "REJECTED", "WAITING TO OPEN", "OPEN", "CLOSED", "ARCHIVED"].map(words))
+      // TWEAK268, TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      .toEqual(["Poll setup incomplete", "Setting up", "Being approved", "Rejected", "Waiting for voting to start",
+        "Voting has started", "Voting has ended", "Hidden"]);
+  });
+
+  it("shows an open poll's state in words in its row, its card and a disabled state button's tooltip", async () => {
+    const creator = await forgeSession(ctx, "creator-state-row@example.com");
+    await seedOwned(creator.userId, 1);
+    const p = await openManage(creator.cookie);
+    const result = p.document.querySelector<HTMLElement>("#pollList .admin-result")!;
+    // TWEAK270: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No "Poll state:" or "Poll State Is:" label.
+    expect(result.querySelector(".admin-result-state")!.textContent).toBe("Voting has started");
+    expect(result.querySelector(".card-state")!.textContent).not.toContain("Poll State Is:");
+    expect(result.querySelector(".card-state-value")!.textContent).toBe("Voting has started");
+    // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    const open = Array.from(result.querySelectorAll<HTMLButtonElement>(".admin-state-btn")).find((b) => b.textContent === "Start voting");
+    expect(open!.disabled).toBe(true);
+    expect(open!.title).toBe("Voting may not start while voting has started.");
+    const end = Array.from(result.querySelectorAll<HTMLButtonElement>(".admin-state-btn")).find((b) => b.textContent === "End voting");
+    expect(end!.title).toBe("End voting on your poll");
+    // TWEAK258: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    const hide = Array.from(result.querySelectorAll<HTMLButtonElement>(".admin-state-btn")).find((b) => b.textContent === "Hide poll"); // TWEAK296
+    expect(hide!.disabled).toBe(true);
+    expect(hide!.title).toBe("This poll may not be hidden while voting has started. End voting first.");
+  });
+
+  // TWEAK273: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("says who may vote in words in each row of /manage (TWEAK273)", async () => {
+    const creator = await forgeSession(ctx, "creator-row-visibility@example.com");
+    await seedOwned(creator.userId, 3);
+    const own = await ctx.db.selectFrom("polls").select(["id", "title"]).where("created_by_id", "=", creator.userId).execute();
+    const idOf = (title: string) => own.find((one) => one.title === title)!.id;
+    await ctx.db.updateTable("polls").set({ poll_visibility: "Private Poll", poll_sharing_mode: "Anyone With The Link" }).where("id", "=", idOf("Own 2")).execute();
+    await ctx.db.updateTable("polls").set({ poll_visibility: "Private Poll", poll_sharing_mode: "Invitation Only" }).where("id", "=", idOf("Own 3")).execute();
+    const p = await openManage(creator.cookie);
+    const visibility = (title: string) => Array.from(p.document.querySelectorAll<HTMLElement>("#pollList .admin-result"))
+      .find((result) => result.querySelector(".admin-result-title")!.textContent === title)!
+      .querySelector(".admin-result-visibility")!.textContent;
+    expect(visibility("Own 1")).toBe("Everyone on CrowdPoll"); // TWEAK305
+    expect(visibility("Own 2")).toBe("Shared link"); // TWEAK304
+    expect(visibility("Own 3")).toBe("Invitation only"); // TWEAK304
+  });
+
+  // TWEAK306: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("says only Created on <date> in each row of /manage, with no creator (TWEAK306)", async () => {
+    const creator = await forgeSession(ctx, "creator-row-created@example.com");
+    await seedOwned(creator.userId, 2);
+    const p = await openManage(creator.cookie);
+    const cells = Array.from(p.document.querySelectorAll<HTMLElement>("#pollList .admin-result .admin-result-creator")).map((cell) => cell.textContent!);
+    expect(cells.length).toBeGreaterThan(0);
+    for (const text of cells) {
+      expect(text).toMatch(/^Created on .+/);
+      expect(text).not.toContain("Created by");
+    }
+  });
+
+  // TWEAK307: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("puts the poll state before who may vote in each row of /manage (TWEAK307)", async () => {
+    const creator = await forgeSession(ctx, "creator-row-order@example.com");
+    await seedOwned(creator.userId, 1);
+    const p = await openManage(creator.cookie);
+    const facts = p.document.querySelector("#pollList .admin-result .admin-result-facts")!;
+    expect(Array.from(facts.children).map((cell) => cell.className)).toEqual([
+      "admin-result-state", "admin-result-visibility", "admin-result-creator", "admin-result-voters"
+    ]);
+  });
+
+  // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Administrators read the same state words.
+  it("shows the state words on the administrators' page too", async () => {
+    const admin = await forgeSession(ctx, ADMIN);
+    await seedOwned(admin.userId, 1);
+    const p = await openAdmin(admin.cookie);
+    expect(p.document.querySelector("#pollList .admin-result-state")!.textContent).toBe("Voting has started");
+    expect(p.document.querySelector("#pollList .card-state-value")!.textContent).toBe("Voting has started");
+    // TWEAK270: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    expect(p.document.querySelector("#pollList .admin-result-row")!.textContent).not.toContain("Poll state:");
+  });
+
+  // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("words the search dialog's states, under the label Poll State, on both pages (TWEAK274)", () => {
+    for (const page of ["src/public/manage.html", "src/public/admin.html"]) {
+      const html = readFileSync(path.resolve(page), "utf8");
+      expect(html, page).toContain('<label for="search-state">Poll State</label>');
+      expect(html, page).toContain('<option value="INITIALIZED">Poll setup incomplete</option>'); // TWEAK293
+      expect(html, page).toContain('<option value="OPEN">Voting has started</option><option value="CLOSED">Voting has ended</option>');
+      expect(html, page).not.toContain(">OPEN</option>");
+    }
+  });
+
+  // TWEAK293: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("names /admin's search tab Poll Query; /manage's stays Search (TWEAK293)", () => {
+    const tab = (page: string) => readFileSync(path.resolve(page), "utf8").match(/data-tab="search">([^<]*)</)![1];
+    expect(tab("src/public/admin.html")).toBe("Poll Query");
+    expect(tab("src/public/manage.html")).toBe("Search");
+  });
+
+  // TWEAK297: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  it("words /admin's search panel as a query; /manage's keeps Search (TWEAK297)", () => {
+    const admin = readFileSync(path.resolve("src/public/admin.html"), "utf8");
+    const manage = readFileSync(path.resolve("src/public/manage.html"), "utf8");
+    expect(admin.match(/type="submit">Run query</g)).toHaveLength(2);
+    expect(admin.match(/>Reset query fields</g)).toHaveLength(2);
+    expect(admin).toContain("<span>Collapse query form</span>");
+    expect(readFileSync(path.resolve("src/public/adminList.js"), "utf8")).toContain('"Expand query form" : "Collapse query form"');
+    expect(manage.match(/type="submit">Search</g)).toHaveLength(2);
+    expect(manage).toContain("<span>Collapse search</span>");
+  });
+
+  it("names Publish Go Live on /manage only", () => {
+    const manage = readFileSync(path.resolve("src/public/manageCard.js"), "utf8");
+    expect(manage).toContain('el("button", "btn-header-primary", "Go Live")');
+    expect(manage).toContain('el("button", "btn-header-primary card-publish-btn", "Go Live")');
+    expect(manage).toContain("'Next step to \"Go Live\":'");
+    expect(manage).toContain("'Last step: Click \"Go Live\":'"); // TWEAK271: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    expect(manage).toContain('showStatus("Your poll is being edited.")');
+    expect(manage).not.toContain('"Publish"');
+    expect(manage).not.toContain("as soon as your poll is published");
+    // TWEAK269: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Administrators read "Go Live" too.
+    const admin = readFileSync(path.resolve("src/public/adminCard.js"), "utf8");
+    expect(admin).toContain('el("button", "btn-header-primary", "Go Live")');
+    expect(admin).toContain('el("button", "btn-header-primary card-publish-btn", "Go Live")');
+    expect(admin).toContain("'Next step to \"Go Live\":'");
+    expect(admin).not.toContain('"Publish"');
+    expect(admin).not.toContain("as soon as your poll is published");
+  });
+});
+
+// TWEAK255: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the state buttons and the Go Live date on Manage Your Polls (TWEAK255)", () => {
+  it("names the buttons Start voting, End voting and Hide poll, and Launched Go Live date, on /manage and /admin (TWEAK302)", async () => {
+    const creator = await forgeSession(ctx, "creator-state-buttons@example.com");
+    await seedOwned(creator.userId, 1);
+    const p = await openManage(creator.cookie);
+    const card = p.document.querySelector<HTMLElement>("#pollList .admin-result--open .poll-admin-card")!;
+    expect(Array.from(card.querySelectorAll(".card-state-buttons button")).map((b) => b.textContent)).toEqual(["Start voting", "End voting", "Hide poll"]); // TWEAK296, TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    expect(Array.from(card.querySelectorAll(".card-dates-panel .card-field-label")).map((l) => l.textContent)).toContain("Go Live date");
+    const manage = readFileSync(path.resolve("src/public/manageCard.js"), "utf8");
+    expect(manage).toContain(': "not Live";');
+    expect(manage).toContain('menuItem("Hide Poll", "Hide Poll: " + current.title');
+    const admin = readFileSync(path.resolve("src/public/adminCard.js"), "utf8");
+    expect(admin).toContain('stateButton("ARCHIVED", "Hide poll", current.canArchive)'); // TWEAK302
+    expect(admin).toContain('readOnlyField("Go Live date", formatLaunched(current.launchedAt))');
+    expect(admin).toContain(': "not Live";');
+    expect(admin).toContain('"ARCHIVED": "Hide your poll"');
+    expect(admin).not.toContain("Not your poll");
+  });
+});
+
+// TWEAK257: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("Step 5's multiple-choice answer (TWEAK257)", () => {
+  it("reads One or more choices on both pages", () => {
+    for (const sheet of ["manageCard.js", "adminCard.js"]) {
+      const js = readFileSync(path.resolve("src/public", sheet), "utf8");
+      expect(js, sheet).toContain('m3RadioRow("howmany", "multi", "One or more choices",');
+      expect(js, sheet).not.toContain('"More than one"');
+    }
+  });
+});
+
+// TWEAK322: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("Step 2's Keywords for a regular user (TWEAK322)", () => {
+  it("has no Keywords field on /manage, keeps a poll's keywords, and leaves the field on /admin", () => {
+    const manage = readFileSync(path.resolve("src/public/manageCard.js"), "utf8");
+    expect(manage).not.toContain("m3KeywordsField");
+    expect(manage).not.toContain('"pollKeywords-"');
+    expect(manage).toContain('if (s.who === "public") fields.keywords = s.keywords.join(",");');
+    expect(manage).toContain('keywordsLine.append("It can be found by searching for ", plainPart(s.keywords.join(", ")), ".");');
+    const admin = readFileSync(path.resolve("src/public/adminCard.js"), "utf8");
+    expect(admin).toContain("keywords = m3KeywordsField();");
+  });
+});
+
+// TWEAK260: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the line graph switch for a regular user (TWEAK260)", () => {
+  it("is in the regular user's wizard, and its value is sent", () => {
+    const js = readFileSync(path.resolve("src/public/manageCard.js"), "utf8");
+    expect(js).not.toContain("viewerIsAdmin");
+    expect(js).toContain("body.appendChild(buildLineGraphSwitch());");
+    expect(js).toContain("fields.lineGraphEnabled = s.lineGraph === true;");
+  });
+});
+
+// TWEAK355: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("Step 4's colors for a regular user (TWEAK355)", () => {
+  it("has no Select colors setting or color picker on /manage, keeps a poll's colors, and leaves both on /admin", () => {
+    const manage = readFileSync(path.resolve("src/public/manageCard.js"), "utf8");
+    expect(manage).not.toContain("Select colors for the poll choices");
+    expect(manage).not.toContain("buildColorsSwitch");
+    expect(manage).not.toContain("wizard-color-popover");
+    expect(manage).toContain("body.appendChild(buildLineGraphSwitch());");
+    expect(manage).toContain("manualColors: Object.keys(storedColors()).length > 0,");
+    const admin = readFileSync(path.resolve("src/public/adminCard.js"), "utf8");
+    expect(admin).toContain("body.appendChild(buildColorsSwitch());");
   });
 });

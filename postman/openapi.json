@@ -591,7 +591,7 @@
           },
           "lineGraphEnabled": {
             "type": "boolean",
-            "description": "Whether the maximized view draws the line graph. Only an Administrator may change it; from anyone else the request is refused with 403."
+            "description": "Whether the maximized view draws the line graph. Anyone who may edit the poll may change it."
           },
           "votersAddChoices": {
             "type": "boolean",
@@ -812,7 +812,7 @@
           },
           "lineGraphEnabled": {
             "type": "boolean",
-            "description": "Whether the maximized view draws the line graph. Only an Administrator may change it; from anyone else the request is refused with 403."
+            "description": "Whether the maximized view draws the line graph. Anyone who may edit the poll may change it."
           },
           "votersAddChoices": {
             "type": "boolean",
@@ -1217,7 +1217,7 @@
           },
           "lineGraphEnabled": {
             "type": "boolean",
-            "description": "Whether the maximized view draws the line graph. Only an Administrator may change it; from anyone else the request is refused with 403."
+            "description": "Whether the maximized view draws the line graph. Anyone who may edit the poll may change it."
           },
           "votersAddChoices": {
             "type": "boolean",
@@ -3795,7 +3795,7 @@
                   },
                   "lineGraphEnabled": {
                     "type": "boolean",
-                    "description": "Whether the maximized view draws the line graph. Only an Administrator may change it; from anyone else the request is refused with 403."
+                    "description": "Whether the maximized view draws the line graph. Anyone who may edit the poll may change it."
                   },
                   "votersAddChoices": {
                     "type": "boolean",
@@ -3847,16 +3847,6 @@
           },
           "400": {
             "description": "Field outside those permitted in UPDATE mode, over-length text, or startAt not before endAt",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Only an Administrator can change the line graph. Nothing is written when the request carries lineGraphEnabled.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4055,7 +4045,7 @@
                   },
                   "lineGraphEnabled": {
                     "type": "boolean",
-                    "description": "Whether the maximized view draws the line graph. Only an Administrator may change it; from anyone else the request is refused with 403."
+                    "description": "Whether the maximized view draws the line graph. Anyone who may edit the poll may change it."
                   },
                   "votersAddChoices": {
                     "type": "boolean",
@@ -4108,16 +4098,6 @@
           },
           "400": {
             "description": "A field is invalid: over-length text, startAt not before endAt, or malformed keywords",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Only an Administrator can change the line graph. Nothing is written when the request carries lineGraphEnabled.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5811,7 +5791,7 @@
                   },
                   "lineGraphEnabled": {
                     "type": "boolean",
-                    "description": "Whether the maximized view draws the line graph. Only an Administrator may change it; from anyone else the request is refused with 403."
+                    "description": "Whether the maximized view draws the line graph. Anyone who may edit the poll may change it."
                   }
                 },
                 "description": "colors may be omitted when lineGraphEnabled is sent: the choices are then left as they are and only the setting is stored."
@@ -5839,7 +5819,7 @@
                     },
                     "lineGraphEnabled": {
                       "type": "boolean",
-                      "description": "Whether the maximized view draws the line graph. Only an Administrator may change it; from anyone else the request is refused with 403."
+                      "description": "Whether the maximized view draws the line graph. Anyone who may edit the poll may change it."
                     }
                   }
                 }
@@ -5848,16 +5828,6 @@
           },
           "400": {
             "description": "The list is not as long as the choice list, or an entry is not allowed. Nothing is changed and the session stays open.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Only an Administrator can change the line graph. Nothing is written when the request carries lineGraphEnabled.",
             "content": {
               "application/json": {
                 "schema": {

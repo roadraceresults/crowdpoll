@@ -3,7 +3,7 @@
   .admin-toolbar{ gap:16px; min-height:64px; margin-top:-13px; margin-bottom:0; }
   .admin-toolbar .admin-create-btn{
     position:relative;
-    height:48px;
+    height:24px;
     padding:0 24px;
     border-radius:var(--md-sys-shape-corner-full);
     overflow:visible;
@@ -15,7 +15,6 @@
     width:100%;
     margin:0 0 16px;
     justify-content:safe center;
-    border-bottom:1px solid var(--md-sys-color-outline-variant);
   }
   .admin-tab-bar .tab{
     height:auto;
@@ -114,8 +113,20 @@
   .poll-admin-card .admin-icon-btn svg,
   .poll-admin-card .actions-menu-trigger svg,
   .poll-admin-card .invitee-row .actions-menu-trigger svg{ width:28px; height:28px; }
-  .poll-admin-card :is(.admin-state-btn, .admin-rescreen-btn){ height:48px; padding:0 20px; overflow:visible; }
-  .poll-admin-card .card-readonly{ gap:16px; }
+  /* TWEAK284: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The card head's icons with half their side padding (10px to 5px around the 28px icon),
+     so the state fits beside them; their halo keeps the touch target. */
+  .poll-admin-card .card-readonly-header .card-actions .admin-icon-btn,
+  .poll-admin-card .card-readonly-header .card-actions .actions-menu-trigger{ width:32px; } /* TWEAK288, TWEAK292: 2px each side. */
+  /* TWEAK292: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The space between the head's icons halved (2px + 8px + 2px, from 4px + 16px + 4px);
+     half the card's padding above its head (20px to 10px) and half the gap under the head's top row (16px to 8px). */
+  .poll-admin-card .card-readonly-header .card-actions{ gap:8px; }
+  .poll-admin-card:has(> .card-readonly-header){ padding-top:10px; }
+  .poll-admin-card .card-readonly-header{ row-gap:8px; }
+  /* TWEAK288: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The next step's name link drawn like the Summary's links, its underline 3px below the text. */
+  .poll-admin-card .card-publish-step-link{ text-underline-offset:3px; }
+  /* TWEAK272: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Text buttons are 24px tall; their halo stays. */
+  .poll-admin-card :is(.admin-state-btn, .admin-rescreen-btn){ height:24px; padding:0 20px; overflow:visible; }
+  .poll-admin-card .card-readonly{ gap:16px; margin-inline:-20px; } /* TWEAK284: the panels reach the card's sides, without its 20px padding. */
   .poll-admin-card .card-panel{ gap:8px; padding:16px; }
   .poll-admin-card .card-dates-panel .card-state-buttons{ gap:16px; margin-bottom:2px; }
   .poll-admin-card .card-field{ gap:12px; }
@@ -176,6 +187,8 @@
     line-height:1.2;
   }
   .poll-admin-card .wizard-summary .wizard-summary-copy-link::after{ content:''; position:absolute; inset:-12px 0; }
+  /* TWEAK288: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Room above Copy poll link, as /admin has from its 24px summary lines (6px over this sheet's 18px). */
+  .poll-admin-card .wizard-summary .wizard-summary-copy-link{ margin-top:6px; }
 
   .poll-admin-card--new{ gap:12px; }
   .poll-admin-card .wizard-steps::before{ top:40px; }
@@ -184,15 +197,9 @@
   .poll-admin-card .wizard-step-circle{ width:40px; height:40px; }
   .poll-admin-card .is-visited .wizard-step-circle{ font-size:var(--md-sys-typescale-title-medium-size); }
 
-  .poll-admin-card .wizard-panel{ gap:12px; padding:12px 16px; }
-  .poll-admin-card .wizard-panel-top{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:16px;
-  }
-  .poll-admin-card .wizard-panel-top .wizard-panel-heading{ min-width:0; }
-  .poll-admin-card .wizard-panel-top .wizard-next{ flex:0 0 auto; }
+  .poll-admin-card .m3-field--inline .m3-field-box{ margin-right:-16px; } /* TWEAK321: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Step panel's 16px right padding here. */
+  .poll-admin-card .wizard-panel{ gap:12px; padding:12px 16px; margin-inline:-20px; } /* TWEAK285: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Step panel reaches the card's sides, without its 20px padding. */
+  /* TWEAK287: the step's top row (Prev, heading, Next) is laid out by the card sheet on every device. */
   .poll-admin-card .wizard-fields{ gap:12px; }
   .poll-admin-card .wizard-how{ gap:4px; }
   .poll-admin-card .wizard-question{ margin-top:8px; }
@@ -202,6 +209,7 @@
   .poll-admin-card .wizard-panel-actions{ padding-block:0; }
 
   .poll-admin-card .m3-radio-list{ gap:0; }
+  .poll-admin-card .m3-radio-list:has(> .wizard-who-section){ gap:8px; } /* TWEAK349 */
   .poll-admin-card .m3-radio-item{ gap:16px; min-height:48px; padding:6px 8px 6px 4px; box-sizing:border-box; }
   .poll-admin-card .m3-radio{ width:24px; height:24px; margin:3px 0 0 4px; }
   .poll-admin-card .m3-radio::before{ width:12px; height:12px; }
@@ -216,28 +224,53 @@
   .poll-admin-card .wizard-choices-preview,
   .poll-admin-card .notes-editor-text,
   .poll-admin-card .m3-datetime{
-    font-size:max(16px, var(--md-sys-typescale-body-small-size));
-    line-height:24px;
+    font-size:max(16px, var(--md-sys-typescale-body-medium-size));
+    line-height:24px; /* TWEAK291: as on /admin */
   }
   .poll-admin-card .m3-field--choices .m3-field-input{ min-height:calc(4 * 24px + 24px); }
+  /* TWEAK310: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The typed title and subtitle only. */
+  .poll-admin-card textarea[id^="pollTitle-"],
+  .poll-admin-card textarea[id^="pollSubtitle-"]{ letter-spacing:-0.7px; } /* TWEAK319: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Back after TWEAK318 */
   .poll-admin-card .m3-field-below{ padding-top:4px; }
   .poll-admin-card .m3-chip-row{ gap:8px; padding-block:4px; }
-  .poll-admin-card .m3-chip{ height:48px; gap:0; padding:0 0 0 16px; }
+  /* TWEAK283: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The keyword chips half as tall (48px to 24px); the remove button's halo keeps its 48px target. */
+  .poll-admin-card .m3-chip{ height:24px; gap:0; padding:0 0 0 16px; }
   .poll-admin-card .m3-chip-remove{
-    width:48px;
-    height:48px;
+    width:24px;
+    height:24px;
     overflow:visible;
     font-size:var(--md-sys-typescale-title-large-size);
-    line-height:48px;
+    line-height:24px;
   }
-  .poll-admin-card .m3-chip-input{ height:48px; min-width:120px; padding-block:0; }
+  .poll-admin-card .m3-chip-input{ height:24px; min-width:120px; padding-block:0; }
+  /* TWEAK283: the Title and the Subtitle 25% less tall (48px to 36px). */
+  .poll-admin-card textarea[id^="pollTitle-"],
+  .poll-admin-card textarea[id^="pollSubtitle-"]{ min-height:36px; padding-block:6px; }
   .poll-admin-card .wizard-paste{ gap:16px; margin-top:0; }
-  .poll-admin-card :is(.m3-filled-btn, .m3-tonal-btn, .btn-header-primary, .btn-header-ghost){ height:48px; overflow:visible; }
+  .poll-admin-card :is(.m3-filled-btn, .m3-tonal-btn, .btn-header-primary, .btn-header-ghost){ height:24px; overflow:visible; }
   .poll-admin-card .wizard-footer{ flex-wrap:wrap; gap:16px; padding-block:0; }
   .poll-admin-card .wizard-footer-right{ gap:16px; margin-left:auto; }
   .poll-admin-card .wizard-footer :is(.btn-header-ghost, .btn-header-primary){ padding:0 24px; }
 
-  .poll-admin-card .wizard-notes-preview{ min-height:48px; }
+  /* TWEAK280: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. One line tall; a halo keeps the 48px touch target. */
+  .poll-admin-card .wizard-notes-preview{ min-height:24px; }
+  .poll-admin-card .m3-field--notes .wizard-notes-preview::after{ content:""; position:absolute; inset:-12px 0; }
+  /* TWEAK286: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Link Preview and Custom Email Message: one line with 8px above and below (40px), the halo 48px;
+     the three message fields in the labels font. */
+  .poll-admin-card .m3-field--support-above .wizard-notes-preview{ padding-block:8px; } /* TWEAK291: as on /admin */
+  .poll-admin-card .m3-field--support-above .wizard-notes-preview::after{ inset:-4px 0; }
+  /* TWEAK289: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Custom Email Message preview twice as tall (40px to 80px). */
+  .poll-admin-card .m3-field--email-message .wizard-notes-preview{ box-sizing:border-box; min-height:30px; }
+  /* TWEAK290: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Its text sits at the bottom, 2px above the field's line. */
+  .poll-admin-card .m3-field--email-message .wizard-notes-preview{
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-end;
+    padding-bottom:2px;
+  }
+  .poll-admin-card .m3-field--notes .wizard-notes-preview,
+  .poll-admin-card .m3-field--notes .notes-editor-text{ font-family:var(--crowdpoll-branding-labels-font); }
+  .poll-admin-card .m3-field--link-preview .m3-field-input{ min-height:40px; padding-block:8px; }
   .poll-admin-card .wizard-choices-preview{ min-height:48px; }
   .poll-admin-card .wizard-info{ overflow:visible; }
   .poll-admin-card .notes-editor-bar{ gap:16px; padding:4px 8px 4px 16px; }
@@ -253,7 +286,8 @@
     font-size:var(--md-sys-typescale-label-large-size);
     line-height:var(--md-sys-typescale-label-large-line-height);
   }
-  .poll-admin-card .notes-editor-text{ min-height:calc(3 * 24px); padding:12px 16px; }
+  .poll-admin-card .notes-editor-actions button{ min-height:24px; }
+  .poll-admin-card .notes-editor-text{ min-height:24px; padding:12px 16px; } /* TWEAK280 */
   .poll-admin-card .notes-editor-counter{ padding:4px 16px 8px; }
 
   .poll-admin-card .m3-datetime{
@@ -282,7 +316,7 @@
   }
   .poll-admin-card .invitees-add-actions{ gap:16px; padding-block:8px; }
   .poll-admin-card .invitees-invite-btn{
-    min-height:48px;
+    min-height:24px;
     overflow:visible;
     line-height:var(--md-sys-typescale-label-large-line-height);
   }
@@ -290,7 +324,7 @@
   .poll-admin-card .invitee-confirm{ gap:16px; margin:8px 0; padding:16px; }
   .poll-admin-card .invitee-confirm-text{ flex-basis:100%; }
   .poll-admin-card .invitee-confirm button{
-    min-height:48px;
+    min-height:24px;
     padding:0 20px;
     overflow:visible;
     line-height:var(--md-sys-typescale-label-large-line-height);
@@ -307,7 +341,7 @@
   }
   .modal-actions{ gap:16px; }
   .modal .modal-action,
-  .modal .modal-ok{ height:48px; min-width:64px; padding:0 20px; overflow:visible; }
+  .modal .modal-ok{ height:24px; min-width:64px; padding:0 20px; overflow:visible; }
 
   .admin-toolbar .admin-create-btn::after,
   .admin-result-open::after,
@@ -328,6 +362,7 @@
   .modal .modal-action::after,
   .modal .modal-ok::after{ content:''; position:absolute; inset:-8px; }
   .poll-admin-card .wizard-info::after{ inset:-20px; }
+  .poll-admin-card .m3-chip-remove::after{ inset:-12px; } /* TWEAK283 */
   .admin-card-list:has(> .admin-result){
     width:auto;
     margin-inline:-14px;
@@ -339,5 +374,4 @@
 
   .poll-admin-card :is(.m3-radio-support, .m3-switch-support){ line-height:calc(0.75 * var(--md-sys-typescale-body-medium-line-height)); }
   .poll-admin-card :is(.m3-field-below, .wizard-note, .wizard-tz, .wizard-copy-note, .wizard-added-by, .wizard-locked, .wizard-review-note){ line-height:calc(0.75 * var(--md-sys-typescale-body-small-line-height)); }
-  .poll-admin-card .m3-field--link-preview .m3-field-support{ line-height:0.75lh; }
 }

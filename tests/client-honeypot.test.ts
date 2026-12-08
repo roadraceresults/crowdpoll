@@ -90,7 +90,7 @@ describe("the hidden homepage field on the emailing forms (C1)", () => {
     input.value = "moved@example.com";
     input.dispatchEvent(new page.window.Event("input", { bubbles: true }));
     const button = Array.from(page.document.querySelectorAll("button")).find((b) =>
-      /Send Verification Link/.test(b.textContent ?? "")
+      /Send verification link/.test(b.textContent ?? "")
     ) as HTMLButtonElement;
     button.click();
     await page.settle(100);

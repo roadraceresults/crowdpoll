@@ -38,7 +38,7 @@ describe("the order: how, dates, who", () => {
   it("puts how to vote first, then the dates, then who may vote", async () => {
     expect(await linesOf(detail(3, { startAt: START, endAt: END }))).toEqual([
       'Select one of the 3 choices below. Then click "Cast this vote".',
-      `Voting opened on ${start}, and closes on ${end}.`,
+      `Voting started ${start}, and ends ${end}.`,
       "This is a Public Poll: anybody may vote in or view this poll."
     ]);
   });
@@ -50,10 +50,10 @@ describe("the order: how, dates, who", () => {
 
 describe("the dates", () => {
   const cases: Array<[string, Partial<Detail>, string[]]> = [
-    ["waiting, no end", { pollState: "WAITING TO OPEN", startAt: START }, [`Voting opens on ${start}.`]],
-    ["waiting, an end", { pollState: "WAITING TO OPEN", startAt: START, endAt: END }, [`Voting opens on ${start}, and closes on ${end}.`]],
-    ["open, a start and an end", { startAt: START, endAt: END }, [`Voting opened on ${start}, and closes on ${end}.`]],
-    ["open, no start, an end", { endAt: END }, [`Voting closes on ${end}.`]],
+    ["waiting, no end", { pollState: "WAITING TO OPEN", startAt: START }, [`Voting starts ${start}.`]],
+    ["waiting, an end", { pollState: "WAITING TO OPEN", startAt: START, endAt: END }, [`Voting starts ${start}, and ends ${end}.`]],
+    ["open, a start and an end", { startAt: START, endAt: END }, [`Voting started ${start}, and ends ${end}.`]],
+    ["open, no start, an end", { endAt: END }, [`Voting ends ${end}.`]],
     ["open, no end", { startAt: START }, []]
   ];
   for (const [name, overrides, dates] of cases) {
@@ -73,20 +73,20 @@ describe("the dates", () => {
     for (const poll of polls) {
       for (const viewer of viewers) {
         for (const face of ["front", "voting"] as const) {
-          expect(await linesOf(poll, viewer, face)).toEqual(["Voting has closed."]);
+          expect(await linesOf(poll, viewer, face)).toEqual(["Voting has ended."]);
         }
       }
     }
   });
 
   it("reads an edited poll as open", async () => {
-    expect((await linesOf(detail(3, { pollState: "EDITING", startAt: START, endAt: END }), ONLOOKER))[0]).toBe(`Voting opened on ${start}, and closes on ${end}.`);
+    expect((await linesOf(detail(3, { pollState: "EDITING", startAt: START, endAt: END }), ONLOOKER))[0]).toBe(`Voting started ${start}, and ends ${end}.`);
   });
 });
 
 describe("who may vote", () => {
   const cases: Array<[string, Partial<Detail>, string]> = [
-    ["invited", { pollVisibility: "Private Poll", pollSharingMode: "Invitation Only" }, "This is a Private Poll: you have been invited. Only people who have been invited may vote in or view this poll."],
+    ["invited", { pollVisibility: "Private Poll", pollSharingMode: "Invitation Only" }, "This is a Private Poll: you have been invited. Only people who have been invited may view this poll or vote."],
     ["the creator of an invitation-only poll", { pollVisibility: "Private Poll", pollSharingMode: "Invitation Only", ownPoll: true }, "This is a Private Poll: only people you invite may vote in or view this poll."],
     ["anyone with the link", { pollVisibility: "Private Poll", pollSharingMode: "Anyone With The Link" }, "This is a Private Poll: only those who have been sent the link may vote in or view this poll."],
     ["public", {}, "This is a Public Poll: anybody may vote in or view this poll."]
@@ -111,7 +111,7 @@ describe("why a logged-in viewer may not vote comes first", () => {
   // The reason takes the who sentence's place.
   const reasons = [
     "You do not have permission to vote.",
-    "You have been removed from this poll and cannot vote in it.",
+    "You have been removed from this poll and cannot vote.",
     "You are not invited to this poll."
   ];
   for (const blockedReason of reasons) {
@@ -119,11 +119,11 @@ describe("why a logged-in viewer may not vote comes first", () => {
       const viewer = { ...VOTER, mayVote: false, blockedReason };
       for (const face of ["front", "voting"] as const) {
         expect(await linesOf(detail(3, { startAt: START, endAt: END }), viewer, face))
-          .toEqual([blockedReason, `Voting opened on ${start}, and closes on ${end}.`]);
+          .toEqual([blockedReason, `Voting started ${start}, and ends ${end}.`]);
       }
       expect(await linesOf(detail(3, { pollState: "WAITING TO OPEN", startAt: START }), viewer))
-        .toEqual([blockedReason, `Voting opens on ${start}.`]);
-      expect(await linesOf(detail(3, { pollState: "CLOSED" }), viewer)).toEqual(["Voting has closed."]);
+        .toEqual([blockedReason, `Voting starts ${start}.`]);
+      expect(await linesOf(detail(3, { pollState: "CLOSED" }), viewer)).toEqual(["Voting has ended."]);
     });
   }
 });
@@ -131,7 +131,7 @@ describe("why a logged-in viewer may not vote comes first", () => {
 describe("how to vote", () => {
   const MULTI = { choiceMode: "Multiple-Choice Poll" };
   const FINAL = { voteMutability: "Final-Vote Poll" };
-  const CHANGEABLE = "You may select more than one choice. You may change your vote any number of times until voting closes.";
+  const CHANGEABLE = "You may select more than one choice. You may change your vote any number of times until voting ends.";
   const FIXED = "You may select more than one choice. After voting you may not change your vote.";
 
   for (const touchOnly of [false, true]) {
@@ -159,20 +159,20 @@ describe("how to vote", () => {
     it(`a changeable vote already cast, with ${verb}`, async () => {
       // TWEAK79/TWEAK84: with every bar shown, a single-choice poll's bar is the new selection; a multiple-choice bar joins the vote.
       expect((await linesOf(detail(3, { myChoiceIds: ["c1"] }), viewer, "front"))[0])
-        .toBe(`You voted: "Choice 1". To change this, select a choice below, followed by "Cast this vote". You may change your vote any number of times until voting closes.`);
+        .toBe(`You voted: "Choice 1". To change this, select a choice below, followed by "Cast this vote". You may change your vote any number of times until voting ends.`);
       expect((await linesOf(detail(3, { ...MULTI, myChoiceIds: ["c1"] }), viewer, "front"))[0])
-        .toBe(`You voted: "Choice 1". To change your vote, ${verb} a bar below. Then change your selections followed by "Cast this vote". You may change your vote any number of times until voting closes.`);
+        .toBe(`You voted: "Choice 1". To change your vote, ${verb} a bar below. Then change your selections followed by "Cast this vote". You may change your vote any number of times until voting ends.`);
       // Under a More choices row the ballot opens on the recorded vote, which is then changed.
       expect((await linesOf(detail(3, { myChoiceIds: ["c1"] }), viewer, "front", "hidden"))[0])
-        .toBe(`You voted: "Choice 1". To change your vote, ${verb} a bar below. Then change your selection followed by "Cast this vote". You may change your vote any number of times until voting closes.`);
+        .toBe(`You voted: "Choice 1". To change your vote, ${verb} a bar below. Then change your selection followed by "Cast this vote". You may change your vote any number of times until voting ends.`);
       expect((await linesOf(detail(3, { myChoiceIds: ["c1"] }), viewer, "voting"))[0])
         .toBe(`Select one of the 3 choices below. Then ${verb} "Cast this vote".`);
     });
     it(`names every voted choice in the poll's order, with ${verb}`, async () => {
       const voted = (myChoiceIds: string[]) => linesOf(detail(3, { ...MULTI, myChoiceIds }), viewer, "front");
-      expect((await voted(["c2", "c1"]))[0]).toBe(`You voted: "Choice 1" and "Choice 2". To change your vote, ${verb} a bar below. Then change your selections followed by "Cast this vote". You may change your vote any number of times until voting closes.`);
-      expect((await voted(["c3", "c1", "c2"]))[0]).toBe(`You voted: "Choice 1", "Choice 2" and "Choice 3". To change your vote, ${verb} a bar below. Then change your selections followed by "Cast this vote". You may change your vote any number of times until voting closes.`);
-      expect((await voted(["gone"]))[0]).toBe(`You voted. To change your vote, ${verb} a bar below. Then change your selections followed by "Cast this vote". You may change your vote any number of times until voting closes.`);
+      expect((await voted(["c2", "c1"]))[0]).toBe(`You voted: "Choice 1" and "Choice 2". To change your vote, ${verb} a bar below. Then change your selections followed by "Cast this vote". You may change your vote any number of times until voting ends.`);
+      expect((await voted(["c3", "c1", "c2"]))[0]).toBe(`You voted: "Choice 1", "Choice 2" and "Choice 3". To change your vote, ${verb} a bar below. Then change your selections followed by "Cast this vote". You may change your vote any number of times until voting ends.`);
+      expect((await voted(["gone"]))[0]).toBe(`You voted. To change your vote, ${verb} a bar below. Then change your selections followed by "Cast this vote". You may change your vote any number of times until voting ends.`);
     });
     it(`single choice, with ${verb}`, async () => {
       expect((await linesOf(detail(3), viewer, "front"))[0]).toBe(`Select one of the 3 choices below. Then ${verb} "Cast this vote".`);
@@ -212,7 +212,7 @@ describe("the Voting Instruction on the card", () => {
     expect(front(view).hidden).toBe(false);
     expect(back(view).hidden).toBe(false);
     // TWEAK79: every bar is shown, so the bar clicked is the new selection.
-    expect(front(view).querySelector(".voting-instruction-line")!.textContent).toBe('You voted: "Choice 1". To change this, select a choice below, followed by "Cast this vote". You may change your vote any number of times until voting closes.');
+    expect(front(view).querySelector(".voting-instruction-line")!.textContent).toBe('You voted: "Choice 1". To change this, select a choice below, followed by "Cast this vote". You may change your vote any number of times until voting ends.');
   });
 
   it("puts each voted choice's quoted label in italics", async () => {
@@ -258,6 +258,9 @@ describe("the Voting Instruction on the card", () => {
       .toEqual(["Tap a bar", "select one or more of the 3 choices", "Cast this vote", "Public Poll", "vote", "view"]);
     expect(bold({ ...base, choiceMode: "Multiple-Choice Poll", myChoiceIds: ["a"] }, mouse, "front"))
       .toEqual(["You voted", "click a bar", "Cast this vote", "Public Poll", "vote", "view"]);
+    // TWEAK261: the invited viewer's sentence ends "may view this poll or vote.", its "vote" bold as well.
+    expect(bold({ ...base, pollVisibility: "Private Poll", pollSharingMode: "Invitation Only" }, mouse, "front"))
+      .toEqual(["Select one of the 3 choices", "Cast this vote", "Private Poll", "view", "vote"]);
     const labelled = Array.from(runs({ ...base, myChoiceIds: ["a"] }, mouse, "front")).flat();
     expect(labelled.find((run) => run.choice)).toEqual({ text: '"A"', choice: true });
   });
@@ -285,12 +288,12 @@ describe("the Voting Instruction on the card", () => {
     view.card.setMaximized(true);
     await view.home.settle();
     const how = 'You voted: "Choice 1" and "Choice 2". To change your vote, click one or more of the 3 choices, followed by "Cast this vote". ' +
-      'Or click "Remove this vote" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting closes.';
+      'Or click "Remove this vote" if you are removing your selection. You may select more than one choice. You may change your vote any number of times until voting ends.';
     expect(linesIn(front(view))[0]).toBe(how);
     expect(linesIn(back(view))[0]).toBe(how);
     view.card.setMaximized(false);
     await view.home.settle();
-    expect(linesIn(front(view))[0]).toBe('You voted: "Choice 1" and "Choice 2". To change your vote, click a bar below. Then change your selections followed by "Cast this vote". You may change your vote any number of times until voting closes.');
+    expect(linesIn(front(view))[0]).toBe('You voted: "Choice 1" and "Choice 2". To change your vote, click a bar below. Then change your selections followed by "Cast this vote". You may change your vote any number of times until voting ends.');
   });
 
   it("leaves out the choice count of a final vote already cast while maximized, so both faces read alike", async () => {
@@ -327,7 +330,7 @@ describe("the Voting Instruction on the card", () => {
     view.card.applyPoll(detail(3, { pollState: "CLOSED", contentVersion: 2 }));
     await view.home.settle();
     const lines = Array.from(back(view).querySelectorAll(".voting-instruction-line")).map((line) => line.textContent);
-    expect(lines).toEqual(["Voting has closed."]);
+    expect(lines).toEqual(["Voting has ended."]);
   });
 
   it("offers no read more when only glyphs reach past the last line, less than half a line", async () => {
@@ -392,7 +395,7 @@ describe("the Voting Instruction on the card", () => {
     view = await mountCard(detail(3));
     view.card.applyPoll(detail(3, { pollState: "CLOSED", contentVersion: 2 }));
     await view.home.settle();
-    expect(back(view).querySelector(".voting-instruction-line")!.textContent).toBe("Voting has closed.");
+    expect(back(view).querySelector(".voting-instruction-line")!.textContent).toBe("Voting has ended.");
   });
 
   it("sits in the notes' box, flows as one paragraph, and lights read more and read less as the notes do", () => {

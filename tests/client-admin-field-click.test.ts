@@ -63,7 +63,7 @@ const fieldOf = (p: BrowserPage, idPrefix: string) =>
 
 describe("a rich-text field's preview", () => {
   const FIELDS: [string, number, string, Partial<Poll>][] = [
-    ["Notes", 2, "pollNotes-", { pollState: "INITIALIZED" }],
+    ["Voting Notes", 2, "pollNotes-", { pollState: "INITIALIZED" }],
     ["Link Preview Message", 1, "pollLinkPreviewMessage-", { pollState: "INITIALIZED", pollVisibility: "Private Poll", pollSharingMode: "Anyone With The Link" }],
     ["Custom Email Message", 1, "pollInvitationMessage-", { pollState: "INITIALIZED", pollVisibility: "Private Poll", pollSharingMode: "Invitation Only" }]
   ];

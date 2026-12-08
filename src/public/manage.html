@@ -78,12 +78,12 @@
                 <path d="M12 19l-7-7 7-7"/>
               </svg>
             </a>
-            <button class="btn-primary admin-create-btn" type="button" id="createPollBtn">Create New Poll</button>
+            <button class="btn-primary admin-create-btn" type="button" id="createPollBtn">Create new poll</button><!-- TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Sentence case. -->
           </div>
 
           <nav class="tab-bar admin-tab-bar" id="adminTabBar" aria-label="Admin views">
             <button class="tab is-active" type="button" data-tab="newest">Newest</button>
-            <button class="tab" type="button" data-tab="awaiting">Awaiting Approval</button>
+            <button class="tab" type="button" data-tab="awaiting">Awaiting approval</button>
             <button class="tab" type="button" data-tab="rejected">Rejected</button>
             <button class="tab" type="button" data-tab="search">Search</button>
           </nav>
@@ -91,7 +91,7 @@
 
           <div class="admin-search-toggle-row" hidden>
             <button class="admin-search-toggle" id="adminSearchToggle" type="button" aria-expanded="true" aria-controls="adminSearchForm">
-              <span>Collapse Search</span>
+              <span>Collapse search</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 15 6-6 6 6"/></svg>
             </button>
           </div>
@@ -109,8 +109,8 @@
               <label for="search-q">Words in the title, subtitle or choices</label>
             </div>
             <div class="m3-outlined">
-              <select id="search-state" name="state"><option value="">Any state</option><option value="INITIALIZED">INITIALIZED</option><option value="EDITING">EDITING</option><option value="AWAITING APPROVAL">AWAITING APPROVAL</option><option value="REJECTED">REJECTED</option><option value="WAITING TO OPEN">WAITING TO OPEN</option><option value="OPEN">OPEN</option><option value="CLOSED">CLOSED</option><option value="ARCHIVED">ARCHIVED</option></select>
-              <label for="search-state">State (Initialized, Open, Closed, etc.)</label>
+              <select id="search-state" name="state"><option value="">Any state</option><option value="INITIALIZED">Poll setup incomplete</option><option value="EDITING">Setting up</option><option value="AWAITING APPROVAL">Being approved</option><option value="REJECTED">Rejected</option><option value="WAITING TO OPEN">Waiting for voting to start</option><option value="OPEN">Voting has started</option><option value="CLOSED">Voting has ended</option><option value="ARCHIVED">Hidden</option></select>
+              <label for="search-state">Poll State</label>
             </div>
             <div class="admin-radio-group" role="radiogroup" aria-label="Visibility">
               <label class="admin-radio"><input type="radio" name="visibility" value="" checked><span>Any visibility</span></label>

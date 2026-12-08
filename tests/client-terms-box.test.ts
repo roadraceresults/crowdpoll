@@ -57,7 +57,7 @@ describe("the Create Account card's agreement box (C3)", () => {
     const input = page.document.getElementById("email") as HTMLInputElement;
     input.value = "reader@example.com";
     input.dispatchEvent(new page.window.Event("input", { bubbles: true }));
-    const button = actionButton(page, "Create Account");
+    const button = actionButton(page, "Create account"); // TWEAK296
     expect(button.getAttribute("aria-disabled") === "true" || button.disabled).toBe(true);
 
     tick(page);
