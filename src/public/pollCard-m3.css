@@ -642,7 +642,8 @@
   outline:3px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
-.maximized-card-viewport .poll-notes{ display:none; }
+/* TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The maximized card keeps its notes box (Poll Details has no notes
+   panel any more); read more opens the Voting Notes panel there too. */
 
 /* How to vote, under the notes on the front and under the title on the ballot: in the notes' box, size and clamp, in the labels' face (TWEAK82),
    its lines flowing as one paragraph after the question mark and the bold label. */
@@ -824,27 +825,11 @@
   align-self:stretch;
 }
 
-.maximized-notes{
-  margin:0 0 16px;
-  padding:12px 16px;
-  border-radius:var(--md-sys-shape-corner-small);
-  background:var(--poll-notes-background);
-  font-family:var(--crowdpoll-notes-font);
-  font-weight:var(--crowdpoll-notes-weight);
-  letter-spacing:var(--crowdpoll-notes-tracking);
-  font-size:var(--crowdpoll-notes-large-size);
-  /* TWEAK118: the maximized card shows its notes here (its own notes box is hidden), so this is where the notes'
-     maximized line spacing applies. */
-  line-height:calc(var(--crowdpoll-notes-maximized-line-height) * 1em);
-  color:var(--md-sys-color-on-surface);
-  overflow-wrap:anywhere;
-}
-.maximized-notes[hidden]{ display:none; }
 
 /* Outside the phone layout each item is a panel of its own: a raised surface with a border; the instructions, Who voted
-   and the notes keep their own box inside it (drawn behind their content), the graph sits on the panel. */
+   keep their own box inside it (drawn behind their content), the graph sits on the panel. */
 @media not all and (max-width:640px){
-  :is(.maximized-space-right, .maximized-space-below) > :is(.maximized-instruction, .maximized-voters, .maximized-graph, .maximized-notes){
+  :is(.maximized-space-right, .maximized-space-below) > :is(.maximized-instruction, .maximized-voters, .maximized-graph){
     position:relative;
     isolation:isolate;
     margin:0;
@@ -853,8 +838,8 @@
     border:1px solid var(--md-sys-color-outline-variant);
     border-radius:var(--md-sys-shape-corner-medium);
   }
-  :is(.maximized-space-right, .maximized-space-below) > :is(.maximized-instruction, .maximized-voters, .maximized-notes){ padding:28px 32px; }
-  :is(.maximized-space-right, .maximized-space-below) > :is(.maximized-instruction, .maximized-voters, .maximized-notes)::before{
+  :is(.maximized-space-right, .maximized-space-below) > :is(.maximized-instruction, .maximized-voters){ padding:28px 32px; }
+  :is(.maximized-space-right, .maximized-space-below) > :is(.maximized-instruction, .maximized-voters)::before{
     content:'';
     position:absolute;
     inset:16px;
@@ -1078,6 +1063,18 @@
 }
 .voting-instruction-float .voting-instruction-line + .voting-instruction-line::before{ content:' '; }
 .voting-instruction-float .voting-instruction-choice{ font-style:italic; }
+/* TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Voting Notes panel: the instructions' panel, with the notes in
+   the notes' own face, at their maximized line spacing, after the bold label. */
+.poll-notes-float .poll-notes-float-body{
+  margin-top:4px;
+  font-family:var(--crowdpoll-notes-font);
+  font-weight:var(--crowdpoll-notes-weight);
+  letter-spacing:var(--crowdpoll-notes-tracking);
+  line-height:calc(var(--crowdpoll-notes-maximized-line-height) * 1em);
+  overflow-wrap:anywhere;
+}
+.poll-notes-float .poll-notes-float-body > :first-child{ margin-top:0; }
+.poll-notes-float .poll-notes-float-body > :last-child{ margin-bottom:0; }
 .card-face .voting-instruction.is-closable{ padding-right:6px; }
 .card-face .voting-instruction.is-closable .voting-instruction-text::after{ display:none; }
 .card-face .voting-instruction-close[hidden]{ display:none; }
@@ -1117,3 +1114,8 @@
 .voting-instruction-float.is-unpublished{ cursor:pointer; }
 /* TWEAK237: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. */
 .voting-instruction-link-words{ text-decoration:underline; }
+
+/* TWEAK21: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Every Close X has a green ring: the maximized card's and the Voting Instructions'. */
+.maximized-card-close,
+.card-face .voting-instruction-close,
+.voting-instruction-float-close{ box-sizing:border-box; border:1px solid var(--crowdpoll-green-100-percent); }

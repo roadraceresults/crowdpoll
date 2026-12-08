@@ -178,10 +178,18 @@ describe("the compact card in the phone layout", () => {
     expect(view.maximizeCalls).toEqual([["pid-1", { choices: "voted" }]]);
   });
 
-  it("opens the maximized view with the notes open from the notes line", async () => {
+  // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  it("opens the Voting Notes panel over the card from the notes line, not the maximized view", async () => {
     const view = await mount(poll(12, { notesPreviewHtml: "<p>Some notes</p>" }));
     await view.click(".card-front .poll-notes-text");
-    expect(view.maximizeCalls).toEqual([["pid-1", { open: "notes" }]]);
+    expect(view.maximizeCalls).toEqual([]);
+    const panel = view.el.querySelector<HTMLElement>(".poll-notes-float")!;
+    expect(panel.hidden).toBe(false);
+    expect(panel.getAttribute("aria-label")).toBe("Voting Notes");
+    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Voting Notes:");
+    expect(panel.querySelector(".poll-notes-float-body")!.textContent).toBe("Some notes");
+    await view.click(".poll-notes-float .voting-instruction-float-close");
+    expect(panel.hidden).toBe(true);
   });
 
   it("keeps a 35-character label whole in the row's name", async () => {

@@ -140,14 +140,15 @@ describe("maximizing and restoring", () => {
       expect(view.firstElementChild!.nextElementSibling).toBe(card);
       expect(view.querySelector(".extras-tabs")!.parentElement).toBe(card.querySelector(".card-front .poll-title-wrap"));
       const side = view.querySelector(".maximized-space-right")!;
-      expect(side.querySelector<HTMLElement>(".maximized-notes")!.hidden).toBe(true);
+      expect(side.querySelector(".maximized-notes")).toBeNull(); // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. No notes panel.
       expect(side.querySelector(".maximized-graph")!.childElementCount).toBe(0);
       const tabs = Array.from(view.querySelectorAll<HTMLElement>(".extras-tab"));
       // TWEAK131: Poll Results is always there; Vote while the viewer may vote; the rest while the poll has them.
-      expect(tabs.map((tab) => tab.dataset.extra)).toEqual(["results", "vote", "graph", "voters", "notes"]);
+      // TWEAK22: no Articles tab.
+      expect(tabs.map((tab) => tab.dataset.extra)).toEqual(["results", "vote", "graph", "voters"]);
       expect(tabs[0]!.getAttribute("aria-disabled")).toBeNull();
-      expect(tabs.slice(2).map((tab) => tab.getAttribute("aria-disabled"))).toEqual(["true", "true", "true"]);
-      expect(Array.from(side.children).filter((child) => !child.matches(".extras-tabs, .maximized-instruction")).map((child) => child.textContent!.trim())).toEqual(["", "", ""]);
+      expect(tabs.slice(2).map((tab) => tab.getAttribute("aria-disabled"))).toEqual(["true", "true"]);
+      expect(Array.from(side.children).filter((child) => !child.matches(".extras-tabs, .maximized-instruction")).map((child) => child.textContent!.trim())).toEqual(["", ""]);
       expect(page.document.getElementById("tabBar")).not.toBeNull();
 
       await clickIn(page, card.querySelector(".maximize-btn"));
@@ -1351,40 +1352,39 @@ describe("panels that move under the maximized card", () => {
   }
 
   it("moves a panel with a quarter or less of the card beside it, and every panel after it, under the card in order", async () => {
+    // TWEAK22: the notes panel is gone; Who voted and the graph are the panels that move.
     await maximizedWith("Moves under", 500, {
       "maximized-instruction": [0, 100],
-      "maximized-voters": [116, 200],
-      "maximized-graph": [332, 400],
-      "maximized-notes": [748, 300]
+      "maximized-voters": [400, 200],
+      "maximized-graph": [616, 400]
     });
-    // 168px of the 500px card is beside the graph (34%), so it stays; none is beside the notes.
-    expect(placeOf(page!)).toEqual({ right: ["maximized-instruction", "maximized-voters", "maximized-graph"], below: ["maximized-notes"] });
+    // 100px of the 500px card is beside Who voted (20%), so it moves, and the graph after it.
+    expect(placeOf(page!)).toEqual({ right: ["maximized-instruction"], below: ["maximized-voters", "maximized-graph"] });
   });
 
-  it("moves the graph and the notes when the graph starts in the card's bottom quarter", async () => {
+  it("moves the graph when it starts in the card's bottom quarter", async () => {
     // 100px of the 400px card is beside the graph: exactly 25%.
     await maximizedWith("Quarter beside", 400, {
       "maximized-instruction": [0, 100],
       "maximized-voters": [116, 200],
-      "maximized-graph": [300, 400],
-      "maximized-notes": [716, 300]
+      "maximized-graph": [300, 400]
     });
-    expect(placeOf(page!)).toEqual({ right: ["maximized-instruction", "maximized-voters"], below: ["maximized-graph", "maximized-notes"] });
+    expect(placeOf(page!)).toEqual({ right: ["maximized-instruction", "maximized-voters"], below: ["maximized-graph"] });
   });
 
   it("keeps a tall panel beside the card while more than a quarter of the card is beside it, however little of the panel is", async () => {
-    // 200px of the 500px card (40%) is beside the notes, only 10% of their 2000px.
-    await maximizedWith("Tall notes", 500, {
+    // 200px of the 500px card (40%) is beside the graph, only 10% of its 2000px.
+    await maximizedWith("Tall graph", 500, {
       "maximized-instruction": [0, 100],
       "maximized-voters": [116, 168],
-      "maximized-notes": [300, 2000]
+      "maximized-graph": [300, 2000]
     });
     expect(placeOf(page!).below).toEqual([]);
   });
 
   it("puts every panel back in the right column on minimizing", async () => {
-    const card = await maximizedWith("Back right", 500, { "maximized-notes": [748, 300] });
-    expect(placeOf(page!).below).toEqual(["maximized-notes"]);
+    const card = await maximizedWith("Back right", 500, { "maximized-graph": [748, 300] });
+    expect(placeOf(page!).below).toEqual(["maximized-graph"]);
     await clickIn(page!, card.querySelector(".card-front .maximize-btn"));
     const below = page!.document.querySelector(".maximized-space-below")!;
     expect(below.childElementCount).toBe(0);

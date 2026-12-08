@@ -171,7 +171,7 @@
 
   function explainNoDelete(poll) {
     return window.DiscardDialog.ask({
-      headline: "This poll can't be deleted",
+      headline: "This poll can not be deleted", // TWEAK20: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
       text: whyNoDelete(poll),
       actions: [{ label: "OK", value: false, className: "modal-keep" }],
       escapeValue: false,

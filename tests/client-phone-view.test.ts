@@ -163,7 +163,7 @@ describe("the extras tab bar of the maximized view", () => {
     await sweeps();
     page = await openHome(ctx, { phoneLayout: true });
     await clickIn(page, cardByTitle(page, "Bare").querySelector(".maximize-btn"));
-    for (const extra of ["notes", "graph", "voters"]) {
+    for (const extra of ["graph", "voters"]) { // TWEAK22: no Articles tab
       expect(greyed(page, extra), extra).toBe(true);
       expect(selected(page, extra), extra).toBe(false);
     }
@@ -189,10 +189,11 @@ describe("the extras tab bar of the maximized view", () => {
     expect(view.firstElementChild!.classList.contains("maximized-actions")).toBe(true);
     expect(view.querySelector(".extras-tabs")!.parentElement).toBe(card.querySelector(".card-front .poll-title-wrap"));
     const tabs = Array.from(view.querySelectorAll<HTMLElement>(".extras-tab"));
-    expect(tabs.map((tab) => tab.dataset.extra)).toEqual(["results", "vote", "graph", "voters", "notes"]);
-    expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual(["Poll Results", "Vote", "Voting Trend", "Who Voted", "Articles"]);
+    // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. No Articles tab.
+    expect(tabs.map((tab) => tab.dataset.extra)).toEqual(["results", "vote", "graph", "voters"]);
+    expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual(["Poll Results", "Vote", "Voting Trend", "Who Voted"]);
     for (const tab of tabs.slice(2)) expect(view.querySelector("#" + tab.getAttribute("aria-controls"))!.className).toBe("maximized-" + tab.dataset.extra);
-    expect(["results", "vote", "graph", "voters", "notes"].map((extra) => greyed(page!, extra))).toEqual([false, false, true, false, false]);
+    expect(["results", "vote", "graph", "voters"].map((extra) => greyed(page!, extra))).toEqual([false, false, true, false]);
     expect(selected(page, "results")).toBe(true);
     expect(shownTab(page)).toBe("results");
     expect(votersRequests(page)).toBe(0);
@@ -215,9 +216,8 @@ describe("the extras tab bar of the maximized view", () => {
     await clickIn(page, extraTab(page, "graph"));
     expect(shownTab(page)).toBe("voters");
 
-    await clickIn(page, extraTab(page, "notes"));
-    expect(shownTab(page)).toBe("notes");
-    expect(view.querySelector(".maximized-notes")!.textContent).toContain("Bring your own notes.");
+    // TWEAK22: the notes have no tab or section; the card's own notes box stays.
+    expect(view.querySelector('.extras-tab[data-extra="notes"], .maximized-notes')).toBeNull();
 
     await clickIn(page, extraTab(page, "results"));
     expect(shownTab(page)).toBe("results");
@@ -230,23 +230,35 @@ describe("the extras tab bar of the maximized view", () => {
     page = await openShared(true, cookie);
     await clickIn(page, cardByTitle(page, "Voters only").querySelector(".maximize-btn"));
     await page.settle(50);
-    expect([greyed(page, "notes"), greyed(page, "graph"), greyed(page, "voters")]).toEqual([true, true, false]);
+    expect([greyed(page, "graph"), greyed(page, "voters")]).toEqual([true, false]);
     expect(selected(page, "results")).toBe(true);
     expect(shownTab(page)).toBe("results");
     expect(votersRequests(page)).toBe(0);
   });
 
-  it("shows Notes when the view is opened from the card's notes line", async () => {
+  // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  it("opens the Voting Notes panel over the card from its notes line, not the maximized view", async () => {
     await seedPrivate("Noted", "Read me first.");
     page = await openShared(true, cookie);
     const card = cardByTitle(page, "Noted");
     await clickIn(page, card.querySelector(".card-front .poll-notes-text"));
+    await page.settle(50);
+    expect(isOpen(page)).toBe(false);
+    const panel = card.querySelector<HTMLElement>(".poll-notes-float")!;
+    expect(panel.hidden).toBe(false);
+    expect(panel.textContent).toContain("Read me first.");
+  });
+
+  it("opens the Voting Notes panel from the maximized card's own notes on a phone", async () => {
+    await seedPrivate("Noted big", "Read me first.");
+    page = await openShared(true, cookie);
+    const card = cardByTitle(page, "Noted big");
+    await clickIn(page, card.querySelector(".maximize-btn"));
+    await page.settle(50);
+    await clickIn(page, card.querySelector(".card-front .poll-notes-text"));
+    await page.settle(50);
     expect(isOpen(page)).toBe(true);
-    expect(selected(page, "notes")).toBe(true);
-    expect(selected(page, "voters")).toBe(false);
-    expect(shownExtra(page)).toBe("notes");
-    // TWEAK131: Articles is shown alone, in the card's place.
-    expect(shownTab(page)).toBe("notes");
+    expect(card.querySelector<HTMLElement>(".poll-notes-float")!.hidden).toBe(false);
   });
 
   it("puts Share and Follow on the back arrow's row, as copies of the card's own, and the menu back in the view on close (TWEAK139)", async () => {
@@ -299,7 +311,7 @@ describe("the extras tab bar of the maximized view", () => {
     return scrolls;
   };
 
-  it("does not scroll a card opened from its notes line: Articles shows alone under the menu (TWEAK131)", async () => {
+  it("does not scroll from the notes line: it opens the Voting Notes panel (TWEAK22)", async () => {
     await seedPrivate("Long noted", "Read me first.");
     page = await openShared(true, cookie);
     const scrolls = placedAt(page, 900, 700);
@@ -326,22 +338,22 @@ describe("the extras tab bar of the maximized view", () => {
     expect(scrolls).toEqual([]);
   });
 
-  it("above the phone layout, scrolls a card opened from Show more until its action row is under the header, by where the notes are", async () => {
+  it("above the phone layout, opens the Voting Notes panel from read more, with no maximized view and no scroll (TWEAK22)", async () => {
     await seedPrivate("Wide noted", "Read me first.");
     page = await openShared(false, cookie);
-    const scrolls = placedAt(page, 900, 700, "maximized-notes");
-    await clickIn(page, cardByTitle(page, "Wide noted").querySelector(".card-front .poll-notes-more"));
+    const scrolls = placedAt(page, 900, 700);
+    const card = cardByTitle(page, "Wide noted");
+    await clickIn(page, card.querySelector(".card-front .poll-notes-more"));
     await page.settle(50);
-    expect(isOpen(page)).toBe(true);
-    expect(maximizedGrid(page, "shared-with-you")!.querySelector<HTMLElement>(".maximized-notes")!.hidden).toBe(false);
-    expect(scrolls.length).toBeGreaterThan(0);
-    for (const y of scrolls) expect(y).toBe(684);
+    expect(isOpen(page)).toBe(false);
+    expect(card.querySelector<HTMLElement>(".poll-notes-float")!.hidden).toBe(false);
+    expect(scrolls).toEqual([]);
   });
 
   it("above the phone layout, does not scroll when the notes start in the upper half of the screen", async () => {
     await seedPrivate("Wide beside", "Read me first.");
     page = await openShared(false, cookie);
-    const scrolls = placedAt(page, 300, 200, "maximized-notes");
+    const scrolls = placedAt(page, 300, 200);
     await clickIn(page, cardByTitle(page, "Wide beside").querySelector(".card-front .poll-notes-more"));
     await page.settle(50);
     expect(scrolls).toEqual([]);

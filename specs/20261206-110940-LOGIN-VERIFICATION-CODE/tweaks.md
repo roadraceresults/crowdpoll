@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261206-110940-LOGIN-VERIFICATION-CODE` |
 | Tweak file created | 2026-12-08 08:56 |
-| Last updated | 2026-12-08 10:42 |
+| Last updated | 2026-12-08 12:40 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -877,31 +877,325 @@ Implemented as recommended: Un-Hide returns a hidden poll to "Voting has ended".
 2026-12-08 10:42  
 
 
-## TWEAK20 <short title here>  
+## TWEAK20 Cannot Delete Dialog Title  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+Change the dialog title:  
+"This poll can't be deleted"  
+to:  
+"This poll can not be deleted"
+
+### RECOMMENDATION
+
+The title of the dialog shown when Delete is chosen for a poll that cannot be deleted, on `/admin` and `/manage` (`askToDeletePoll` in `src/public/adminList.js` and `src/public/manageList.js`):  
+"This poll can't be deleted" → "This poll can not be deleted", matching the dialog's own text ("… can not be deleted.").  
+
+- `tests/client-admin-creator.test.ts`: the headline check expects the new title.  
+  Tests postponed (Run Tests not ticked): updated, not run.  
+- Artifacts: `tasks.md` T057.  
+
+2026-12-08 11:57  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended: the title changed in `src/public/adminList.js` and `src/public/manageList.js`;  
+`tests/client-admin-creator.test.ts` updated;  
+tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+Artifacts: `tasks.md` (T057 added).  
+
+2026-12-08 11:57  
+
+## TWEAK21 Green Ring On Every Close X  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Make every "Close" "X" icon,  
+have a border around the circle,  
+of color:  
+--crowdpoll-green-100-percent 
+
+![alt text](image-28.png)
+
+The Login dialog has a "X" icon that has a rounded rectangle outline.  
+Change this too a circle, with the green border.   
+
+### RECOMMENDATION
+
+A 1px `--crowdpoll-green-100-percent` ring (`border-box`, so no control grows) on every Close X, each in the sheet that draws it:  
+
+- the poll card's X on `/admin` and `/manage` (`.card-close`, the screenshot): `admin-card-m3.css`, `manage-card-m3.css`;  
+- the avatar menu's X and the notice's X (`.avatar-menu-close`, `.tab-notice-close`): `header-tab-bar-m3.css`;  
+- the tab menu's X (`.tab-menu-action[data-action="close"]`, not its Refresh): `single-column-m3.css`;  
+- the maximized card's X and the Voting Instructions' X: `pollCard-m3.css`;  
+- the card pages' X (Log in, Create Account, Profile, Site Settings and the other card-shell pages, `.card-shell-close`): `card-shell-m3.css`, which also makes it a circle in place of the production `.icon-btn`'s rounded square with a grey line.  
+
+Fills, sizes and glyphs are unchanged.  
+The notice's X sits on the dark notice bar, where the dark green ring shows little;  
+it is ringed as asked ("every").  
+The Live Results x on a poll card's back is a remove mark inside a link, not a Close control, and is left alone.  
+
+- Tests: `tests/m3-assets.test.ts` (TWEAK21: the ring in all six sheets, after each control's own `border:0`, and the card pages' circle).  
+  Tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `tasks.md` T058.  
+
+2026-12-08 12:06  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended: the ring added in `src/public/admin-card-m3.css`, `manage-card-m3.css`, `header-tab-bar-m3.css`, `single-column-m3.css`, `pollCard-m3.css` and `card-shell-m3.css` (the circle there too);  
+`tests/m3-assets.test.ts` extended;  
+tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+Artifacts: `tasks.md` (T058 added).  
+
+2026-12-08 12:06  
+
+
+
+
+## TWEAK22 Voting Notes Panel And No Articles Tab  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+The meaning of the "notes" field of a "poll"  
+has changed from being an article with a max of 6000 characters  
+to being "Voting Notes" that assist the voter is casting their vote.  
+
+In light of this,  
+for phone devices,  
+on the "Maximized"/"Poll Details" view,  
+render the "Voting Notes" in a floating panel,  
+just as they are on the Poll Grid view.  
+
+And,  
+disable the "Articles" tab,  
+in the "Poll Details" view  
+for all devices.
+
+### CLARIFICATIONS
+
+How it works today:  
+on the Poll Grid a card shows the first lines of the Voting Notes;  
+their "read more..." (or a tap on them) opens the Poll Details view at the notes:  
+on a phone the Articles tab, above phones the Notes panel in the right-hand column.  
+The floating panel on the grid belongs to the Voting Instructions (the "Voters choose …" box), not to the notes.  
+
+1. Where should the Voting Notes open in a floating panel (the full notes, over the card, dragged up and down, closed with its X, as the Voting Instructions' panel)?  
+   - A: from the notes' "read more..." everywhere: on the Poll Grid (every device) and on Poll Details (every device), instead of opening Poll Details at the notes;  
+   - B: on a phone's Poll Details only;  
+     the grid keeps opening Poll Details, where the notes' "read more..." then opens the panel.  
+   Recommended: A, since with the Articles tab gone, the panel is the one place the whole notes can be read.  
+2. The Articles tab exists only in the phone layout;  
+   above phones the same notes are the Notes panel in Poll Details' right-hand column.  
+   What does "disable the Articles tab for all devices" mean?  
+   - A: remove the Articles tab from the phone's Poll Tab Menu, and the Notes panel from Poll Details above phones;  
+   - B: remove the Articles tab only; keep the Notes panel above phones;  
+   - C: keep the Articles tab, always greyed out (disabled), and the Notes panel above phones.  
+   Recommended: A, since the notes then have one home, the floating panel, on every device.  
+
+Answer here or in chat, e.g. "1A, 2A", then say "Next".  
+
+2026-12-08 12:15  
+
+Answers (in chat): 1 A;  
+2 A.  
+
+### RECOMMENDATION
+
+- The Voting Notes panel (`src/public/pollCard.js`): the notes' "read more..." and a tap on the notes open a floating panel over the card, on the Poll Grid and maximized, on every device, in place of opening Poll Details at the notes.  
+  It is the Voting Instructions' panel (`.voting-instruction-float`, with `.poll-notes-float`): the same placement, drag and X, opening with its top at the notes' top, headed "Voting Notes:".  
+  It shows the preview at once and, when the notes are longer, the whole notes, asked of the card's owner (`opts.loadNotesHtml`, the card endpoint `tabs.js` already used).  
+  It shares the one-open-at-a-time slot with the other floating panels, and closes on its X, when the card turns to its ballot, on maximizing or minimizing, and when the card leaves.  
+- No Articles tab and no Notes panel: the tab and the `.maximized-notes` section leave `src/public/index.html`;  
+  `tabs.js` loses `syncNotes`, `clearNotes`, `revealNotes` and the notes' tab state;  
+  their rules leave `pollCard-m3.css` and `phone-card-m3.css`.  
+- The maximized card keeps its own notes box: `pollCard-m3.css` no longer hides it (TWEAK118 had, for the Notes panel).  
+- Tests: `client-poll-notes` (the panel on the grid and maximized, one fetch, none for short notes, the preview kept when the fetch fails), `client-phone-view`, `client-phone-card`, `client-wide-card`, `client-maximized` (panel layout without the notes panel), `client-who-voted`, `m3-assets`, `phone-sheets`.  
+  Tests postponed (Run Tests not ticked): written, not run.  
+- Artifacts: `tasks.md` T059.  
+
+2026-12-08 12:23  
+
+### ACCEPTED RECOMMENDATION
+
+Implemented as recommended, with the developer's answers (1 A, 2 A).  
+
+- `src/public/pollCard.js`: `openNotesFloat`, `closeNotesFloat`, `fillNotesFloat`, `placeNotesFloat`;  
+  the notes' read more and tap open it.  
+- `src/public/tabs.js`: `loadNotesHtml` in the card options;  
+  the notes panel's code removed.  
+- `src/public/index.html`: the Articles tab and the `.maximized-notes` section removed.  
+- `src/public/pollCard-m3.css`, `src/public/phone-card-m3.css`: the notes panel's rules removed;  
+  the panel's body in the notes' face;  
+  the maximized card's notes box shown.  
+- Tests: eight files updated (see the recommendation).  
+  Tests postponed (Run Tests not ticked): written, not run, so the tweak is unverified by a run;  
+  every test file and both scripts parse.  
+- Artifacts: `tasks.md` (T059 added).  
+
+2026-12-08 12:23  
+
+## TWEAK23 Where The Notice Bar Shows  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+A followup to TWEAK21,  
+what is the "Notice" bar and how do I see it to see how the "X" icoin looks on the dark background? 
+
+### RECOMMENDATION
+
+A question, answered; no code change.  
+
+The notice bar (`#tabNotice`, `.tab-notice`) is the home page's snackbar: a dark (inverse-surface) bar at the bottom of the window, above the cookie banner, with one sentence in it (`notice()` in `src/public/tabs.js`).  
+Most notices close themselves after 3 to 6 seconds and have no X ("Please wait 4 s and try again.", "This poll could not be opened.", a landing link's notice).  
+Only a notice given no time stays, with the X (`.tab-notice-close`) that TWEAK21 ringed in green:  
+today that is "You are refreshing too quickly.", shown when Trending or Newest opens after the server refused the page load with `429 too-many-loads` (more than `ENV_PAGE_LOADS_PER_MINUTE`, 120 by default, page loads a minute).  
+
+To see it:  
+
+- quickest: on the home page, in the browser's developer console, run `Tabs.notice("Test notice")`;  
+  a notice with no time keeps its X, and the X closes it;  
+- as a user meets it: start the dev server with `ENV_PAGE_LOADS_PER_MINUTE=2`, then reload the home page (on Trending or Newest) three times within a minute.  
+
+Check it in Light and Dark (Site Settings), on a phone width and wider.  
+
+2026-12-08 12:25  
+
+### ACCEPTED RECOMMENDATION
+
+Answered in chat and here; nothing implemented, no tests, no artifact changed.  
+If the ring reads poorly on the dark bar, a new tweak can give the notice's X a lighter ring or none.  
+
+2026-12-08 12:25  
+
+
+## TWEAK24 Query To Clear Every Poll's Notes  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+Write me a query that will clear the "notes" field of the "polls" table  
+for every poll.  
+
+Do not run it.  
+I will run it manually.
+
+### RECOMMENDATION
+
+A query for the developer to run by hand (PostgreSQL); not run, no code change.  
+`polls.notes` is `text not null default ''`, so "cleared" is the empty string, not `null`.  
+As the app does on a notes change, the query also bumps each changed poll's `content_version` and queues it in `search_outbox` (the pattern of migration 007), so OpenSearch re-indexes it;  
+the PostgreSQL `search` column is generated and follows by itself.  
+It also blanks the notes of a change waiting for review (`pending_update`), so approving it does not bring them back.  
+
+```sql
+BEGIN;
+
+WITH changed AS (
+  UPDATE "polls"
+     SET "notes" = '',
+         "pending_update" = CASE
+           WHEN "pending_update" ? 'notes' THEN jsonb_set("pending_update", '{notes}', '""'::jsonb)
+           ELSE "pending_update"
+         END,
+         "content_version" = "content_version" + 1
+   WHERE "notes" <> '' OR "pending_update" ? 'notes'
+   RETURNING "id", "content_version"
+)
+INSERT INTO "search_outbox" ("poll_id", "version", "reason")
+  SELECT "id", "content_version", 'content' FROM changed
+ON CONFLICT ("poll_id") DO UPDATE SET "version" = excluded."version", "reason" = excluded."reason";
+
+-- Check: both should be 0.
+SELECT count(*) FILTER (WHERE "notes" <> '') AS polls_with_notes,
+       count(*) FILTER (WHERE "pending_update" ->> 'notes' <> '') AS pending_with_notes
+  FROM "polls";
+
+COMMIT;  -- or ROLLBACK; to undo
+```
+
+After running it:  
+
+- The cards' notes come from the cached poll projection (`poll:<pid>`), which a SQL update does not refresh.  
+  In development the cache is in-process: restart the server.  
+  In production (Valkey) delete the projections, which are rebuilt from the table on the next read:  
+  `valkey-cli --scan --pattern 'poll:*' | xargs -r valkey-cli del` (with the Valkey connection options).  
+- Run it while no poll is open in the editor: an open edit session still holds the old notes and would save them back.  
+- It cannot be undone after `COMMIT`; take a backup (or copy `id, notes` to a table) first if the notes may be wanted again.  
+
+2026-12-08 12:31  
+
+### ACCEPTED RECOMMENDATION
+
+The query is given above and in chat, for the developer to run;  
+it was not run, and no code, test or artifact changed.  
+
+2026-12-08 12:31  
+
+## TWEAK25 Bar Palettes In Sync  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+It has been a requirement that I keep the color palettes in  
+barPalette.ts  
+and  
+pollCard.js  
+
+in sync.  
+
+Are they currently in sync?
+
+### RECOMMENDATION
+
+A question, answered; no code change.  
+Yes: compared entry by entry (name and hex, in order), the two files agree.  
+
+| List | `src/polls/barPalette.ts` | `src/public/pollCard.js` | Result |
+|---|---|---|---|
+| Light palette | `RESULTS_PALETTE` (15) | `RESULTS_PALETTE_ENTRIES` (15) | identical |
+| Dark palette | `RESULTS_PALETTE_DARK` (15) | `RESULTS_PALETTE_ENTRIES_DARK` (15) | identical |
+| Yes, Light | `AFFIRMATIVE_COLOR` = `CROWDPOLL_GREEN` #006120 | `SEMANTIC_AFFIRMATIVE_COLOR` #006120 | same |
+| No, Light | `NEGATIVE_COLOR` = `CROWDPOLL_RED` #EC0606 | `SEMANTIC_NEGATIVE_COLOR` #EC0606 | same |
+| Yes, Dark | `AFFIRMATIVE_COLOR_DARK` #00872C | `SEMANTIC_AFFIRMATIVE_COLOR_DARK` #00872C | same |
+| No, Dark | `NEGATIVE_COLOR_DARK` = `CROWDPOLL_RED` #EC0606 | `SEMANTIC_NEGATIVE_COLOR_DARK` #EC0606 | same |
+
+`tests/bar-palette.test.ts` is the standing check that keeps them in step.  
+It will fail for another reason while `PALETTE_PREVIEW_FILL` in `src/public/pollCard.js` is `true`: that temporary switch, for choosing the palettes, draws every bar half filled whatever its share, and is to be set to `false` (or removed) once the palettes are final.  
+
+2026-12-08 12:40  
+
+### ACCEPTED RECOMMENDATION
+
+Answered here and in chat: the palettes are in sync;  
+`PALETTE_PREVIEW_FILL` is still `true`.  
+No code, test or artifact changed.  
+
+2026-12-08 12:40  
+
+
+## TWEAK26 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK21 <short title here>  
+## TWEAK27 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK22 <short title here>  
+## TWEAK28 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK23 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
-
-## TWEAK24 <short title here>  
+## TWEAK29 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  

@@ -307,7 +307,7 @@ describe("deleting a poll that cannot be deleted (TWEAK332)", () => {
       remove.click();
       await p.settle();
       const dialog = p.document.querySelector<HTMLElement>('.modal[role="alertdialog"]')!;
-      expect(dialog.querySelector(".modal-headline")!.textContent).toBe("This poll can't be deleted");
+      expect(dialog.querySelector(".modal-headline")!.textContent).toBe("This poll can not be deleted"); // TWEAK20
       expect(dialog.querySelector(".modal-text")!.textContent)
         .toBe('Running is Live and can not be deleted. First, you must "End voting" and then "Hide poll".');
       expect(Array.from(dialog.querySelectorAll(".modal-action")).map((b) => b.textContent)).toEqual(["OK"]);

@@ -292,16 +292,18 @@
     let returnScrollY = 0;
     let retainedDetail = null;
     let graphPid = null;
-    let notesShown = null;
     let votersShown = null;
     let pinnedPid = null;
     let keptPid = null;
     let linkedPid = null;
     let extraShown = null;
-    let notesAsked = false;
     const opts = Object.assign(
       {
         isSignedIn: isSignedIn,
+        // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A card's Voting Notes panel asks here for the whole notes.
+        loadNotesHtml: (pid) => fetch(isSignedIn() ? "/api/me/polls/" + encodeURIComponent(pid) : "/api/polls/" + encodeURIComponent(pid) + "/card")
+          .then((res) => (res.ok ? res.json() : null))
+          .then((body) => (body && body.poll && body.poll.notesHtml) || ""),
         onVoted: (pid, outcome) => applyVote(cardOpts.tab, pid, outcome),
         onChoicesAdded: (pid, answer) => applyAddedChoices(cardOpts.tab, pid, answer),
         onLive: (pid) => { if (window.LiveResults) window.LiveResults.addPoll(pid); },
@@ -340,7 +342,6 @@
         }
         syncExtras(pid, detail);
         syncLineGraph(pid, card, detail);
-        syncNotes(pid, detail);
         syncVoters(pid, detail);
       });
       Array.from(mounted.keys()).forEach((pid) => {
@@ -475,7 +476,7 @@
       if (actions && menu.previousElementSibling !== actions) actions.after(menu);
     }
 
-    /* TWEAK140: in the phone layout the sections (Voting Trend, Who Voted, Articles) show in the card's body, under its
+    /* TWEAK140: in the phone layout the sections (Voting Trend, Who Voted) show in the card's body, under its
        head, as the bars do on Poll Results; outside it, and once the view closes, the column is back beside the card. */
     function placeSections(card) {
       const right = maximizedEl.querySelector(".maximized-space-right");
@@ -489,8 +490,9 @@
       if (rule && rule.nextElementSibling !== right) rule.after(right);
     }
 
-    /* The maximized view's panels, in their order: Voting Instructions, Who voted, the line graph, the notes. */
-    const PANEL_ORDER = [".maximized-instruction", ".maximized-voters", ".maximized-graph", ".maximized-notes"];
+    /* The maximized view's panels, in their order: Voting Instructions, Who voted, the line graph.
+       TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The notes panel (and the phone's Articles tab) is gone: the notes open in the card's own panel. */
+    const PANEL_ORDER = [".maximized-instruction", ".maximized-voters", ".maximized-graph"];
     let panelsFrame = 0;
     let panelWatcher = null;
     function panelsInOrder() {
@@ -556,10 +558,9 @@
       if (how.fromCard) setMaximizedStep(pid, stepHeld);
       else if (stepHeld && !how.viaHistory) dropMaximizedStep();
       if (!how.fromCard && !how.viaHistory && !document.body.dataset.pollPage) history.replaceState(history.state, "", addressWithPoll(pid));
-      // TWEAK131: the Poll Tab Menu opens on Vote when a bar opened the view, on Articles from the notes line,
-      // and on Poll Results otherwise (Maximize, More choices).
+      // TWEAK131: the Poll Tab Menu opens on Vote when a bar opened the view, and on Poll Results otherwise
+      // (Maximize, More choices); TWEAK22 took away the Articles tab the notes line opened.
       extraShown = how.open || (how.face === "vote" ? "vote" : "results");
-      notesAsked = how.open === "notes";
       returnScrollY = window.scrollY;
       maximizedPid = pid;
       gridEl.hidden = true;
@@ -575,28 +576,12 @@
       if (how.face === "vote") card.showVoteFace(how.choice);
       syncExtras(pid, detail);
       syncLineGraph(pid, card, detail);
-      syncNotes(pid, detail);
       syncVoters(pid, detail);
       syncVoteBar();
       watchActions(card);
       panelWatcher?.observe(card.element);
       arrangePanels();
       shownMaximizeButton(card.element).focus();
-      revealNotes();
-    }
-
-    /* Opened from the notes line of a long card: the page is scrolled until the card's action row is the first thing under the fixed header, so the notes show beneath it. */
-    function revealNotes() {
-      const card = mounted.get(maximizedPid);
-      if (!notesAsked || !card) return;
-      const chrome = window.FixedChrome ? window.FixedChrome.height() : 0;
-      const extras = maximizedEl.querySelector(window.PollCard.isPhoneLayout() ? ".extras-tabs" : ".maximized-notes");
-      const extrasTop = extras.getBoundingClientRect().top;
-      if (extrasTop <= chrome + (window.innerHeight - chrome) / 2) return;
-      // The notes are the last panel on the right: they are brought up to just under the fixed header.
-      // In the phone layout they are the Articles tab, shown alone under the Poll Tab Menu (TWEAK131): nothing to scroll.
-      if (window.PollCard.isPhoneLayout()) return;
-      window.scrollTo(0, window.scrollY + extrasTop - chrome - 16);
     }
 
     /* In the phone layout the extras share a tab bar, one shown at a time, and the Who voted report and the graph are asked for when theirs is first shown. */
@@ -613,7 +598,6 @@
       const has = {
         results: true,
         vote: Boolean(card) && (card.isFlipped || card.mayVote()),
-        notes: Boolean(detail.notesPreviewHtml),
         voters: Boolean(window.WhoVoted?.qualifies?.(detail)),
         graph: Boolean(detail.lineGraphEnabled)
       };
@@ -642,7 +626,6 @@
       if (extraShown === "vote" && !(await card.showResultsFace())) return;
       if (pid !== maximizedPid) return;
       extraShown = extra;
-      notesAsked = false;
       syncExtras(pid, detail);
       syncLineGraph(pid, card, detail);
       syncVoters(pid, detail);
@@ -685,29 +668,6 @@
       mountLineGraph(pid, card, detail);
     }
 
-    function syncNotes(pid, detail) {
-      if (pid !== maximizedPid || !detail) return;
-      if (!detail.notesPreviewHtml) {
-        if (notesShown) clearNotes();
-        return;
-      }
-      if (notesShown && notesShown.pid === pid && notesShown.contentVersion === detail.contentVersion) return;
-      const asked = { pid: pid, contentVersion: detail.contentVersion };
-      notesShown = asked;
-      const area = maximizedEl.querySelector(".maximized-notes");
-      const url = isSignedIn() ? "/api/me/polls/" + encodeURIComponent(pid) : "/api/polls/" + encodeURIComponent(pid) + "/card";
-      fetch(url)
-        .then((res) => (res.ok ? res.json() : null))
-        .then((body) => {
-          const html = body && body.poll && body.poll.notesHtml;
-          if (notesShown !== asked || !html) return;
-          area.innerHTML = html;
-          area.hidden = false;
-          revealNotes();
-        })
-        .catch(() => {});
-    }
-
     function syncVoters(pid, detail) {
       if (pid !== maximizedPid || !detail || extraDeferred("voters")) return;
       if (votersShown && votersShown.pid === pid && votersShown.countsVersion === detail.countsVersion &&
@@ -721,14 +681,6 @@
       if (maximizedEl) window.WhoVoted?.hide(maximizedEl.querySelector(".maximized-voters"));
     }
 
-    function clearNotes() {
-      notesShown = null;
-      const area = maximizedEl && maximizedEl.querySelector(".maximized-notes");
-      if (!area) return;
-      area.replaceChildren();
-      area.hidden = true;
-    }
-
     function restore(options = {}) {
       if (!maximizedPid) return;
       placeMenu(null);
@@ -736,7 +688,6 @@
       watchActions(null);
       window.PollLineGraph?.unmount();
       graphPid = null;
-      clearNotes();
       clearVoters();
       const panel = maximizedEl && maximizedEl.querySelector(".maximized-instruction");
       if (panel) { panel.replaceChildren(); panel.hidden = true; }
@@ -746,7 +697,6 @@
       maximizedPid = pid;
       const card = mounted.get(pid);
       if (card) panelWatcher?.unobserve(card.element);
-      notesAsked = false;
       const leftTheTab = Boolean(options.left);
       const linked = pid === linkedPid && !leftTheTab;
       const position = lastOrder.filter((held) => mounted.has(held) && held !== keptPid).indexOf(pid) + (keptCard() ? 1 : 0);

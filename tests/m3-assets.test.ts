@@ -625,21 +625,22 @@ describe("Material 3 page assets", () => {
     expect(phone).toContain("--crowdpoll-notes-size:16px;");
     expect(phone).toContain("--crowdpoll-notes-large-size:18px;");
     const card = read("pollCard-m3.css");
-    for (const rule of [card.match(/\.card-face \.poll-notes\{[^}]*\}/)![0], card.match(/\.maximized-notes\{[^}]*\}/)![0]]) {
+    // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Voting Notes panel's body replaces the maximized notes panel.
+    for (const rule of [card.match(/\.card-face \.poll-notes\{[^}]*\}/)![0], card.match(/\.poll-notes-float \.poll-notes-float-body\{[^}]*\}/)![0]]) {
       expect(rule).toContain("font-family:var(--crowdpoll-notes-font);");
       expect(rule).toContain("letter-spacing:var(--crowdpoll-notes-tracking);");
     }
     expect(card.match(/\.card-face \.poll-notes\{[^}]*\}/)![0]).toContain("font-size:var(--crowdpoll-notes-size);");
-    expect(card.match(/\.maximized-notes\{[^}]*\}/)![0]).toContain("font-size:var(--crowdpoll-notes-large-size);");
+    expect(card).not.toContain(".maximized-notes");
     expect(card.match(/\.card-face \.poll-notes-more\{[^}]*\}/)![0]).toContain("font-family:var(--crowdpoll-branding-labels-font);");
     // The notes and Voting Instruction boxes space their lines by two card tokens, the poll grid's and the maximized card's.
     expect(tokens).toMatch(/--crowdpoll-notes-poll-grid-line-height:[\d.]+;/);
     expect(tokens).toMatch(/--crowdpoll-notes-maximized-line-height:[\d.]+;/);
     expect(card.match(/\.card-face \.poll-notes\{[^}]*\}/)![0]).toContain("--notes-line:calc(var(--crowdpoll-notes-poll-grid-line-height) * 1em);");
-    // TWEAK118: the maximized card's notes are the .maximized-notes panel (its own notes box is hidden).
-    expect(card).toContain(".maximized-card-viewport .poll-notes{ display:none; }");
+    // TWEAK22: the maximized card keeps its own notes box (TWEAK118 hid it for the .maximized-notes panel).
+    expect(card).not.toContain(".maximized-card-viewport .poll-notes{ display:none; }");
     expect(card).not.toContain(".maximized-card-viewport .card-face .poll-notes{ --notes-line");
-    expect(card.match(/\.maximized-notes\{[^}]*\}/)![0]).toContain("line-height:calc(var(--crowdpoll-notes-maximized-line-height) * 1em);");
+    expect(card.match(/\.poll-notes-float \.poll-notes-float-body\{[^}]*\}/)![0]).toContain("line-height:calc(var(--crowdpoll-notes-maximized-line-height) * 1em);");
     // TWEAK71: the Voting Instruction has its own two tokens, following the notes' by default.
     expect(tokens).toContain("--crowdpoll-voting-instruction-poll-grid-line-height:var(--crowdpoll-notes-poll-grid-line-height);");
     // TWEAK117: set apart on the maximized card, with no factor hidden in the rules.
@@ -757,7 +758,7 @@ describe("Material 3 page assets", () => {
     expect(rule).toContain("gap:16px;");
     expect(rule).toContain("align-self:stretch;");
     const wide = css.slice(css.indexOf("@media not all and (max-width:640px){"));
-    const panel = wide.match(/:is\(\.maximized-space-right, \.maximized-space-below\) > :is\(\.maximized-instruction, \.maximized-voters, \.maximized-graph, \.maximized-notes\)\{[^}]*\}/)![0];
+    const panel = wide.match(/:is\(\.maximized-space-right, \.maximized-space-below\) > :is\(\.maximized-instruction, \.maximized-voters, \.maximized-graph\)\{[^}]*\}/)![0];
     expect(panel).toContain("border:1px solid var(--md-sys-color-outline-variant);");
     expect(panel).toContain("background:var(--paper-raised);");
     expect(wide).toContain(":is(.maximized-space-right, .maximized-space-below) > .maximized-graph:empty{ display:none; }");
@@ -1034,5 +1035,34 @@ describe("a grid card's height above phones", () => {
     expect(read("pollCard-m3.css")).toContain(".maximized-card-flip{ min-height:0; }");
     expect(read("single-column-m3.css")).toContain(".card-flip:not(.maximized-card-flip){ min-height:0; }");
     for (const file of ["pollCard.css", "pollCard-m3.css"]) expect(read(file), file).not.toMatch(/min-height:450px/);
+  });
+});
+
+// TWEAK21: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("every Close X (TWEAK21)", () => {
+  const RING = "box-sizing:border-box; border:1px solid var(--crowdpoll-green-100-percent);";
+  const read = (sheet: string) => readFileSync(path.join(publicDir, sheet), "utf8");
+
+  it("has a 1px --crowdpoll-green-100-percent ring, after each control's own border:0", () => {
+    for (const [sheet, selector, own] of [
+      ["admin-card-m3.css", ".poll-admin-card .card-close{ ", ".poll-admin-card .card-close{ display:inline-flex;"],
+      ["manage-card-m3.css", ".poll-admin-card .card-close{ ", ".poll-admin-card .card-close{ display:inline-flex;"],
+      ["header-tab-bar-m3.css", ".avatar-menu .avatar-menu-close,\n.tab-notice-close{ ", ".tab-notice-close{\n"],
+      ["single-column-m3.css", ".tab-menu-action[data-action=\"close\"]{ " + RING, ".tab-menu-action{ display:inline-flex;"],
+      ["pollCard-m3.css", ".maximized-card-close,\n.card-face .voting-instruction-close,\n.voting-instruction-float-close{ ", ".maximized-card-close{\n"],
+      ["card-shell-m3.css", ".card-shell-face .card-shell-close{ ", null]
+    ] as const) {
+      const css = read(sheet);
+      const at = css.indexOf(selector);
+      expect(at, `${sheet}: ${selector}`).toBeGreaterThanOrEqual(0);
+      expect(css.slice(at, css.indexOf("}", at)), sheet).toContain(RING);
+      if (own) expect(css.indexOf(own), `${sheet}: the ring comes after ${own}`).toBeLessThan(at);
+    }
+  });
+
+  it("makes the card pages' X (Log in and the others) a circle, not the production rounded square", () => {
+    const css = read("card-shell-m3.css");
+    const rule = css.slice(css.indexOf(".card-shell-face .card-shell-close{ "));
+    expect(rule.slice(0, rule.indexOf("}"))).toContain("border-radius:var(--md-sys-shape-corner-full);");
   });
 });

@@ -1053,6 +1053,8 @@
 .poll-admin-card .card-readonly-footer{ display:flex; justify-content:flex-end; margin-top:12px; }
 .poll-admin-card .card-close{ display:inline-flex; align-items:center; justify-content:center; flex:none; width:30px; height:30px; min-height:0; padding:0; border:0; border-radius:50%; background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control); cursor:pointer; }
 .poll-admin-card .card-close svg{ width:18px; height:18px; }
+/* TWEAK21: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Every Close X has a green ring. */
+.poll-admin-card .card-close{ box-sizing:border-box; border:1px solid var(--crowdpoll-green-100-percent); }
 /* Create New Poll is a filled button, white on green 100 % in both schemes. */
 /* TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The toolbar and the view tabs stay under the site's
    fixed bars while the poll list scrolls. The head starts at the bars' foot and carries the page's top

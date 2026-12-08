@@ -341,12 +341,11 @@
   }
   .extras-tab[aria-disabled="true"] .tab-icon{ color:var(--crowdpoll-poll-tab-disabled-icon); }
   .extras-tab:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:-3px; }
-  .maximized-card-grid:is([data-shown="notes"], [data-shown="graph"], [data-shown="voters"]) .maximized-card-flip .card-front > :not(.poll-title-wrap, .maximized-space-right),
+  .maximized-card-grid:is([data-shown="graph"], [data-shown="voters"]) .maximized-card-flip .card-front > :not(.poll-title-wrap, .maximized-space-right),
   .maximized-card-grid:is([data-shown="results"], [data-shown="vote"]) .maximized-space-right{ display:none; }
   .maximized-card-flip .card-front > .maximized-space-right{ margin-top:0; }
   .maximized-space-right > *{ margin:0 0 16px; }
   .maximized-card-flip .card-front > .maximized-space-right > *{ margin-bottom:0; }
-  .maximized-space-right:not([data-shown="notes"]) > .maximized-notes,
   .maximized-space-right:not([data-shown="voters"]) > .maximized-voters,
   .maximized-space-right:not([data-shown="graph"]) > .maximized-graph,
   .maximized-space-right > .maximized-instruction{ display:none; }

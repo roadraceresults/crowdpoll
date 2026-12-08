@@ -125,11 +125,11 @@ delivery network.
   polls. You can follow a poll you may see (public, or private and invited to or opened by you); a
   poll you lose access to leaves Following and comes back if access returns. Voting never follows a
   poll.
-- **Notes** — a poll may have notes under its title: the card shows their first two lines, with
-  **Show more ⌄** when there is more. **Show more ⌄** opens the poll maximized, with the whole notes
-  in the last panel beside it (a panel that starts in the bottom quarter of the card, or below it, spans the full width
-  under the card, and the panels after it follow); on a wide screen the page scrolls to them, and where the notes sit under
-  the card (a phone), the page opens at them, with the card's bars just above.
+- **Voting Notes** — a poll may have notes under its title, to help you cast your vote: the card shows their first lines,
+  with **read more...** when there is more. **read more...**, or a tap on the notes, opens the whole notes in a
+  **Voting Notes** panel floating over the card, as the Voting Instructions' panel does, on the grid and in Poll Details,
+  on every device; drag it up or down, and close it with its X (turning the card to its ballot, or maximizing or
+  minimizing it, closes it too). Poll Details has no notes panel or tab of its own; the card keeps its notes there.
 - **Long polls** — nothing scrolls inside a card. A card in the grid is 400px tall on screens wider than a
   phone, and shows as many choices as it has room for.
   Every results bar, in the grid and maximized, on every screen, is the same height and the same distance
@@ -139,7 +139,7 @@ delivery network.
   such as **Show all 18 choices**, which counts every choice of the poll. The row opens the poll maximized. A bar of a poll whose ballot
   has more than ten rows, or does not fit in the card, opens the poll maximized on its voting side,
   which lists every choice; once you cast, or turn back, the poll goes back to its place in the tab.
-- **Show Poll Details** (the Poll Details view) — click a card's title or subtitle, **Show more ⌄**, or the
+- **Show Poll Details** (the Poll Details view) — click a card's title or subtitle, or the
   **Show Poll Details** icon at the right of its title (on either side of the card), to show that poll on its own, in the tab you are on, with
   no scrolling inside the card. On a wide screen both sides list every choice, with no **Show all** row.
   On a phone, a poll of five choices or fewer shows every choice, with no **Show all**
@@ -227,9 +227,8 @@ delivery network.
 - **Poll cards on a phone** — each card is short, one to a row, and nothing scrolls inside it. A poll with
   six choices or fewer shows them all. A longer poll shows its six leading choices, then any choice you
   voted for, then a row such as **Show all 18 choices**, which counts every choice of the poll. The title takes up
-  to three lines, and the subtitle and the notes one line each. Tap the title, the **Show all** row or the
-  notes line to open
-  the poll maximized; the notes line opens it with the notes showing.
+  to three lines, and the subtitle and the notes one line each. Tap the title or the **Show all** row to open
+  the poll maximized; the notes line opens the Voting Notes panel.
 - **A bar opens the ballot** — where a vote can be cast, clicking or tapping a bar (or Enter or Space on it)
   opens the voting side on that choice, even after you have voted (a different choice is then a changed vote; on a
   multiple-choice poll it is added to your votes). On a card with a **Show all** row a bar opens the
@@ -247,11 +246,11 @@ delivery network.
   (with the Search box between them on Search), are the poll's **Share** and **Follow** buttons (on a wider screen the back arrow, and the Search box on Search, sit 4px under the
   Tab Bar, the card 12px under them); the card's header keeps its title and Back to Polls and, under them, the
   **Poll Tab Menu**: **Poll Results**, **Vote**, **Voting Trend** (the vote history graph),
-  **Who Voted** and **Articles** (the poll's notes), each an icon beside its name. Poll Results and Vote
+  and **Who Voted**, each an icon beside its name. Poll Results and Vote
   are the card's two sides: Vote turns the card to its ballot, and Poll Results (or another tab) turns it
   back, asking first if you have unsaved choices; the menu follows the card when a bar, **Cast** or the
   ballot's back arrow turns it. The other tabs show in the card's body, under its header, in place of the bars. The view opens on Vote
-  when you tapped a bar, on Articles from the notes, and on Poll Results otherwise; a tab you can't use
+  when you tapped a bar, and on Poll Results otherwise; a tab you can't use
   (Vote when you may not vote, a section the poll lacks) is greyed out. The list of voters
   and the graph are loaded when you first show their tab. Your phone's Back button closes a
   poll you opened from a card and returns you to the list where you left it.

@@ -563,3 +563,7 @@
   .avatar-menu.is-closing:not([hidden]),
   .tab-menu.is-closing:not(.tab-group-menu):not([hidden]){ animation-name:m3-menu-fade-out; }
 }
+
+/* TWEAK21: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Every Close X has a green ring: the avatar menu's and the notice's. */
+.avatar-menu .avatar-menu-close,
+.tab-notice-close{ box-sizing:border-box; border:1px solid var(--crowdpoll-green-100-percent); }

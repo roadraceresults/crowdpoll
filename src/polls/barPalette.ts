@@ -14,7 +14,7 @@ export const RESULTS_PALETTE: readonly BarPaletteColor[] = [
   { name: "blue", hex: "#0808FD" },
   { name: "darkslateblue", hex: "#1A539E" },
   { name: "cornflowerblue", hex: "#0579C7" },
-  { name: "darkcyan", hex: "#399FA2" },
+  { name: "darkcyan", hex: "#2D7F80" },
   { name: "mediumorchid", hex: "#B045B0" },
   { name: "black", hex: "#000000" },
   { name: "darkslategray", hex: "#404040" },

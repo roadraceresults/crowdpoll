@@ -6,7 +6,7 @@ import { startTestContext, type TestContext } from "./helpers/setup.js";
 import { makePoll, polls } from "./helpers/poll-fixtures.js";
 import { openPage, type BrowserPage } from "./helpers/browser.js";
 import { newestSweep, trendingSweep } from "../src/polls/sweeps.js";
-import { updatePoll, type Poll } from "../src/polls/store.js";
+import type { Poll } from "../src/polls/store.js";
 import { renderNotesHtml, renderNotesPreview } from "../src/polls/notes.js";
 
 let ctx: TestContext;
@@ -122,7 +122,8 @@ describe("notes on the poll card", () => {
     expect(notes(viewport).hidden).toBe(true);
   });
 
-  it("shows Show more when there is more, or when the two lines overflow, and it maximizes the card", async () => {
+  // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Read more opens the Voting Notes panel, not the maximized view.
+  it("shows Show more when there is more, or when the two lines overflow, and it opens the Voting Notes panel", async () => {
     const p = await openCardPage();
     const asked: string[] = [];
     const { card, viewport } = mount(p, (pid) => asked.push(pid));
@@ -133,7 +134,10 @@ describe("notes on the poll card", () => {
     // The last line is cut by a quarter (TWEAK129) so read more sits beside it.
     expect(viewport.querySelector(".poll-notes-text")!.classList.contains("is-clipped")).toBe(true);
     more(viewport).click();
-    expect(asked).toEqual(["p1"]);
+    expect(asked).toEqual([]);
+    const panel = viewport.querySelector<HTMLElement>(".poll-notes-float")!;
+    expect(panel.hidden).toBe(false);
+    expect(panel.querySelector(".poll-notes-float-body")!.innerHTML).toBe("Long…");
   });
 
   it("shows Show more once a card drawn while hidden is shown and its notes overflow", async () => {
@@ -206,7 +210,7 @@ describe("notes on the poll card", () => {
   });
 });
 
-describe("notes in the Maximized view", () => {
+describe("the Voting Notes panel, on the grid and maximized (TWEAK22)", () => {
   const SCRIPTS = ["app.js", "discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "lineGraph.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
   const long = "**Bring** " + Array.from({ length: 80 }, (_, i) => `word${i}`).join(" ");
 
@@ -248,75 +252,60 @@ describe("notes in the Maximized view", () => {
 
   const cardFetches = (p: BrowserPage, pid: string) => p.requests.filter((r) => r.url === `/api/polls/${pid}/card`).length;
 
-  it("fetches the card once and shows the whole notes in the last panel, from Show more as from Maximize", async () => {
+  // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The notes have no panel or tab of their own in the maximized view;
+  // read more opens the card's Voting Notes panel, which reads the whole notes from the card endpoint.
+  const panelOf = (p: BrowserPage, title: string) => cardOf(p, title).querySelector<HTMLElement>(".poll-notes-float");
+
+  it("opens the whole notes in the card's Voting Notes panel from read more, with one fetch, and does not maximize", async () => {
     const poll = await seed("Noted", { notes: long });
     const p = await open();
     (cardOf(p, "Noted").querySelector(".poll-notes-more") as HTMLElement).click();
     await p.settle(50);
-    const side = p.document.querySelector<HTMLElement>(".maximized-card-grid:not([hidden]) .maximized-space-right")!;
-    const area = side.querySelector<HTMLElement>(".maximized-notes")!;
+    expect(p.document.querySelector(".maximized-card-grid:not([hidden])")).toBeNull();
+    const panel = panelOf(p, "Noted")!;
+    expect(panel.hidden).toBe(false);
     expect(cardFetches(p, poll._id)).toBe(1);
-    expect(area.hidden).toBe(false);
-    expect(area.innerHTML).toBe(renderNotesHtml(long));
-    const sections = Array.from(side.children).filter((child) => !child.classList.contains("extras-tabs"));
-    expect(sections.map((section) => section.className)).toEqual(["maximized-instruction", "maximized-voters", "maximized-graph", "maximized-notes"]);
+    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Voting Notes:");
+    expect(panel.querySelector(".poll-notes-float-body")!.innerHTML).toBe(renderNotesHtml(long));
     expect(cardOf(p, "Noted").querySelector(".poll-notes-body")!.innerHTML).toBe(renderNotesPreview(long).html);
+    (panel.querySelector(".voting-instruction-float-close") as HTMLElement).click();
+    expect(panel.hidden).toBe(true);
   });
 
-  it("brings the notes, now the last panel, up to just under the header when opened from the notes line", async () => {
-    await seed("Scrolled", { notes: long });
+  it("makes no fetch for notes the preview already shows whole, nor for a poll without notes", async () => {
+    const short = await seed("Short", { notes: "Bring a hat" });
+    const plain = await seed("Plain");
     const p = await open();
-    const calls: number[] = [];
-    p.window.scrollTo = ((_x: number, y: number) => { calls.push(y); }) as typeof p.window.scrollTo;
-    const box = p.window.HTMLElement.prototype.getBoundingClientRect;
-    p.window.HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
-      return this.classList.contains("maximized-notes") ? ({ top: 2000, bottom: 2400, left: 0, right: 0, width: 0, height: 400 } as DOMRect) : box.call(this);
-    };
-    (cardOf(p, "Scrolled").querySelector(".poll-notes-more") as HTMLElement).click();
+    (cardOf(p, "Short").querySelector(".poll-notes-text") as HTMLElement).click();
     await p.settle(50);
-    expect(calls).toContain(2000 - 16);
-  });
-
-  it("makes no fetch for a poll without notes", async () => {
-    const poll = await seed("Plain");
-    const p = await open();
+    expect(cardFetches(p, short._id)).toBe(0);
+    expect(panelOf(p, "Short")!.querySelector(".poll-notes-float-body")!.textContent).toBe("Bring a hat");
     const side = await maximize(p, "Plain");
-    expect(cardFetches(p, poll._id)).toBe(0);
-    expect(side.querySelector<HTMLElement>(".maximized-notes")!.hidden).toBe(true);
+    expect(cardFetches(p, plain._id)).toBe(0);
+    expect(side.querySelector(".maximized-notes")).toBeNull();
+    expect(p.document.querySelector('.extras-tab[data-extra="notes"]')).toBeNull();
   });
 
-  it("fetches again when a refresh brings a new content version", async () => {
-    const poll = await seed("Changing", { notes: "First" });
-    const p = await open();
-    const side = await maximize(p, "Changing");
-    expect(side.querySelector(".maximized-notes")!.innerHTML).toBe("First");
-    await updatePoll({ db: ctx.db, cache: ctx.cache }, poll._id, { notes: "**Second**" });
-    await trendingSweep(ctx, ctx.config, ctx.trendingPublisher);
-    await p.settle(1250);
-    await p.click("#refreshBtn");
-    await p.settle(50);
-    expect(cardFetches(p, poll._id)).toBe(2);
-    expect(side.querySelector(".maximized-notes")!.innerHTML).toBe("<strong>Second</strong>");
-  });
-
-  it("leaves the area hidden when the fetch fails", async () => {
-    await seed("Offline", { notes: "Unreachable" });
+  it("keeps the preview in the panel when the fetch fails", async () => {
+    await seed("Offline", { notes: long });
     const p = await open(true);
-    const side = await maximize(p, "Offline");
-    expect(side.querySelector<HTMLElement>(".maximized-notes")!.hidden).toBe(true);
-    expect(p.document.querySelector(".maximized-card-grid:not([hidden])")).not.toBeNull();
+    (cardOf(p, "Offline").querySelector(".poll-notes-more") as HTMLElement).click();
+    await p.settle(50);
+    expect(panelOf(p, "Offline")!.querySelector(".poll-notes-float-body")!.innerHTML).toBe(renderNotesPreview(long).html);
   });
 
-  it("empties the area on close, and mounts the line graph into .maximized-graph", async () => {
-    await seed("Graphed", { notes: "Some notes", lineGraphEnabled: true });
+  it("opens the panel from the maximized card's own notes too, closes it on minimizing, and mounts the line graph into .maximized-graph", async () => {
+    await seed("Graphed", { notes: long, lineGraphEnabled: true });
     const p = await open();
     const side = await maximize(p, "Graphed");
     expect(side.querySelector(".maximized-graph .line-graph")).not.toBeNull();
-    expect(side.querySelector(".maximized-notes .line-graph")).toBeNull();
+    (cardOf(p, "Graphed").querySelector(".poll-notes-more") as HTMLElement).click();
+    await p.settle(50);
+    const panel = panelOf(p, "Graphed")!;
+    expect(panel.hidden).toBe(false);
+    expect(panel.querySelector(".poll-notes-float-body")!.innerHTML).toBe(renderNotesHtml(long));
     (cardOf(p, "Graphed").querySelector(".maximize-btn") as HTMLElement).click();
     await p.settle(50);
-    const area = side.querySelector<HTMLElement>(".maximized-notes")!;
-    expect(area.hidden).toBe(true);
-    expect(area.innerHTML).toBe("");
+    expect(panel.hidden).toBe(true);
   });
 });

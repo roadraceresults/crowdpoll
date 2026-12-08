@@ -419,7 +419,7 @@ describe("structure", () => {
     expect(page.section.style.overflow).toBe("");
   });
 
-  it("sits second in the maximized view's right column, after the Voting Instructions and before the line graph and the notes", () => {
+  it("sits second in the maximized view's right column, after the Voting Instructions and before the line graph", () => {
     const dom = new JSDOM(readFileSync(path.join(publicDir, "index.html"), "utf8"));
     const template = dom.window.document.getElementById("maximizedCardGrid") as HTMLTemplateElement;
     const view = template.content.firstElementChild!.cloneNode(true) as Element;
@@ -427,13 +427,12 @@ describe("structure", () => {
     expect(Array.from(right.children).map((child) => child.className)).toEqual([
       "maximized-instruction",
       "maximized-voters",
-      "maximized-graph",
-      "maximized-notes"
+      "maximized-graph" // TWEAK22: no notes panel
     ]);
     // TWEAK131: the Poll Tab Menu, in its order; TWEAK139: after the Share and Follow row, the view's first child.
     expect(view.firstElementChild!.className).toBe("maximized-actions");
     expect(view.firstElementChild!.nextElementSibling!.className).toBe("extras-tabs");
-    expect(Array.from(view.querySelectorAll<HTMLElement>(".extras-tab")).map((tab) => tab.dataset.extra)).toEqual(["results", "vote", "graph", "voters", "notes"]);
+    expect(Array.from(view.querySelectorAll<HTMLElement>(".extras-tab")).map((tab) => tab.dataset.extra)).toEqual(["results", "vote", "graph", "voters"]); // TWEAK22: no Articles tab
   });
 
   it("keeps the panel's look in M3 tokens with no height cap or scrolling of its own", () => {

@@ -227,12 +227,11 @@ describe("touch targets in the phone layout (contract P3)", () => {
     }
   });
 
-  it("pollCard-m3.css: the maximized notes in a card's notes colours", () => {
+  it("pollCard-m3.css: the notes in a card's notes colours (TWEAK22: no maximized notes panel)", () => {
     const css = read("pollCard-m3.css");
     expect(declarationsOf(css, ".card-face .poll-notes")).toContain("background:var(--poll-notes-background);");
     expect(declarationsOf(css, ".card-face .poll-notes")).toContain("color:var(--md-sys-color-on-surface);");
-    expect(declarationsOf(css, ".maximized-notes")).toContain("background:var(--poll-notes-background);");
-    expect(declarationsOf(css, ".maximized-notes")).toContain("color:var(--md-sys-color-on-surface);");
+    expect(css).not.toContain(".maximized-notes");
   });
 
   it("phone-m3.css: fits the header on one row, 8px edges, 10px gaps, 24px logo and avatar, Search beside Create Poll, the user name on up to two right-aligned lines in the spare width, each control a 64px-tall target", () => {
@@ -781,11 +780,11 @@ describe("the extras tab bar and the Submit bar", () => {
 
   it("shows only the section whose tab is selected, alone in the card's place, under a menu that stays under the header (TWEAK131)", () => {
     const phone = read("phone-card-m3.css");
-    for (const extra of ["notes", "voters", "graph"]) {
+    for (const extra of ["voters", "graph"]) { // TWEAK22: no Articles tab
       expect(declarationsOf(phone, `.maximized-space-right:not([data-shown="${extra}"]) > .maximized-${extra}`), extra).toContain("display:none");
     }
     // TWEAK139/TWEAK140: on another tab the card shows its head (title and menu) and, in its body, the section.
-    expect(phone).toContain('.maximized-card-grid:is([data-shown="notes"], [data-shown="graph"], [data-shown="voters"]) .maximized-card-flip .card-front > :not(.poll-title-wrap, .maximized-space-right),');
+    expect(phone).toContain('.maximized-card-grid:is([data-shown="graph"], [data-shown="voters"]) .maximized-card-flip .card-front > :not(.poll-title-wrap, .maximized-space-right),');
     expect(phone).toContain('.maximized-card-grid:is([data-shown="results"], [data-shown="vote"]) .maximized-space-right{ display:none; }');
     expect(phone).toContain(".maximized-card-flip .card-front > .maximized-space-right{ margin-top:0; }");
     expect(phone).not.toContain("border-bottom-left-radius:0; border-bottom-right-radius:0;");

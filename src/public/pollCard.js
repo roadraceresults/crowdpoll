@@ -25,7 +25,7 @@ const RESULTS_PALETTE_ENTRIES = [
   { name: "blue", hex: "#0808FD" },
   { name: "darkslateblue", hex: "#1A539E" },
   { name: "cornflowerblue", hex: "#0579C7" },
-  { name: "darkcyan", hex: "#399FA2" },
+  { name: "darkcyan", hex: "#2D7F80" },
   { name: "mediumorchid", hex: "#B045B0" },
   { name: "black", hex: "#000000" },
   { name: "darkslategray", hex: "#404040" },
@@ -80,7 +80,7 @@ const TEXT_ON_FILL_OVERRIDES = new Map(Object.entries({
   '#0808FD': '#FFFFFF',
   '#1A539E': '#FFFFFF',
   '#0579C7': '#FFFFFF',
-  '#399FA2': '#FFFFFF',
+  '#2D7F80': '#FFFFFF',
   '#B045B0': '#FFFFFF',
   '#000000': '#FFFFFF',
   '#404040': '#FFFFFF',
@@ -2425,6 +2425,7 @@ function initPollCard(viewport, opts){
         // Back on its front, the card closes the panel; turned to its voting face, the panel moves to that face's box.
         if (flipped) alignInstructionFloat();
         else closeInstructionFloat();
+        if (flipped) closeNotesFloat(); // TWEAK22: the notes are the front's
       }
     }).observe(cardFlip, { attributes: true, attributeFilter: ['class'] });
   }
@@ -2668,6 +2669,7 @@ function initPollCard(viewport, opts){
       viewport.querySelectorAll('.poll-title').forEach((el) => { el.textContent = line; });
       viewport.querySelectorAll('.poll-subtitle').forEach((el) => { el.textContent = ''; });
       setNotes('');
+      closeNotesFloat(); // TWEAK22
       syncShare();
       return;
     }
@@ -2759,9 +2761,74 @@ function initPollCard(viewport, opts){
     else opts.onMaximize(opts.pid);
   }
 
-  function requestMaximizedNotes(){
-    requestMaximize({ open: 'notes' });
+  // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Voting Notes open in a floating panel over the card, as the
+  // Voting Instructions do, on the grid and maximized, on every device; Poll Details has no notes section of its own.
+  let notesFloat = null;
+  let notesFloatText = null;
+  let notesFloatTop = 0;
+  let notesAskedFor = 0;
+  function buildNotesFloat(){
+    notesFloat = document.createElement('div');
+    notesFloat.className = 'voting-instruction-float poll-notes-float';
+    notesFloat.setAttribute('role', 'dialog');
+    notesFloat.setAttribute('aria-label', 'Voting Notes');
+    notesFloat.hidden = true;
+    notesFloatText = document.createElement('div');
+    notesFloatText.className = 'voting-instruction-float-text poll-notes-float-text';
+    const close = instructionCloseButton('voting-instruction-float-close');
+    close.setAttribute('aria-label', 'Close Voting Notes');
+    close.addEventListener('click', (event) => {
+      event.stopPropagation();
+      closeNotesFloat();
+    });
+    notesFloat.append(notesFloatText, close);
+    notesFloat.addEventListener('pointerdown', (event) => event.stopPropagation());
+    notesFloat.addEventListener('click', (event) => event.stopPropagation());
+    wireFloatDrag(notesFloat, '.voting-instruction-float-close', () => notesFloatTop, (top) => placeNotesFloat(top));
+    viewport.appendChild(notesFloat);
   }
+  function placeNotesFloat(top){
+    if (!notesFloat || notesFloat.hidden) return;
+    notesFloatTop = placeFloatPanel(notesFloat, top);
+  }
+  // The notes' HTML (notesPreviewHtml, then notesHtml) is the server's sanitized rendering (src/polls/notes.ts).
+  function fillNotesFloat(html){
+    const label = document.createElement('strong');
+    label.className = 'poll-notes-float-label';
+    label.textContent = 'Voting Notes:';
+    const body = document.createElement('div');
+    body.className = 'poll-notes-float-body';
+    body.innerHTML = html;
+    notesFloatText.replaceChildren(label, body);
+    placeNotesFloat(notesFloatTop);
+  }
+  function openNotesFloat(){
+    if (!poll || !poll.notesPreviewHtml) return;
+    if (openFloatClose && openFloatClose !== closeNotesFloat) openFloatClose();
+    openFloatClose = closeNotesFloat;
+    if (!notesFloat) buildNotesFloat();
+    notesFloat.hidden = false;
+    viewport.classList.add('has-notes-float');
+    fillNotesFloat(poll.notesPreviewHtml);
+    // It opens with its top at the notes' top, so the notes read on in place.
+    const top = notesBox ? notesBox.getBoundingClientRect().top - viewport.getBoundingClientRect().top : headerBottom();
+    placeNotesFloat(top);
+    // Notes longer than the preview are asked of the card's owner, which reads the poll's whole notes.
+    if (!poll.hasMoreNotes || typeof opts.loadNotesHtml !== 'function') return;
+    const asked = ++notesAskedFor;
+    Promise.resolve(opts.loadNotesHtml(opts.pid)).then((html) => {
+      if (asked !== notesAskedFor || !notesFloat || notesFloat.hidden || !html) return;
+      fillNotesFloat(html);
+    }).catch(() => {});
+  }
+  function closeNotesFloat(){
+    if (openFloatClose === closeNotesFloat) openFloatClose = null;
+    notesAskedFor++;
+    if (!notesFloat || notesFloat.hidden) return;
+    notesFloat.hidden = true;
+    viewport.classList.remove('has-notes-float');
+  }
+  window.addEventListener('resize', () => placeNotesFloat(notesFloatTop));
 
   if (maximizeHintDismissed) viewport.querySelector('.maximize-hint')?.remove();
 
@@ -2770,9 +2837,12 @@ function initPollCard(viewport, opts){
   });
   notesMore?.addEventListener('click', (event) => {
     event.stopPropagation();
-    requestMaximizedNotes();
+    openNotesFloat(); // TWEAK22
   });
-  notesBox?.addEventListener('click', () => requestMaximizedNotes());
+  notesBox?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    openNotesFloat(); // TWEAK22
+  });
 
   function scrollToCardTop(){
     const chrome = window.FixedChrome ? window.FixedChrome.height() : 0;
@@ -2833,6 +2903,7 @@ function initPollCard(viewport, opts){
 
   function setMaximized(on, how){
     if (on) closeInstructionFloat();
+    closeNotesFloat(); // TWEAK22
     clearAddOwnRows();
     if (!on) castReturnsToGrid = false;
     isMaximized = on;
@@ -3192,6 +3263,7 @@ function initPollCard(viewport, opts){
   function unmount(){
     if (stopSessionWatch) stopSessionWatch();
     closeInstructionFloat();
+    closeNotesFloat(); // TWEAK22
     closeAddOwnFloat();
     viewport.remove();
     const at = pollCardInstances.indexOf(instance);

@@ -259,16 +259,27 @@ describe("the wide card", () => {
     expect(row.getAttribute("tabindex")).toBeNull();
   });
 
-  it("opens the maximized view at the notes from Show more", async () => {
+  // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  it("opens the Voting Notes panel from read more", async () => {
     const view = await mount(poll(37, { notesPreviewHtml: "<p>Some notes</p>" }), { heights: fits });
     await view.click(".card-front .poll-notes-more");
-    expect(view.maximizeCalls).toEqual([["pid-1", { open: "notes" }]]);
+    expect(view.maximizeCalls).toEqual([]);
+    const panel = view.el.querySelector<HTMLElement>(".poll-notes-float")!;
+    expect(panel.hidden).toBe(false);
+    expect(panel.getAttribute("aria-label")).toBe("Voting Notes");
+    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Voting Notes:");
+    expect(panel.querySelector(".poll-notes-float-body")!.textContent).toBe("Some notes");
   });
 
-  it("opens the maximized view at the notes from anywhere in the notes, as Read more does", async () => {
+  it("opens the Voting Notes panel from anywhere in the notes, as read more does", async () => {
     const view = await mount(poll(37, { notesPreviewHtml: "<p>Some notes</p>" }), { heights: fits });
     await view.click(".card-front .poll-notes-text");
-    expect(view.maximizeCalls).toEqual([["pid-1", { open: "notes" }]]);
+    expect(view.maximizeCalls).toEqual([]);
+    const panel = view.el.querySelector<HTMLElement>(".poll-notes-float")!;
+    expect(panel.hidden).toBe(false);
+    expect(panel.getAttribute("aria-label")).toBe("Voting Notes");
+    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Voting Notes:");
+    expect(panel.querySelector(".poll-notes-float-body")!.textContent).toBe("Some notes");
   });
 
   it("opens the ballot from a bar: maximized when it does not fit, in place when it does", async () => {

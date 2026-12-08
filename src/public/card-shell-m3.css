@@ -457,3 +457,7 @@
 @media (max-width:400px){
   .card-shell-face #login-form .login-send.has-code .card-shell-action .btn-primary{ margin-top:calc((48px - 42px) / 2); }
 }
+
+/* TWEAK21: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The card shell's Close X (Log in, Create Account, Profile, Site Settings and the other card pages):
+   a circle with a green ring, in place of the production .icon-btn's rounded square with a grey line. */
+.card-shell-face .card-shell-close{ box-sizing:border-box; border:1px solid var(--crowdpoll-green-100-percent); border-radius:var(--md-sys-shape-corner-full); }
