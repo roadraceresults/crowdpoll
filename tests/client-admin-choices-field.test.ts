@@ -10,8 +10,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 const ADMIN = "admin-choices-field@example.com";
-const OFF = "Off: choices are displayed from most votes to least votes.";
-const ON = "On: choices are displayed in the order entered above.";
+// TWEAK329: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The switch's On and Off lines are now its Yes and No radios.
+// TWEAK333: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Results order (No) and Natural order (Yes).
+// TWEAK338: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The developer's wording on /admin (this suite's page).
+// TWEAK339: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The label without its colon, the description under it.
+const OFF = "Results order";
+const ON = "Natural order";
+const OFF_SUPPORT = "choices are displayed to the user from most votes to least votes.";
+const ON_SUPPORT = "choices are displayed to the user in the order you entered them above.";
 let ctx: TestContext;
 let cookie = "";
 let page: BrowserPage | null = null;
@@ -84,31 +90,37 @@ async function stepThree(overrides: Partial<Poll>, voted = false): Promise<Brows
   return p;
 }
 
+// TWEAK329: the display order is a Yes / No radio pair; its "Yes" radio stands for the old switch being on.
 const orderSwitch = (p: BrowserPage) => {
-  const label = Array.from(wizardCard(p).querySelectorAll<HTMLLabelElement>(".m3-switch-label")).find(
-    (l) => l.textContent === "Display Choices in the order above"
-  );
-  return label ? wizardCard(p).querySelector<HTMLInputElement>(`#${label.htmlFor}`) : null;
+  const group = wizardCard(p).querySelector<HTMLElement>(".m3-yesno--entered-order");
+  if (!group) return null;
+  expect(group.querySelector(".m3-yesno-label")!.textContent).toBe("What order are the Choices displayed on the Poll Card"); // TWEAK333, TWEAK340
+  return group.querySelector<HTMLInputElement>('input[value="yes"]');
 };
+/** The line of the checked radio in the input's Yes / No group. */
+const checkedLine = (input: HTMLInputElement) =>
+  input.closest(".m3-yesno")!.querySelector("input:checked")!.closest(".m3-radio-item")!.querySelector(".m3-radio-label")!.textContent;
 
 describe("U8: the display-order switch", () => {
   it("follows the Choices field, off for a poll set to the ranking, described by its Off line", async () => {
     const p = await stepThree({ pollState: "INITIALIZED" });
     const input = orderSwitch(p)!;
     expect(input).not.toBeNull();
-    expect(input.getAttribute("role")).toBe("switch");
+    expect(input.type).toBe("radio"); // TWEAK329
     expect(input.checked).toBe(false);
-    const row = input.closest(".m3-switch-row")!;
+    const row = input.closest(".m3-yesno")!;
     expect(row.previousElementSibling!.classList.contains("m3-field--choices")).toBe(true); // TWEAK300: no Paste choices
-    const support = p.document.getElementById(input.getAttribute("aria-describedby")!)!;
-    expect(support.textContent).toBe(OFF);
+    expect(checkedLine(input)).toBe(OFF);
+    // TWEAK333: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Results order is listed first.
+    expect(Array.from(row.querySelectorAll(".m3-radio-label")).map((l) => l.textContent)).toEqual([OFF, ON]);
+    expect(Array.from(row.querySelectorAll(".m3-radio-support")).map((l) => l.textContent)).toEqual([OFF_SUPPORT, ON_SUPPORT]); // TWEAK339
   });
 
   it("is on for a poll set to its entered order, with the On line", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", choicesInEnteredOrder: true });
     const input = orderSwitch(p)!;
     expect(input.checked).toBe(true);
-    expect(p.document.getElementById(input.getAttribute("aria-describedby")!)!.textContent).toBe(ON);
+    expect(checkedLine(input)).toBe(ON);
   });
 
   it("is on a private poll's step too", async () => {
@@ -128,7 +140,7 @@ describe("U8: the display-order switch", () => {
     input.dispatchEvent(new p.window.Event("change", { bubbles: true }));
     await p.settle();
     expect(orderSwitch(p)!.checked).toBe(true);
-    expect(p.document.getElementById(orderSwitch(p)!.getAttribute("aria-describedby")!)!.textContent).toBe(ON);
+    expect(checkedLine(orderSwitch(p)!)).toBe(ON);
 
     footerButton(wizardCard(p), "Cancel").click();
     await p.settle();
@@ -305,31 +317,32 @@ describe("U13: the Choices field", () => {
 });
 
 describe("U9 and U10: Voters may add choices on step 3, and the summary", () => {
-  const addSwitch = (p: BrowserPage) => wizardCard(p).querySelector<HTMLInputElement>(".m3-switch--add-choices");
+  // TWEAK329: Yes / No radio pairs, named by their radios' name.
+  const addSwitch = (p: BrowserPage) => wizardCard(p).querySelector<HTMLInputElement>('.m3-yesno--add-choices input[value="yes"]');
   const switchIds = (p: BrowserPage) =>
-    Array.from(wizardCard(p).querySelectorAll<HTMLInputElement>('.wizard-step-body input[role="switch"]')).map((i) => i.id.replace(/-.*/, ""));
+    Array.from(wizardCard(p).querySelectorAll<HTMLElement>(".wizard-step-body .m3-yesno")).map((g) => g.querySelector("input")!.name.replace(/-.*/, ""));
 
   it("ends a private poll's step 3 with the order switch then the add-choices switch; step 5 has none", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", pollVisibility: "Private Poll" });
-    expect(switchIds(p)).toEqual(["enteredOrderSwitch", "addChoicesSwitch"]);
-    expect(p.document.getElementById(addSwitch(p)!.getAttribute("aria-describedby")!)!.textContent).toBe("Off: only you set the choices.");
+    expect(switchIds(p)).toEqual(["enteredOrder", "addChoices"]);
+    expect(checkedLine(addSwitch(p)!)).toBe("No"); // TWEAK343: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    expect(Array.from(addSwitch(p)!.closest(".m3-yesno")!.querySelectorAll(".m3-radio-support")).map((s) => s.textContent))
+      .toEqual(["voters can add a choice until voting ends.", "only you set the choices."]);
     addSwitch(p)!.focus();
     addSwitch(p)!.click();
     await p.settle();
     expect(p.document.activeElement).toBe(addSwitch(p));
-    expect(p.document.getElementById(addSwitch(p)!.getAttribute("aria-describedby")!)!.textContent).toBe(
-      "On: voters can add a choice until voting ends."
-    );
+    expect(checkedLine(addSwitch(p)!)).toBe("Yes"); // TWEAK343
     while (stepHeading(p) !== "Step 5 · How to vote") {
       wizardCard(p).querySelector<HTMLButtonElement>(".wizard-next")!.click();
       await p.settle(50);
     }
-    expect(wizardCard(p).querySelector('.wizard-step-body input[role="switch"]')).toBeNull();
+    expect(wizardCard(p).querySelector(".wizard-step-body .m3-yesno")).toBeNull();
   });
 
   it("ends a public poll's step 3 with the order switch alone", async () => {
     const p = await stepThree({ pollState: "INITIALIZED" });
-    expect(switchIds(p)).toEqual(["enteredOrderSwitch"]);
+    expect(switchIds(p)).toEqual(["enteredOrder"]);
   });
 
   it("enables both switches on a voted private poll", async () => {

@@ -275,6 +275,42 @@ describe("deleting a poll (TWEAK208)", () => {
   }
 });
 
+// TWEAK332: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("deleting a poll that cannot be deleted (TWEAK332)", () => {
+  for (const [page, open] of [["/manage", openManage], ["/admin", openAdmin]] as const) {
+    it(`keeps Delete enabled on ${page} and explains, with only OK, why a Live poll cannot be deleted`, async () => {
+      const owner = page === "/admin" ? await forgeSession(ctx, ADMIN) : await forgeSession(ctx, "creator-nodelete@example.com");
+      const poll = makePoll({ title: "Running", pollState: "OPEN" });
+      await polls(ctx).insertOne(poll);
+      await ctx.db.updateTable("polls").set({ created_by_id: owner.userId }).where("id", "=", poll._id).execute();
+      const p = await open(owner.cookie);
+      let deletes = 0;
+      const send = p.window.fetch;
+      p.window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        if ((init?.method ?? "GET").toUpperCase() === "DELETE") deletes++;
+        return send(input, init);
+      }) as typeof fetch;
+      p.document.querySelector<HTMLButtonElement>("#pollList .admin-result-row")!.click();
+      await p.settle(50);
+      const remove = p.document.querySelector<HTMLButtonElement>('#pollList button.admin-icon-btn[aria-label="Delete This Poll: Running"]')!;
+      expect(remove.disabled).toBe(false);
+      expect(p.document.querySelector('#pollList [role="menuitem"][aria-label="Delete This Poll: Running"]')).not.toBeNull();
+      remove.click();
+      await p.settle();
+      const dialog = p.document.querySelector<HTMLElement>('.modal[role="alertdialog"]')!;
+      expect(dialog.querySelector(".modal-headline")!.textContent).toBe("This poll can't be deleted");
+      expect(dialog.querySelector(".modal-text")!.textContent)
+        .toBe('Running is Live and can not be deleted. First, you must "End voting" and then "Hide poll".');
+      expect(Array.from(dialog.querySelectorAll(".modal-action")).map((b) => b.textContent)).toEqual(["OK"]);
+      dialog.querySelector<HTMLButtonElement>(".modal-keep")!.click();
+      await p.settle(100);
+      expect(p.document.querySelector('.modal[role="alertdialog"]')).toBeNull();
+      expect(deletes).toBe(0);
+      expect(await polls(ctx).findOne({ _id: poll._id })).not.toBeNull();
+    });
+  }
+});
+
 // TWEAK209: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("archiving a poll (TWEAK209)", () => {
   for (const [page, open] of [["/manage", openManage], ["/admin", openAdmin]] as const) {
@@ -610,6 +646,19 @@ describe("Step 5's multiple-choice answer (TWEAK257)", () => {
   });
 });
 
+// TWEAK322: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("Step 2's Keywords for a regular user (TWEAK322)", () => {
+  it("has no Keywords field on /manage, keeps a poll's keywords, and leaves the field on /admin", () => {
+    const manage = readFileSync(path.resolve("src/public/manageCard.js"), "utf8");
+    expect(manage).not.toContain("m3KeywordsField");
+    expect(manage).not.toContain('"pollKeywords-"');
+    expect(manage).toContain('if (s.who === "public") fields.keywords = s.keywords.join(",");');
+    expect(manage).toContain('keywordsLine.append("It can be found by searching for ", plainPart(s.keywords.join(", ")), ".");');
+    const admin = readFileSync(path.resolve("src/public/adminCard.js"), "utf8");
+    expect(admin).toContain("keywords = m3KeywordsField();");
+  });
+});
+
 // TWEAK260: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("the line graph switch for a regular user (TWEAK260)", () => {
   it("is in the regular user's wizard, and its value is sent", () => {
@@ -617,5 +666,19 @@ describe("the line graph switch for a regular user (TWEAK260)", () => {
     expect(js).not.toContain("viewerIsAdmin");
     expect(js).toContain("body.appendChild(buildLineGraphSwitch());");
     expect(js).toContain("fields.lineGraphEnabled = s.lineGraph === true;");
+  });
+});
+
+// TWEAK355: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("Step 4's colors for a regular user (TWEAK355)", () => {
+  it("has no Select colors setting or color picker on /manage, keeps a poll's colors, and leaves both on /admin", () => {
+    const manage = readFileSync(path.resolve("src/public/manageCard.js"), "utf8");
+    expect(manage).not.toContain("Select colors for the poll choices");
+    expect(manage).not.toContain("buildColorsSwitch");
+    expect(manage).not.toContain("wizard-color-popover");
+    expect(manage).toContain("body.appendChild(buildLineGraphSwitch());");
+    expect(manage).toContain("manualColors: Object.keys(storedColors()).length > 0,");
+    const admin = readFileSync(path.resolve("src/public/adminCard.js"), "utf8");
+    expect(admin).toContain("body.appendChild(buildColorsSwitch());");
   });
 });

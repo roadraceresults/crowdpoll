@@ -141,8 +141,38 @@
     });
   }
 
+  // TWEAK332: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Why a poll cannot be deleted, and what to do first;
+  // the server's rule is canDelete (INITIALIZED, REJECTED, ARCHIVED).
+  function whyNoDelete(poll) {
+    const title = (poll.title || "").trim() || "(untitled)";
+    const endThenHide = 'First, you must "End voting" and then "Hide poll".';
+    switch (poll.pollState) {
+      case "OPEN": return title + " is Live and can not be deleted. " + endThenHide;
+      case "WAITING TO OPEN": return title + " is waiting for voting to start and can not be deleted. " + endThenHide;
+      case "CLOSED": return title + ' has ended voting and can not be deleted. First, you must "Hide poll".';
+      case "AWAITING APPROVAL":
+        return title + ' is being approved and can not be deleted. Once it is approved, you must "End voting" and then "Hide poll".';
+      case "EDITING": return title + " is being edited and can not be deleted. First, finish or cancel the editing.";
+      default: return title + " can not be deleted now.";
+    }
+  }
+
+  function explainNoDelete(poll) {
+    return window.DiscardDialog.ask({
+      headline: "This poll can't be deleted",
+      text: whyNoDelete(poll),
+      actions: [{ label: "OK", value: false, className: "modal-keep" }],
+      escapeValue: false,
+      backdropValue: false
+    });
+  }
+
   async function actDelete(poll) {
     selectItem();
+    if (!poll.canDelete) { // TWEAK332
+      await explainNoDelete(poll);
+      return;
+    }
     if (!(await askToDeletePoll(poll))) return;
     const res = await fetch("/api/admin/polls/" + encodeURIComponent(poll.pid), { method: "DELETE" });
     if (res.ok) loadList();

@@ -32,36 +32,76 @@ beforeEach(async () => {
 
 const PRIVATE = { pollVisibility: "Private Poll", pollSharingMode: "Anyone With The Link" } as const;
 
-// TWEAK206: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-const WHO_HELP: Record<string, string> = {
-  "Anyone you send the link to":
-    "This is a Private poll. Only people you send the link to will be able to view your poll and vote. It will be listed only in the \"Private Polls Shared With You\" page for the people you share it with.",
-  "Only people you invite":
-    "This is a Private poll. Only the people whose email addresses you enter will be able to view and vote in your poll. It will be listed only in the \"Private Polls Shared With You\" page. Nobody else will be able to view or vote in your poll.",
-  "Everyone on CrowdPoll":
-    "This is a Public poll. Anybody will be able to Search for your poll. Anybody will be able to view the results of your poll. Anybody will be able to vote in your poll."
+// TWEAK347: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Every help as lines, one paragraph each,
+// in the wording now in the cards (some of it edited by the developer since the tests were written).
+const WHO_HELP: Record<string, string[]> = {
+  "Anyone you send the link to": [
+    "Only people you send the link to will be able to vote in and view your poll.",
+    "It will be listed only in the \"Private Polls Shared With You\" page for the people you share it with."
+  ],
+  "Only people you invite": [
+    "An invitation email will be sent to the email addresses you enter, after the poll is Live.",
+    "Nobody else will be able to vote in or view your poll.",
+    "It will be listed only in the \"Private Polls Shared With You\" page.",
+    "Nobody else will be able to vote in or view your poll."
+  ],
+  "Everyone on CrowdPoll": [
+    "Anybody will be able to Search for your poll.",
+    "Anybody will be able to view the results of your poll.",
+    "Anybody will be able to vote in your poll."
+  ]
 };
-const VOTERS_HELP =
-  "Off (the default): votes are anonymous. Everyone sees how many votes each choice has, but not who cast them. On: the names of voters are shown next to the choices they picked. Turn it on only if your voters expect it, and tell them. It can't be changed once your poll has votes.";
-const NOTES_HELP = "The first lines of your notes appear under the title on the polls card. The entire notes appear on the Poll Details view.";
-const ORDER_HELP = [
-  "This toggle allows you to override the default order of the poll's choices, which is most votes to least votes.",
-  "Using the order you enter the Choices makes sense when the Choices have a logical order, such as consecutive dates, or a sequence of numbers (1 Star, 2 Star, 3 Star, etc.)."
+const VOTERS_HELP = [
+  "No: votes are anonymous.",
+  "Voters can see how many votes each choice has, but not who cast them.",
+  "Yes: a list of the voters and which choice(s) they voted for will be available on the Poll Details page."
 ];
-const ADD_CHOICES_HELP =
-  "Off (the default): only you set the choices. On: anyone who may vote on your poll can add a choice while it is open, up to the most choices a poll may have. This is only available for Private polls.";
-const HOW_HELP: Record<string, string> = {
-  "One choice": "Each voter picks exactly one choice.",
-  "One or more choices": "Each voter picks one or more of the choices.",
-  "Yes, as often as they like until voting ends": "Voters can change their vote as often as they like until voting ends. Only their latest vote counts.", // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-  "No, their first vote is final": "A voter's first vote counts, and cannot be changed."
+const NOTES_HELP = [
+  "The first lines of your notes appear under the title on the polls card.",
+  "The entire notes appear on the Poll Details view."
+];
+const ORDER_BLOCKS = [
+  ["modal-info-heading", "Results order"],
+  ["", "The choices are displayed with the choices receiving the most votes at the top of the Poll card and the choices with the least votes at the bottom."],
+  ["", "This order makes it clear which choices have the most votes by the order, as well as by the size of the bar. "],
+  ["", "This is the default order."],
+  ["", "Here are some examples of Results Order: "],
+  ["modal-info-heading", "Natural order"],
+  ["", "The choices are displayed in the order you entered them."],
+  ["", "This order makes sense when the Choices have a logical order, such as consecutive dates, or a sequence of numbers."],
+  ["", "The size of the bar and the percentage label indicates which choices have the most votes."],
+  ["", "Here are some examples of Natural Order: "]
+];
+// TWEAK337: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The example lists, after each "Here are some examples".
+const ORDER_EXAMPLES = [
+  [["Netflix", "Amazon Prime Video", "Disney+", "Paramount+", "HBO Max", "Apple TV+"],
+   ["U.S. Football", "Basketball", "Hockey", "Football/Soccer", "Rugby", "Golf", "Tennis"]],
+  [["2020", "2021", "2022", "2023", "2024", "2025", "2026"],
+   ["5 Stars", "4 Stars", "3 Stars", "2 Stars", "1 Star"],
+   ["< $50,000", "$50,000-$100,000", "$100,000-$200,000", "$200,000-$500,000", "$500,000-$1,000,000", "> $1,000,000"]]
+];
+const ADD_CHOICES_HELP = [
+  "No: only you set the choices. (the default)",
+  "Yes: anyone who may vote on your poll can add a choice until voting ends, up to the most choices a poll may have.",
+  "This is only available for Private polls."
+];
+const HOW_LABELS = ["One choice", "One or more choices", "Yes, as often as they like until voting ends", "No, their first vote is final"];
+const HOW_HELP: Record<string, string[]> = { // TWEAK348: "select", never "pick".
+  "How many choices may each voter select?": [
+    "One choice: each voter may select exactly one of the choices.",
+    "One or more choices: each voter may select one or more of the choices."
+  ],
+  "Can voters change their vote?": [
+    "Yes: each voter may change their vote as often as they like until voting ends. Only their latest vote counts.",
+    "No: a voter's first vote is final. A voter's first vote counts, and cannot be changed."
+  ]
 };
-const WHEN_HELP = [
-  ["Poll starts immediately", 'Voting starts after "Go Live". On a public poll it starts once the poll has been reviewed.'],
-  ["Poll starts on", "Your poll waits until this date and time, then opens for voting. Until then, anyone who opens it sees that it hasn't started yet."],
-  ["Poll has no end date", "Voting continues until you end it from its card."],
-  ["Poll ends on", "Voting ends at this date and time. The results stay available after it ends."],
-  ["Time zone", "Dates and times are in your time zone. Voters see them in their own."]
+const WHEN_HELP: [string, string[]][] = [
+  ["Poll starts immediately", ['Voting starts after "Go Live".', "On a public poll it starts once the poll has been reviewed."]],
+  ["Poll starts on", ["Your poll waits until this date and time, then voting starts.", "Until then, anyone who opens it sees that voting hasn't started yet."]],
+  ["Poll has no end date", ["Voting continues until you end it from its card."]],
+  ["Poll ends on", ["Voting ends at this date and time.", "The results stay available after it ends."]],
+  ["Time zone", ["Dates and times are in your time zone.", "Voters see them in their own."]]
 ];
 
 async function open(): Promise<BrowserPage> {
@@ -78,7 +118,7 @@ async function open(): Promise<BrowserPage> {
 const wizardCard = (p: BrowserPage) => p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
 const heading = (p: BrowserPage) => wizardCard(p).querySelector(".wizard-panel-heading")!.textContent;
 const icons = (p: BrowserPage) => Array.from(wizardCard(p).querySelectorAll<HTMLButtonElement>("button.wizard-info"));
-const icon = (p: BrowserPage, label: string) => icons(p).find((b) => b.getAttribute("aria-label") === "About: " + label);
+const icon = (p: BrowserPage, label: string) => icons(p).find((b) => b.getAttribute("aria-label") === "Help: " + label);
 const dialogs = (p: BrowserPage) => Array.from(p.document.querySelectorAll<HTMLElement>(".modal-backdrop > .modal[role=\"dialog\"]"));
 const checkedState = (p: BrowserPage) => Array.from(wizardCard(p).querySelectorAll<HTMLInputElement>("input")).map((i) => i.checked);
 const blocks = (p: BrowserPage) =>
@@ -131,7 +171,8 @@ describe("U11: the icons", () => {
   const TABLE: [number, string[]][] = [
     [1, ["Anyone you send the link to", "Only people you invite", "Everyone on CrowdPoll", "Users can see who voted for what"]],
     [2, ["Voting Notes"]], // TWEAK279
-    [3, ["Display Choices in the order above", "Voters may add choices"]],
+    // TWEAK343: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. One icon after each radio's label, none on the headings.
+    [3, ["Results order", "Natural order", "Voters may add choices: Yes", "Voters may add choices: No"]],
     [5, ["One choice", "One or more choices", "Yes, as often as they like until voting ends", "No, their first vote is final"]],
     [6, ["When does voting start?", "When does voting end?", "Time zone"]]
   ];
@@ -140,10 +181,14 @@ describe("U11: the icons", () => {
     const p = await step(1, PRIVATE);
     for (const [n, labels] of TABLE) {
       await goTo(p, n);
-      expect(icons(p).map((b) => b.getAttribute("aria-label")), `step ${n}`).toEqual(labels.map((l) => "About: " + l));
+      expect(icons(p).map((b) => b.getAttribute("aria-label")), `step ${n}`).toEqual(labels.map((l) => "Help: " + l));
       for (const button of icons(p)) {
         expect(button.closest("label"), button.getAttribute("aria-label")!).toBeNull();
         expect(button.type).toBe("button");
+        // TWEAK334: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A filled "?" titled Help.
+        expect(button.title).toBe("Help");
+        expect(button.querySelector("svg circle.wizard-info-disc")).not.toBeNull();
+        expect(button.querySelector("svg path.wizard-info-mark")).not.toBeNull();
       }
     }
   });
@@ -191,11 +236,13 @@ describe("U11: the icons", () => {
 });
 
 describe("U12: the dialog", () => {
-  const whoBlocks = (entries: [string, string][]) => entries.flatMap(([title, text]) => [["modal-info-heading", title], ["", text]]);
+  // TWEAK347: a heading, then one paragraph per line.
+  const whoBlocks = (entries: [string, string[]][]) =>
+    entries.flatMap(([title, lines]) => [["modal-info-heading", title], ...lines.map((text) => ["", text])]);
 
   it("gives every Who icon one dialog, the voters entry included on a private poll", async () => {
     const p = await step(1, PRIVATE);
-    const entries: [string, string][] = [...Object.entries(WHO_HELP), ["Users can see who voted for what", VOTERS_HELP]];
+    const entries: [string, string[]][] = [...Object.entries(WHO_HELP), ["Users can see who voted for what", VOTERS_HELP]];
     for (const [label] of entries) {
       await press(p, label);
       const box = dialogs(p)[0]!;
@@ -222,35 +269,52 @@ describe("U12: the dialog", () => {
     p.document.dispatchEvent(new p.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await p.settle();
   };
-  const orderBlocks = [["modal-info-heading", "Display Choices in the order above"], ...ORDER_HELP.map((text) => ["", text])];
+  const orderBlocks = ORDER_BLOCKS;
 
   it("shows the Notes text", async () => {
     const p = await step(2, PRIVATE);
     await press(p, "Voting Notes");
     expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("Voting Notes");
-    expect(blocks(p)).toEqual([["", NOTES_HELP]]);
+    expect(blocks(p)).toEqual(NOTES_HELP.map((text) => ["", text])); // TWEAK347
   });
 
   it("gives every Choices icon one dialog, the add-choices entry included on a private poll", async () => {
     const p = await step(3, PRIVATE);
-    for (const label of ["Display Choices in the order above", "Voters may add choices"]) {
+    for (const label of ["Results order", "Natural order", "Voters may add choices: Yes", "Voters may add choices: No"]) { // TWEAK343
       await press(p, label);
       expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("Choices");
-      expect(blocks(p)).toEqual([...orderBlocks, ["modal-info-heading", "Voters may add choices"], ["", ADD_CHOICES_HELP]]);
+      expect(blocks(p)).toEqual([...orderBlocks, ["modal-info-heading", "Voters may add choices"], ...ADD_CHOICES_HELP.map((t) => ["", t])]); // TWEAK337
       await escape(p);
     }
   });
 
   it("leaves the add-choices entry out of a public poll's Choices dialog", async () => {
     const p = await step(3);
-    await press(p, "Display Choices in the order above");
-    expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("Choices");
+    await press(p, "Results order"); // TWEAK343
+    expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("What order are the Choices displayed on the Poll Card"); // TWEAK333, TWEAK340
     expect(blocks(p)).toEqual(orderBlocks);
+    // TWEAK337: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    const rows = Array.from(dialogs(p)[0]!.querySelectorAll<HTMLElement>(".modal-text > .modal-info-examples"));
+    expect(rows.map((row) => Array.from(row.querySelectorAll("ul.modal-info-example"))
+      .map((ul) => Array.from(ul.querySelectorAll("li")).map((li) => li.textContent)))).toEqual(ORDER_EXAMPLES);
+    expect(rows[0]!.previousElementSibling!.textContent).toBe("Here are some examples of Results Order: "); // TWEAK347
+    expect(rows[1]!.previousElementSibling!.textContent).toBe("Here are some examples of Natural Order: ");
   });
 
-  it("gives every How icon one dialog of four entries", async () => {
+  it("says select, never pick, in Step 5 and its help (TWEAK348)", async () => {
     const p = await step(5, PRIVATE);
-    for (const label of Object.keys(HOW_HELP)) {
+    const body = wizardCard(p).textContent!;
+    expect(body).toContain("How many choices can each voter select?");
+    expect(body).toContain("Voters select a single choice.");
+    expect(body).not.toMatch(/\bpicks?\b/i);
+    await press(p, "One choice");
+    expect(dialogs(p)[0]!.textContent).not.toMatch(/\bpicks?\b/i);
+    await escape(p);
+  });
+
+  it("gives every How icon one dialog of the two questions' help", async () => {
+    const p = await step(5, PRIVATE);
+    for (const label of HOW_LABELS) {
       await press(p, label);
       expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("How to vote");
       expect(blocks(p)).toEqual(whoBlocks(Object.entries(HOW_HELP)));
@@ -263,7 +327,7 @@ describe("U12: the dialog", () => {
     for (const label of ["When does voting start?", "When does voting end?", "Time zone"]) {
       await press(p, label);
       expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("When to vote");
-      expect(blocks(p)).toEqual(WHEN_HELP.flatMap(([title, text]) => [["modal-info-heading", title], ["", text]]));
+      expect(blocks(p)).toEqual(whoBlocks(WHEN_HELP)); // TWEAK347
       p.document.dispatchEvent(new p.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       await p.settle();
     }
@@ -315,7 +379,7 @@ describe("U12: the dialog", () => {
 
 describe("U14: wording", () => {
   const COLORS_HELP = "Optional. Leave a choice on Automatic and an appropriate color is automatically assigned.";
-  const LINE_GRAPH_ON = "On: the line graph is drawn on the Poll Details view of a poll.";
+  const LINE_GRAPH_ON = "Yes: the line graph is drawn on the Poll Details view of a poll."; // TWEAK329
 
   it("says how Automatic colors are assigned when the colors are set by hand", async () => {
     const p = await step(4, { choices: [{ id: "c1", label: "Red", position: 0, color: "#ec0606" }] });
@@ -324,9 +388,10 @@ describe("U14: wording", () => {
 
   it("says where the line graph is drawn, to an administrator with the line graph on", async () => {
     const p = await step(4, { lineGraphEnabled: true });
-    const input = Array.from(wizardCard(p).querySelectorAll<HTMLElement>(".m3-switch-label"))
-      .find((l) => l.textContent === "Show the line graph")!.closest(".m3-switch-row")!.querySelector("input")!;
-    expect(p.document.getElementById(input.getAttribute("aria-describedby")!)!.textContent).toBe(LINE_GRAPH_ON);
+    // TWEAK329: the switch is a Yes / No radio pair; the checked radio's line says it.
+    const group = wizardCard(p).querySelector<HTMLElement>(".m3-yesno--line-graph")!;
+    expect(group.querySelector(".m3-yesno-label")!.textContent).toBe("Show the line graph");
+    expect(group.querySelector("input:checked")!.closest(".m3-radio-item")!.querySelector(".m3-radio-label")!.textContent).toBe(LINE_GRAPH_ON);
   });
 
   it("leaves neither replaced sentence in any file of src/public", () => {

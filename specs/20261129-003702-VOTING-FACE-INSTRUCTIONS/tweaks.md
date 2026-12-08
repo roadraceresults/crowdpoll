@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261129-003702-VOTING-FACE-INSTRUCTIONS` |
 | Tweak file created | 2026-11-29 18:48 |
-| Last updated | 2026-12-06 15:12 |
+| Last updated | 2026-12-07 19:32 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -4441,43 +4441,2014 @@ the refusal is already covered by `tests/polls-state-machine.test.ts` ("T088: ar
 2026-12-06 15:12
 
 
-## TWEAK310 <short title here>  
+## TWEAK310 Title And Subtitle Letter Spacing On A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For phone devices  
+
+Set the letter-spacing of the Title field and Subtitle field  
+to .8em
+
+![alt text](image-217.png)
+
+### CLARIFICATIONS
+
+1. Is the value `0.8em` (as written) or `0.08em`?  
+   `0.8em` adds 80% of a letter's height between every two letters, so "P3 unpublished" would read roughly "P 3   u n p u b l i s h e d";  
+   the widest spacing anywhere on the site today is `0.01em`, and the Title field currently has none of its own.  
+2. Does it apply on both `/manage` and `/admin` (the same wizard), or `/manage` only?  
+3. Only the typed text in the two fields, or also their labels ("Title", "Subtitle") and the help lines under them?  
+2026-12-06 15:24
+
+Answers (developer, 2026-12-06 15:26):  
+1. `0.08em`;  
+2. both `/manage` and `/admin`;  
+3. the typed text only.  
+
+### RECOMMENDATION
+
+In `src/public/phone-manage-m3.css` and `src/public/phone-admin-m3.css`, under the phone query, add  
+`.poll-admin-card textarea[id^="pollTitle-"], .poll-admin-card textarea[id^="pollSubtitle-"]{ letter-spacing:0.08em; }`  
+— the two textareas by their ids, so the labels, the help lines and the other fields are untouched, and no script changes.  
+
+Tests (written, not run): a new test in `tests/phone-sheets.test.ts` for the rule on both sheets, no letter-spacing on the shared field or label rules, and the ids it relies on in both cards.  
+Artifacts: FR-171, V200, T324.  
+2026-12-06 15:26
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/phone-manage-m3.css` and `src/public/phone-admin-m3.css`.  
+- Test added: `tests/phone-sheets.test.ts` "spaces the typed title and subtitle 0.08em apart on a phone, on /manage and /admin, and nothing else".  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- Artifacts: `spec.md` FR-171, `contracts/ui.md` V200, `tasks.md` T324;  
+  `README.md` does not describe the fields' spacing.  
+2026-12-06 15:26
+
+
+## TWEAK311 Smaller Poll State Dropdown Options  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Make the font-size the next size smaller  
+for the friendly states in the 
+Query "Poll State" dropdown: 
+
+![alt text](image-218.png)
+
+### RECOMMENDATION
+
+The Poll State field is set in body-large;  
+the next size smaller is body-medium.  
+Add `.admin-search .m3-outlined select option{ font-size:var(--md-sys-typescale-body-medium-size); line-height:var(--md-sys-typescale-body-medium-line-height); }` to `src/public/admin-search-m3.css` and, so the two search forms stay alike, `src/public/manage-search-m3.css`.  
+Only the listed options change;  
+the closed field ("Any state") keeps body-large.  
+A phone's native picker (Android, iOS) may ignore an option's size;  
+desktop browsers and the screenshot's drop-down list honour it.  
+
+Tests (written, not run): a new test in `tests/admin-search-assets.test.ts` for the rule on both sheets and the field's unchanged body-large.  
+Artifacts: FR-172, V201, T325.  
+2026-12-06 15:29
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/admin-search-m3.css` and `src/public/manage-search-m3.css`.  
+- Test added: `tests/admin-search-assets.test.ts` "sets the listed states one size below the field, body-medium under body-large, on /admin and /manage".  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- Artifacts: `spec.md` FR-172, `contracts/ui.md` V201, `tasks.md` T325.  
+2026-12-06 15:29
+
+
+## TWEAK312 Why The Title Spacing Did Not Change  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I must not undersatnd how letter-spacing works.  
+
+I have the title and subtitle letter-spacing down to 0px yet it still appears spaced the same.
+```css
+.poll-admin-card textarea[id^="pollTitle-"],
+  .poll-admin-card textarea[id^="pollSubtitle-"]{ letter-spacing: 0.0px; }
+```
+
+![alt text](image-219.png)  
+
+What am I doing wrong?
+
+### RECOMMENDATION
+
+**Answer:** the edit is in the other page's sheet.  
+The screenshot is `/manage` (Cancel, Save, Go Live), which loads `phone-manage-m3.css`, not `phone-admin-m3.css`;  
+the `letter-spacing: 0.0px` is in `phone-admin-m3.css` (line 233), so it only affects `/admin`.  
+`/manage` uses the rule in `phone-manage-m3.css` (line 231), which now reads `letter-spacing:calc(var(--md-sys-typescale-body-medium-tracking) * .6)` = 0.25px × 0.6 = 0.15px.  
+
+Even on the right sheet the change would be hard to see: 0.08em at 17px is about 1.4px, and 0.15px or 0px is a fraction of a pixel.  
+`letter-spacing` only adds to (or, negative, takes from) the font's own spacing;  
+`0` means "the font's natural spacing" (Carlito, the labels font), not "touching".  
+To set letters closer than the font draws them, use a negative value, e.g. `-0.02em` (about −0.3px at 17px), as the poll card's title does on a phone (`phone-card-m3.css`).  
+
+No code change: the values in both sheets are the developer's own and are left as they are.  
+Note: `tests/phone-sheets.test.ts` ("spaces the typed title and subtitle 0.08em apart on a phone", TWEAK310) still expects `letter-spacing:0.08em;` on both sheets and will fail until it is updated to the value you settle on.  
+2026-12-06 15:48
+
+### ACCEPTED RECOMMENDATION
+
+Answered; no code, test or artifact change.  
+The developer's values stay: `phone-admin-m3.css` `letter-spacing: 0.0px`, `phone-manage-m3.css` `letter-spacing:calc(var(--md-sys-typescale-body-medium-tracking) * .6)`.  
+The TWEAK310 test in `tests/phone-sheets.test.ts` and FR-171/V200 (0.08em) no longer match them;  
+to be brought into line once the value is settled.  
+2026-12-06 15:48
+
+
+## TWEAK313 Title And Subtitle Letter Spacing Set To Zero  
+[ ] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+```css  
+  /* TWEAK310: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The typed title and subtitle only. */
+  .poll-admin-card textarea[id^="pollTitle-"],
+  .poll-admin-card textarea[id^="pollSubtitle-"]{ letter-spacing: 0.0px; }
+```
+
+![alt text](image-220.png)  
+
+![alt text](image-221.png)
+
+### RECOMMENDATION
+
+Both phone sheets now carry the developer's `letter-spacing: 0.0px;` for the typed Title and Subtitle (`src/public/phone-manage-m3.css` line 231, `src/public/phone-admin-m3.css` line 233), as the two screenshots show on `/admin` and `/manage`.  
+Keep the CSS as written and bring the rest into line with it:  
+- `tests/phone-sheets.test.ts`: the TWEAK310 test expects `letter-spacing:0.0px;` on both sheets instead of `0.08em` (written, not run);  
+- FR-173 (replaces FR-171's value), V202, T326.  
+2026-12-06 15:55
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended;  
+the developer's CSS is unchanged.  
+- Test updated: `tests/phone-sheets.test.ts` "sets the typed title and subtitle's letter spacing to 0 on a phone, on /manage and /admin, and nothing else (TWEAK310, TWEAK313)".  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- Artifacts: `spec.md` FR-173, `contracts/ui.md` V202, `tasks.md` T326.  
+2026-12-06 15:55
+
+
+## TWEAK314 Title And Subtitle Letter Spacing On Every Device  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I have the letter spacing for title and subtitle set as I want it  
+on phone devices for all user types: 
+
+```css
+  .poll-admin-card textarea[id^="pollTitle-"],
+  .poll-admin-card textarea[id^="pollSubtitle-"]{ letter-spacing: -0.7px; }
+```  
+
+Please do the same for  
+non-phone devices as well.
+
+### RECOMMENDATION
+
+Add the developer's phone rule, unchanged, to the base card sheets `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`, right after `.m3-field-input::placeholder`:  
+`.poll-admin-card textarea[id^="pollTitle-"], .poll-admin-card textarea[id^="pollSubtitle-"]{ letter-spacing:-0.7px; }`  
+These sheets apply on every device, so tablets and desktops match the phone;  
+the developer's rule in the phone sheets is left in place.  
+
+Tests (written, not run): `tests/phone-sheets.test.ts`, the TWEAK310 test, now expects `-0.7px` on the two phone sheets and on the two card sheets.  
+Artifacts: FR-174 (replaces FR-173's value), V203, T327.  
+2026-12-06 16:06
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`;  
+the phone sheets are unchanged.  
+- Test updated: `tests/phone-sheets.test.ts` "sets the typed title and subtitle's letter spacing to -0.7px on every device, on /manage and /admin, and nothing else (TWEAK310, TWEAK313, TWEAK314)".  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- Artifacts: `spec.md` FR-174, `contracts/ui.md` V203, `tasks.md` T327.  
+2026-12-06 16:06
+
+
+## TWEAK315 Title And Subtitle Font Size On Every Device  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+A followup to TWEAK314,  
+please also make the font-size the same on  
+phone and non-phone devices as well. 
+
+### RECOMMENDATION
+
+On a phone the typed Title and Subtitle are `max(16px, var(--md-sys-typescale-body-medium-size))` = 18px (the phone's body-medium);  
+off a phone every wizard field is 17px (`.m3-field-input`'s `font:400 17px/1.4`).  
+As in TWEAK314, the phone is the reference: add `.poll-admin-card textarea[id^="pollTitle-"], .poll-admin-card textarea[id^="pollSubtitle-"]{ font-size:18px; }` to `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`.  
+Only the font size changes;  
+the line height stays 1.4 (25px at 18px, against the phone's 24px), and the other fields stay 17px.  
+
+Tests (written, not run): `tests/phone-sheets.test.ts`, the TWEAK310 test, now expects the 18px on the card sheets, and pins the phone's 18px (the phone body-medium token and the phone field's `max(16px, …)`).  
+Artifacts: FR-175, V204, T328.  
+2026-12-06 16:10
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`;  
+the phone sheets are unchanged.  
+- Test updated: `tests/phone-sheets.test.ts` (the TWEAK310/313/314 test).  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- Artifacts: `spec.md` FR-175, `contracts/ui.md` V204, `tasks.md` T328.  
+2026-12-06 16:10
+
+
+## TWEAK316 Title And Subtitle Text At The Label Size  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Followup to TWEAK315,    
+
+For all devices,  
+all user types:  
+
+For the title and subtitle fields:  
+
+Set the font-size to the same as the "Title" and "Subtitle" field-labels.
+
+### RECOMMENDATION
+
+The "Title" and "Subtitle" labels are `var(--md-sys-typescale-label-small-size)`: 11px off a phone, 15px on a phone.  
+The typed text is now 18px everywhere (TWEAK315).  
+Matching the labels exactly would put the typed text below 16px on a phone, and iOS Safari zooms the page in whenever a field under 16px is focused;  
+the field rule says so ("16px+, so phones do not zoom in"), and that is why the phone sheet uses `max(16px, …)`.  
+
+**Option A — Exactly the label's size.**  
+`font-size:var(--md-sys-typescale-label-small-size)` on the two textareas in `manage-card-m3.css` / `admin-card-m3.css` (replacing TWEAK315's 18px): 11px off a phone, 15px on a phone.  
+- Pros: exactly as asked; follows the label wherever its token changes.  
+- Cons: on an iPhone, tapping Title or Subtitle zooms the page in;  
+  11px typed text off a phone is small.  
+
+**Option B — The label's size, but never under 16px (recommended).**  
+`font-size:max(16px, var(--md-sys-typescale-label-small-size))`: 16px on a phone (the label is 15px, 1px smaller), 16px off a phone (the label is 11px).  
+- Pros: no iPhone zoom;  
+  as close to the label as the zoom rule allows;  
+  the same rule shape the phone sheet already uses.  
+- Cons: not exactly the label's size (1px larger on a phone, 5px larger off a phone).  
+
+**Option C — The label's size on a phone only.**  
+As Option B on a phone (16px), and exactly the label's 11px off a phone, where there is no zoom.  
+- Pros: exact off a phone, no zoom on a phone.  
+- Cons: phone and non-phone differ again, which TWEAK315 just removed;  
+  11px is small to type in.  
+
+Whichever is chosen: the line height stays as is, the other fields are unchanged, and `tests/phone-sheets.test.ts` (the TWEAK310–315 test) is updated (written, not run);  
+artifacts FR-176, V205, T329.  
+Recommended: Option B.  
+2026-12-06 16:18
+
+### ACCEPTED RECOMMENDATION
+
+Option A, chosen by the developer: exactly the labels' size.  
+- `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`: TWEAK315's `font-size:18px` on the two textareas becomes `font-size:var(--md-sys-typescale-label-small-size)`, the token of `.m3-field-label` — 11px off a phone, 15px on a phone.  
+  The selector (`.poll-admin-card textarea[id^=…]`) outranks the phone sheets' `.poll-admin-card .m3-field-input{ font-size:max(16px, …) }`, so no phone sheet changed.  
+  On an iPhone, focusing either field now zooms the page in.  
+- Test updated: `tests/phone-sheets.test.ts` (the TWEAK310–316 test): the token on both card sheets, the same token on the label, and no size in the phone sheets' rule.  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- Artifacts: `spec.md` FR-176, `contracts/ui.md` V205, `tasks.md` T329.  
+2026-12-06 16:26
+
+
+## TWEAK317 Title Text Still Larger Than Its Label  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Followup to TWEAK316:  
+
+On phone device:  
+![alt text](image-222.png)  
+
+On non-phone device:  
+![alt text](image-223.png)  
+the font-size in the title field is larger than the title label. 
+
+### RECOMMENDATION
+
+The two screenshots (`image-222.png` 16:24, `image-223.png` 16:25) were taken just before TWEAK316 was applied (`manage-card-m3.css` changed at 16:26);  
+they show TWEAK315's 18px typed text.  
+TWEAK316 (Option A) has since set the typed Title and Subtitle to `var(--md-sys-typescale-label-small-size)`, the labels' own token, on both pages and every device: 11px off a phone, 15px on a phone, the same as the "Title" and "Subtitle" labels.  
+Reload the page (the sheets are served `no-cache`) to see it.  
+
+No further change.  
+One thing may still make them look different at the same size: the labels are set in a different font (weight 500, the card's heading font) from the typed text (Carlito 400), and the same pixel size looks larger in a tall, condensed face.  
+If that is what still shows after the reload, it is a font choice, not a size, and a new tweak can name the font or size wanted.  
+
+Tests: none new;  
+`tests/phone-sheets.test.ts` (the TWEAK310–316 test) already asserts the shared token.  
+2026-12-06 16:26
+
+### ACCEPTED RECOMMENDATION
+
+Resolved by TWEAK316, applied a minute after the screenshots;  
+no code, test or artifact change.  
+2026-12-06 16:26
+
+
+## TWEAK318 Title Text Now Looks Smaller Than Its Label  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+You are correct.  
+My mistake.  
+
+non-phone  
+![alt text](image-224.png)  
+
+phone:  
+![alt text](image-225.png)
+
+Now it appears that the font-size is actually smaller.  
+
+### RECOMMENDATION
+
+The typed text and the labels are now the same pixel size (TWEAK316), but they are in different fonts:  
+the labels inherit the card's font, Oswald (`--crowdpoll-branding-title-font`, `manage-card-m3.css` line 25 / `admin-card-m3.css`), at weight 500;  
+the typed text is Carlito 400 (`--crowdpoll-branding-labels-font`).  
+Oswald is tall and condensed, so its letters stand about a quarter taller than Carlito's at the same size;  
+and the typed text's `letter-spacing:-0.7px`, chosen at 18px, is relatively much tighter at 11px or 15px, which squeezes it further.  
+
+**Option A — Same font as the label.**  
+Set the typed Title and Subtitle in the label's font and weight (Oswald 500) at the label size;  
+keep or drop the -0.7px.  
+- Pros: then they really do look the same size.  
+- Cons: typing in a condensed headline face;  
+  the typed title no longer matches the Carlito the summary and the poll card show it in.  
+
+**Option B — Carlito, scaled to look the label's size (recommended).**  
+`font-size:calc(var(--md-sys-typescale-label-small-size) * 1.25)` (about 14px off a phone, 19px on a phone), and `letter-spacing:0` (Carlito's own) in place of the -0.7px on all four sheets.  
+- Pros: keeps the typing font;  
+  matches the label by eye on both devices;  
+  19px on a phone also ends the iPhone zoom TWEAK316 brought.  
+- Cons: not the label's number;  
+  the factor is a judgement (1.2–1.3 would all pass), and drops the developer's -0.7px.  
+
+**Option C — Back to before TWEAK316.**  
+TWEAK315's 18px everywhere, with the -0.7px.  
+- Pros: the size the developer had settled on before.  
+- Cons: TWEAK317 found it larger than the label.  
+
+Whichever is chosen: only Title and Subtitle change, on `/manage` and `/admin`;  
+`tests/phone-sheets.test.ts` (the TWEAK310–316 test) is updated (written, not run);  
+artifacts FR-177, V206, T330.  
+Recommended: Option B.  
+2026-12-06 16:33
+
+### ACCEPTED RECOMMENDATION
+
+Option B, chosen by the developer.  
+- `src/public/manage-card-m3.css`, `src/public/admin-card-m3.css`: the typed Title and Subtitle `font-size:calc(var(--md-sys-typescale-label-small-size) * 1.25)` (about 14px off a phone, 19px on a phone) and `letter-spacing:0`.  
+- `src/public/phone-manage-m3.css`, `src/public/phone-admin-m3.css`: the developer's `letter-spacing: -0.7px` becomes `letter-spacing:0`, as the option said;  
+  the phone sheets still set no size.  
+  At 19px on a phone, iOS no longer zooms in on focus.  
+- Test updated: `tests/phone-sheets.test.ts` (the TWEAK310–318 test).  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- Artifacts: `spec.md` FR-177, `contracts/ui.md` V206, `tasks.md` T330.  
+2026-12-06 16:37
+
+
+## TWEAK319 Title And Subtitle Letter Spacing Back To -0.7px  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Followup to TWEAK318  
+
+I accepted to remove the -0.7px letter -spacing,  
+so that I could set the font-size first, to get it how I wanted it.    
+
+Now, please bring back the letter-spacing -0.7px  
+on all devices,  
+all user types.  
+
+### RECOMMENDATION
+
+Put `letter-spacing:-0.7px` back on the typed Title and Subtitle in the four sheets where TWEAK318 set `0`:  
+`src/public/manage-card-m3.css`, `src/public/admin-card-m3.css` (every device) and `src/public/phone-manage-m3.css`, `src/public/phone-admin-m3.css` (phone).  
+The size, `calc(var(--md-sys-typescale-label-small-size) * 1.25)`, is left as it is.  
+
+Tests (written, not run): `tests/phone-sheets.test.ts` (the TWEAK310–318 test) expects `-0.7px` on all four sheets.  
+Artifacts: FR-178, V207, T331.  
+2026-12-06 16:41
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in the four sheets;  
+the font size is unchanged.  
+- Test updated: `tests/phone-sheets.test.ts`.  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- Artifacts: `spec.md` FR-178, `contracts/ui.md` V207, `tasks.md` T331.  
+2026-12-06 16:41
+
+
+## TWEAK320 Full-Width Card Panels Off A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For 
+non-phone devices 
+all user types  
+
+Same as phone devices,   
+remove the margin/padding  
+as shown in the screensots below with the red rectangle:  
+
+![alt text](image-228.png)  
+
+![alt text](image-230.png)
+
+### RECOMMENDATION
+
+On a phone the panels reach the card's sides by a negative margin equal to the card's 20px padding:  
+`.card-readonly{ margin-inline:-20px }` (TWEAK284) and `.wizard-panel{ margin-inline:-20px }` (TWEAK285), in the phone sheets.  
+Off a phone the card's side padding is 18px (`padding: 16px 18px` in `manage.css` / `admin.css`), so add to `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`:  
+- `.poll-admin-card .card-readonly{ margin-inline:-18px; }` — the summary, dates and counts panels (first screenshot);  
+- `margin-inline:-18px` on `.poll-admin-card .wizard-panel` — the Step panel (second screenshot).  
+The card's head (state, icons, "Next step to Go Live"), the stepper and the Cancel / Save / Go Live row keep the padding, as on a phone;  
+the phone sheets load later and keep their -20px.  
+
+Tests (written, not run): a new test in `tests/phone-sheets.test.ts` for the 18px card padding, the -18px on both card sheets, and the phone's -20px.  
+Artifacts: FR-179, V208, T332.  
+2026-12-06 16:59
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`.  
+- Test added: `tests/phone-sheets.test.ts` "lets the card's panels and Step panel reach the card's sides off a phone too, as on a phone (TWEAK320)".  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- Artifacts: `spec.md` FR-179, `contracts/ui.md` V208, `tasks.md` T332.  
+2026-12-06 16:59
+
+
+## TWEAK321 Title And Subtitle Beside Their Labels  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+Excellent.  
+Now that we have the Title and Subtitle smaller font-size  
+and letter-spacing adjusted,  
+
+I am going to make the Step 2 panel more dense.  
+
+All devices,  
+all user types: 
+
+The image below shows a very rough mockup.  
+First, position the Title field on the same line as the Title label.  
+Position the Subtitle field similarly, aligning it with its label.  
+Remove the help text from the Title field.  
+Reduce the Subtitle help text to "Optional" 
+
+![alt text](image-232.png)  
+
+Also, in case many of the letters in the Title field are wide,  
+allow the field to go all the way to the right border of the panel. 
+
+### RECOMMENDATION
+
+In `buildStep2` of `src/public/manageCard.js` and `src/public/adminCard.js`:  
+- the Title's help becomes empty (its "Give your poll a title." error still shows there), so "Required. For emoji press …" goes, and with it the now unused `emojiHint` and `emojiShortcut`;  
+- the Subtitle's help becomes "Optional";  
+- both fields get the class `m3-field--inline`.  
+
+In `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`:  
+`.m3-field--inline .m3-field-box{ flex-direction:row; align-items:baseline; gap:8px; margin-right:-14px; }`, its label `flex:none`, its input `flex:1; min-width:0`.  
+The label and the typed text share a baseline, the underline runs under both, and the box reaches the Step panel's right border (its 14px right padding);  
+on a phone the panel's padding is 16px, so `phone-manage-m3.css` / `phone-admin-m3.css` set `margin-right:-16px`.  
+The counter and help line stay under the field;  
+Voting Notes and Keywords are unchanged.  
+
+Tests (written, not run): a new test in `tests/client-admin-wizard.test.ts` (the class, the label and input in one box, the empty Title help, "Optional", Notes unchanged) and one in `tests/phone-sheets.test.ts` (the rules and the paddings they cancel).  
+Artifacts: FR-180, V209, T333.  
+2026-12-06 17:25
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageCard.js`, `src/public/adminCard.js`, `src/public/manage-card-m3.css`, `src/public/admin-card-m3.css`, `src/public/phone-manage-m3.css` and `src/public/phone-admin-m3.css`.  
+- Tests added: `tests/client-admin-wizard.test.ts` "sets the Title and Subtitle beside their labels, …" and `tests/phone-sheets.test.ts` "sets the Title and Subtitle on their labels' line, …".  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-180, `contracts/ui.md` V209, `tasks.md` T333.  
+2026-12-06 17:25
+
+
+## TWEAK322 No Keywords Field For Regular Users  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Again, on Step2 panel  
+
+All devices  
+regular users:  
+
+Remove the Keywords field.  
+Only admins will add keywords.  
+
+### RECOMMENDATION
+
+In `src/public/manageCard.js` (`/manage`, regular users) only:  
+- `buildStep2` no longer adds the Keywords field;  
+  the Subtitle's Enter key reads "done" and leaves the field, as on a private poll today.  
+- Remove what only the field used: `m3KeywordsField`, `keywordsTotal`, `KEYWORDS_TOTAL_MAX`, and Step 2's lock of `.m3-chip-input, .m3-chip-remove`.  
+- A poll's keywords (e.g. added by an administrator) are kept in the wizard and sent back unchanged on Save / Go Live, so a regular user's edit never wipes them.  
+- The Summary's "It can be found by searching for …" line still shows them, as plain text instead of a link to Step 2, since there is no field to open.  
+`src/public/adminCard.js` (`/admin`) keeps the field.  
+
+Tests (written, not run): a new test in `tests/client-admin-creator.test.ts` (no field or helpers in `manageCard.js`, keywords still sent, the plain summary part, the field still in `adminCard.js`).  
+Artifacts: FR-181, V210, T334, `README.md` if it describes the field for creators.  
+2026-12-06 17:27
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageCard.js`;  
+`src/public/adminCard.js` unchanged.  
+- Test added: `tests/client-admin-creator.test.ts` "has no Keywords field on /manage, keeps a poll's keywords, and leaves the field on /admin".  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-181, `contracts/ui.md` V210, `tasks.md` T334, `README.md` (*Keywords*).  
+2026-12-06 17:27
+
+
+## TWEAK323 Tighter Step 2 Fields And Shorter Keywords Help  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Again, on Step 2 panel:  
+On non-phone devices  
+
+There can be less space 
+Above the Subtitle field, the Voting Notes field 
+and for Admin users, above the Keywords field  
+
+![alt text](image-233.png)  
+
+Also, the help text for trhe keywords field  
+Change:  
+Keywords are used by Search to help users find your poll.
+Comma separates keywords (keyword1, keyword 2).
+Can include letters, numbers and spaces.
+
+To: 
+Keywords are used by Search. 
+Comma separates keywords (keyword1, keyword 2).
+
+### RECOMMENDATION
+
+The space marked in the screenshot is the 24px `gap` of `.wizard-fields` (`manage.css` / `admin.css`);  
+on a phone it is already 12px (`phone-manage-m3.css` / `phone-admin-m3.css`).  
+- Add `.poll-admin-card .wizard-fields:has(> .m3-field--inline){ gap:12px; }` to `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`:  
+  Step 2 is the only step with the inline Title and Subtitle (TWEAK321), so the other steps keep their 24px.  
+  That closes the space above the Subtitle, the Voting Notes and, on `/admin`, the Keywords.  
+- In `src/public/adminCard.js` (the only card with Keywords since TWEAK322), the Keywords help becomes "Keywords are used by Search." and "Comma separates keywords (keyword1, keyword 2)." on two lines.  
+
+Tests (written, not run): a new test in `tests/phone-sheets.test.ts` (the 24px it overrides, the new 12px rule, the phone's 12px, the new help text).  
+Artifacts: FR-182, V211, T335.  
+2026-12-06 17:42
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manage-card-m3.css`, `src/public/admin-card-m3.css` and `src/public/adminCard.js`.  
+- Test added: `tests/phone-sheets.test.ts` "puts Step 2's fields 12px apart off a phone, as on a phone, and shortens the Keywords help (TWEAK323)".  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-182, `contracts/ui.md` V211, `tasks.md` T335.  
+2026-12-06 17:42
+
+
+## TWEAK324 Denser Step 2 Spacing, Inline Keyword Chips  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Still working on the Step 2 panel.  
+
+on all devices  
+all user types  
+
+refer to this image:    
+![alt text](image-235.png)
+
+A: reduce the space by 50% of what it is now.  
+
+B: change the keywords chips font to  
+--crowdpoll-branding-labels-font  
+font-size to same as the Keyword label.  
+Start the chips on the same line as the label.  
+
+C: line spacing of Voting Notes to 50% of what it is now.
+
+### RECOMMENDATION
+
+In `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css` (and `src/public/adminCard.js` for B):  
+- **A** — Step 2's field spacing (TWEAK323's `.wizard-fields:has(> .m3-field--inline){ gap:12px }`, which also wins over the phone sheets' 12px) becomes 6px, on every device.  
+- **B** — Keywords (on `/admin` only since TWEAK322):  
+  - the field also gets `m3-field--inline`, so the chips start on the label's line, as the Title and Subtitle do;  
+    `.m3-field--inline .m3-chip-row{ flex:1; min-width:0; }` lets the chips and the typing box fill the line and wrap under it.  
+  - `.m3-chip{ font-family:var(--crowdpoll-branding-labels-font); font-size:var(--md-sys-typescale-label-small-size); }` — the labels font at the Keywords label's own token.  
+- **C** — "line spacing to 50%" read as the space between the lines, not the line height (half the line height would overlap the lines):  
+  1.4 at 17px off a phone (6.8px between lines) and 24px at 18px on a phone (6px) both become `line-height:1.2` (3.4px and 3.6px), for the Voting Notes shown and being edited.  
+
+Tests (written, not run): a new test in `tests/phone-sheets.test.ts` (A, B and C), and TWEAK323's test now expects 6px.  
+Artifacts: FR-183, V212, T336.  
+2026-12-06 17:55
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manage-card-m3.css`, `src/public/admin-card-m3.css` and `src/public/adminCard.js`.  
+- Tests: `tests/phone-sheets.test.ts` "puts Step 2's fields 6px apart, …" added;  
+  the TWEAK323 test updated to 6px.  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-183, `contracts/ui.md` V212, `tasks.md` T336.  
+2026-12-06 17:55
+
+
+## TWEAK325 Cancel, Save And Go Live Above The Steps Off A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For Poll Management/Poll Administration  
+
+non-phone devices  
+
+Render the buttons  
+"Cancel" "Save"  "Go Live"  
+above the numbered tab items  
+just as they are for phone devices.
+
+![alt text](image-236.png)
+
+### RECOMMENDATION
+
+On a phone `renderWizard` adds a copy of the footer (`buildTopFooter()`, `.wizard-footer--top`) above the step circles, kept in step with the one below the Step panel (TWEAK44).  
+In `src/public/manageCard.js` and `src/public/adminCard.js`, drop the `isPhoneLayout()` condition so the top row is there on every device, as on a phone;  
+the row below the Step panel stays, also as on a phone.  
+No stylesheet change: the footer's layout is the same rule at every width.  
+
+Tests (written, not run): `tests/client-admin-wizard.test.ts` — "has one footer, under the step, on wider screens" becomes "repeats the footer's buttons above the step circles on wider screens too, …" (two footers, the top one before the circles, the same buttons).  
+Artifacts: FR-184, V213, T337.  
+2026-12-06 18:01
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageCard.js` and `src/public/adminCard.js`.  
+- Tests updated: `tests/client-admin-wizard.test.ts` (TWEAK325);  
+  `tests/client-admin-invitees.test.ts`, whose first `.wizard-footer` is now the top row, looks for the lower row (`:not(.wizard-footer--top)`).  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-184, `contracts/ui.md` V213, `tasks.md` T337.  
+2026-12-06 18:01
+
+
+## TWEAK326 Shorter Card Buttons Off A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For non-phone devices  
+All user types  
+
+For poll Management/Poll Administration  
+For the Poll Card Edit mode and non-edit mode  
+
+Reduce the height of all full height buttons (not including the "Copy poll link" button)  
+to 70% of what they are now.  
+
+This does not inlcude the "Create new poll" button.
+
+### RECOMMENDATION
+
+"Full height buttons" read as the poll card's pill-shaped text buttons;  
+the round icon buttons, chips, fields and the dialogs' buttons are left as they are.  
+At the end of `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`, in `@media not all and (max-width: 640px)` (the phone sheets are untouched):  
+- the filled, tonal and outlined buttons (Cancel, Save, Go Live, Prev, Next, Paste and the like): 40px → `calc(40px * 0.7)` (28px), excluding `.wizard-summary-copy-link`;  
+- the state buttons (Open, Close, Hide poll) and Re-attempt screening: 32px → `calc(32px * 0.7)` (22.4px);  
+- the Notes editor's buttons, Invite and the invitee confirm buttons: `min-height` 40px → `calc(40px * 0.7)`.  
+Create new poll (`.admin-create-btn`) is outside the card, so it keeps its 40px.  
+
+Tests (written, not run): a new test in `tests/phone-sheets.test.ts`.  
+Artifacts: FR-185, V214, T338.  
+2026-12-06 18:15
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`.  
+- Test added: `tests/phone-sheets.test.ts` "sets the card's text buttons at 70% of their height off a phone, not the Copy poll link (TWEAK326)".  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-185, `contracts/ui.md` V214, `tasks.md` T338.  
+2026-12-06 18:15
+
+
+## TWEAK327 Keyword Chips At The Label's Apparent Size  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Similar to TWEAK318,  
+adjust the Keywords chip font-size so that it appears the same as the  
+ Keywords label. 
+
+![alt text](image-237.png)
+
+### RECOMMENDATION
+
+As TWEAK318 did for the Title and Subtitle: Carlito looks smaller than Oswald at the same size, so the chips (TWEAK324's rule in `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`) go from `var(--md-sys-typescale-label-small-size)` to `calc(var(--md-sys-typescale-label-small-size) * 1.25)`, on every device.  
+The chips' height is left as it is.  
+
+Tests (written, not run): the TWEAK324 test in `tests/phone-sheets.test.ts` now expects the `* 1.25` size.  
+Artifacts: FR-186, V215, T339.  
+2026-12-06 18:16
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`.  
+- Test updated: `tests/phone-sheets.test.ts` (TWEAK324's test).  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-186, `contracts/ui.md` V215, `tasks.md` T339.  
+2026-12-06 18:16
+
+
+## TWEAK328 No Next Below The Step Panel  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All devices  
+all user types  
+
+remove the "Next>>" button that is rendered below the Step panels.  
+
+### RECOMMENDATION
+
+In `src/public/manageCard.js` and `src/public/adminCard.js`, `buildStepPanel` no longer appends `.wizard-panel-actions` with its "Next >>";  
+the "Next >>" beside the step heading (TWEAK287) is the only one, on every device.  
+`renderWizard`'s focus fallback looks for the Next in `.wizard-panel-top` instead.  
+The `.wizard-panel-actions` rules in `manage.css`, `admin.css` and the phone sheets are left, now unused.  
+
+Tests (written, not run): `tests/client-admin-wizard.test.ts` — the phone-layout test expects one Next and no `.wizard-panel-actions`;  
+TWEAK287's test expects one Next.  
+Artifacts: FR-187, V216, T340.  
+2026-12-06 18:22
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageCard.js` and `src/public/adminCard.js`.  
+- Tests updated: `tests/client-admin-wizard.test.ts` (two tests).  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-187, `contracts/ui.md` V216, `tasks.md` T340.  
+2026-12-06 18:22
+
+
+## TWEAK329 Yes And No Radios Instead Of Switches  
+[ ] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For all devices  
+all user types:  
+
+Regarding the Poll Management/Poll Administration interface  
+when the Tobble Switches,  
+Feedback from users is that they would like to see both options that are available when the Toggle Switches are used.  
+
+So change all Toggle Switches to radio buttons, allowing users to see both options  
+to help them make their decision.  
+
+For example:  
+![alt text](image-238.png)  
+
+The radio buttons are "Yes..." and "No..."  
+rather than "On" and "Off".  
+
+The text after 
+"Yes" and "No" is the same as it is now for the "On" and "Off" states.  
+
+This applies to all Step panels that have Toggle Switches for user choices.  
+
+### RECOMMENDATION
+
+The wizard has five switches, the same on `/manage` and `/admin`:  
+- Step 1 — Users can see who voted for what (private polls);  
+- Step 3 — Display Choices in the order above, and Voters may add choices (private polls);  
+- Step 4 — Show the line graph (administrators on `/admin`), and Select colors for the poll choices.  
+
+In `src/public/manageCard.js` and `src/public/adminCard.js`:  
+- A new `yesNoGroup` builds each one as its name (with its info button where it had one) over two radio buttons, "Yes: …" first, then "No: …";  
+  the text after "Yes"/"No" is the switch's On/Off line, e.g. "Yes: voters' names are shown with their choices." and "No: votes are anonymous.".  
+- The radios are the Step 1 / Step 5 radio rows (`m3RadioRow`), so they look, ripple and lock like the other radios;  
+  each pair is a `radiogroup` labelled by the setting's name.  
+- Defaults, saved values, the voted-poll lock of the voters setting, and the voters setting refusing a change while an over-long editor is open are kept;  
+  `infoSwitchRow` and the switch-only focus code go.  
+- The help texts say "No (the default)" / "Yes" instead of "Off" / "On", and "This setting allows you…" instead of "This toggle…".  
+
+In `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`: `.m3-yesno` (the rule above it that the switch row had) and `.m3-yesno-label` (the switch label's Body Medium);  
+the now unused `.m3-switch*` rules are left.  
+
+Tests (written, not run): `tests/client-admin-wizard.test.ts`, `tests/client-admin-choices-field.test.ts` and `tests/client-admin-info.test.ts` drive the Yes / No radios instead of the switches;  
+a new test in `tests/phone-sheets.test.ts`.  
+`README.md` describes the Yes / No settings.  
+Artifacts: FR-188, V217, T341.  
+2026-12-06 18:45
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageCard.js`, `src/public/adminCard.js`, `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`.  
+- Tests updated: `tests/client-admin-wizard.test.ts` (the anonymity, colors, line graph, add-choices and editor tests), `tests/client-admin-choices-field.test.ts` (U8, U9), `tests/client-admin-info.test.ts` (help texts and the line graph line);  
+  added: `tests/phone-sheets.test.ts` "styles the Yes / No groups …".  
+  `tests/client-admin-info.test.ts`'s add-choices help still said "while it is open", against the code's "until voting ends" since before this tweak;  
+  it now matches the code.  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-188, `contracts/ui.md` V217, `tasks.md` T341, `README.md`.  
+2026-12-06 18:45
+
+
+## TWEAK330 Prev And Next In The Control Colours  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+On POLL management/Poll administration pages,  
+change the color of the "<< Prev" asnd "Next >>" button to be:
+
+  --crowdpoll-color-control
+  --crowdpoll-color-on-control
+ 
+
+### RECOMMENDATION
+
+The wizard's "<< Prev" and "Next >>" are filled buttons (`.m3-filled-btn`), so today they are the light tan with black text of every filled button on the card.  
+At the end of `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`, one rule gives `.wizard-prev` and `.wizard-next` `background:var(--crowdpoll-color-control)` and `color:var(--crowdpoll-color-on-control)`, also on hover;  
+it skips a disabled button, so a Next blocked by a duplicate choice keeps the disabled grey.  
+The other filled buttons (Save, Go Live, Publish) stay tan.  
+`--crowdpoll-color-control` / `--crowdpoll-color-on-control` is `#2C6A46` / `#FFFFFF` in both schemes, an existing pair in `devScripts/COLOR-CONTRAST.md`.  
+Test (written, not run): a new test in `tests/phone-sheets.test.ts`.  
+Artifacts: FR-189, V218, T342.  
+2026-12-07 00:26
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`.  
+- Test added: `tests/phone-sheets.test.ts` "colours the wizard's Prev and Next with the control colours …";  
+  tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-189, `contracts/ui.md` V218, `tasks.md` T342.  
+2026-12-07 00:26
+
+
+## TWEAK331 Step Circles In Any Order  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+all devices  
+all users  
+
+The new requirement is that the numbered tab meny items can be clicked in any order, rather than sequentially.  
+
+The new logic that creates "Next Step" instructions will guide the user to complete any required settings that are missed.  
+
+### RECOMMENDATION
+
+Today only a visited circle can be clicked, and Go Live waits until all six steps have been visited ("Visit all six steps to "Go Live".").  
+In `src/public/manageCard.js` and `src/public/adminCard.js`, for every device and user:  
+- `buildCircles`: every circle but the current one is enabled and opens its step, visited or not;  
+  visited circles keep their check and unvisited ones their outlined number, so the user still sees which steps they have not opened.  
+- Go Live no longer requires every step to be visited: it is blocked only by what the poll is missing, and its tooltip names the first of these: a repeated choice, a title, at least the minimum choices, a valid schedule;  
+  `allStepsVisited` and the "Visit all six steps" text go.  
+  The "Next step to "Go Live"" line under Poll State already names the first missing setting (never visits), so it is unchanged.  
+- Leaving Step 3 with a repeated choice, or with voted choices to delete, still stops or asks first, whichever circle is clicked.  
+
+Tests (written, not run): `tests/client-admin-wizard.test.ts` — the new-poll test expects no disabled circle, a new test opens Step 5 then Step 3 straight from their circles, and the Publish test's first reason is now the missing title.  
+`README.md` says the circles open the steps in any order and Go Live needs a complete poll.  
+Artifacts: FR-190, V219, T343.  
+2026-12-07 00:30
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageCard.js` and `src/public/adminCard.js`.  
+- Tests updated: `tests/client-admin-wizard.test.ts` (the new-poll circles, the Next test's name, the Publish test's first reason);  
+  added: "opens any step from its circle, in any order …".  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- Unvisited circles keep their 38% grey number and label, although they can now be clicked.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-190, `contracts/ui.md` V219, `tasks.md` T343, `README.md`.  
+2026-12-07 00:30
+
+
+## TWEAK332 Delete Always Enabled, Explained When Not Possible  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For all user types  
+all devices:  
+
+To make it more clear to the user how they can Delete a poll,  
+the "Delete this Poll" menu item and Trach can icon will always be enabled.  
+
+When clicked, if the Poll is not able to be delete,  
+a dialog box will be shown explaining why the poll cannot be deleted.  
+The dialog box will only have an "OK" button to dismiss it.  
+
+For example, if the Poll is "Live" and "Voting starts..."   
+then it can't be deleted.  
+
+The dialog will read:  
+```text
+<POLL TITLE> is Live and can not be deleted.  
+First, you must "End voting" and then "Hide poll".
+```
+
+### RECOMMENDATION
+
+Which polls can be deleted stays the server's rule (`canDelete`: Poll setup incomplete, Rejected, Hidden);  
+only how the page offers it changes, for every user and device, on `/manage` and `/admin`.  
+- `src/public/manageCard.js`, `src/public/adminCard.js`: the "Delete This Poll" menu item is always in the ⋮ menu, and the trash icon is always enabled.  
+- `src/public/manageList.js`, `src/public/adminList.js`: for a poll that cannot be deleted, Delete opens a dialog "This poll can't be deleted" with only **OK**, and nothing is deleted;  
+  the text names the poll, why, and what to do first:  
+  - Voting has started: `<title> is Live and can not be deleted. First, you must "End voting" and then "Hide poll".` (as requested);  
+  - Waiting for voting to start: "… is waiting for voting to start and can not be deleted." with the same "First, …";  
+  - Voting has ended: "… has ended voting and can not be deleted. First, you must "Hide poll".";  
+  - Being approved: "… is being approved and can not be deleted. Once it is approved, you must "End voting" and then "Hide poll".";  
+  - Setting up (being edited): "… is being edited and can not be deleted. First, finish or cancel the editing.".  
+- A poll that can be deleted asks "Delete this poll?" as before.  
+
+Test (written, not run): `tests/client-admin-creator.test.ts` "deleting a poll that cannot be deleted" on both pages.  
+`README.md` describes it.  
+Artifacts: FR-194, V223, T347.  
+2026-12-07 11:03
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageCard.js`, `src/public/adminCard.js`, `src/public/manageList.js` and `src/public/adminList.js`.  
+- The dialog's headline "This poll can't be deleted" is added, since the application's dialog always has one;  
+  the requested sentence is its text.  
+- Test added: `tests/client-admin-creator.test.ts` (an OPEN poll: the enabled trash icon and menu item, the dialog's text and its single OK, no `DELETE` sent);  
+  tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-194, `contracts/ui.md` V223, `tasks.md` T347, `README.md`.  
+2026-12-07 11:03
+
+
+## TWEAK333 Choices Display Order: Results Or Natural  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All user types  
+all devices:  
+
+Step3 - Choices panel  
+
+Change:  
+Display Choices in the order above  
+To: 
+Choices Display Order  
+
+Change:  
+Yes: choices are displayed in the order entered above.  
+To:  
+Natural order: choices are displayed in the order entered above.   
+
+Change:  
+No: choices are displayed from most votes to least votes.  
+To:  
+Results order: choices are displayed from most votes to least votes.  
+
+
+Make "Results order" the first option and the default selection.
+
+![alt text](image-239.png)
+
+
+The Choices help dialog:  
+
+
+Change:  
+```
+Choices
+
+Display Choices in the order above
+
+This setting allows you to override the default order of the poll's choices, which is most votes to least votes.
+
+Using the order you enter the Choices makes sense when the Choices have a logical order, such as consecutive dates, or a sequence of numbers (1 Star, 2 Star, 3 Star, etc.).
+
+Close
+```
+
+To: 
+```
+Choices Display Order  
+
+Results order
+This is the default order. It makes it clear which choices have the most votes by presenting them at the top of the list.  
+
+Natural order
+This displays the choices in the order they were entered.  
+This order makes sense when the Choices have a logical order, such as consecutive dates, or a sequence of numbers (1 Star, 2 Star, 3 Star, etc.).  
+Here are some examples of natural order:
+
+Monday
+Tuesday
+Wednesday
+Thursday
+Friday
+Saturday
+Sunday
+
+5 Stars
+4 Stars
+3 Stars
+2 Stars
+1 Star
+```
+
+### RECOMMENDATION
+
+In `src/public/manageCard.js` and `src/public/adminCard.js`, for every device and user, on Step 3:  
+- The setting is named "Choices Display Order".  
+- Its radios are "Results order: choices are displayed from most votes to least votes." first, selected by default, then "Natural order: choices are displayed in the order entered above.";  
+  `yesNoGroup` gains a `noFirst` option for this.  
+  The stored setting (`choicesInEnteredOrder`) and the radio values are unchanged, so existing polls keep their order.  
+- The help dialog is the requested text: "Results order" and "Natural order" as headings, each with its paragraph, then the two example lists, one item per line (`showInfo` gains a `lines` block for this).  
+- The dialog's title is "Choices Display Order" on a public poll, as in the request;  
+  on a private poll the same dialog also explains "Voters may add choices", so its title stays "Choices".  
+- The Settings Summary's "Choices are shown in the order entered." is unchanged.  
+
+Tests (written, not run): `tests/client-admin-choices-field.test.ts` (the new label and lines, Results order listed first) and `tests/client-admin-info.test.ts` (the label, the dialog's title and blocks, the example lists' line breaks).  
+`README.md` describes Choices Display Order.  
+Artifacts: FR-191, V220, T344.  
+2026-12-07 10:23
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageCard.js` and `src/public/adminCard.js`.  
+- Tests updated: `tests/client-admin-choices-field.test.ts`, `tests/client-admin-info.test.ts`;  
+  tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-191, `contracts/ui.md` V220, `tasks.md` T344, `README.md`.  
+2026-12-07 10:23
+
+
+## TWEAK334 A More Obvious Help Icon  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+Question:  
+
+Regarding the (i) icon for Help with selcting Poll settings.  
+
+The user feedbac is that the (i) isn't obvious,  
+even though it is a WIDELY accept UI element.  
+SHow in red here:  
+![alt text](image-241.png)  
+
+Would a Question mark (?) be more obvious to users?  
+Is that also an excepted UI/UX element?  
+
+Is there another way to make contexual help available here?
+
+### RECOMMENDATION
+
+Answers to the questions:  
+- A question mark is also an accepted UI element, and for "explain this setting" it is the more usual one: `?` reads as "help", `i` as "more information".  
+  Material 3's own symbol for this is `help` (a `?` in a circle).  
+- What makes today's icon easy to miss is mostly its look, not its letter: a thin grey outline, the size of the text, beside a bold label.  
+- Other ways: a short text link such as "What's this?" beside the label (the most obvious, but it takes room on every row);  
+  or one Help button per step, in the step's heading, that opens the whole step's help (fewer icons, but further from the setting it explains).  
+
+Options (each on every device, for every user, on `/manage` and `/admin`, for every info button the wizard has today; the dialogs are unchanged):  
+- **A — Filled question mark (recommended).**  
+  The icon becomes a `?` in a filled circle of `--crowdpoll-color-control` with `--crowdpoll-color-on-control`, a little larger than the text (about 20px), with the tooltip "Help";  
+  its aria-label becomes "Help: <label>".  
+- **B — Filled info icon.**  
+  Keep the `i`, but draw it the same filled, larger way as A, with the tooltip "Help".  
+- **C — "What's this?" link.**  
+  Replace the icon with a small underlined "What's this?" text button after the label, in the control colour.  
+- **D — One Help button per step.**  
+  Remove the per-label icons;  
+  a "? Help" button in each step's heading opens that step's help, all its entries in one dialog.  
+
+Recommendation: A — the most familiar help sign, and the filled colour is what makes it noticed;  
+C if the users still miss it.  
+Tests for the chosen option: `tests/client-admin-info.test.ts` (labels and look) and a CSS test in `tests/phone-sheets.test.ts`;  
+`README.md` would describe the help icon.  
+2026-12-07 10:37
+
+### ACCEPTED RECOMMENDATION
+
+Option A — Filled question mark — applied in `src/public/manageCard.js`, `src/public/adminCard.js`, `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`.  
+- `infoButton` draws a "?" (Material's help mark) on a filled disc;  
+  the disc is `--crowdpoll-color-control` and the "?" `--crowdpoll-color-on-control` (`#2C6A46` / `#FFFFFF` in both schemes, an existing pair).  
+- The icon keeps its 24px target and 20px drawing, its place beside each label and its dialog;  
+  its tooltip is "Help" and its accessible name "Help: <label>" (was "About: <label>").  
+- Tests updated: `tests/client-admin-info.test.ts` (the names, the tooltip and the disc and mark), `tests/client-admin-wizard.test.ts` (the Who can vote names);  
+  added: `tests/phone-sheets.test.ts` "fills the help icon's disc …".  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-192, `contracts/ui.md` V221, `tasks.md` T345, `README.md`.  
+2026-12-07 10:40
+
+
+## TWEAK335 Poll Stuck In Editing After A Refresh  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I'm not sure if there is a solution to the following issue?  
+Or, you might suggest that it is such a special case that nothing needs to be done.  
+
+1. the user is setting up a poll, and a Poll Card is in edit mode:  
+![alt text](image-244.png)
+
+2. the browser tab is refreshed. 
+
+3. the Poll now can't be setup again until a Sweep finds the stale editing session.  
+![alt text](image-245.png)  
+
+There may be other ways to get into this zombie state where a Poll can't be Setup until a Sweep resolves it.  
+
+### RECOMMENDATION
+
+Why it happens: opening the wizard takes an edit session (`POST /api/admin/polls/:pid/edit-session`), which puts the poll in `EDITING` under a random `clientGuid` made for that page load.  
+The session ends only when the page sends `DELETE …/edit-session` (Cancel, Save, Go Live, leaving through the page's own links), or when `staleEditUpdateSweep` finds its heartbeat older than twice `ENV_POLL_EDIT_HEARTBEAT_INTERVAL`.  
+A refresh, closing the tab, the browser's back button or typing another address skips that `DELETE`;  
+the reloaded page has a new `clientGuid`, so its edit request is refused with "This poll is currently being edited. Please try again shortly." until the sweep runs.  
+With the default 10 s heartbeat that is 20–40 s, but a development setting with a long interval makes it much longer.  
+It is not such a rare case: refresh and closing the tab are everyday actions.  
+
+Options (each on every device, for every user, on `/manage` and `/admin`; the sweep stays as the backstop for a crash or a lost connection):  
+- **A — Release the session as the page goes away (recommended).**  
+  On `pagehide`, while a session is held, the card sends the same `DELETE …/edit-session` with `keepalive: true`, which the browser completes after the page has gone.  
+  Refresh, closing the tab, Back and a typed address then free the poll at once;  
+  the reloaded page can edit it straight away.  
+  The "Leave site?" prompt for unsaved answers is unchanged, and the answers are still lost if the user leaves, as today.  
+  Client only, in `manageCard.js` and `adminCard.js`.  
+- **B — A + let the same tab take its own session back.**  
+  The card also keeps its `clientGuid` in `sessionStorage` per poll, and the server lets the holder of a session start it again;  
+  this also covers the rare case where the `keepalive` request does not get through.  
+  It needs a server change in `pollsApi.ts`, server tests, a new storage key and its Cookie Use row in `privacy.html`.  
+- **C — A + a clearer message.**  
+  When the edit request is refused because the poll is locked, the message says "This poll is still open for editing in another tab or window, or was left open. It will be free within a minute." and the card offers **Try again**.  
+- **D — Nothing.**  
+  The sweep frees the poll within 20–40 s at the default settings.  
+
+Recommendation: A — one small client change that removes the everyday cases;  
+B only if stuck polls are still seen after it.  
+Tests for the chosen option: a jsdom test in `tests/client-admin-wizard.test.ts` that fires `pagehide` while editing and checks the `DELETE` (with `keepalive`), and none while not editing.  
+2026-12-07 10:47
+
+### ACCEPTED RECOMMENDATION
+
+Option A — Release the session as the page goes away — applied in `src/public/manageCard.js` and `src/public/adminCard.js`.  
+- While an edit session is held (from `startHeartbeat` to `stopHeartbeat`), a `pagehide` listener sends `DELETE …/edit-session` with the session's `clientGuid` and `keepalive: true`;  
+  a refresh, a closed tab, Back or a typed address frees the poll at once, and the reloaded page can edit it straight away.  
+- The "Leave site?" prompt for unsaved answers is unchanged;  
+  the sweep stays the backstop for a crash or a lost connection.  
+  No server change.  
+- Tests added: `tests/client-admin-wizard.test.ts` "leaving the page while editing" (the keepalive `DELETE` with the held `clientGuid`, and nothing without a session);  
+  the test's fetch spy now records `keepalive`.  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-193, `contracts/ui.md` V222, `tasks.md` T346, `README.md`.  
+2026-12-07 10:52
+
+
+## TWEAK336 Keywords Chips For Admins?  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Should Keywords chips be available to Admin users on the Setp2 - Title and Notes panel?
+
+### RECOMMENDATION
+
+Where things stand: TWEAK322 removed the Keywords field from `/manage` (regular users);  
+`/admin` still has the Keywords chips on Step 2.  
+Stored keywords are kept on every poll and still searched.  
+Search weighs the title most, then the subtitle, then the choices, then keywords and notes (`src/search/openSearch.ts`: `title^4`, `subtitle^3`, `choice_labels^2`, `keywords`, `notes`);  
+so a keyword only helps when it is a word the title, subtitle, choices and notes do not already contain, such as a synonym or topic ("election" on "Who should be mayor?").  
+
+Options:  
+- **A — Keep the chips for admins (recommended).**  
+  Admins are few and know what Search is for;  
+  they can add topic words to the polls they curate, at no cost to regular users.  
+  No change.  
+- **B — Remove them for admins too.**  
+  Step 2 is the same on both pages (Title, Subtitle, Voting Notes);  
+  stored keywords are kept and still searched, but nobody can add or change them any more.  
+  `adminCard.js` loses its keywords field as `manageCard.js` did in TWEAK322, with its tests and `README.md`.  
+- **C — Give the chips back to regular users.**  
+  Undo TWEAK322 on `/manage`, so both pages have them again.  
+
+Recommendation: A, unless Search results show that keywords add nothing beyond the other fields, then B.  
+2026-12-07 11:17
+
+### ACCEPTED RECOMMENDATION
+
+Option A — Keep the chips for admins.  
+- No change: `/admin` Step 2 keeps the Keywords chips for public polls (`src/public/adminCard.js` `buildStep2`), and `/manage` has none (TWEAK322);  
+  stored keywords are kept on every poll and still searched.  
+- No test or artifact change;  
+  TWEAK338 checked the same behaviour.  
+2026-12-07 12:51
+
+
+## TWEAK337 Choices Help Dialog As In The Mockup  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For
+all user types
+all devices
+
+Update the Help dialog for the Step 3 - Choices  
+according to the mockup image below:  
+![alt text](image-246.png)  
+
+If there are any clarifications, just ask.
+
+### RECOMMENDATION
+
+The Step 3 help dialog (`src/public/manageCard.js`, `src/public/adminCard.js`), for every device and user, as in `image-246.png`:  
+- **Results order**: its text, then two example lists in rounded boxes, side by side: Netflix … Apple TV+ and Hockey … Tennis.  
+- **Natural order**: its two texts and "Here are some examples of natural order:", then three boxed lists: 2020 … 2026, 5 Stars … 1 Star, and < $50,000 … > $1,000,000;  
+  the days of the week (TWEAK333) go.  
+- **Voters may add choices** (private polls): three paragraphs, "No: only you set the choices. (the default)", the Yes line, and "This is only available for Private polls.".  
+- The boxes: outlined in the text colour, 12px corners, Label Medium in bold, wrapping onto the next line when the dialog is narrow (`src/public/manage-card-m3.css`, `src/public/admin-card-m3.css`).  
+
+Read from the mockup:  
+- "$100-000-$200,000" is taken as "$100,000-$200,000", and "<"/">" get a space before the amount;  
+- the bars at the right of the two Results order boxes are read as scroll bars of a drawing, not drawn;  
+  every item is shown.  
+- The title stays "Choices" on a private poll (as in the mockup) and "Choices Display Order" on a public one (TWEAK333).  
+
+Tests (written, not run): `tests/client-admin-info.test.ts` (the paragraphs, the five lists and where they sit) and a CSS test in `tests/phone-sheets.test.ts`.  
+`README.md` updated.  
+Artifacts: FR-195, V224, T348.  
+2026-12-07 11:59
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageCard.js`, `src/public/adminCard.js`, `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`.  
+- Tests updated: `tests/client-admin-info.test.ts`;  
+  added: `tests/phone-sheets.test.ts` "sets the Choices help's example lists …".  
+  Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-195, `contracts/ui.md` V224, `tasks.md` T348, `README.md`.  
+2026-12-07 11:59
+
+
+## TWEAK338 Keywords Missing For An Admin  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+A followup to TWEAK336     
+
+The screenshot of Admin user devadmin01,  
+however, the Keywords field isn't available.  
+
+![alt text](image-247.png)
+
+### RECOMMENDATION
+
+What the code does today: on `/admin` (the screenshot is `/admin`: it has the Poll Query tab), `src/public/adminCard.js` `buildStep2` adds the Keywords chips at the end of **Step 2 · Title and Notes**, after Voting Notes, for a public poll ("Everyone on CrowdPoll") only;  
+on a private poll they are kept but hidden.  
+`/manage` (`manageCard.js`) has no Keywords field since TWEAK322, for every user, administrators included.  
+No stylesheet hides the field.  
+The screenshot shows Step 3 · Choices, where Keywords never appear, so it does not show the field missing.  
+
+If Keywords were missing on Step 2 of a public poll on `/admin`, the likely cause is the browser still running an older `adminCard.js` (a hard refresh, Ctrl+F5, loads the current one).  
+
+Options:  
+- **A — No change (recommended).**  
+  Keywords stay on `/admin` Step 2 for public polls, as TWEAK336 option A keeps them.  
+- **B — Show Keywords on `/admin` Step 2 for private polls too.**  
+- **C — Show the Keywords on `/admin` Step 3 instead**, after Choices Display Order.  
+
+Separately, found while checking: the display-order radios in `manageCard.js` and `adminCard.js` were edited by hand to "Results order: choices are displayed to the user from most votes to least votes." and "Natural order: choices are displayed to the userin the order you entered them above.";  
+"userin" lacks a space, and `tests/client-admin-choices-field.test.ts` (TWEAK333's `OFF` / `ON`) still expects the earlier text, so it will fail until it follows the new wording.  
+With A, B or C, the space can be added and the test brought in line with the new wording.  
+2026-12-07 12:22
+
+### ACCEPTED RECOMMENDATION
+
+Option A — No change to Keywords: they stay on `/admin` Step 2 for public polls.  
+- The display-order radios' wording is the developer's, edited by hand in `src/public/manageCard.js` and `src/public/adminCard.js` (the developer also added the missing space in "to the user in");  
+  the code is not changed by this tweak.  
+  The two pages' Results order lines now differ ("with most votes at the top and least votes at the bottom" on `/manage`, "from most votes to least votes" on `/admin`).  
+- Test updated: `tests/client-admin-choices-field.test.ts` `OFF` / `ON` follow the `/admin` wording, the page it opens;  
+  tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-191 no longer quotes the radios' exact text.  
+2026-12-07 12:26
+
+
+## TWEAK339 Order Radios As Label And Description  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+On Step 3 - Choices panel
+
+I made some manual changes to the "CHoices order" help text in  
+manageCard.js
+adminCard.js  
+
+All user types  
+aLL DEVICE TYPES:  
+
+A new request:  
+remove the ":" after the Main labels "Results oder" and "Natural order".  
+
+Change the font for the text after the main labels to  
+--crowdpoll-branding-labels-font  
+and set the font-size to match that used for  
+"Only people you send the link to will be able to vote in and view your poll."  
+on Step 1 panel. 
+
+### RECOMMENDATION
+
+The "main labels" are read as the Choices Display Order radios on Step 3 (the help dialog's "Results order" and "Natural order" headings have no colon).  
+In `src/public/manageCard.js` and `src/public/adminCard.js`, for every device and user:  
+- Each radio becomes a label, "Results order" or "Natural order", without the colon, with the rest of its text on the line below;  
+- that line is the radio's description, as on Step 1 ("Only people you send the link to …"), so it is in `--crowdpoll-branding-labels-font` at the same size (Body Small), with no new CSS;  
+- `yesNoGroup` accepts a `[label, description]` pair for this; the other Yes / No settings are unchanged.  
+- The developer's own wording is kept on each page (`/manage`: "… with most votes at the top and least votes at the bottom.", `/admin`: "… from most votes to least votes."), starting lower-case as written.  
+
+Test (written, not run): `tests/client-admin-choices-field.test.ts` (the labels and descriptions).  
+Artifacts: FR-196, V225, T349.  
+2026-12-07 12:52
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageCard.js` and `src/public/adminCard.js`.  
+- Test updated: `tests/client-admin-choices-field.test.ts`;  
+  tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-196, `contracts/ui.md` V225, `tasks.md` T349.  
+2026-12-07 12:52
+
+
+## TWEAK340 New Label For The Display Order  
+[x] Ready for Implementation  
+[-] Resolved (manually)  
+[ ] Run Tests  
+
+I change the label in adminCard.js and manageCard.js  
+    const ENTERED_ORDER_LABEL = "What order are the Choices displayed on the Poll Card";
+
+### ACCEPTED RECOMMENDATION
+
+Resolved manually by the developer: `ENTERED_ORDER_LABEL` is "What order are the Choices displayed on the Poll Card" in `src/public/manageCard.js` and `src/public/adminCard.js` (verified, the same in both).  
+- It is the setting's label, its help icon's name ("Help: What order are the Choices displayed on the Poll Card") and, on a public poll, the Choices help dialog's title.  
+- Brought in line: `tests/client-admin-choices-field.test.ts` (the label) and `tests/client-admin-info.test.ts` (the icon names and the public dialog's title);  
+  tests postponed (Run Tests not ticked), not run.  
+- `README.md` and `spec.md` FR-191 / FR-196 use the new label.  
+2026-12-07 13:11
+
+
+## TWEAK341 Selected Radio Row Stays Highlighted  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All user types  
+all device types  
+all Poll Administration/Poll Management Step panels
+
+I noticed that when a radio button is clicked,  
+The entire label and description area is highlighted until clicking outside the area. 
+See this image:  
+![alt text](image-248.png)  
+
+This is very effective, and I would like that highlight to always indicate which item is selected. 
+
+### RECOMMENDATION
+
+The highlight in the image is the row's focus state layer: a click focuses the radio, and the row's `::before` shows at the focus opacity until focus leaves.  
+In `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`, one rule gives every row whose radio is checked that same layer, focused or not;  
+so on every step (Who can vote, the Yes / No settings, the display order, How to vote, When to vote), for every device and user, the selected item's row is always shaded and the others are not.  
+Hover and press still darken any row as before.  
+Test (written, not run): a CSS test in `tests/phone-sheets.test.ts`.  
+Artifacts: FR-197, V226, T350.  
+2026-12-07 13:12
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`.  
+- A locked (disabled) row that is selected also keeps the shade, since it still shows the choice.  
+- Test added: `tests/phone-sheets.test.ts` "keeps the selected radio's row highlighted …";  
+  tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-197, `contracts/ui.md` V226, `tasks.md` T350.  
+2026-12-07 13:12
+
+## TWEAK342 Help Dialogs On Paper  
+[ ] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All devices  
+all user types  
+
+All help dialogs in the Poll Administration/Poll Management interface 
+
+Set the background of the help dialogs to:  
+--paper  
+
+The text will remain the same as now.
+
+### RECOMMENDATION
+
+Every help dialog of the Poll Management and Poll Administration pages is built by `showInfo` in `src/public/manageCard.js` / `src/public/adminCard.js` as `.modal.modal--info`;  
+its background is today the dialogs' shared `--crowdpoll-color-light-control` (`tabs-modal-m3.css`).  
+One rule at the end of `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css` gives `.modal.modal--info` `background:var(--paper)`, for every device and user;  
+on these pages `--paper` is `#F1F3EE` in Light (`site.css`) and `#0A0E0B` in Dark (`m3-tokens.css`).  
+The text, buttons and the other dialogs (Delete, Hide, Not saved) are unchanged.  
+Test (written, not run): a CSS test in `tests/phone-sheets.test.ts`.  
+Artifacts: FR-199, V228, T352.  
+2026-12-07 13:31
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`.  
+- Text on `--paper` is an existing Required pair (`--md-sys-color-on-surface` / `--paper`, 4.5) in `devScripts/COLOR-CONTRAST.md`.  
+- Test added: `tests/phone-sheets.test.ts` "puts every help dialog on --paper";  
+  tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-199, `contracts/ui.md` V228, `tasks.md` T352.  
+2026-12-07 13:31
+
+
+## TWEAK343 Step 3 Help Icons On Each Radio  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+![alt text](image-250.png)  
+
+A: remove (?) help icon from the main labels  
+
+B: move the help icon (?) to follow each radio button label  
+
+c: move the supporting text from the "Voters may add choices": "Yes", "No" options  
+to be smaller text on the next line, similar to how "choices are displayed..." is for "Results order"
+
+### RECOMMENDATION
+
+Step 3 (Choices), `src/public/manageCard.js` and `src/public/adminCard.js`, every device and user, as marked in `image-250.png`:  
+- A: the "What order are the Choices displayed on the Poll Card" and "Voters may add choices" headings lose their help icon.  
+- B: a help icon follows each radio's label: Results order, Natural order, Yes, No;  
+  each opens the same Choices help dialog as before.  
+  Their names are "Help: Results order", "Help: Natural order", "Help: Voters may add choices: Yes" and "…: No", so the two Yes / No icons can be told apart.  
+- C: the Voters may add choices radios read "Yes" and "No" (no colon), with "voters can add a choice until voting ends." and "only you set the choices." on the next line in the smaller description style, as under Results order.  
+- `yesNoGroup` takes a `rowInfo` for this;  
+  the other Yes / No settings (Steps 1 and 4) keep their icon on the heading.  
+
+Tests (written, not run): `tests/client-admin-info.test.ts` (the Step 3 icons and the dialog they open) and `tests/client-admin-choices-field.test.ts` (the Yes / No labels and descriptions).  
+`README.md` updated.  
+Artifacts: FR-198, V227, T351.  
+2026-12-07 13:25
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageCard.js` and `src/public/adminCard.js`.  
+- Tests updated: `tests/client-admin-info.test.ts`, `tests/client-admin-choices-field.test.ts`;  
+  tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-198, `contracts/ui.md` V227, `tasks.md` T351, `README.md`.  
+2026-12-07 13:25
+
+
+## TWEAK344 How Wide Is The Poll Card?  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+How is the width of the Poll Card edit/non-edit mode in Poll Management/Poll Administration section?
+
+### RECOMMENDATION
+
+The answer, the same on `/manage` and `/admin`, and the same in edit (wizard) and read-only mode, since both are drawn in one `.poll-admin-card` element:  
+- The list (`.admin-card-list` with its rows) is `width:min(840px, 100%)`, centred (`manage.css` / `admin.css`).  
+- An opened row shows its card in `.admin-result-panel`, padded 12px left and right (`manage-search-m3.css` / `admin-search-m3.css`);  
+  on a phone (640px or narrower) that padding is 0 (`phone-manage-m3.css` / `phone-admin-m3.css`).  
+- The card itself is `width:100%; max-width:420px; margin:0 auto` (`manage.css` / `admin.css`, "Fluid, capped at 420px and centred, like the Poll Card"), with 16px × 18px padding inside.  
+- So off a phone the card is 420px wide, centred in an 840px row;  
+  on a phone it is the screen's width less the page margins, up to 420px.  
+- No rule changes the width for edit mode;  
+  the wizard's panels fill the card's width (TWEAK320).  
+
+Options:  
+- **A — No change (recommended):** the card stays the Poll Card's 420px, as voters see it.  
+- **B — A wider card off a phone,** e.g. `max-width:560px` (or the row's full 840px) for `.poll-admin-card` under `@media not all and (max-width: 640px)`;  
+  say the width wanted, and whether it is for edit mode only.  
+2026-12-07 13:45
+
+### ACCEPTED RECOMMENDATION
+
+Option A — No change.  
+- The Poll Card on `/manage` and `/admin` stays `width:100%; max-width:420px; margin:0 auto`, in edit and read-only mode, centred in the 840px list off a phone.  
+- No code, test or artifact change.  
+2026-12-07 14:08
+
+
+## TWEAK345 Keyword Chip Label Centred Vertically  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Center the label, vertically in the keyword chip:  
+![alt text](image-251.png)
+
+### RECOMMENDATION
+
+The chip (`.m3-chip`) already centres its content (`align-items:center`), but the label's line box is the labels font's (Carlito), which leaves more room below the letters than above, so the letters sit low.  
+In `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`, `.poll-admin-card .m3-chip-text` gets `text-box:trim-both cap alphabetic` (the line box trimmed from the capitals' top to the baseline) and `line-height:1`;  
+the chip then centres the letters themselves, on every device (32px chips off a phone, 24px on one).  
+Browsers without `text-box` (Firefox today) get the tighter `line-height:1`, which already lifts the letters most of the way.  
+The × keeps its place.  
+Test (written, not run): a CSS test in `tests/phone-sheets.test.ts`.  
+Artifacts: FR-200, V229, T353.  
+2026-12-07 14:14
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manage-card-m3.css` and `src/public/admin-card-m3.css`.  
+- Not seen in a browser by the AI;  
+  the result depends on the font's metrics, so a look at the chips on `/admin` Step 2 confirms it.  
+- Test added: `tests/phone-sheets.test.ts` "centres a keyword chip's label on its letters";  
+  tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-200, `contracts/ui.md` V229, `tasks.md` T353.  
+2026-12-07 14:14
+
+
+## TWEAK346 Remove Some Poll Card Edit Settings  
+[ ] Ready for Implementation  
+[-] Resolved (accepted as-is)  
+[ ] Run Tests  
+
+This TWEAK will remove some of the settings from the  
+Poll Card edit mode:  
+a) 
+
+### ACCEPTED RECOMMENDATION
+
+Accepted as-is by the developer: no settings are removed from the Poll Card edit mode, and nothing is changed.  
+The requirement was left unfinished (no settings named), so no recommendation was made.  
+
+2026-12-07 19:03
+
+
+## TWEAK347 Help Dialogs In Separate Lines  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All user types  
+all devices  
+
+Allow the Help dialogs that is launched by clicking the (?) in the Poll Adminstration/Poll Management interface to have  
+separate lines as this one is:  
+```js
+    const ENTERED_ORDER_HELP = [
+      { heading: "Results order", text: "The choices are displayed with the choices receiving the most votes at the top of the Poll card and the choices with the least votes at the bottom." } ,
+      { text: 
+        "This order makes it clear which choices have the most votes by the order, " +
+        "as well as by the size of the bar. " },
+      { text: 
+         "This is the default order." },
+      { text: 
+        "Here are some examples of Results Order: "},
+      { examples: [ // TWEAK337: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Two lists as their votes might rank them.
+        ["Netflix", "Amazon Prime Video", "Disney+", "Paramount+", "HBO Max",  "Apple TV+"],
+        [ "U.S. Football", "Basketball", "Hockey", "Football/Soccer", "Rugby", "Golf", "Tennis"]
+      
+        ] 
+      },
+      { heading: "Natural order", text: "The choices are displayed in the order you entered them." },
+      { text: "This order makes sense when the Choices have a logical order, " +
+        "such as consecutive dates, or a sequence of numbers." },
+      { text: "The size of the bar and the percentage label indicates which choices have the most votes."  },
+      { text: "Here are some examples of Natural Order: " },
+      { examples: [ // TWEAK337: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The mockup's examples.
+        ["2020", "2021", "2022", "2023", "2024", "2025", "2026"],
+        ["5 Stars", "4 Stars", "3 Stars", "2 Stars", "1 Star"],
+        ["< $50,000", "$50,000-$100,000", "$100,000-$200,000", "$200,000-$500,000", "$500,000-$1,000,000", "> $1,000,000"]
+        ] 
+      }
+    ];
+```    
+
+### RECOMMENDATION
+
+`showInfo` already draws any list of blocks (`{ heading, text }`, `{ text }`, `{ examples }`), each `text` its own paragraph;  
+only the Choices help (`ENTERED_ORDER_HELP`, `ADD_CHOICES_HELP`) is written that way.  
+The others hold one string per heading, so all their sentences run together in one paragraph:  
+- Who can vote: the three options' `help` in `WHO_OPTIONS`, and `VOTERS_SWITCH_HELP` ("No: votes are anonymous. Voters can see … Yes: a list of the voters …");  
+- Voting Notes: `NOTES_HELP` (two sentences);  
+- How to vote: `HOW_HELP` (an object of heading → one string);  
+- When to vote: `WHEN_HELP` (a heading and one string each).  
+
+Options (each in `src/public/manageCard.js` and `src/public/adminCard.js`, for every device and user; the wording is unchanged):  
+- **A — Every help as a list of lines, one sentence per line (recommended).**  
+  Each help above becomes an array written like `ENTERED_ORDER_HELP`: a heading with its first sentence, then one `{ text }` per further sentence;  
+  e.g. Users can see who voted for what becomes "No: votes are anonymous." / "Voters can see how many votes each choice has, but not who cast them." / "Yes: a list of the voters …".  
+  The developer can then add, remove or regroup lines in the code without touching `showInfo`.  
+- **B — The same array form, but the paragraphs as they are now.**  
+  Only the data's shape changes (one `{ text }` per heading), so the dialogs look the same until lines are split by hand.  
+
+Recommendation: A.  
+Tests for the chosen option: `tests/client-admin-info.test.ts` (each dialog's paragraphs) and `tests/client-admin-wizard.test.ts` (the Who can vote dialog);  
+`README.md` unchanged.  
+2026-12-07 14:51
+
+### ACCEPTED RECOMMENDATION
+
+Option A — Every help as a list of lines, one sentence per line — applied in `src/public/manageCard.js` and `src/public/adminCard.js`.  
+- A new `helpLines(heading, lines)` turns a heading and its lines into the dialog's blocks: the heading with the first line, then one paragraph per further line.  
+- Written as lines: the Who can vote options' `help`, `VOTERS_SWITCH_HELP`, `NOTES_HELP`, `HOW_HELP` and `WHEN_HELP`;  
+  the Choices help (`ENTERED_ORDER_HELP`, `ADD_CHOICES_HELP`) already was, and is unchanged.  
+- The wording is the cards' own (including the developer's recent edits), only split at the sentences;  
+  "Only people you invite" says "Nobody else will be able to vote in or view your poll." twice, as written by the developer, and is left so.  
+- Tests updated: `tests/client-admin-info.test.ts` (every dialog, now in the cards' current wording, which the tests had fallen behind: the Who, voters and Choices texts) and `tests/client-admin-wizard.test.ts` (the Who can vote dialog);  
+  tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run.  
+- `npx tsc --noEmit` passes.  
+- Artifacts: `spec.md` FR-201, `contracts/ui.md` V230, `tasks.md` T354.  
+2026-12-07 14:59
+
+
+## TWEAK348 Pick Or Select A Choice?  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+A question about terminoligoy used in the User Interface.  
+
+Which phrase does the site use: 
+"pick a choice"  
+or 
+"select a choice" 
+
+Or which one is used more often?
+
+### RECOMMENDATION
+
+The answer: it depends on who is reading.  
+- **Voters see "select"** — every Voting Instruction on the Poll Card (`src/public/pollCard.js` `votingInstruction…`): "Select one of the N choices", "Select one or more of the N choices", "You may select more than one choice.", "To change this, select a choice …", "Click a bar below. Then select one of the N choices.";  
+  "pick" appears in no voter-facing sentence (only as a variable name).  
+- **Poll creators see "pick"** — the wizard on `/manage` and `/admin` (`manageCard.js`, `adminCard.js`), Step 5 How to vote: "How many choices can each voter pick?", "Voters pick a single choice.", "Voters pick several choices.", the help's "each voter may pick exactly one / one or more of the choices", and the summary's "Each voter picks …";  
+  the same step's help heading says "How many choices may each voter select?", and Step 4 has "Select colors for the poll choices".  
+- By count of user-visible sentences the two are about even (about nine each), but "select" is the voters' word, and voters are by far the most readers.  
+
+Options:  
+- **A — "select" everywhere (recommended).**  
+  The wizard's "pick" sentences become "How many choices can each voter select?", "Voters select a single choice.", "Voters select several choices.", "each voter may select exactly one / one or more of the choices" and "Each voter selects …";  
+  creators then use the same word their voters will see, which is also the usual word for radio buttons and checkboxes.  
+- **B — "pick" everywhere.**  
+  The Voting Instructions say "Pick one of the N choices", "You may pick more than one choice", …; the wizard's "select" heading becomes "pick".  
+- **C — Leave both as they are.**  
+
+Recommendation: A.  
+Tests for A: `tests/client-admin-wizard.test.ts`, `tests/client-admin-info.test.ts` and any test quoting the Step 5 text or the summary's "Each voter picks";  
+`README.md` where it quotes them.  
+2026-12-07 15:50
+
+### ACCEPTED RECOMMENDATION
+
+Option A — "select" everywhere — applied in `src/public/manageCard.js` and `src/public/adminCard.js` (FR-202, V231, T355).  
+- Step 5: "How many choices can each voter select?" (the question and its radio group's name), "Voters select a single choice.", "Voters select several choices.".  
+- Its help: "each voter may select exactly one of the choices." / "… may select one or more of the choices.".  
+- The summary: "Each voter selects …".  
+- The Voting Instructions on the Poll Card already said "select" and are unchanged;  
+  "pick" remains only in code comments and names.  
+
+Tests:  
+- `tests/client-admin-info.test.ts`: the How help constant now follows the developer's restructured dialog (two question headings, one line per answer, with "select");  
+  the icons are pressed by their own labels (`HOW_LABELS`);  
+  new test "says select, never pick, in Step 5 and its help (TWEAK348)".  
+- Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run;  
+  `npx tsc --noEmit` and `node --check` pass.  
+
+2026-12-07 17:43
+
+
+## TWEAK349 Who Can Vote Answers In Bordered Sections  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All devices  
+all user types  
+
+Poll Administration/Poll Management
+
+Changes to Step 1 - Who can vote Panel  
+
+![alt text](image-253.png)
+
+A: There are 3 sub-sections  
+Each subsection will have a black border with rounded corners.  
+
+B: The Private options (Anyone you send the link to, Only people you invite)  
+will have the "Users can see who voted for what" option visible with the default of No.  
+Even though the option can appear in two different sub-sections, there is just one setting saved with the poll.  
+Previously the setting had just one location, and that was below the "Everyone on CrowdPoll" which is not when it applies.  
+It only applies to Private polls.  
+
+C: "the Users can see... "
+option will be indented to ensure that it doesn't appear as a sub-section.
+
+D: Currently there is  light green line between the sub-sections. 
+Eliminate those.  
+
+### RECOMMENDATION
+
+Requirement: Step 1 Who can vote as three bordered sections, the anonymity setting inside the chosen private one, indented, with no dividers [tests postponed].  
+Recommendation:  
+- `src/public/manageCard.js`, `src/public/adminCard.js` (`buildStep1`): each answer gets a `div.wizard-who-section` holding its radio row and, when chosen, its field (Link Preview Message / Custom Email Message);  
+  the chosen private answer's section also holds the "Users can see who voted for what" radios, after the field (one setting, `wizard.showVoters`, as before);  
+  the `.wizard-who-divider` elements are removed.  
+- `src/public/manage-card-m3.css`, `src/public/admin-card-m3.css`: `.wizard-who-section` with a 1px `on-surface` border (black in light mode, white in dark), `corner-medium` (12px) corners and 4px padding, 12px between sections;  
+  the anonymity group indented 40px (under the radio labels) and without its own top rule, so it does not read as a further section;  
+  the divider rule is removed.  
+- `src/public/phone-manage-m3.css`, `src/public/phone-admin-m3.css`: 8px between sections on a phone (the list's gap is otherwise 0 there).  
+- Tests: `tests/client-admin-wizard.test.ts` (section structure, no dividers, radios inside the chosen section), `tests/phone-sheets.test.ts` (the section and indent rules).  
+- Artifacts: FR-203, V232, T356.  
+2026-12-07 17:47
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended.  
+- A: three `.wizard-who-section` boxes, on-surface border, 12px corners.  
+- B: "Users can see who voted for what" (No by default) appears inside the section of Anyone you send the link to or Only people you invite, whichever is chosen, and not under Everyone on CrowdPoll;  
+  it is still one saved setting.  
+- C: indented 40px, aligned under the radio labels, with no top rule.  
+- D: the light green dividers are gone.  
+- Tests: the two Step 1 field tests in `tests/client-admin-wizard.test.ts` now check the sections;  
+  new "Step 1 answers as bordered sections (TWEAK349)" in `tests/phone-sheets.test.ts`.  
+- Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run;  
+  `npx tsc --noEmit` and `node --check` pass.  
+
+2026-12-07 17:47
+
+
+## TWEAK350 Compact Who Voted For What Option  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+A followup to the previous TWEAK349.  
+
+The "User can see ..."  option can be tightned up to use less vertical space  
+as shown in the very rough mockup image below:   
+![alt text](image-254.png)
+
+### RECOMMENDATION
+
+Requirement: "Users can see who voted for what" in its Step 1 section takes less vertical space, as in the mockup [tests postponed].  
+Recommendation:  
+- `src/public/manage-card-m3.css`, `src/public/admin-card-m3.css`: inside `.wizard-who-section`, the anonymity group has no gap and no top padding;  
+  its radio list has no gap;  
+  each radio row is 32px tall (from 48px) with 2px top and bottom padding, the radio centred on its line.  
+  It wins over the phone sheets' 48px rows by specificity, so phones get the same compact rows.  
+- Test: `tests/phone-sheets.test.ts` ("Step 1 answers as bordered sections (TWEAK349)" checks the compact rows).  
+- Artifacts: FR-204, V233, T357.  
+2026-12-07 18:02
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in both card sheets.  
+The anonymity setting now takes about 100px instead of about 150px.  
+Rows are 32px tall, below Material's 48px touch target;  
+the whole row (label and support) still selects its radio.  
+Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run;  
+`npx tsc --noEmit` passes.  
+
+2026-12-07 18:02
+
+
+## TWEAK351 Indent The Message Fields Too  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Followup to TWEAK349  
+
+the indenting of "Users can see..."  is effective.  
+
+Do the same for "Custom Email Message" field,  
+and the "Link Preview Message" field.
+
+### RECOMMENDATION
+
+Requirement: indent the "Custom Email Message" and "Link Preview Message" fields in Step 1 as "Users can see who voted for what" is [tests postponed].  
+Recommendation:  
+- `src/public/manage-card-m3.css`, `src/public/admin-card-m3.css`: `.wizard-who-section > .m3-field--link-preview` and `> .m3-field--email-message` get `margin-inline-start:40px`, the same indent as the anonymity setting, so the field lines up under its answer's label;  
+  the phone sheets set no margin on these fields, so phones get the same indent.  
+- Test: `tests/phone-sheets.test.ts` (the TWEAK349 test also checks this rule).  
+- Artifacts: FR-205, V234, T358.  
+2026-12-07 18:21
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in both card sheets.  
+Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run;  
+`npx tsc --noEmit` passes.  
+
+2026-12-07 18:21
+
+
+## TWEAK352 Yes And No Rows Without Extra Space Below  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+![alt text](image-255.png)
+
+### RECOMMENDATION
+
+Requirement (from the screenshot, Step 4): reduce the space below each Yes / No radio option to match the space above, so each option is shorter [tests postponed].  
+Cause: every radio row has `min-height:48px` (`manage.css`, `admin.css` and the phone sheets) with its content at the top and 8px padding;  
+a one-line row's text is about 22px tall, so about 18px of the 48px is left empty below it.  
+Recommendation:  
+- `src/public/manage-card-m3.css`, `src/public/admin-card-m3.css`: `.poll-admin-card .m3-yesno .m3-radio-item{ min-height:0; }`, so a Yes / No row is its text plus equal padding (about 38px on a computer, 39px on a phone);  
+  it outranks the phone sheets' 48px minimum, so every device gets it.  
+  Every Yes / No setting changes alike (Users can see who voted for what keeps its own TWEAK350 rows, Choices display order, Voters may add choices, Show the line graph, Select colors);  
+  the other radio rows (Who can vote, How to vote, When) are unchanged.  
+- Test: `tests/phone-sheets.test.ts` ("Yes / No rows without a minimum height (TWEAK352)").  
+- Artifacts: FR-206, V235, T359.  
+2026-12-07 18:23
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in both card sheets.  
+Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run;  
+`npx tsc --noEmit` passes.  
+
+2026-12-07 18:23
+
+
+## TWEAK353 Help Icons Further From The Options  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Several users hjas repoprted clicking the (?) by mistake when trying to click an option.  
+
+So to eleviate this,  
+move every (?) icon the width of 1 icon to the right.   
+
+### RECOMMENDATION
+
+Requirement: move every (?) help icon one icon width to the right, so users stop opening the help when they mean to click an option [tests postponed].  
+Recommendation:  
+- `src/public/manage-card-m3.css`, `src/public/admin-card-m3.css`: `.poll-admin-card .wizard-info{ margin-inline-start:24px; }` (the icon is 24px wide), so every help icon after an option, a setting's name or a field label is 24px further right;  
+  the icons after a question and after the time zone, which already had 4px, get 28px.  
+- On a phone the icon's touch area reaches 20px around it, so 4px of the new gap is still outside it;  
+  a tap on the option's text no longer lands on the icon.  
+- Test: `tests/phone-sheets.test.ts` ("Help icons one icon width further right (TWEAK353)").  
+- Artifacts: FR-207, V236, T360.  
+2026-12-07 19:02
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in both card sheets.  
+Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run;  
+`npx tsc --noEmit` passes.  
+
+2026-12-07 19:02
+
+
+## TWEAK354 Any Info Icons Left?  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Are there any (i) remaining in the site that should be changed to (?) ?
+
+### RECOMMENDATION
+
+Answer: no (i) icon remains anywhere on the site.  
+Searched `src/public` (every page's HTML, script and style sheet, the vendor scripts aside) for:  
+- the Material info glyph's path, the ⓘ character (and its `&#9432;` / `D8` escapes) and a drawn letter "i";  
+- buttons or symbols named or labelled info / about / "What does this mean?";  
+- the SVG `<symbol>` sprites (edit pencil, ballot, invited, share, copy, link, trash, eye, people): none is an info icon.  
+The only help buttons are the wizard's `.wizard-info` ones, which since TWEAK334 draw the filled (?) and are announced "Help: …" on `/manage` and `/admin`;  
+the `info-headline` / `info-text` names in `showInfo` are the help dialog's own parts, not icons.  
+Recommendation: no change.  
+2026-12-07 19:04
+
+### ACCEPTED RECOMMENDATION
+
+No change: there is no (i) icon left to replace.  
+No code, test or artifact changed.  
+
+2026-12-07 19:04
+
+
+## TWEAK355 No Choice Colors For Regular Users  
+[ ] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+This TWEAK will remove a settings from the  
+Poll Card edit mode  
+for regular user type
+
+On Step 4 - View
+"Select colors..." option is not available:  
+
+![alt text](image-256.png)
+ 
+
+### RECOMMENDATION
+
+Requirement: a regular user (`/manage`) no longer has "Select colors for the poll choices" in Step 4 View [tests postponed].  
+Recommendation (as TWEAK322 did for Keywords):  
+- `src/public/manageCard.js`: Step 4 builds only "Show the line graph";  
+  the colors Yes / No setting, the color buttons and the palette popover are removed, with `colorDot` and `paintColorButton`, which only the picker used.  
+- A poll's stored colors are kept: `wizard.manualColors` still starts on when the poll has colors, so saving sends them unchanged, and the summary still says how many colors were set (an admin may have set them);  
+  a new poll's choices are colored automatically.  
+- `/admin` (`adminCard.js`) is unchanged.  
+- Test: `tests/client-admin-creator.test.ts` ("Step 4's colors for a regular user (TWEAK355)");  
+  the color tests in `tests/client-admin-wizard.test.ts` open `/admin` and are unaffected.  
+- Artifacts: FR-208, V237, T361.  
+2026-12-07 19:32
+
+### ACCEPTED RECOMMENDATION
+
+Applied as recommended in `src/public/manageCard.js`.  
+Tests postponed (Run Tests not ticked), not run, so the tweak is unverified by a run;  
+`node --check` and `npx tsc --noEmit` pass.  
+
+2026-12-07 19:32
+
+
+## TWEAK356 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK311 <short title here>  
+## TWEAK357 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK312 <short title here>  
+## TWEAK358 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK313 <short title here>  
+## TWEAK359 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK314 <short title here>  
+## TWEAK360 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK315 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
-
-## TWEAK316 <short title here>  
+## TWEAK361 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  

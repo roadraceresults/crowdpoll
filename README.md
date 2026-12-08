@@ -324,22 +324,33 @@ delivery network.
 - **View Poll** — a round button at the left of a row opens the poll itself (`/?PID=…`), as a voter sees it. It
   shows only on a poll you can open from its link, so never on a poll that has not been published.
 - **Create new poll** opens the new poll's card, in its row of the Newest view, as a six-step wizard: Who can
-  vote, Title & Tags, Choices, View, How to vote, and When to vote. **Save** keeps your answers so you can
-  finish later; **Go Live** (Publish), available once every step has been visited and the poll is complete,
+  vote, Title & Tags, Choices, View, How to vote, and When to vote; its numbered circles open the steps in any order. **Save** keeps your answers so you can
+  finish later; **Go Live** (Publish), available once the poll is complete (its title names what is missing),
   sends the poll to be reviewed. New polls are public and let voters change their vote unless
   you choose otherwise.
-- **Info icons** — each option and switch of the wizard, the Notes field and the When to vote questions carry a
-  small ⓘ beside their label; it opens a dialog explaining the setting (one **Close** button, Escape or a click
+- **Yes / No settings** — the wizard has no switches: each on/off setting (Users can see who voted for what,
+  What order are the Choices displayed on the Poll Card, Voters may add choices, Show the line graph, Select colors for the poll
+  choices) is its name over two radio buttons, **Yes: …** and **No: …**, each saying what that answer does, so
+  both answers are in view. "On" below means Yes, "off" No.
+- **Who can vote** — Step 1's three answers are each in their own outlined box; Users can see who voted for what
+  appears, indented, inside the box of the private answer you chose (Anyone you send the link to, or Only people you
+  invite), and not for Everyone on CrowdPoll.
+- **Leaving while editing** — refreshing the page, closing the tab, Back or typing another address while the
+  wizard is open frees the poll at once (after the usual "Leave site?" question when answers are unsaved), so the
+  reloaded page can edit it again straight away; the answers not saved are lost.
+- **Help icons** — each option and Yes / No setting of the wizard, the Notes field and the When to vote questions carry a
+  green **?** (tooltip "Help") beside their label; it opens a dialog explaining the setting (one **Close** button, Escape or a click
   outside closes it). Pressing it never changes the setting. The Who can vote, Choices, How to vote and When to vote
-  steps each have one dialog: any of their icons opens it, with every entry of the step under its own heading.
+  steps each have one dialog: any of their icons opens it, with every entry of the step under its own heading. On the
+  Choices step the icons follow each radio's label (Results order, Natural order, Yes, No), not the settings' names.
 - **Choices** — the Choices step shows every choice, separated by commas and on as many lines as they need, between a line above and the
   underline (*Enter your choices here*, in italics, when there are none); clicking anywhere in the box opens the full
   list, one choice per line, under **Done**. **Done**, **Next >>**, a step circle, **Save** or **Go Live** keeps what
   you typed. Choices pasted into the list (Ctrl+V or a long press) drop repeats; there is no help text under the field
   and no **Paste choices** button.
-- **Display Choices in the order above** — a switch at the end of the Choices step, off by default. Off, voters
-  see the choices from most votes to least; on, in the order you entered them, on the results and the ballot
-  alike. It can be changed at any time, even after votes, and the summary then says "Choices are shown in the
+- **What order are the Choices displayed on the Poll Card** — at the end of the Choices step, two radios: **Results order** (first, the default), voters
+  see the choices from most votes to least; **Natural order**, in the order you entered them, on the results and the ballot
+  alike. Its help dialog explains both, with example lists in boxes: two in results order, and three natural orders (2020 to 2026, 5 Stars to 1 Star, income ranges). It can be changed at any time, even after votes, and the summary then says "Choices are shown in the
   order entered."
 - **Notes** — Title & Tags has a **Notes** field after Subtitle: up to 6000 characters of text with
   **bold**, *italic* and underline (the toolbar, or Ctrl/⌘+B, I, U) and line breaks; pasted text
@@ -348,8 +359,9 @@ delivery network.
   keeps it. The notes are saved with **Save**, **Go Live** or **Save changes**, are screened with the
   title, subtitle and choices, and on a poll with votes wait for review like a changed subtitle.
   The read-only card shows their first two lines after the summary. Duplicates carry them.
-- **View** — on the View step, the poll's creator or an administrator can turn on **Select colors for
-  the poll choices** (off: colors are automatically assigned) and then choose a color for one or more
+- **View** — on the View step, an administrator (on `/admin`) can turn on **Select colors for
+  the poll choices** (off: colors are automatically assigned); a regular user's View step (`/manage`) has only
+  **Show the line graph**, and colors a poll already has are kept and then choose a color for one or more
   choices from a fixed palette of eighteen, shown as a grid of named swatches. Turning the switch off
   saves every choice on Automatic; saving it on with no color picked saves it off, and it opens on
   for a poll that has a color. **Show the line graph** sits at the top of this step, for the poll's
@@ -363,7 +375,7 @@ delivery network.
   to be reviewed again. With the switch on, the poll's summary says how many colors have
   been set manually, with a swatch for each; with it off, the summary says nothing about colors.
 - **Voters may add choices** — on a Private poll, the Choices step ends with a **Voters may add
-  choices** switch, off by default, which can be changed at any time, even after votes; the summary
+  choices** Yes / No setting, No by default, which can be changed at any time, even after votes; the summary
   says "Voters may add choices." when it is on, and nothing when it is off. A choice a voter adds is an ordinary choice: you can
   rename, recolor or delete it. On a poll that shows who voted for what, the Choices step lists
   **Added by** with the voter's name for each choice a voter added; nothing is recorded on an
@@ -386,7 +398,8 @@ delivery network.
   the card asks before you delete a choice that has votes, and those voters may vote again.
   Changing only colors on a poll that has votes is applied without review.
 - **Keywords** — a public poll can carry search keywords (lower-case words separated by
-  commas); home search finds the poll by them.
+  commas); home search finds the poll by them. Only administrators add them, on `/admin`: `/manage` has no Keywords
+  field, and a creator's edits keep a poll's keywords.
 - A poll's voter count limit and banned voter list keep their stored values, but cannot be
   changed on the admin page for now; the invitation list is managed from the Invitees panel.
 
@@ -402,6 +415,8 @@ whatever is stored for their account.
   and you can create, edit, publish, open, close, archive, duplicate and delete those polls.
   An unpublished poll's card says, under its state, the next step to "Go Live" (the step's name opens it), or, once every
   value is set, offers **Go Live** there, on `/manage` and `/admin` alike; the actions read **Duplicate This Poll** and **Delete This Poll**.
+  **Delete This Poll** (the ⋮ item and the trash icon) is always offered; on a poll that cannot be deleted yet it opens a
+  dialog, with only **OK**, saying why and what to do first (e.g. "End voting" and then "Hide poll").
   On `/manage` and `/admin` the states and the messages about them are in words a voter would use:
   *Poll setup incomplete* (INITIALIZED), *Setting up* (EDITING), *Being approved* (AWAITING APPROVAL), *Rejected*,
   *Waiting for voting to start*, *Voting has started*, *Voting has ended* and *Hidden* (ARCHIVED), in the rows, the cards
@@ -954,8 +969,8 @@ wizard, **Who can vote**. Its three options store these settings:
 
 **Anyone you send the link to** is `Private Poll` with `Anyone With The Link`, **Only people
 you invite** is `Private Poll` with `Invitation Only`, and **Everyone on CrowdPoll** is
-`Public Poll`. A private poll also offers the switch **Users can see who voted for what**, which
-stores **Anonymous Votes** (`Yes` while off, the default). All three freeze once the poll has
+`Public Poll`. A private poll also offers the Yes / No setting **Users can see who voted for what**, which
+stores **Anonymous Votes** (`Yes` while it is No, the default). All three freeze once the poll has
 received its first vote — deleting votes does not unfreeze them — so the terms voters took
 part under cannot change afterwards.
 

@@ -128,7 +128,7 @@ describe("where the panel shows", () => {
     const wizard = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
     expect(wizard).not.toBeNull();
     expect(wizard.lastElementChild!.classList.contains("card-invitees-panel")).toBe(true);
-    expect(wizard.querySelector(".wizard-footer")!.nextElementSibling).toBe(wizard.lastElementChild);
+    expect(wizard.querySelector(".wizard-footer:not(.wizard-footer--top)")!.nextElementSibling).toBe(wizard.lastElementChild); // TWEAK325: the lower row
   });
 });
 

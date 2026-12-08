@@ -379,3 +379,14 @@ describe("the wizard's info icons, dialog and Choices preview (POLL-ADMIN-IMPROV
     }
   });
 });
+
+// TWEAK311: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+describe("the Poll State dropdown's options (TWEAK311)", () => {
+  it("sets the listed states one size below the field, body-medium under body-large, on /admin and /manage", () => {
+    for (const sheet of ["admin-search-m3.css", "manage-search-m3.css"]) {
+      const css = compact(read(sheet));
+      expect(css, sheet).toContain(".admin-search .m3-outlined select option{ font-size:var(--md-sys-typescale-body-medium-size); line-height:var(--md-sys-typescale-body-medium-line-height); }");
+      expect(css, sheet).toMatch(/\.admin-search \.m3-outlined :is\(input, select\)\{[^}]*font-size:var\(--md-sys-typescale-body-large-size\);/);
+    }
+  });
+});

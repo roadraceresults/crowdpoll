@@ -199,6 +199,7 @@
   .poll-admin-card .wizard-step-circle{ width:40px; height:40px; }
   .poll-admin-card .is-visited .wizard-step-circle{ font-size:var(--md-sys-typescale-title-medium-size); }
 
+  .poll-admin-card .m3-field--inline .m3-field-box{ margin-right:-16px; } /* TWEAK321: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Step panel's 16px right padding here. */
   .poll-admin-card .wizard-panel{ gap:12px; padding:12px 16px; margin-inline:-20px; } /* TWEAK285: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Step panel reaches the card's sides, without its 20px padding. */
   /* TWEAK287: the step's top row (Prev, heading, Next) is laid out by the card sheet on every device. */
   .poll-admin-card .wizard-fields{ gap:12px; }
@@ -210,6 +211,7 @@
   .poll-admin-card .wizard-panel-actions{ padding-block:0; }
 
   .poll-admin-card .m3-radio-list{ gap:0; }
+  .poll-admin-card .m3-radio-list:has(> .wizard-who-section){ gap:8px; } /* TWEAK349 */
   .poll-admin-card .m3-radio-item{ gap:16px; min-height:48px; padding:6px 8px 6px 4px; box-sizing:border-box; }
   .poll-admin-card .m3-radio{ width:24px; height:24px; margin:3px 0 0 4px; }
   .poll-admin-card .m3-radio::before{ width:12px; height:12px; }
@@ -228,6 +230,10 @@
     line-height:24px;
   }
   .poll-admin-card .m3-field--choices .m3-field-input{ min-height:calc(4 * 24px + 24px); }
+  /* TWEAK310: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The typed title and subtitle only. */
+  .poll-admin-card textarea[id^="pollTitle-"],
+  .poll-admin-card textarea[id^="pollSubtitle-"]{ letter-spacing:-0.7px; } /* TWEAK319: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Back after TWEAK318 */
+
   .poll-admin-card .m3-field-below{ padding-top:4px; }
   .poll-admin-card .m3-chip-row{ gap:8px; padding-block:4px; }
   /* TWEAK283: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The keyword chips half as tall (48px to 24px); the remove button's halo keeps its 48px target. */

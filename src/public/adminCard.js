@@ -24,7 +24,6 @@
     ".poll-admin-card .admin-icon-btn",
     ".poll-admin-card .actions-menu-trigger",
     ".poll-admin-card .m3-radio-item",
-    ".poll-admin-card .m3-switch-row",
     ".poll-admin-card .wizard-color-btn",
     ".poll-admin-card .wizard-swatch",
     ".poll-admin-card .invitees-invite-btn",
@@ -149,7 +148,15 @@
     text.id = "info-text";
     for (const block of blocks) {
       if (block.heading) text.appendChild(el("p", "modal-info-heading", block.heading));
-      text.appendChild(el("p", null, block.text));
+      if (block.examples) { // TWEAK337: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Example lists side by side, each in a rounded box.
+        const row = el("div", "modal-info-examples");
+        for (const items of block.examples) {
+          const list = el("ul", "modal-info-example");
+          for (const item of items) list.appendChild(el("li", null, item));
+          row.appendChild(list);
+        }
+        text.appendChild(row);
+      } else text.appendChild(el("p", null, block.text));
     }
     const close = el("button", "tab-refresh modal-action modal-keep", "Close");
     close.type = "button";
@@ -182,19 +189,28 @@
     close.focus();
   }
 
+  // TWEAK347: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A help entry written as lines, one paragraph each:
+  // the heading with its first line, then the rest. A null heading gives lines alone.
+  function helpLines(heading, lines) {
+    const [first, ...rest] = lines;
+    return [heading ? { heading, text: first } : { text: first }, ...rest.map((text) => ({ text }))];
+  }
+
   function infoButton(label, title, blocks) {
     const button = el("button", "wizard-info");
     button.type = "button";
-    button.setAttribute("aria-label", "About: " + label);
+    // TWEAK334: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A filled help sign, "?", announced and titled "Help".
+    button.setAttribute("aria-label", "Help: " + label);
+    button.title = "Help";
     const SVG = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(SVG, "svg");
     for (const [name, value] of Object.entries({ viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" })) {
       svg.setAttribute(name, value);
     }
     const shapes = [
-      ["circle", { cx: "12", cy: "12", r: "9.25", fill: "none", stroke: "currentColor", "stroke-width": "1.5" }],
-      ["circle", { cx: "12", cy: "7.75", r: "1.25", fill: "currentColor" }],
-      ["rect", { x: "11", y: "10.5", width: "2", height: "7", rx: "1", fill: "currentColor" }]
+      ["circle", { class: "wizard-info-disc", cx: "12", cy: "12", r: "10" }],
+      ["path", { class: "wizard-info-mark", d: "M15.07 11.25l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26" +
+        "c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25zM13 19h-2v-2h2v2z" }]
     ];
     for (const [tag, attributes] of shapes) {
       const shape = document.createElementNS(SVG, tag);
@@ -268,25 +284,6 @@
   }
 
   const isBlank = (s) => s.trim() === "";
-
-  // The emoji shortcut for a computer's keyboard, from the user agent. null on
-  // phones and tablets (their keyboards have emoji) and on systems with no single
-  // shortcut (Linux).
-  function emojiShortcut() {
-    const uad = navigator.userAgentData;
-    const ua = navigator.userAgent || "";
-    if ((uad && uad.mobile) || /Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return null;
-    const platform = (uad && uad.platform) || navigator.platform || "";
-    if (/CrOS|Chrome OS/i.test(platform + " " + ua)) return "Search + Shift + Space";
-    if (/Win/i.test(platform)) return "Win + .";
-    if (/Mac/i.test(platform)) return navigator.maxTouchPoints > 1 ? null : "Ctrl + Cmd + Space";
-    return null;
-  }
-
-  function emojiHint(lead) {
-    const shortcut = emojiShortcut();
-    return lead + (shortcut ? " For emoji press " + shortcut : " Emoji are welcome.");
-  }
 
   function lineStartAt(value, pos) {
     return value.lastIndexOf("\n", pos - 1) + 1;
@@ -486,19 +483,31 @@
       {
         key: "link", label: "Anyone you send the link to",
         support: "Only people you send the link to will be able to vote in and view your poll.",
-        help: "Only people you send the link to will be able to vote in and view your poll. It will be listed only in the \"Private Polls Shared With You\" page for the people you share it with.",
+        help: [ // TWEAK347: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. One line each.
+          "Only people you send the link to will be able to vote in and view your poll.",
+          "It will be listed only in the \"Private Polls Shared With You\" page for the people you share it with."
+        ],
         pollVisibility: "Private Poll", pollSharingMode: "Anyone With The Link"
       },
       {
         key: "invite", label: "Only people you invite",
         support: "An Invitation Email will be sent to the email addresses you enter, after the poll is Live. Nobody else will be able to vote in or view your poll.",
-        help: "An invitation email will be sent to the email addresses you enter, after the poll is Live. Nobody else will be able to vote in or view your poll. It will be listed only in the \"Private Polls Shared With You\" page. Nobody else will be able to vote in or view your poll.",
+        help: [
+          "An invitation email will be sent to the email addresses you enter, after the poll is Live.",
+          "Nobody else will be able to vote in or view your poll.",
+          "It will be listed only in the \"Private Polls Shared With You\" page.",
+          "Nobody else will be able to vote in or view your poll."
+        ],
         pollVisibility: "Private Poll", pollSharingMode: "Invitation Only"
       },
       {
         key: "public", label: "Everyone on CrowdPoll",
         support: "Anyone will be able to view and vote in your poll.",
-        help: "Anybody will be able to Search for your poll. Anybody will be able to view the results of your poll. Anybody will be able to vote in your poll.",
+        help: [
+          "Anybody will be able to Search for your poll.",
+          "Anybody will be able to view the results of your poll.",
+          "Anybody will be able to vote in your poll."
+        ],
         pollVisibility: "Public Poll", pollSharingMode: null
       }
     ];
@@ -896,10 +905,6 @@
       return false;
     }
 
-    function allStepsVisited() {
-      return WIZARD_STEPS.every((st) => wizard.visited.has(st.n));
-    }
-
     // The snackbar: one per page, at the bottom of the screen (Material 3).
     function snackbar(message) {
       let bar = document.querySelector(".m3-snackbar");
@@ -1079,7 +1084,7 @@
       if (s.answered.has(5)) {
         const howLine = line();
         howLine.classList.add("wizard-summary-how");
-        howLine.append("Each voter picks ", part(howPhrase(howPlan(s)), 5, "choiceMode"), ", and ",
+        howLine.append("Each voter selects ", part(howPhrase(howPlan(s)), 5, "choiceMode"), ", and ",
           part(s.mutable ? "can change their vote" : "their vote is final", 5, "voteMutability"), ".");
       }
       // When to vote, once Step 6 is answered (its first change).
@@ -1171,7 +1176,8 @@
     }
 
     // ── Named Circles ──
-    // Visited steps are a filled check, unvisited steps an outlined number (inert),
+    // TWEAK331: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Every circle but the current one opens its step, in any order.
+    // Visited steps are a filled check, unvisited steps an outlined number,
     // and the current step an outlined number with a thick accent ring. Every short
     // name sits above its circle.
     function buildCircles() {
@@ -1184,7 +1190,6 @@
         li.classList.add(isCurrent ? "is-current" : isVisited ? "is-visited" : "is-unvisited");
         const btn = el("button", "wizard-step-btn");
         btn.type = "button";
-        btn.disabled = !isVisited;
         btn.setAttribute("aria-label", "Step " + st.n + ", " + st.name +
           (isCurrent ? " (current)" : isVisited ? " (visited)" : " (not yet visited)"));
         if (isCurrent) btn.setAttribute("aria-current", "step");
@@ -1193,7 +1198,7 @@
         circle.setAttribute("aria-hidden", "true");
         label.setAttribute("aria-hidden", "true");
         btn.append(label, circle);
-        if (isVisited && !isCurrent) btn.addEventListener("click", () => goToStep(st.n));
+        if (!isCurrent) btn.addEventListener("click", () => goToStep(st.n));
         li.appendChild(btn);
         nav.appendChild(li);
       }
@@ -1230,12 +1235,11 @@
       group.setAttribute("role", "radiogroup");
       group.setAttribute("aria-label", "Who can vote?");
       for (const option of WHO_OPTIONS) {
-        if (option !== WHO_OPTIONS[0]) {
-          const divider = el("div", "wizard-who-divider");
-          divider.setAttribute("aria-hidden", "true");
-          group.appendChild(divider);
-        }
-        group.appendChild(m3RadioRow("who", option.key, option.label, option.support, wizard.who === option.key, () => {
+        // TWEAK349: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Each answer is its own bordered section: its radio, its field and,
+        // for the chosen private answer, "Users can see who voted for what" (one setting, shown where it applies).
+        const section = el("div", "wizard-who-section");
+        group.appendChild(section);
+        section.appendChild(m3RadioRow("who", option.key, option.label, option.support, wizard.who === option.key, () => {
           // An open editor's text is kept before the redraw; one over its limit keeps the choice as it was.
           if (!commitNotes()) {
             const previous = group.querySelector('input[value="' + wizard.who + '"]');
@@ -1247,7 +1251,7 @@
           renderWizard();
         }, false, infoButton(option.label, WHO_TITLE, whoHelp())));
         if (option.key === "link" && wizard.who === "link") {
-          group.appendChild(m3RichTextField({
+          section.appendChild(m3RichTextField({
             key: "linkPreviewMessage", htmlKey: "linkPreviewMessageHtml", idPrefix: "pollLinkPreviewMessage-",
             label: "Link Preview Message",
             // TWEAK210
@@ -1257,7 +1261,7 @@
           }).wrap);
         }
         if (option.key === "invite" && wizard.who === "invite") {
-          group.appendChild(m3RichTextField({
+          section.appendChild(m3RichTextField({
             key: "invitationMessage", htmlKey: "invitationMessageHtml", idPrefix: "pollInvitationMessage-",
             label: "Custom Email Message",
             support: "Optional. Added to the invitation email we send to the people you invite, and shown in the link preview when the poll's link is shared.",
@@ -1266,76 +1270,81 @@
             fieldClass: "m3-field--email-message" // TWEAK289
           }).wrap);
         }
+        if (option.key !== "public" && wizard.who === option.key) section.appendChild(buildVotersSwitch());
       }
       body.appendChild(group);
-      if (wizard.who !== "public") body.appendChild(buildVotersSwitch());
       return body;
     }
 
     // ── "Users can see who voted for what" ──
-    // A Material 3 switch in one row after the radio list, for private polls only.
-    // Off (the default) is voteAnonymity "Yes"; on is "No".
+    // Yes / No radios inside the chosen private answer's section (TWEAK349), for private polls only (TWEAK329: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.).
+    // No (the default) is voteAnonymity "Yes"; Yes is "No".
     const VOTERS_SWITCH_LABEL = "Users can see who voted for what";
-    const VOTERS_SWITCH_HELP = "Off (the default): votes are anonymous. Everyone sees how many votes " +
-      "each choice has, but not who cast them. On: the names of voters are shown next to the choices " +
-      "they picked. Turn it on only if your voters expect it, and tell them. It can't be changed once " +
-      "your poll has votes.";
+    const VOTERS_SWITCH_HELP = [ // TWEAK347: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      "No: votes are anonymous.",
+      "Voters can see how many votes each choice has received, but not who cast them.",
+      "Yes: a list of the voters and which choice(s) they voted for, will be available on the Poll Details page."
+    ];
 
     const WHO_TITLE = "Who can vote";
 
     function whoHelp() {
-      const blocks = WHO_OPTIONS.map((option) => ({ heading: option.label, text: option.help }));
-      if (wizard.who !== "public") blocks.push({ heading: VOTERS_SWITCH_LABEL, text: VOTERS_SWITCH_HELP });
+      const blocks = WHO_OPTIONS.flatMap((option) => helpLines(option.label, option.help)); // TWEAK347
+      if (wizard.who !== "public") blocks.push(...helpLines(VOTERS_SWITCH_LABEL, VOTERS_SWITCH_HELP));
       return blocks;
     }
 
     function buildVotersSwitch() {
-      return infoSwitchRow({
-        id: "votersSwitch-" + current.pid,
+      // TWEAK329: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A Yes / No radio pair, not a switch: both answers in view.
+      return yesNoGroup({
+        key: "voters",
         label: VOTERS_SWITCH_LABEL,
-        support: wizard.showVoters ? "On: voters' names are shown with their choices." : "Off: votes are anonymous.",
-        supportId: "votersSwitchSupport-" + current.pid,
-        inputClass: "m3-switch",
+        yes: "Yes: voters' names are shown with their choices.",
+        no: "No: votes are anonymous.",
         checked: wizard.showVoters,
-        title: WHO_TITLE,
-        help: whoHelp(),
-        onChange: (checked, input) => {
+        info: infoButton(VOTERS_SWITCH_LABEL, WHO_TITLE, whoHelp()),
+        groupClass: "m3-yesno--voters",
+        onPick: (yes) => {
           // As for the radios: an open editor's text is kept, and one over its limit refuses the change.
           const editing = Object.keys(richEditors).length > 0;
           if (!commitNotes()) {
-            input.checked = wizard.showVoters;
-            return false;
+            const kept = card.querySelector('input[name="voters-' + current.pid + '"][value="' + (wizard.showVoters ? "yes" : "no") + '"]');
+            if (kept) kept.checked = true;
+            return;
           }
-          if (editing) input.focus();
-          wizard.showVoters = checked;
+          wizard.showVoters = yes;
+          howChanged();
+          if (editing) {
+            const again = card.querySelector('input[name="voters-' + current.pid + '"][value="' + (yes ? "yes" : "no") + '"]');
+            if (again) again.focus();
+          }
         }
       });
     }
 
-    function infoSwitchRow({ id, label, support, supportId, inputClass, checked, title, help, onChange }) {
-      const row = el("div", "m3-switch-row");
-      const text = el("span", "m3-switch-text");
-      const heading = el("span", "m3-row-heading");
-      const name = el("label", "m3-switch-label", label);
-      name.htmlFor = id;
-      heading.append(name, infoButton(label, title || label, help));
-      const line = el("label", "m3-switch-support", support);
-      line.htmlFor = id;
-      line.id = supportId;
-      text.append(heading, line);
-      const input = el("input", inputClass);
-      input.type = "checkbox";
-      input.id = id;
-      input.setAttribute("role", "switch");
-      input.checked = checked === true;
-      input.setAttribute("aria-describedby", supportId);
-      input.addEventListener("change", () => {
-        // An onChange that returns false refuses the change and has put the switch back.
-        if (onChange(input.checked, input) === false) return;
-        howChanged();
-      });
-      row.append(text, input);
-      return row;
+    // TWEAK329: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Yes / No pair that stands for every former switch: the setting's name
+    // (with its info button, if any) over two radios, "Yes: …" first, then "No: …", each
+    // saying what that answer does (the text the switch's On and Off states showed).
+    function yesNoGroup({ key, label, yes, no, checked, info, groupClass, onPick, noFirst, rowInfo }) {
+      const group = el("div", "m3-yesno" + (groupClass ? " " + groupClass : ""));
+      const heading = el("div", "m3-row-heading m3-yesno-heading");
+      const name = el("span", "m3-yesno-label", label);
+      name.id = key + "Heading-" + current.pid;
+      heading.append(...(info ? [name, info] : [name]));
+      const list = el("div", "m3-radio-list");
+      list.setAttribute("role", "radiogroup");
+      list.setAttribute("aria-labelledby", name.id);
+      // TWEAK339: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A [label, description] pair draws the description under the label, as on Step 1.
+      const [yesLabel, yesSupport] = Array.isArray(yes) ? yes : [yes, null];
+      const [noLabel, noSupport] = Array.isArray(no) ? no : [no, null];
+      // TWEAK343: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. rowInfo(label) puts a help icon after each radio's label instead of the heading's.
+      const yesRow = m3RadioRow(key, "yes", yesLabel, yesSupport, checked === true, () => onPick(true), false,
+        rowInfo ? rowInfo(yesLabel) : undefined);
+      const noRow = m3RadioRow(key, "no", noLabel, noSupport, checked !== true, () => onPick(false), false,
+        rowInfo ? rowInfo(noLabel) : undefined);
+      list.append(...(noFirst ? [noRow, yesRow] : [yesRow, noRow])); // TWEAK333: the display order lists Results order first
+      group.append(heading, list);
+      return group;
     }
 
     // ── Copy poll link ──
@@ -1435,9 +1444,9 @@
       const field = m3Field(
         "Keywords",
         id,
-        "Keywords are used by Search to help users find your poll.\nComma separates keywords (keyword1, keyword 2).\nCan include letters, numbers and spaces."
+        "Keywords are used by Search.\nComma separates keywords (keyword1, keyword 2)." // TWEAK323: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       );
-      field.wrap.classList.add("m3-field--chips");
+      field.wrap.classList.add("m3-field--chips", "m3-field--inline"); // TWEAK324: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The chips start on the label's line.
       const chips = el("div", "m3-chip-row");
       const input = el("input", "m3-field-input m3-chip-input");
       input.id = id;
@@ -1540,13 +1549,18 @@
         key: "notes", htmlKey: "notesHtml", idPrefix: "pollNotes-", label: "Voting Notes",
         support: "Optional notes to guide the voters",
         max: window.NotesEditor.NOTES_MAX, editLabel: "Edit notes",
-        info: infoButton("Voting Notes", "Voting Notes", [{ text: NOTES_HELP }]),
+        info: infoButton("Voting Notes", "Voting Notes", helpLines(null, NOTES_HELP)), // TWEAK347
         fieldClass: "m3-field--poll-notes"
       });
     }
 
-    const NOTES_HELP = "The first lines of your notes appear under the title on the polls card. " +
-      "The entire notes appear on the Poll Details view.";
+    const NOTES_HELP = [ // TWEAK347: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      "You can give the voters guidance beyond just the basic site-wide instructions on how to cast a vote.",
+      "Such as, why the poll was created or how the results will be used.",
+      "You could also provide background information or where to find more details related to the topic.",
+      "The Voting Notes appear on the Poll Details view."
+    ];
+
 
     function m3RichTextField({ key, htmlKey, idPrefix, label, support, max, editLabel, info, fieldClass, supportAbove }) {
       const id = idPrefix + current.pid;
@@ -1607,7 +1621,9 @@
       let subtitle = null;
       let keywords = null;
 
-      const title = m3TextField("Title", "pollTitle-" + current.pid, emojiHint("Required."),
+      // TWEAK321: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Title and Subtitle beside their labels; no help under the Title
+      // (it still shows its error), "Optional" under the Subtitle.
+      const title = m3TextField("Title", "pollTitle-" + current.pid, "",
         TITLE_MAX, wizard.title,
         (value) => {
           wizard.title = value;
@@ -1627,7 +1643,7 @@
       });
       showTitleError();
 
-      subtitle = m3TextField("Subtitle", "pollSubtitle-" + current.pid, "Optional. Shown under the title.",
+      subtitle = m3TextField("Subtitle", "pollSubtitle-" + current.pid, "Optional",
         SUBTITLE_MAX, wizard.subtitle,
         (value) => {
           wizard.subtitle = value;
@@ -1637,6 +1653,8 @@
         () => (keywords ? keywords.input.focus() : subtitle.input.blur()),
         isPublic ? "next" : "done");
 
+      title.wrap.classList.add("m3-field--inline"); // TWEAK321
+      subtitle.wrap.classList.add("m3-field--inline");
       body.append(title.wrap, subtitle.wrap, m3NotesField().wrap);
       // Keywords are for public polls only; on a private poll they are kept but hidden.
       if (isPublic) {
@@ -1837,36 +1855,66 @@
       return body;
     }
 
-    const ENTERED_ORDER_LABEL = "Display Choices in the order above";
+    // TWEAK333: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. "Choices Display Order": Results order (the default, first) or Natural order.
+    const ENTERED_ORDER_LABEL = "What order are the Choices displayed on the Poll Card?";
 
     const ENTERED_ORDER_HELP = [
-      { text: "This toggle allows you to override the default order of the poll's choices, which is most votes to least votes." },
-      { text: "Using the order you enter the Choices makes sense when the Choices have a logical order, such as " +
-        "consecutive dates, or a sequence of numbers (1 Star, 2 Star, 3 Star, etc.)." }
+      { heading: "Results order", text: "The choices are displayed with the choices receiving the most votes at the top of the Poll card and the choices with the least votes at the bottom." } ,
+      { text: 
+        "This order makes it clear which choices have the most votes by the order, " +
+        "as well as by the size of the bar. " },
+      { text: 
+         "This is the default order." },
+      { text: 
+        "Here are some examples of Results Order: "},
+      { examples: [ // TWEAK337: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Two lists as their votes might rank them.
+        ["Netflix", "Amazon Prime Video", "Disney+", "Paramount+", "HBO Max",  "Apple TV+"],
+        [ "U.S. Football", "Basketball", "Hockey", "Football/Soccer", "Rugby", "Golf", "Tennis"]
+      
+        ] 
+      },
+      { heading: "Natural order", text: "The choices are displayed in the order you entered them." },
+      { text: "This order makes sense when the Choices have a logical order, " +
+        "such as consecutive dates, or a sequence of numbers." },
+      { text: "The size of the bar and the percentage label indicates which choices have the most votes."  },
+      { text: "Here are some examples of Natural Order: " },
+      { examples: [ // TWEAK337: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The mockup's examples.
+        ["2020", "2021", "2022", "2023", "2024", "2025", "2026"],
+        ["5 Stars", "4 Stars", "3 Stars", "2 Stars", "1 Star"],
+        ["< $50,000", "$50,000-$100,000", "$100,000-$200,000", "$200,000-$500,000", "$500,000-$1,000,000", "> $1,000,000"]
+        ] 
+      }
     ];
 
     function buildEnteredOrderSwitch() {
-      return infoSwitchRow({
-        id: "enteredOrderSwitch-" + current.pid,
+      return yesNoGroup({ // TWEAK329: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+        key: "enteredOrder",
         label: ENTERED_ORDER_LABEL,
-        support: wizard.enteredOrder
-          ? "On: choices are displayed in the order entered above."
-          : "Off: choices are displayed from most votes to least votes.",
-        supportId: "enteredOrderSwitchSupport-" + current.pid,
-        inputClass: "m3-switch m3-switch--entered-order",
+        // TWEAK339: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. "Results order" / "Natural order" without the colon, the rest under it as on Step 1.
+        yes: ["Natural order", "choices are displayed to the user in the order you entered them above"], // TWEAK333
+        no: ["Results order", "choices are displayed to the user with most votes at the top"],
+        noFirst: true,
         checked: wizard.enteredOrder,
-        title: CHOICES_TITLE,
-        help: choicesHelp(),
-        onChange: (checked) => { wizard.enteredOrder = checked; }
+        rowInfo: (rowLabel) => infoButton(rowLabel, choicesTitle(), choicesHelp()), // TWEAK343: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+        groupClass: "m3-yesno--entered-order",
+        onPick: (yes) => { wizard.enteredOrder = yes; howChanged(); }
       });
     }
 
     const CHOICES_TITLE = "Choices";
 
+    // TWEAK333: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A public poll's dialog is only the display order, so it is titled
+    // "Choices Display Order"; a private poll's also explains Voters may add choices, so it stays "Choices".
+    function choicesTitle() {
+      return wizard.who === "public" ? ENTERED_ORDER_LABEL : CHOICES_TITLE;
+    }
+
     function choicesHelp() {
-      const [first, ...rest] = ENTERED_ORDER_HELP;
-      const blocks = [{ heading: ENTERED_ORDER_LABEL, text: first.text }, ...rest];
-      if (wizard.who !== "public") blocks.push({ heading: ADD_CHOICES_LABEL, text: ADD_CHOICES_HELP });
+      const blocks = [...ENTERED_ORDER_HELP];
+      if (wizard.who !== "public") {
+        const [first, ...rest] = ADD_CHOICES_HELP;
+        blocks.push({ heading: ADD_CHOICES_LABEL, text: first }, ...rest.map((text) => ({ text }))); // TWEAK337
+      }
       return blocks;
     }
 
@@ -1904,46 +1952,29 @@
     const LINE_GRAPH_SWITCH_LABEL = "Show the line graph";
 
     function buildLineGraphSwitch() {
-      const row = el("label", "m3-switch-row");
-      const text = el("span", "m3-switch-text");
-      const support = el("span", "m3-switch-support",
-        wizard.lineGraph ? "On: the line graph is drawn on the Poll Details view of a poll." : "Off: no line graph.");
-      support.id = "lineGraphSwitchSupport-" + current.pid;
-      text.append(el("span", "m3-switch-label", LINE_GRAPH_SWITCH_LABEL), support);
-      const input = el("input", "m3-switch");
-      input.type = "checkbox";
-      input.checked = wizard.lineGraph;
-      input.setAttribute("aria-describedby", support.id);
-      input.addEventListener("change", () => {
-        wizard.lineGraph = input.checked;
-        howChanged();
+      return yesNoGroup({ // TWEAK329: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+        key: "lineGraph",
+        label: LINE_GRAPH_SWITCH_LABEL,
+        yes: "Yes: the line graph is drawn on the Poll Details view of a poll.",
+        no: "No: no line graph.",
+        checked: wizard.lineGraph,
+        groupClass: "m3-yesno--line-graph",
+        onPick: (yes) => { wizard.lineGraph = yes; howChanged(); }
       });
-      row.append(text, input);
-      return row;
     }
 
     const COLORS_SWITCH_LABEL = "Select colors for the poll choices";
 
     function buildColorsSwitch() {
-      const row = el("label", "m3-switch-row");
-      const text = el("span", "m3-switch-text");
-      const support = el("span", "m3-switch-support",
-        wizard.manualColors ? "On: manually select colors for one or more choices below." : "Off: colors are automatically assigned.");
-      support.id = "colorsSwitchSupport-" + current.pid;
-      text.append(el("span", "m3-switch-label", COLORS_SWITCH_LABEL), support);
-      const input = el("input", "m3-switch wizard-colors-switch");
-      input.type = "checkbox";
-      input.checked = wizard.manualColors;
-      input.setAttribute("aria-describedby", support.id);
-      input.addEventListener("change", () => {
-        wizard.manualColors = input.checked;
-        syncWizardDirty();
-        renderWizard();
-        const again = card.querySelector(".wizard-colors-switch");
-        if (again) again.focus();
+      return yesNoGroup({ // TWEAK329: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+        key: "colors",
+        label: COLORS_SWITCH_LABEL,
+        yes: "Yes: manually select colors for one or more choices below.",
+        no: "No: colors are automatically assigned.",
+        checked: wizard.manualColors,
+        groupClass: "m3-yesno--colors",
+        onPick: (yes) => { wizard.manualColors = yes; howChanged(); }
       });
-      row.append(text, input);
-      return row;
     }
 
     function buildColorsStep() {
@@ -2139,8 +2170,6 @@
         key = a.tagName.toLowerCase() + '[aria-label="' + a.getAttribute("aria-label") + '"]';
       }
       else if (a && a.type === "radio") key = 'input[name="' + a.name + '"][value="' + a.value + '"]';
-      else if (a && a.id && a.getAttribute("role") === "switch") key = '[id="' + a.id + '"]';
-      else if (a && a.getAttribute && a.getAttribute("role") === "switch") key = 'input[role="switch"]';
       syncWizardDirty();
       renderWizard();
       const target = key && card.querySelector(key);
@@ -2152,16 +2181,16 @@
       const plan = howPlan();
       const n = plan.n;
 
-      // How many choices can each voter pick?
-      body.appendChild(el("p", "wizard-question", "How many choices can each voter pick?"));
+      // How many choices can each voter select? // TWEAK348: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. "select", as voters read it.
+      body.appendChild(el("p", "wizard-question", "How many choices can each voter select?"));
       const many = el("div", "m3-radio-list");
       many.setAttribute("role", "radiogroup");
-      many.setAttribute("aria-label", "How many choices can each voter pick?");
+      many.setAttribute("aria-label", "How many choices can each voter select?");
       const canMulti = n >= 2;
-      many.appendChild(m3RadioRow("howmany", "one", "One choice", "Voters pick a single choice.",
+      many.appendChild(m3RadioRow("howmany", "one", "One choice", "Voters select a single choice.",
         !plan.multi, () => { wizard.multi = false; howChanged(); }, false, howInfo("One choice")));
       many.appendChild(m3RadioRow("howmany", "multi", "One or more choices",
-        canMulti ? "Voters pick several choices." : "Add at least 2 choices in Step 3 first.",
+        canMulti ? "Voters select several choices." : "Add at least 2 choices in Step 3 first.",
         plan.multi, () => { wizard.multi = true; howChanged(); }, !canMulti, howInfo("One or more choices")));
       body.appendChild(many);
 
@@ -2183,37 +2212,44 @@
       return body;
     }
 
-    const HOW_HELP = {
-      "One choice": "Each voter picks exactly one choice.",
-      "One or more choices": "Each voter picks one or more of the choices.",
-      "Yes, as often as they like until voting ends":
-        "Voters can change their vote as often as they like until voting ends. Only their latest vote counts.",
-      "No, their first vote is final": "A voter's first vote counts, and cannot be changed."
+    const HOW_HELP = { // TWEAK347: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Each answer's help as lines.
+      "How many choices may each voter select?" : [
+        "One choice: each voter may select exactly one of the choices.", 
+        "One or more choices: each voter may select one or more of the choices."
+      ],
+      "Can voters change their vote?" : 
+      [
+        "Yes: each voter may change their vote as often as they like until voting ends. Only their latest vote counts.",
+        "No: a voter's first vote is final. A voter's first vote counts, and cannot be changed."
+      ]
     };
 
     function howInfo(label) {
-      return infoButton(label, "How to vote", Object.entries(HOW_HELP).map(([heading, text]) => ({ heading, text })));
+      return infoButton(label, "How to vote", Object.entries(HOW_HELP).flatMap(([heading, lines]) => helpLines(heading, lines)));
     }
 
     // ── "Voters may add choices" ──
-    // A Material 3 switch at the end of Step 3, below the display-order switch, for
+    // Yes / No radios at the end of Step 3, below the display order (TWEAK329: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.), for
     // private polls only; it can change after votes.
     const ADD_CHOICES_LABEL = "Voters may add choices";
-    const ADD_CHOICES_HELP = "Off (the default): only you set the choices. On: anyone who may vote on your " +
-      "poll can add a choice until voting ends, up to the most choices a poll may have. " +
-      "This is only available for Private polls.";
+    // TWEAK337: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. One paragraph each for No, Yes and who may use it.
+    const ADD_CHOICES_HELP = [
+      "No: only you set the choices. (the default)",
+      "Yes: anyone who may vote on your poll can add a choice until voting ends, up to the most choices a poll may have.",
+      "This is only available for Private polls."
+    ];
 
     function buildAddChoicesSwitch() {
-      return infoSwitchRow({
-        id: "addChoicesSwitch-" + current.pid,
+      return yesNoGroup({ // TWEAK329: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+        key: "addChoices",
         label: ADD_CHOICES_LABEL,
-        support: wizard.addChoices ? "On: voters can add a choice until voting ends." : "Off: only you set the choices.",
-        supportId: "addChoicesSwitchSupport-" + current.pid,
-        inputClass: "m3-switch m3-switch--add-choices",
+        // TWEAK343: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. "Yes" / "No" with the rest under it, a help icon after each.
+        yes: ["Yes", "voters can add a choice until voting ends."],
+        no: ["No", "only you set the choices."],
         checked: wizard.addChoices,
-        title: CHOICES_TITLE,
-        help: choicesHelp(),
-        onChange: (checked) => { wizard.addChoices = checked; }
+        rowInfo: (rowLabel) => infoButton(ADD_CHOICES_LABEL + ": " + rowLabel, choicesTitle(), choicesHelp()),
+        groupClass: "m3-yesno--add-choices",
+        onPick: (yes) => { wizard.addChoices = yes; howChanged(); }
       });
     }
 
@@ -2332,7 +2368,7 @@
         whenChanged();
       });
       ends.append(
-        m3RadioRow("ends", "none", "Poll has no end date", "Voting continues until you end it.",
+        m3RadioRow("ends", "none", "Poll has no end date", 'Voting continues until you "End voting".',
           wizard.endMode === "none", () => { wizard.endMode = "none"; whenChanged(); }),
         opensPicker(m3RadioRow("ends", "on", ["Poll ends on ", endInput], "Voting ends at the date and time you choose.",
           wizard.endMode === "on", pickEnd), "End date and time", pickEnd)
@@ -2356,14 +2392,24 @@
       }
     }
 
-    const WHEN_HELP = [
-      { heading: "Poll starts immediately",
-        text: 'Voting starts after "Go Live". On a public poll it starts once the poll has been reviewed.' },
-      { heading: "Poll starts on",
-        text: "Your poll waits until this date and time, then voting starts. Until then, anyone who opens it sees that voting hasn't started yet." },
-      { heading: "Poll has no end date", text: "Voting continues until you end it from its card." },
-      { heading: "Poll ends on", text: "Voting ends at this date and time. The results stay available after it ends." },
-      { heading: "Time zone", text: "Dates and times are in your time zone. Voters see them in their own." }
+    const WHEN_HELP = [ // TWEAK347: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Each heading's help as lines.
+      ...helpLines("Poll starts immediately", [
+        'Voting starts after "Go Live".',
+        "On a public poll it starts once the poll has been reviewed."
+      ]),
+      ...helpLines("Poll starts on", [
+        "Your poll waits until this date and time, then voting starts.",
+        "Until then, anyone who opens it sees that voting hasn't started yet."
+      ]),
+      ...helpLines("Poll has no end date", ["Voting continues until you end it from its card."]),
+      ...helpLines("Poll ends on", [
+        "Voting ends at this date and time.",
+        "The results stay available after it ends."
+      ]),
+      ...helpLines("Time zone", [
+        "Dates and times are in your time zone.",
+        "Voters see them in their own."
+      ])
     ];
 
     function whenQuestion(text) {
@@ -2399,7 +2445,7 @@
       // Step 1 locks per control: the two private options follow the sharing mode,
       // which a voted Private poll may still switch; the public option and the
       // anonymity switch follow the frozen visibility and anonymity.
-      if (n === 1 && !canChange("pollVisibility")) lock('.m3-radio[value="public"], .m3-switch', LOCKED_BY_VOTES);
+      if (n === 1 && !canChange("pollVisibility")) lock('.m3-radio[value="public"], .m3-yesno--voters .m3-radio', LOCKED_BY_VOTES); // TWEAK329
       if (n === 1 && !canChange("pollSharingMode")) lock('.m3-radio[value="link"], .m3-radio[value="invite"]', LOCKED_BY_VOTES);
       if (n === 2 && !canChange("keywords")) lock(".m3-chip-input, .m3-chip-remove", LOCKED_BY_VOTES);
       if (n === 3 && !canChange("labels")) {
@@ -2442,12 +2488,7 @@
       const body = st.n === 1 ? buildStep1() : st.n === 2 ? buildStep2() : st.n === 3 ? buildStep3() :
         st.n === 4 ? buildColorsStep() : st.n === 5 ? buildStep5() : buildStep6();
       if (existing) lockStep(body, st.n);
-      panel.appendChild(body);
-      if (hasNext) {
-        const actions = el("div", "wizard-panel-actions");
-        actions.appendChild(nextButton());
-        panel.appendChild(actions);
-      }
+      panel.appendChild(body); // TWEAK328: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No second "Next >>" below the step: only the one beside the heading.
       return panel;
     }
 
@@ -2482,11 +2523,11 @@
       publish.type = "button";
       const choicesBlock = choicesProblem();
       const scheduleBlock = scheduleProblem();
-      const blocked = duplicate || !allStepsVisited() || !titleIsSet() || Boolean(choicesBlock) ||
+      // TWEAK331: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Go Live no longer waits for every step to be visited; its title names what is missing.
+      const blocked = duplicate || !titleIsSet() || Boolean(choicesBlock) ||
         Boolean(scheduleBlock);
       if (blocked) publish.setAttribute("aria-disabled", "true");
       publish.title = duplicate ? "Remove the duplicate choice first."
-        : !allStepsVisited() ? 'Visit all six steps to "Go Live".'
         : !titleIsSet() ? 'Give your poll a title to "Go Live".'
         : choicesBlock ? choicesBlock.replace(/\.$/, ' to "Go Live".')
         : scheduleBlock ? scheduleBlock.replace(/\.$/, ' to "Go Live".') : "";
@@ -2531,8 +2572,8 @@
       return footer;
     }
 
-    // On the phone layout the footer's buttons are also above the step circles, since the
-    // step can be taller than the screen (TWEAK44).
+    // The footer's buttons are also above the step circles, since the step can be taller
+    // than the screen (TWEAK44: the phone layout; TWEAK325: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. every device).
     function buildTopFooter() {
       const footer = buildFooter();
       footer.classList.add("wizard-footer--top");
@@ -2563,13 +2604,13 @@
         document.activeElement.closest(".poll-admin-card") === card;
       const listed = !existing && showsInvitees();
       // Editing an existing poll shows no summary: the banner sits over the step circles, at every width.
-      card.replaceChildren(status, ...(existing ? [] : [buildSummary()]), ...(isPhoneLayout() ? [buildTopFooter()] : []), buildCircles(), buildStepPanel(),
+      card.replaceChildren(status, ...(existing ? [] : [buildSummary()]), buildTopFooter(), buildCircles(), buildStepPanel(),
         ...(existing && reviewNeeded() ? [reviewNote()] : []), buildFooter(), ...(listed ? [inviteesPanel()] : []));
       if (listed && invitees.data === null) loadInvitees();
       if (focusedStep) {
         const target = card.querySelector(".m3-radio:checked:not(:disabled)") ||
           card.querySelector(".wizard-fields .m3-field-input:not(:disabled)") ||
-          card.querySelector(".wizard-panel-actions .wizard-next") || card.querySelector(".wizard-panel-heading");
+          card.querySelector(".wizard-panel-top .wizard-next") || card.querySelector(".wizard-panel-heading"); // TWEAK328
         if (target && target.focus) target.focus();
         // The default title opens selected, so typing replaces it.
         if (wizard.step === 2 && target && target.select && !titleIsSet()) target.select();
@@ -2776,9 +2817,8 @@
       if (current.canArchive) {
         menu.append(menuItem("Archive Poll", "Archive poll: " + current.title, () => deps.onArchive(current)));
       }
-      if (current.canDelete) {
-        menu.append(menuItem("Delete This Poll", "Delete This Poll: " + current.title, () => deps.onDelete(current)));
-      }
+      // TWEAK332: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Always offered; a poll that cannot be deleted says why.
+      menu.append(menuItem("Delete This Poll", "Delete This Poll: " + current.title, () => deps.onDelete(current)));
       return menu;
     }
 
@@ -2870,7 +2910,7 @@
       if (current.canCopyLink) {
         icons.append(iconButton("icon-link", "Copy Link To This Poll: " + current.title, true, () => { copyPollLink(); deps.onCopyLink(current); }));
       }
-      icons.append(iconButton("icon-trash", "Delete This Poll: " + current.title, current.canDelete, () => deps.onDelete(current)));
+      icons.append(iconButton("icon-trash", "Delete This Poll: " + current.title, true, () => deps.onDelete(current))); // TWEAK332: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       const menu = buildActionsMenu();
       const trigger = el("button", "actions-menu-trigger");
       trigger.type = "button";
@@ -3379,9 +3419,27 @@
     // ── editing session ───────────────────────────────────────────────────────
 
     function stopHeartbeat() {
+      window.removeEventListener("pagehide", onPageHide); // TWEAK335
       if (heartbeatTimer !== null) {
         clearInterval(heartbeatTimer);
         heartbeatTimer = null;
+      }
+    }
+
+    // TWEAK335: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A refresh, a closed tab, Back or a typed
+    // address ends the page without Cancel or Save: release the edit session as the page goes, with keepalive so the
+    // browser still sends it, or the poll stays locked until the stale-session sweep. A failure leaves it to the sweep.
+    function onPageHide() {
+      if (!session || sessionLost) return;
+      try {
+        void fetch(pollUrl("/edit-session"), {
+          method: "DELETE",
+          keepalive: true,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ clientGuid: session.clientGuid })
+        }).catch(() => {});
+      } catch {
+        // The stale-session sweep releases it within a bounded time.
       }
     }
 
@@ -3403,6 +3461,7 @@
 
     function startHeartbeat() {
       stopHeartbeat();
+      window.addEventListener("pagehide", onPageHide); // TWEAK335: held from the session's start to its end
       heartbeatTimer = setInterval(sendHeartbeat, HEARTBEAT_INTERVAL_MS);
     }
 
