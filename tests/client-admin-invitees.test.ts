@@ -120,15 +120,17 @@ describe("where the panel shows", () => {
     expect(labels).not.toContain("Accepted Count");
   });
 
-  it("sits below the wizard of a saved Invitation Only poll, and not of another one", async () => {
+  it("sits below the wizard's step panel of a saved Invitation Only poll, above its one button row", async () => {
     await polls(ctx).insertOne(invitationPoll({ pollState: "INITIALIZED", title: "Saved invite" }));
     const p = await open();
     p.document.querySelector<HTMLElement>(".wizard-summary-link")!.click();
     await p.settle();
     const wizard = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
     expect(wizard).not.toBeNull();
-    expect(wizard.lastElementChild!.classList.contains("card-invitees-panel")).toBe(true);
-    expect(wizard.querySelector(".wizard-footer:not(.wizard-footer--top)")!.nextElementSibling).toBe(wizard.lastElementChild); // TWEAK325: the lower row
+    expect(wizard.querySelectorAll(".wizard-footer").length).toBe(1);
+    expect(wizard.lastElementChild!.classList.contains("wizard-footer")).toBe(true);
+    expect(wizard.lastElementChild!.previousElementSibling!.classList.contains("card-invitees-panel")).toBe(true);
+    expect(wizard.querySelector(".card-invitees-panel")!.previousElementSibling!.classList.contains("wizard-panel")).toBe(true);
   });
 });
 

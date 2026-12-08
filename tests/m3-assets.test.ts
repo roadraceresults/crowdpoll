@@ -36,6 +36,7 @@ const LAYER_ORDER = [
   "single-column-m3.css",
   "tab-bar-scroll-arrows-m3.css",
   "snackbar-m3.css",
+  "card-dialog-m3.css",
   "legal-m3.css",
   "footer-m3.css",
   "line-graph-m3.css",
@@ -120,14 +121,14 @@ const PAGES: Record<string, PageAssets> = {
   },
   "admin.html": {
     sheets: ["styles.css", "tabs.css", "pollCard.css", "admin.css", "site.css"],
-    scripts: ["app.js", "pageTabBar.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "notesEditor.js", "deviceEvidence.js", "sharePoll.js", "discardDialog.js", "adminCard.js", "adminList.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
-    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "tabs-modal-m3.css", "discard-dialog-m3.css", "admin-card-m3.css", "admin-search-m3.css", "single-column-m3.css", "tab-bar-scroll-arrows-m3.css", "snackbar-m3.css", "footer-m3.css", "phone-m3.css", "phone-admin-m3.css"]
+    scripts: ["app.js", "pageTabBar.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "notesEditor.js", "deviceEvidence.js", "sharePoll.js", "discardDialog.js", "cardDialog.js", "adminCard.js", "adminList.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
+    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "tabs-modal-m3.css", "discard-dialog-m3.css", "admin-card-m3.css", "admin-search-m3.css", "single-column-m3.css", "tab-bar-scroll-arrows-m3.css", "snackbar-m3.css", "card-dialog-m3.css", "footer-m3.css", "phone-m3.css", "phone-admin-m3.css"]
   },
   // TWEAK200: the regular users' copy of admin.html, with its own copies of its scripts and sheets.
   "manage.html": {
     sheets: ["styles.css", "tabs.css", "pollCard.css", "manage.css", "site.css"],
-    scripts: ["app.js", "pageTabBar.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "notesEditor.js", "deviceEvidence.js", "sharePoll.js", "discardDialog.js", "manageCard.js", "manageList.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
-    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "tabs-modal-m3.css", "discard-dialog-m3.css", "manage-card-m3.css", "manage-search-m3.css", "single-column-m3.css", "tab-bar-scroll-arrows-m3.css", "snackbar-m3.css", "footer-m3.css", "phone-m3.css", "phone-manage-m3.css"]
+    scripts: ["app.js", "pageTabBar.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "notesEditor.js", "deviceEvidence.js", "sharePoll.js", "discardDialog.js", "cardDialog.js", "manageCard.js", "manageList.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
+    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "tabs-modal-m3.css", "discard-dialog-m3.css", "manage-card-m3.css", "manage-search-m3.css", "single-column-m3.css", "tab-bar-scroll-arrows-m3.css", "snackbar-m3.css", "card-dialog-m3.css", "footer-m3.css", "phone-m3.css", "phone-manage-m3.css"]
   }
 };
 

@@ -1291,6 +1291,51 @@ result) and one `openPid`, both in memory:
   and shadow at `min(840px, 100%)`, with a hairline between results. Section 7 of `admin-search-m3.css` styles the
   rows, stripes every second result and tints the open one, row and panel; the card in the panel keeps its 420 px.
 
+#### The phone card dialog
+
+At `(max-width: 640px)` (and only when `cardDialog.js` is on the page) `openResult` hands the card to
+`window.CardDialog` instead of the row's panel; the row keeps `admin-result--open` and carries
+`aria-haspopup="dialog"`. Both lists (`adminList.js`, `manageList.js`) do the same.
+
+- **Built by hand, not `<dialog>`.** `showModal()` would make the header inert, and the header must stay usable. The
+  scrim and the dialog are appended to `body` (after the Tab Bar) at `z-index: 40`, under the header's 41;
+  `card-dialog-m3.css` sets `top: var(--fixed-chrome-height-header)` and
+  `height: min(var(--card-dialog-grown), calc(100dvh - header))`. A `ResizeObserver` on the card writes its tallest
+  height since this open to `--card-dialog-grown`, so the dialog grows with a taller step and never shrinks.
+- **The page behind.** Every branch of `body` that does not hold the header, the dialog, the snackbar or a
+  confirmation (`.modal-backdrop`) is made `inert`, and `html.card-dialog-open` stops the page scrolling.
+- **History.** Opening pushes one entry with `cardDialogPid` at the same address; a close by code pops it with
+  `history.back()` and ignores that `popstate`. A card shown in place of another reuses the entry.
+- **Dismissals.** A scrim tap, Escape (not taken by a menu or a confirmation) and Back call the list's
+  `dismissOpenCard`: an open actions menu closes alone, an editing card runs its own `requestCancel()` (asking
+  "Discard changes?" when dirty), and a read-only card closes. A refused Back pushes the entry again.
+- **Closing on success.** Save, Go Live and Cancel end in the card's `deps.refresh`, which the lists implement as
+  `finishCard`: when the dialog shows that poll it closes, reloads the list, scrolls and focuses the row and puts the
+  server's message in the snackbar (`AdminCard.snackbar`); otherwise it is the old `loadList(options)`. Delete,
+  Duplicate (the copy's row is scrolled into view when listed) and archiving from the menu close it too; the state
+  buttons and Re-attempt screening only reload. A refresh that drops the open read-only poll closes it, as before.
+- **Crossing 640 px.** The query's `change` moves the open card's element between the dialog and its panel, so its
+  face, step and unsaved edits are kept; `rowToTop`, `makeRoomFor` and the row scrolling are skipped while it is in
+  the dialog, and a fresh list of one poll is not opened by itself on a phone.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Closed
+    Closed --> Open: row tap / Create new poll / ?PID= link (phone)
+    Open --> Open: card grows (grown = max)
+    Open --> Asking: scrim / Escape / Back
+    Asking --> Open: menu closed, or "Keep editing" (Back re-pushes the entry)
+    Asking --> Closed: read-only card, unchanged edit, or "Discard"
+    Open --> Closed: Save / Go Live / Cancel (finishCard), Delete, Duplicate, archive
+    Open --> Panel: width above 640px
+    Panel --> Open: width back under 640px
+```
+
+The editor's Step tabs are `is-current`, `is-complete` or `is-incomplete`; `stepComplete(n)` decides from the same
+checks Go Live uses (`titleIsSet`, `choicesProblem`, `duplicateMessage`, `scheduleProblem`), so a step is ticked
+whether or not it was visited. The edit face has one `.wizard-footer`, last in the card; in the dialog it is
+`position: sticky; bottom: 0`.
+
 `polls.choices_in_entered_order` (migration `023-choices-in-entered-order`, `boolean not null default false`) is
 the wizard's "Display Choices in the order above". It is written by the admin update routes like any other field
 (not held in `pending_update`), carried by `projectPoll` as `choicesInEnteredOrder` and by `deltaClient.js` to the

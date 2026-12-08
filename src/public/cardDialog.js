@@ -1,0 +1,158 @@
+/* A poll card shown over the page below the site header, on phones.
+   Pattern: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
+   inert: https://developer.mozilla.org/docs/Web/HTML/Global_attributes/inert */
+(function () {
+  "use strict";
+
+  const STAYS_ACTIVE = "#site-header, .card-dialog-scrim, .card-dialog, .m3-snackbar, .modal-backdrop";
+  const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  const HISTORY_KEY = "cardDialogPid";
+
+  let shown = null;
+  let ignoreNextPopstate = false;
+  let escapeMetConfirmation = false;
+
+  function historyStateWithout() {
+    const rest = Object.assign({}, history.state);
+    delete rest[HISTORY_KEY];
+    return rest;
+  }
+
+  function pushHistoryEntry(dialog) {
+    history.pushState(Object.assign({}, history.state, { [HISTORY_KEY]: dialog.pid }), "");
+    dialog.historyPushed = true;
+  }
+
+  // Everything but the header, the dialog and the page's own pop-ups is made inert. The header sits deep in the page,
+  // so the branches holding it are walked into and only their other children are made inert.
+  function makePageInert(dialog) {
+    const kept = Array.from(document.querySelectorAll(STAYS_ACTIVE));
+    (function walk(parent) {
+      for (const child of Array.from(parent.children)) {
+        if (kept.includes(child) || child.inert || child.hasAttribute("inert")) continue;
+        if (kept.some((element) => child.contains(element))) {
+          walk(child);
+          continue;
+        }
+        child.inert = true;
+        child.setAttribute("inert", "");
+        dialog.inerted.push(child);
+      }
+    })(document.body);
+  }
+
+  function restorePage(dialog) {
+    for (const child of dialog.inerted) {
+      child.inert = false;
+      child.removeAttribute("inert");
+    }
+    dialog.inerted = [];
+  }
+
+  function growToCard(dialog) {
+    const height = dialog.element.offsetHeight;
+    if (height <= dialog.grown) return;
+    dialog.grown = height;
+    dialog.box.style.setProperty("--card-dialog-grown", height + "px");
+  }
+
+  function focusFirstControl(element) {
+    const target = element.querySelector(FOCUSABLE);
+    if (target) target.focus({ preventScroll: true });
+  }
+
+  async function dismiss(reason) {
+    const dialog = shown;
+    if (!dialog) return;
+    await dialog.onDismiss(reason);
+    if (reason === "back" && shown === dialog && !dialog.historyPushed) pushHistoryEntry(dialog);
+  }
+
+  // A card shown in place of another keeps the history entry already pushed for the dialog.
+  function open(element, { pid, labelledBy, label, returnFocus, onDismiss }) {
+    const previous = shown;
+    if (previous) takeDown(previous);
+    const scrim = document.createElement("div");
+    scrim.className = "card-dialog-scrim";
+    const box = document.createElement("div");
+    box.className = "card-dialog";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    if (labelledBy) box.setAttribute("aria-labelledby", labelledBy);
+    // The name when the card shows no title (an existing poll's editor, an untitled poll).
+    if (label) box.setAttribute("aria-label", label);
+    box.appendChild(element);
+    const dialog = {
+      element, box, scrim, pid: pid ?? null, returnFocus: returnFocus || null, onDismiss,
+      grown: 0, inerted: [], historyPushed: false, observer: null
+    };
+    scrim.addEventListener("click", () => { void dismiss("scrim"); });
+    document.body.append(scrim, box);
+    shown = dialog;
+    makePageInert(dialog);
+    document.documentElement.classList.add("card-dialog-open");
+    if (typeof ResizeObserver === "function") {
+      dialog.observer = new ResizeObserver(() => growToCard(dialog));
+      dialog.observer.observe(element);
+    }
+    growToCard(dialog);
+    if (previous && previous.historyPushed) {
+      history.replaceState(Object.assign({}, history.state, { [HISTORY_KEY]: dialog.pid }), "");
+      dialog.historyPushed = true;
+    } else {
+      pushHistoryEntry(dialog);
+    }
+    focusFirstControl(element);
+  }
+
+  function takeDown(dialog) {
+    shown = null;
+    if (dialog.observer) dialog.observer.disconnect();
+    dialog.scrim.remove();
+    dialog.box.remove();
+    restorePage(dialog);
+    document.documentElement.classList.remove("card-dialog-open");
+  }
+
+  function close() {
+    const dialog = shown;
+    if (!dialog) return;
+    takeDown(dialog);
+    if (dialog.historyPushed) {
+      dialog.historyPushed = false;
+      ignoreNextPopstate = true;
+      history.back();
+    }
+    if (dialog.returnFocus && dialog.returnFocus.isConnected) dialog.returnFocus.focus({ preventScroll: true });
+  }
+
+  window.addEventListener("popstate", () => {
+    if (ignoreNextPopstate) {
+      ignoreNextPopstate = false;
+      return;
+    }
+    if (!shown) return;
+    shown.historyPushed = false;
+    void dismiss("back");
+  });
+
+  // A confirmation closes itself on Escape before this key reaches the window, so whether one was open is noted first.
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") escapeMetConfirmation = Boolean(document.querySelector(".modal-backdrop"));
+  }, true);
+
+  window.addEventListener("keydown", (event) => {
+    if (!shown || event.key !== "Escape" || event.defaultPrevented || escapeMetConfirmation) return;
+    event.preventDefault();
+    void dismiss("escape");
+  });
+
+  if (history.state && history.state[HISTORY_KEY] !== undefined) history.replaceState(historyStateWithout(), "");
+
+  window.CardDialog = {
+    open,
+    close,
+    isOpen: () => shown !== null,
+    shows: (element) => shown !== null && shown.element === element
+  };
+})();

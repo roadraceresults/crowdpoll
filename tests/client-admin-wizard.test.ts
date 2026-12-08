@@ -195,7 +195,7 @@ describe("leaving the page while editing (TWEAK335)", () => {
 });
 
 describe("a new poll's wizard", () => {
-  it("opens at Step 1 from Create New Poll, public by default, with the other steps not yet visited", async () => {
+  it("opens at Step 1 from Create New Poll, public by default, with Title, Choices and When not complete yet", async () => {
     const p = await open();
     const card = await createPoll(p);
     expect(card).toBeTruthy();
@@ -203,7 +203,7 @@ describe("a new poll's wizard", () => {
     expect(card.querySelector<HTMLInputElement>('input[name^="who-"]:checked')!.value).toBe("public");
     const steps = circles(card);
     expect(steps.map((s) => s.className.replace("wizard-step ", ""))).toEqual([
-      "is-current", "is-unvisited", "is-unvisited", "is-unvisited", "is-unvisited", "is-unvisited"
+      "is-current", "is-incomplete", "is-incomplete", "is-complete", "is-complete", "is-complete"
     ]);
     // TWEAK331: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Unvisited circles open their step too.
     expect(steps.some((s) => s.querySelector("button")!.disabled)).toBe(false);
@@ -252,7 +252,7 @@ describe("a new poll's wizard", () => {
     await p.settle();
     expect(heading(wizardCard(p))).toBe("Step 5 · How to vote");
     expect(circles(wizardCard(p)).map((s) => s.className.replace("wizard-step ", ""))).toEqual([
-      "is-visited", "is-unvisited", "is-unvisited", "is-unvisited", "is-current", "is-unvisited"
+      "is-complete", "is-incomplete", "is-incomplete", "is-complete", "is-current", "is-complete"
     ]);
     (circles(wizardCard(p))[2]!.querySelector("button") as HTMLButtonElement).click();
     await p.settle();
@@ -265,7 +265,7 @@ describe("a new poll's wizard", () => {
     await next(p);
     card = wizardCard(p);
     expect(heading(card)).toBe("Step 2 · Title and Notes");
-    expect(circles(card)[0]!.classList.contains("is-visited")).toBe(true);
+    expect(circles(card)[0]!.classList.contains("is-complete")).toBe(true);
     for (let i = 0; i < 4; i++) await next(p);
     card = wizardCard(p);
     expect(heading(card)).toBe("Step 6 · When to vote");
@@ -329,35 +329,20 @@ describe("a new poll's wizard", () => {
     expect(nexts().map((b) => b.disabled)).toEqual([true]);
   });
 
-  it("repeats the footer's buttons above the step circles on the phone layout, kept in step with the lower ones", async () => {
-    phoneLayout = true;
-    const p = await open();
-    await createPoll(p);
-    const footers = () => Array.from(wizardCard(p).querySelectorAll<HTMLElement>(".wizard-footer"));
-    const texts = (footer: HTMLElement) => Array.from(footer.querySelectorAll("button")).map((b) => b.textContent);
-    expect(footers().map((f) => f.className)).toEqual(["wizard-footer wizard-footer--top", "wizard-footer"]);
-    expect(footers()[0]!.previousElementSibling!.classList.contains("wizard-summary")).toBe(true);
-    expect(footers()[0]!.nextElementSibling!.classList.contains("wizard-steps")).toBe(true);
-    expect(texts(footers()[0]!)).toEqual(texts(footers()[1]!));
-    await next(p);
-    await next(p);
-    type(p, choicesBox(p), "Taco Town\ntaco  town ");
-    expect(footers().map((f) => f.className)).toEqual(["wizard-footer wizard-footer--top", "wizard-footer"]);
-    for (const footer of footers()) {
-      const save = Array.from(footer.querySelectorAll("button")).find((b) => b.textContent === "Save")!;
-      expect(save.getAttribute("aria-disabled")).toBe("true");
+  it("has one button row, last in the card, on the phone layout and on wider screens", async () => {
+    for (const phone of [true, false]) {
+      phoneLayout = phone;
+      const p = await open();
+      await createPoll(p);
+      const card = wizardCard(p);
+      const footers = card.querySelectorAll(".wizard-footer");
+      expect(footers.length).toBe(1);
+      expect(card.lastElementChild).toBe(footers[0]);
+      expect(card.querySelector(".wizard-footer--top")).toBeNull();
+      expect(Array.from(card.children).map((c) => c.classList[0])).toEqual([
+        "card-status-line", "wizard-summary", "wizard-steps", "wizard-panel", "wizard-footer"
+      ]);
     }
-  });
-
-  // TWEAK325: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-  it("repeats the footer's buttons above the step circles on wider screens too, as on the phone layout (TWEAK325)", async () => {
-    const p = await open();
-    await createPoll(p);
-    const footers = Array.from(wizardCard(p).querySelectorAll<HTMLElement>(".wizard-footer"));
-    expect(footers.map((f) => f.className)).toEqual(["wizard-footer wizard-footer--top", "wizard-footer"]);
-    expect(footers[0]!.nextElementSibling!.classList.contains("wizard-steps")).toBe(true);
-    expect(Array.from(footers[0]!.querySelectorAll("button")).map((b) => b.textContent))
-      .toEqual(Array.from(footers[1]!.querySelectorAll("button")).map((b) => b.textContent));
   });
 
   // TWEAK287: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
@@ -434,7 +419,7 @@ describe("a new poll's wizard", () => {
     const reopened = wizardCard(p);
     expect(heading(reopened)).toBe("Step 3 · Choices");
     expect(circles(reopened).slice(0, 4).map((s) => s.className.replace("wizard-step ", ""))).toEqual([
-      "is-visited", "is-visited", "is-current", "is-visited"
+      "is-complete", "is-complete", "is-current", "is-complete"
     ]);
   });
 
@@ -453,7 +438,7 @@ describe("a new poll's wizard", () => {
       link(cardWith(p, "Bake sale"), "Cakes, Cookies").click();
       await p.settle(50);
       expect(circles(wizardCard(p)).slice(0, 3).map((s) => s.className.replace("wizard-step ", ""))).toEqual([
-        "is-visited", "is-visited", "is-current"
+        "is-complete", "is-complete", "is-current"
       ]);
     });
   }
@@ -1146,6 +1131,33 @@ describe("the color picker's keyboard, roles and look", () => {
   });
 });
 
+// TWEAK02: See specs/20261207-140613-POLL-CARD-MODAL for details.
+describe("the Settings Summary of a poll still being set up", () => {
+  const lineText = (card: HTMLElement, name: string) => card.querySelector(".wizard-summary-" + name)?.textContent ?? null;
+
+  it("says how and when to vote in the editor before Steps 5 and 6 are answered", async () => {
+    const p = await open();
+    await createPoll(p);
+    expect(lineText(wizardCard(p), "how")).toBe("Each voter selects one choice, and can change their vote.");
+    expect(lineText(wizardCard(p), "when")).toBe('Voting starts after "Go Live" and continues until you "End voting".');
+  });
+
+  it("shows every setting on the read-only face after a Save at Step 3, and again after a reload", async () => {
+    const p = await open();
+    await createPoll(p);
+    await answerFirstSteps(p, "Half set up");
+    footerButton(wizardCard(p), "Save").click();
+    await p.settle(200);
+    for (const page of [p, await open()]) {
+      const card = cardWith(page, "Half set up");
+      expect(card.classList.contains("poll-admin-card--new")).toBe(false);
+      expect(lineText(card, "choices")).toBe("Voters choose from Cakes, Cookies.");
+      expect(lineText(card, "how")).toBe("Each voter selects one choice, and can change their vote.");
+      expect(lineText(card, "when")).toBe('Voting starts after "Go Live" and continues until you "End voting".');
+    }
+  });
+});
+
 describe("the Settings Summary's line for colors", () => {
   const colorsLine = (card: HTMLElement) => card.querySelector<HTMLElement>(".wizard-summary-colors");
   const swatchesIn = (line: HTMLElement) => Array.from(line.querySelectorAll<HTMLElement>(".wizard-summary-swatch"));
@@ -1532,7 +1544,7 @@ describe("an existing poll in the wizard", () => {
     let card = wizardCard(p);
     expect(heading(card)).toBe("Step 2 · Title and Notes");
     expect(circles(card).map((s) => s.className.replace("wizard-step ", ""))).toEqual([
-      "is-visited", "is-current", "is-visited", "is-visited", "is-visited", "is-visited"
+      "is-complete", "is-current", "is-complete", "is-complete", "is-complete", "is-complete"
     ]);
     // EDITING-POLL-AVAILABLE C5: on an ever-voted poll only a title, subtitle or
     // choice change goes to review, so the note waits for one.
@@ -2962,5 +2974,80 @@ describe("the summary's Notes line (TWEAK214)", () => {
     expect(line.querySelector("br")).toBeNull();
     expect(line.textContent).toBe("Notes: First line Second line");
     expect(line.querySelector(".wizard-summary-link")!.textContent).toBe("Voting Notes");
+  });
+});
+
+describe("Step tabs: complete or not, all clickable, at every width", () => {
+  const CHOICES = [{ id: "c1", label: "Red", position: 0 }, { id: "c2", label: "Blue", position: 1 }];
+  const classes = (card: HTMLElement) => circles(card).map((s) => s.className.replace("wizard-step ", ""));
+  const labels = (card: HTMLElement) => circles(card).map((s) => s.querySelector("button")!.getAttribute("aria-label"));
+
+  async function editAt(title: string, linkText = title) {
+    const p = await open();
+    link(cardWith(p, title), linkText).click();
+    await p.settle(50);
+    return p;
+  }
+
+  it("ticks every step of a ready poll but the current one, without their being visited, and names each state", async () => {
+    await seed(makePoll({ title: "Ready poll", pollState: "INITIALIZED", choices: CHOICES }));
+    const p = await editAt("Ready poll");
+    const card = wizardCard(p);
+    expect(heading(card)).toBe("Step 2 · Title and Notes");
+    expect(classes(card)).toEqual(["is-complete", "is-current", "is-complete", "is-complete", "is-complete", "is-complete"]);
+    expect(circles(card).map((s) => s.querySelector(".wizard-step-circle")!.textContent)).toEqual(["✓", "2", "✓", "✓", "✓", "✓"]);
+    expect(labels(card)[0]).toBe("Step 1, Who can vote (complete)");
+    expect(labels(card)[1]).toBe("Step 2, Title and Notes (current)");
+    expect(circles(card)[1]!.querySelector("button")!.getAttribute("aria-current")).toBe("step");
+    expect(circles(card).some((s) => s.querySelector("button")!.disabled)).toBe(false);
+  });
+
+  it("takes the tick from Title once a cleared title is left, and from Choices for too few or a repeated choice", async () => {
+    await seed(makePoll({ title: "Ready poll", pollState: "INITIALIZED", choices: CHOICES }));
+    const p = await editAt("Ready poll");
+    type(p, titleField(p), "");
+    (circles(wizardCard(p))[4]!.querySelector("button") as HTMLButtonElement).click();
+    await p.settle();
+    expect(classes(wizardCard(p))[1]).toBe("is-incomplete");
+    expect(labels(wizardCard(p))[1]).toBe("Step 2, Title and Notes (not complete)");
+
+    (circles(wizardCard(p))[2]!.querySelector("button") as HTMLButtonElement).click();
+    await p.settle();
+    type(p, choicesBox(p), "Red");
+    blur(p, choicesBox(p));
+    (circles(wizardCard(p))[3]!.querySelector("button") as HTMLButtonElement).click();
+    await p.settle();
+    expect(classes(wizardCard(p))[2]).toBe("is-incomplete");
+
+    (circles(wizardCard(p))[2]!.querySelector("button") as HTMLButtonElement).click();
+    await p.settle();
+    type(p, choicesBox(p), "Red\nGreen\nred");
+    (circles(wizardCard(p))[0]!.querySelector("button") as HTMLButtonElement).click();
+    await p.settle();
+    // A repeated choice keeps the editor on Step 3 (it cannot be left), and the circle names it not complete.
+    const card = wizardCard(p);
+    expect(classes(card)[2] === "is-current" || classes(card)[2] === "is-incomplete").toBe(true);
+  });
+
+  it("takes the tick from When for an end in the past on an unpublished poll, and keeps it for a closed poll's unchanged past end", async () => {
+    const past = new Date(Date.now() - 86_400_000);
+    await seed(
+      makePoll({ title: "Late draft", pollState: "INITIALIZED", choices: CHOICES, endAt: past }),
+      makePoll({ title: "Ended poll", pollState: "CLOSED", choices: CHOICES, startAt: new Date(Date.now() - 2 * 86_400_000), endAt: past })
+    );
+    let p = await editAt("Late draft");
+    expect(classes(wizardCard(p))[5]).toBe("is-incomplete");
+    p = await editAt("Ended poll");
+    expect(classes(wizardCard(p))[5]).toBe("is-complete");
+  });
+
+  it("goes to any step from its circle", async () => {
+    await seed(makePoll({ title: "Ready poll", pollState: "INITIALIZED", choices: CHOICES }));
+    const p = await editAt("Ready poll");
+    for (const [i, name] of [[5, "Step 6"], [0, "Step 1"], [3, "Step 4"]] as const) {
+      (circles(wizardCard(p))[i]!.querySelector("button") as HTMLButtonElement).click();
+      await p.settle();
+      expect(heading(wizardCard(p))).toContain(name);
+    }
   });
 });
