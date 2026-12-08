@@ -63,7 +63,7 @@ describe("the Create Account page (C14, C15)", () => {
     expect(entryError(page)).toBe("That code is not correct. Check the email and try again.");
     await page.type("#email", "other@example.com");
     expect(page.codeInput()).toBeNull();
-    expect(page.actionButton().textContent).toBe("Create Account");
+    expect(page.actionButton().textContent).toBe("Create account");
     expect(page.status()).toBe("");
   });
 });

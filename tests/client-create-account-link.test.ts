@@ -72,7 +72,7 @@ describe("the Create Account card opened from the emailed link", () => {
     expect(page.document.body.textContent).toContain("Create your account as j•••@gmail.com.");
     expect(page.document.getElementById("email")).toBeNull();
     const button = actionButton(page);
-    expect(button.textContent).toBe("Create Account");
+    expect(button.textContent).toBe("Create account"); // TWEAK296
     expect(button.disabled).toBe(true);
     tickTerms(page);
     expect(button.disabled).toBe(false);

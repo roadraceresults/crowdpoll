@@ -85,7 +85,7 @@ describe("editing the address (C10)", () => {
     await page.type("#email", "someone-else@example.com");
     expect(page.codeInput()).toBeNull();
     expect(hint(page).hidden).toBe(false);
-    expect(page.actionButton().textContent).toBe("Send Log in email");
+    expect(page.actionButton().textContent).toBe("Send log in email");
     expect(page.status()).toBe("");
     // TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The slot is the full-width button again.
     expect(page.document.querySelector(".login-send")?.classList.contains("has-code")).toBe(false);
@@ -157,7 +157,7 @@ describe("restoring the card after a reload (C13)", () => {
     page = await openCodePage(ctx, "login");
     expect(page.gates).toEqual(["login"]);
     expect(page.codeInput()).toBeNull();
-    expect(page.actionButton().textContent).toBe("Send Log in email");
+    expect(page.actionButton().textContent).toBe("Send log in email");
   });
 
   it("asks for the human check when Send again from a restored card is refused for want of a pass", async () => {
@@ -182,7 +182,7 @@ describe("the Create Account step (C12)", () => {
     expect(page.document.getElementById("login-form")!.hidden).toBe(true);
     const terms = page.document.querySelector(".code-entry-step-box #terms") as HTMLInputElement;
     const create = page.document.querySelector(".code-entry-step-action button") as HTMLButtonElement;
-    expect(create.textContent).toBe("Create Account");
+    expect(create.textContent).toBe("Create account");
     expect(create.disabled).toBe(true);
     terms.click();
     expect(create.disabled).toBe(false);

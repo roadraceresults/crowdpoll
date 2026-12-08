@@ -219,7 +219,7 @@ describe("a removal refused because the poll is being edited", () => {
     let sent: string[] | null = null;
     client.submit = async (_pid: string, ids: string[]) => {
       sent = ids;
-      return { ok: false, code: "POLL_EDITING", error: "This poll is momentarily unavailable to cast a vote. Please try again shortly." };
+      return { ok: false, code: "POLL_EDITING", error: "This poll is momentarily unavailable for voting. Please try again shortly." };
     };
     submitBtn(page).click();
     await page.settle(100);

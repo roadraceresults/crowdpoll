@@ -53,7 +53,7 @@
   }
 
   /* LOGIN-VERIFICATION-CODE C7, C8: the action's label, restored from this one constant when the code entry goes. */
-  var SEND_LABEL = "Send Log in email";
+  var SEND_LABEL = "Send log in email"; // TWEAK296: sentence case
   var SEND_AGAIN_LABEL = "Send again";
   var CODE_SENT = "Check your inbox for your code.";
 

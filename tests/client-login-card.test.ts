@@ -79,7 +79,7 @@ describe("native mode", () => {
     // TWEAK05: the action's slot between the field and the hint.
     expect(hint?.previousElementSibling?.classList.contains("login-send")).toBe(true);
     expect(hint?.previousElementSibling?.previousElementSibling?.id).toBe("email");
-    expect(hint?.previousElementSibling?.querySelector(".card-shell-action button")?.textContent).toBe("Send Log in email");
+    expect(hint?.previousElementSibling?.querySelector(".card-shell-action button")?.textContent).toBe("Send log in email");
     expect(page.document.querySelector(".card-shell-actions")).toBeNull();
   });
 
@@ -149,7 +149,7 @@ describe("both mode", () => {
     expect(page.document.querySelector("h1")?.textContent).toBe("Log in");
     expect(page.document.querySelector(".oauth-divider")?.textContent).toBe("OR");
     // TWEAK05: under the Email address field, not in an action row at the foot.
-    expect(page.document.querySelector("#login-form .login-send .card-shell-action button")?.textContent).toBe("Send Log in email");
+    expect(page.document.querySelector("#login-form .login-send .card-shell-action button")?.textContent).toBe("Send log in email");
   });
 });
 

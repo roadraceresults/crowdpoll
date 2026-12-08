@@ -46,7 +46,7 @@ const FACE_NAMES: Record<Face, string> = { front: "Front face", voting: "Voting 
 const VIEWERS: { name: string; viewer: Viewer }[] = [
   { name: "Logged out", viewer: { signedIn: false, mayVote: false, touchOnly: false } },
   { name: "Logged in, no permission to vote", viewer: { signedIn: true, mayVote: false, blockedReason: "You do not have permission to vote.", touchOnly: false } },
-  { name: "Logged in, removed from the poll", viewer: { signedIn: true, mayVote: false, blockedReason: "You have been removed from this poll and cannot vote in it.", touchOnly: false } },
+  { name: "Logged in, removed from the poll", viewer: { signedIn: true, mayVote: false, blockedReason: "You have been removed from this poll and cannot vote.", touchOnly: false } },
   { name: "Logged in, not invited", viewer: { signedIn: true, mayVote: false, blockedReason: "You are not invited to this poll.", touchOnly: false } },
   { name: "May vote, mouse", viewer: { signedIn: true, mayVote: true, touchOnly: false } },
   { name: "May vote, touch only", viewer: { signedIn: true, mayVote: true, touchOnly: true } }

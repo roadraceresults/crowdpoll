@@ -461,7 +461,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
         res.status(404).json({ error: "Not found" });
         return;
       }
-      if (await refusesLineGraphSetting(req, res, poll._id)) return;
       const clientGuid = typeof req.body?.clientGuid === "string" ? req.body.clientGuid : "";
       if (poll.pollState !== "EDITING" || clientGuid === "" || poll.pollEditUpdateClientGUID !== clientGuid) {
         console.log(`[admin] Refused colors for poll ${poll._id}: no edit session held`);
@@ -510,15 +509,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
    * client that actually holds the lock, so a stale tab cannot write over a
    * session someone else now owns (FR-023).
    */
-  /** A line graph setting from anyone but an Administrator is refused before anything is written. */
-  async function refusesLineGraphSetting(req: Request, res: Response, pid: string): Promise<boolean> {
-    if (req.body?.lineGraphEnabled === undefined) return false;
-    const caller = await callerEmail(sessions, req);
-    if (caller && isAdminEmail(caller.email, config)) return false;
-    console.log(`[admin] Refused line graph setting for poll ${pid}: not an Administrator`);
-    res.status(403).json({ error: "Only an Administrator can change the line graph." });
-    return true;
-  }
 
   function resolveEditContext(poll: Poll, clientGuid: string, hasEverVoted: boolean) {
     const holdsLock =
@@ -605,7 +595,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
         res.status(404).json({ error: "Not found" });
         return;
       }
-      if (await refusesLineGraphSetting(req, res, poll._id)) return;
       // One update is reviewed at a time: a further save would have nothing
       // truthful to answer about the first one's fate (FR-005).
       if (poll.pendingUpdate) {
@@ -819,7 +808,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
         res.status(404).json({ error: "Not found" });
         return;
       }
-      if (await refusesLineGraphSetting(req, res, poll._id)) return;
       const hasEverVoted = await hasEverBeenVotedOn(db, poll._id);
       const clientGuid = typeof req.body?.clientGuid === "string" ? req.body.clientGuid : "";
       const decision = resolveEditContext(poll, clientGuid, hasEverVoted);

@@ -20,7 +20,7 @@ describe("npm run voting-instructions", () => {
     expect(unnumbered).toContain("### OPEN · May vote, touch only · Multiple-Choice · Final-Vote · voted for two choices · Voting face · maximized panel (beside the card)");
     expect(unnumbered).toContain("### OPEN · Logged out · any poll, vote, face and place\n\n> **Voting Instructions:** Log in to vote.");
     expect(unnumbered).toContain("### OPEN · Logged in, removed from the poll · any poll, vote, face and place\n\n" +
-      "> **Voting Instructions:** You have been removed from this poll and cannot vote in it.\n");
+      "> **Voting Instructions:** You have been removed from this poll and cannot vote.\n");
   });
 
   it("covers every combination a viewer who may vote can meet on an open poll", () => {
@@ -30,12 +30,12 @@ describe("npm run voting-instructions", () => {
   });
 
   it("writes dates in English and UTC, so the file is the same on every machine", () => {
-    expect(plain).toContain("Voting opened on Dec 1, 2026, 3:00 PM, and closes on Dec 31, 2026, 3:00 PM.");
+    expect(plain).toContain("Voting started Dec 1, 2026, 3:00 PM, and ends Dec 31, 2026, 3:00 PM.");
   });
 
   it("lists every who sentence", () => {
     for (const who of ["This is a Public Poll: anybody may vote in or view this poll.", "This is a Private Poll: only those who have been sent the link may vote in or view this poll.",
-      "This is a Private Poll: only people you invite may vote in or view this poll.", "This is a Private Poll: you have been invited. Only people who have been invited may vote in or view this poll."]) {
+      "This is a Private Poll: only people you invite may vote in or view this poll.", "This is a Private Poll: you have been invited. Only people who have been invited may view this poll or vote."]) {
       expect(plain).toContain(who);
     }
   });

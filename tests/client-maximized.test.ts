@@ -1293,7 +1293,7 @@ describe("the Voting Instructions panel of the maximized card", () => {
       "Select one or more of the 3 choices.",
       'Then click "Cast this vote".',
       "You may select more than one choice.",
-      "You may change your vote any number of times until voting closes."
+      "You may change your vote any number of times until voting ends."
     ];
     expect(panelLines(page!).slice(0, 4)).toEqual(expected);
     await clickIn(page!, card.querySelector(".result-row"));

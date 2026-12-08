@@ -145,7 +145,7 @@ export function createTabsApiRouter(context: AppContext): Router {
     const blocks = new Map<string, string>();
     for (const row of rows) {
       if (banned.has(row.id)) {
-        blocks.set(row.id, "You have been removed from this poll and cannot vote in it.");
+        blocks.set(row.id, "You have been removed from this poll and cannot vote.");
       } else if (
         row.poll_visibility === "Private Poll" &&
         row.poll_sharing_mode === "Invitation Only" &&
