@@ -237,7 +237,7 @@ modification time change; the following real run changes exactly those.
   `ARCHITECTURE.md`, the
   spec documents, `CLAUDE.md`, `requirements/20261209-120539-remove-tracking-comments/`, `.specify/feature.json`,
   `.specify/requirements.json`, `.specify/analyze-findings.json` — everything `git status` shows) as one commit; the working tree must be clean afterwards.
-- [ ] T038 Run `npm run remove-tracking-comments -- --dry-run`, then the real run itself wrapped in a timer
+- [X] T038 Run `npm run remove-tracking-comments -- --dry-run`, then the real run itself wrapped in a timer
   (`Measure-Command { npm run remove-tracking-comments }` in PowerShell, or `time npm run remove-tracking-comments`),
   recording the seconds against SC-006 (under 60); check that the counts match the dry run and review
   `git diff --stat` (about 204 files expected); then review `git diff -U0 -- '*.css' '*.html' '*.ps1' '*.tf'` and confirm every removed line
@@ -246,14 +246,14 @@ modification time change; the following real run changes exactly those.
   `TWEAK185`, and the TWEAK179 test's required HTML comment) on the code that follows each comment, in
   `tests/client-card-foot.test.ts`, `tests/m3-assets.test.ts` and `tests/phone-sheets.test.ts`; check that they give
   the same result before and after a trial sweep (research R12), and commit them before the sweep.
-- [ ] T039 Run `npx tsc --noEmit` and `npm test`; the number of tests passed must equal the T001 baseline (SC-002,
+- [X] T039 Run `npx tsc --noEmit` and `npm test`; the number of tests passed must equal the T001 baseline (SC-002,
   FR-024). If a suite fails, fix the cause in the script (and its test), revert the sweep with `git checkout -- .`,
   and redo T038.
-- [ ] T040 Run `npm run remove-tracking-comments` again (expect `No tracking comments in … files.`, SC-004) and
+- [X] T040 Run `npm run remove-tracking-comments` again (expect `No tracking comments in … files.`, SC-004) and
   `git grep -nE "TWEAK ?[0-9]|FR-[0-9]{3}" -- src tests devScripts devScripts.example infra`; every hit must be a
   string, a regular expression, or inside an excluded path (SC-001).
-- [ ] T041 Commit the sweep alone (FR-022), with a message naming the command.
-- [ ] T042 Create `.git-blame-ignore-revs` holding a `#` line naming the sweep and the full hash of the T041
+- [X] T041 Commit the sweep alone (FR-022), with a message naming the command.
+- [X] T042 Create `.git-blame-ignore-revs` holding a `#` line naming the sweep and the full hash of the T041
   commit; commit it; run `git config blame.ignoreRevsFile .git-blame-ignore-revs` and check that
   `git blame src/auth/auth.ts` names no sweep commit (FR-023, spec US4 scenario 2; completes US4).
 
@@ -261,7 +261,7 @@ modification time change; the following real run changes exactly those.
 
 ## Phase 8: Polish
 
-- [ ] T043 Walk `specs/20261209-120539-REMOVE-TRACKING-COMMENTS/quickstart.md` steps 1–6 and correct anything that
+- [X] T043 Walk `specs/20261209-120539-REMOVE-TRACKING-COMMENTS/quickstart.md` steps 1–6 and correct anything that
   differs from what the command really prints, in `quickstart.md` and `contracts/cli.md`.
 
 ---
