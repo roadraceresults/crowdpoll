@@ -233,7 +233,7 @@ modification time change; the following real run changes exactly those.
   and in its style (constitution *Documentation Deliverables*): what the script processes and excludes (research R10),
   how comments are found per language (R1–R5) and grouped into comment runs (R6), the two passes and the code check
   (R9), and the sweep commit with `.git-blame-ignore-revs` (R11); no reference to the spec or requirements documents.
-- [ ] T037 Commit T002–T036 and T044 (the script, its test, `package.json`, `.gitignore`, the constitution, `README.md`,
+- [X] T037 Commit T002–T036 and T044 (the script, its test, `package.json`, `.gitignore`, the constitution, `README.md`,
   `ARCHITECTURE.md`, the
   spec documents, `CLAUDE.md`, `requirements/20261209-120539-remove-tracking-comments/`, `.specify/feature.json`,
   `.specify/requirements.json`, `.specify/analyze-findings.json` — everything `git status` shows) as one commit; the working tree must be clean afterwards.
