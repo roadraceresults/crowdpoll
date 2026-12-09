@@ -30,6 +30,7 @@ devScripts/*
 !devScripts/generateVotingInstructions.ts
 !devScripts/VOTING-INSTRUCTIONS.md
 !devScripts/COLOR-CONTRAST.md
+!devScripts/CROWDPOLL-BRANDMARKS-INSTRUCTIONS.md
 !devScripts/MIGRATIONS-HOWTO.md
 !devScripts/CLOUDFLARE-TUNNEL-HOWTO.md
 !devScripts/load/

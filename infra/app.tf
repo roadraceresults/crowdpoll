@@ -76,7 +76,7 @@ locals {
     ENV_PAGE_LOADS_PER_MINUTE                       = "120"
     ENV_FCAPTCHA_ENABLED                            = "1"
     ENV_FCAPTCHA_SITE_KEY                           = "crowdpoll"
-    ENV_DEVICE_EVENTS_ENABLED                       = "false"
+    ENV_DEVICE_EVENTS_ENABLED                       = "true"
   }
 
   # Read only at run time: the build (publish-assets) runs loadConfig without the RUN_TIME secrets they depend on.

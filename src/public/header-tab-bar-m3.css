@@ -235,6 +235,14 @@
   color:var(--header-link);
 }
 .header-nav-icon{ width:24px; height:24px; flex:0 0 auto; margin-right:8px; }
+/* TWEAK58: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The CreatePoll mark, half the wordmark's 36.5px (site.css). */
+.header-nav-wordmark{ display:block; flex:0 0 auto; width:auto; height:18.25px; }
+/* TWEAK68: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The tab bar's Create Poll link is for phones of 480px or less only (phone-m3.css). */
+.tab-create-poll{ display:none; }
+/* TWEAK63: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A --crowdpoll-red underline 2px below the mark, so it reads as a link; below its own height,
+   on every screen. */
+.header-nav-wordmark{ box-sizing:content-box; padding-bottom:4px; background:linear-gradient(var(--crowdpoll-red) 0 0) left bottom / 88.35% 2px no-repeat; }
+/* TWEAK64: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Under the words only, not the TM: Poll ends at 1125.2 of the mark's 1273.6 units (88.35%). */
 .header-nav-link.is-inert{
   opacity:1;
   color:color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
@@ -334,6 +342,10 @@
 /* ---------- 8. Logo and wordmark: dark scheme inks; the wordmark has no ground ---------- */
 .brand svg [fill="#EC0606" i]{ fill:var(--crowdpoll-red); }
 .brand svg [fill="#006120" i]{ fill:var(--crowdpoll-green); }
+/* TWEAK58: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The CreatePoll mark in the wordmark's inks. */
+.header-nav-wordmark [fill="#EC0606" i]{ fill:var(--crowdpoll-red); }
+.header-nav-wordmark [fill="#006120" i]{ fill:var(--crowdpoll-green); }
+:root[data-theme="dark"] .header-nav-wordmark [fill="#000000" i]{ fill:var(--md-sys-color-on-surface); } /* TWEAK59: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Its TM, as the wordmark's. */
 :root[data-theme="dark"] .brand svg [fill="#000000" i]{ fill:var(--md-sys-color-on-surface); }
 :root[data-theme="dark"] .brand svg [stroke="#000000" i]{ stroke:var(--md-sys-color-on-surface); }
 :root[data-theme="dark"] .brand-logo [fill="#FFFFFF" i]{ fill:transparent; }

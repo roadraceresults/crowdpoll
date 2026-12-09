@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261206-110940-LOGIN-VERIFICATION-CODE` |
 | Tweak file created | 2026-12-08 08:56 |
-| Last updated | 2026-12-08 18:38 |
+| Last updated | 2026-12-08 21:48 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -2328,25 +2328,491 @@ of the Choice preview field:
   Tests written, not run (Run Tests not ticked).  
 - `tasks.md`: T088.  
 
-## TWEAK56 <short title here>  
+## TWEAK56 Device Events Switched Off In Production  
+[x] Ready for Implementation  
+[-] Resolved (manually)  
+[ ] Run Tests  
+
+The app has been deployed and 
+a couple testers are currently reviewing it.  
+
+I noticed that the "device-events" table is not getting new records.  
+
+Is there a flag that turns this on?  
+
+### RECOMMENDATION
+
+2026-12-08 19:29  
+
+- Yes: `ENV_DEVICE_EVENTS_ENABLED`.  
+  `false`, the default, records nothing; `true` records a device fingerprint at each login and vote, once the current Terms are accepted (`.claude/rules/environment.md`).  
+- Production sets it off: `infra/app.tf` has `ENV_DEVICE_EVENTS_ENABLED = "false"` in the web service's settings.  
+- The other half is ready: `ENV_DEVICE_EVENTS_KEY` comes from `device_events_key` in `infra/secrets.auto.tfvars`, which holds a 64-character key (32 needed).  
+  `privacy.html` already describes the device evidence (`#device-evidence`).  
+- It is read at run time only (`web_run_time_settings`), so turning it on needs a `terraform apply`, which also restarts the app; no code change.  
+
+Options:  
+
+- **A: turn it on in production.**  
+  I change the line in `infra/app.tf` to `"true"`; you run `./devScripts/terraform.ps1 plan`, check that `ENV_DEVICE_EVENTS_ENABLED` is the only setting that changes (besides the secrets the plan always lists), then `./devScripts/terraform.ps1 apply`.  
+  Records start with each tester's next login or vote; nothing is recorded for what they did before.  
+- **B: leave it off.**  
+  Nothing changes; this tweak records the answer.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 20:10  
+
+- Option A, made by the developer: `infra/app.tf` sets `ENV_DEVICE_EVENTS_ENABLED = "true"`, and `terraform apply` ran (state saved 19:55).  
+- Verified: the line reads `"true"`; `infra/app.tf` is changed and not yet committed.  
+- From the next login or vote of each tester who has accepted the current Terms, `device_events` gets its records.  
+- `tasks.md`: T089.  
+
+## TWEAK57 CreatePoll Brand Mark Sample  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+I want to experiment with making 
+"Create Poll"  
+a Brand mark  
+
+Please render a sample SVG 
+the 
+"CrowdPoll"   
+in the logo,  
+except with the words
+"CreatePoll"
+
+### RECOMMENDATION
+
+2026-12-08 20:13  
+
+- The wordmark (`.brand-wordmark` in `src/public/app.js`) is drawn as outlines, not text, so the missing letters `e`, `a`, `t` must be drawn to match.  
+- Its letters are Oswald 700 (committed as `src/public/fonts/oswald-latin.woff2`): fitted against `Crowd`, scale `0.3085`, slant `0.19` (about 11°), tracking `-24`, every letter edge within about 2 units of 1,000.  
+- Build the sample from the wordmark's own `C`, `r` and red `Poll`, with `eate` set in Oswald by that fit, and `Poll` moved along by the difference (27.8 units).  
+  `.vote` and `™` are left out, as asked ("CreatePoll").  
+- A sample only: nothing on the site changes.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 20:13  
+
+- Implemented as recommended.  
+- `specs/20261206-110940-LOGIN-VERIFICATION-CODE/createpoll-brand-mark-sample.svg`: the sample, in the wordmark's colours (`#006120`, `#EC0606`), which the site's `.brand svg` rules recolour for the dark scheme if it is placed in the header.  
+- `createpoll-brand-mark-preview.png`: the wordmark above the sample, at the same height.  
+  ![CreatePoll preview](createpoll-brand-mark-preview.png)  
+- No tests: nothing in the app changed.  
+- `tasks.md`: T090.  
+
+## TWEAK58 CreatePoll Mark In The Header  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Looks great.
+
+In the header  
+all devices  
+all viewport sizes  
+
+Let's try replaceing the 
+"Create Poll" in the header  
+with the SVG you jsut made.  
+
+Make it half the height as the "CrowdPoll" logo.  
+
+Then let me know how much the User Name space  
+needed to be reduced  
+for Phone 480px.  
+
+### RECOMMENDATION
+
+2026-12-08 20:23  
+
+- Replace the words of the header's Create Poll link with TWEAK57's CreatePoll mark, inline, after the ⊕ icon, which stays.  
+- Half the wordmark's height: `18.25px` wider than a phone (the wordmark is `36.5px`), `13px` on a phone (`26px`).  
+- Colour it as the wordmark is (`--crowdpoll-green`, `--crowdpoll-red`, both schemes); name it `Create Poll` (`role="img"`, `aria-label` and `<title>`), so screen readers and the link's text are unchanged.  
+- Measure the header at 480px in Chrome, before and after.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 20:23  
+
+- Implemented as recommended.  
+- `src/public/app.js`: `CREATE_POLL_WORDMARK` in `CREATE_POLL_NAV`.  
+- `src/public/header-tab-bar-m3.css`: `.header-nav-wordmark{ display:block; flex:0 0 auto; width:auto; height:18.25px; }` and its two ink rules; `src/public/phone-m3.css`: `height:13px`.  
+- Measured in headless Chrome at 480px, a member with an administrator's link:  
+  - the link: `53.4px` → `80.9px` wide (the mark `54.9 × 13px`);  
+  - the user name: `152.8px` → `125.3px`, **27.5px less**; a long name (`Alexandra Montgomery-Smithson`) still fits its two lines;  
+  - nothing else moved; the header fit ladder took no step.  
+  - Wider than a phone (1200px): the mark is `77 × 18.25px`, the link `133px`.  
+  ![Header at 480px](createpoll-header-480.png)  
+- Wider screens' `wrap-create` step (`headerFit.js`) no longer has words to wrap; it leaves the mark as it is, and the next step (`no-name`) still applies.  
+- Tests: `tests/client-create-poll-item.test.ts` (the mark, its name and inks), `tests/phone-sheets.test.ts` (1 test added).  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T091.  
+
+## TWEAK59 Phone Header Squeezed, CreatePoll With TM  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Looks great.
+For phones 
+480px and less
+
+I'm going to try to squeeze every pixel of space for the header elements.  
+
+Move the the logo icon (left most in the header)  
+to the left 2 px.  
+
+Reduce the space between the brand icon and Brand logo by 2px.  
+
+Reduce the spcae between the Pluys sign icon and the new "CreatePoll" mark by 2px.  
+![alt text](image-51.png)  
+
+Scale the new "CreatePoll" down horizontally to 95%.  
+
+An a final change to the "CreatePoll" mark:  
+add a TM symbol.  
+
+### RECOMMENDATION
+
+2026-12-08 20:49  
+
+- Phones of 480px or less (they are drawn 480px wide), in a new `@media (max-width: 480px)` block at the end of `phone-m3.css`:  
+  - `.brand{ margin-left:-2px; gap:3px; }`: the logo icon 2px further left, and 2px closer to the wordmark (`5px` → `3px`);  
+  - `.header-nav-icon{ margin-right:2px; }`: the ⊕ 2px closer to the CreatePoll mark (`4px` → `2px`);  
+  - `.header-nav-wordmark{ width:58.47px; }`: 95% of the mark's width at 13px tall, the mark drawn with `preserveAspectRatio="none"` so it narrows rather than shrinks.  
+- The TM: the wordmark's own `™` after `Poll`, at the same distance as in the wordmark, on every screen (the mark is one drawing); in the dark scheme it takes the wordmark TM's ink.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 20:49  
+
+- Implemented as recommended.  
+- `src/public/app.js` (`CREATE_POLL_WORDMARK`: viewBox `0 0 1273.6 269`, `preserveAspectRatio="none"`, the TM path), `src/public/phone-m3.css`, `src/public/header-tab-bar-m3.css` (the TM's dark ink).  
+- Measured in headless Chrome at 480px, against TWEAK58:  
+  - the logo icon's left edge `8px` → `6px`; icon to wordmark `5px` → `3px`; ⊕ to mark `4px` → `2px`;  
+  - the mark `54.9px` → `58.5px` wide (the TM adds 6.5px, the 95% takes 2.9px back); the link `80.9px` → `82.5px`;  
+  - the user name `125.3px` → `127.7px`, 2.4px more.  
+  - At 13px tall, the TM is about 3px high.  
+  ![Header at 480px](createpoll-header-480-tweak59.png)  
+- Tests: `tests/phone-sheets.test.ts` (1 test added), `tests/client-create-poll-item.test.ts` (the TM, `preserveAspectRatio`).  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T092.  
+
+## TWEAK60 CreatePoll Mark 5% Larger On Phones  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Now,  let's try scaling the "CreatePoll" mark  
+up 5%, keeping the aspect ratio as is.  
+
+### RECOMMENDATION
+
+2026-12-08 20:55  
+
+- Following TWEAK59, on phones of 480px or less: the mark `58.47 × 13px` → `61.39 × 13.65px`, both sides × 1.05, so TWEAK59's 95% proportions stay.  
+- Wider screens keep `18.25px`.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 20:55  
+
+- Implemented as recommended: `src/public/phone-m3.css` `.header-nav-wordmark{ width:61.39px; height:13.65px; }` in the `max-width: 480px` block.  
+- Measured at 480px: the link `82.5px` → `85.4px`; the user name `127.7px` → `124.8px` (2.9px less; 0.5px less than before TWEAK58's mark had its TM and squeeze).  
+  ![Header at 480px](createpoll-header-480-tweak60.png)  
+- `tests/phone-sheets.test.ts`: TWEAK59's test now expects the new size.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T093.  
+
+## TWEAK61 CreatePoll Mark 10% Larger On Phones  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Undo the previous tweak,  
+and then  
+scale the "CreatePoll" mark  
+up 10%, keeping the aspect ratio as is.  
+
+### RECOMMENDATION
+
+2026-12-08 20:57  
+
+- Undo TWEAK60's 5% (back to TWEAK59's `58.47 × 13px`), then × 1.1: `64.32 × 14.3px`, on phones of 480px or less, TWEAK59's 95% proportions kept.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 20:57  
+
+- Implemented as recommended: `src/public/phone-m3.css` `.header-nav-wordmark{ width:64.32px; height:14.3px; }`, replacing TWEAK60's rule.  
+- Measured at 480px: the link `85.4px` → `88.3px`; the user name `124.8px` → `121.8px` (TWEAK59: `127.7px`; before the mark, `152.8px`).  
+  ![Header at 480px](createpoll-header-480-tweak61.png)  
+- `tests/phone-sheets.test.ts`: TWEAK59's test now expects the new size.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T094.  
+
+## TWEAK62 CreatePoll Mark 20% Larger On Phones  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Undo the previous tweak,  
+and then  
+scale the "CreatePoll" mark  
+up 20%, keeping the aspect ratio as is.  
+
+### RECOMMENDATION
+
+2026-12-08 20:58  
+
+- Undo TWEAK61's 10% (back to TWEAK59's `58.47 × 13px`), then × 1.2: `70.16 × 15.6px`, on phones of 480px or less, TWEAK59's 95% proportions kept.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 20:58  
+
+- Implemented as recommended: `src/public/phone-m3.css` `.header-nav-wordmark{ width:70.16px; height:15.6px; }`, replacing TWEAK61's rule.  
+- Measured at 480px: the link `88.3px` → `94.2px`; the user name `121.8px` → `116px`.  
+  At this width a long name (`Alexandra Montgomery-Smithson`) no longer fits its two lines: the second is cut short (`Montgomery-…`).  
+  ![Header at 480px](createpoll-header-480-tweak62.png)  
+- `tests/phone-sheets.test.ts`: TWEAK59's test now expects the new size.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T095.  
+
+## TWEAK63 CreatePoll Mark Underlined In Red  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+And now add an underline  
+in 
+--crowdpoll-red  
+under the "CreatePoll" brand mark. 
+Leave a couple pixels space so that it makes it look like a link.  
+
+### RECOMMENDATION
+
+2026-12-08 21:08  
+
+- A 2px `--crowdpoll-red` line, 2px below the mark, across its full width (the TM included), on every screen.  
+- Drawn as the mark's own background in a 4px bottom padding, `box-sizing:content-box`, so the mark keeps its size (the site sizes everything `border-box`) and nothing else in the header moves.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 21:08  
+
+- Implemented as recommended: `src/public/header-tab-bar-m3.css` `.header-nav-wordmark{ box-sizing:content-box; padding-bottom:4px; background:linear-gradient(var(--crowdpoll-red) 0 0) left bottom / 100% 2px no-repeat; }`.  
+- Measured at 480px: the mark `70.2 × 15.6px` → `70.2 × 19.6px` with its underline; the link and the user name unchanged (`94.2px`, `116px`).  
+  ![Header at 480px, 2×](createpoll-header-480-tweak63.png)  
+- `tests/phone-sheets.test.ts`: 1 test added; TWEAK58's test reads the mark's first rule with `toContain`.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T096.  
+
+## TWEAK64 Underline Under The Words, Not The TM  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+The making the underline just under the words and not the TM.
+
+### RECOMMENDATION
+
+2026-12-08 21:10  
+
+- End TWEAK63's underline where `Poll` ends: at 1125.2 of the mark's 1273.6 units, `88.35%` of its width, the same on every screen since the mark is drawn with `preserveAspectRatio="none"`.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 21:10  
+
+- Implemented as recommended: `src/public/header-tab-bar-m3.css`, the underline's `background-size` `100% 2px` → `88.35% 2px`.  
+  ![Header at 480px, 2×](createpoll-header-480-tweak64.png)  
+- `tests/phone-sheets.test.ts`: TWEAK63's test expects `88.35%`.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T097.  
+
+## TWEAK65 Brand Marks Instructions File  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Create a file  
+`devScripts/CROWDPOLL-BRANDMARKS-INSTRUCTIONS.md`  
+to record the instructions for generating the SVGs for the  
+- Brand Logo  
+- Brand word mark "CrowdPoll"  
+- Brand mark "CreatePoll"  
+
+This will allow us to have a single source of truth for the instructions on generating the SVGs for the brand elements, ensuring consistency and ease of maintenance.  
+
+### RECOMMENDATION
+
+2026-12-08 21:23  
+
+- One file, `devScripts/CROWDPOLL-BRANDMARKS-INSTRUCTIONS.md`, with a section per drawing: where each copy lives, its geometry or lettering, its sizes, what to rerun and which tests pin it; the inks and their dark-scheme rules once for all three.  
+- Brand logo: written out by hand (no generator); its geometry recorded, with its three copies (`app.js`, `og-logo.svg`, `favicon.svg`) and `devScripts/favicon-ico.ts` for the PNGs and ICO.  
+- Wordmark: its outlines predate the project's records; fitted now against the committed Oswald: `CrowdPoll` Oswald 700, scale 0.3085, slant 0.19, tracking −24 (within about 2 units); `.vote` Oswald 600 upright, 0.185, −8 (about 2.5); the `™` only roughly Oswald (about 7), so it is reused as drawn.  
+- CreatePoll mark: the full recipe as a runnable Python script (fontTools), reading only `app.js` and the committed font, that prints the `<svg>` `CREATE_POLL_WORDMARK` holds; with its CSS sizes and the underline's `88.35%`.  
+- A `!devScripts/…` line in `.gitignore`, so the file is committed.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 21:23  
+
+- Implemented as recommended: `devScripts/CROWDPOLL-BRANDMARKS-INSTRUCTIONS.md`, `.gitignore`.  
+- Verified: the file's script, run as written, prints `CREATE_POLL_WORDMARK` in `src/public/app.js` character for character.  
+- No tests: no app code changed.  
+- `tasks.md`: T098.  
+
+## TWEAK66 Device Events With Names SQL  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Generate the sql to 
+
+select
+users.name, users.email, device_events.account_id, device_events.event, device_events.at
+
+### RECOMMENDATION
+
+2026-12-08 21:30  
+
+- The accounts table is `"user"` (BetterAuth's; `user` is a reserved word, so it is quoted), not `users`; `device_events.account_id` is its `id`.  
+- Newest first:  
+
+```sql
+select u.name, u.email, de.account_id, de.event, de.at
+from device_events de
+join "user" u on u.id = de.account_id
+order by de.at desc;
+```
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 21:30  
+
+- Answered with the query above; nothing in the project changed.  
+- `tasks.md`: T099.  
+
+## TWEAK67 Tab Bar Tighter On Small Phones  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For all user types  
+phone 480px and less 
+
+For the Main Tab Bar menu 
+Refer to the iamge below:  
+
+A: reduce the left margin/padding of the bar to 50% of what it is now.  
+
+B: reduce the left padding of each item by 2px.  
+
+C: reduce the right padding of each item by 2px.  
+
+![alt text](image-53.png) 
+
+### RECOMMENDATION
+
+2026-12-08 21:40  
+
+- On phones of 480px or less, in `phone-m3.css`'s `@media (max-width: 480px)` block:  
+  - A: `.tab-bar-wrap{ padding-left:8px; }`, half the bar's `16px` (`padding-inline:16px` on every phone); the right side keeps 16px.  
+  - B and C: `#tabBar :is(.tab, .tab-group-btn, .tab-more){ padding-left:8px; padding-right:8px; }`, each item's `10px` sides 2px less.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 21:40  
+
+- Implemented as recommended: `src/public/phone-m3.css`.  
+- Measured at 480px: the first item starts at `8px` (was `16px`); every item `8px` either side (was `10px`), so Home is `69.6px` wide (was `73.6px`).  
+  ![Tab bar at 480px](tab-bar-480-tweak67.png)  
+- `tests/phone-sheets.test.ts`: 1 test added.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T100.  
+
+## TWEAK68 Create Poll In The Tab Bar On Small Phones  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+For all user types  
+phone 480px and less 
+
+For the Main Tab Bar menu  
+
+Let's try rendering the "CreatePoll" brand mark  
+on the Tab bar as the last item after (?) Search.  
+
+The (+) icon will be the size as the other icons on the Tab bar.  
+And the SVG will be the same size as it is on the header.  
+
+Also remove "CreatePoll" vrom the header.  
+
+### RECOMMENDATION
+
+2026-12-08 21:48  
+
+- The main tab bar is on the home page only (`index.html`), so on phones of 480px or less:  
+  - the home page shows Create Poll as the tab bar's last item, right after Search, and hides the header's (`.has-tab-bar`);  
+  - every other page (/admin, /manage, a poll's page, …) has no tab bar and keeps Create Poll in the header, so it is never lost.  
+- The item is a link, like the header's, for the same users (`canCreatePolls`), to the same page (`/admin` or `/manage`), rebuilt with the header; not a `.tab`, so the tab scripts and the All tabs menu pass it by.  
+- Its ⊕ at the tabs' icon size (`20px`), the mark at its header size (`70.16 × 15.6px`, with its underline).  
+- Wider screens: no change.  
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-08 21:48  
+
+- Implemented as recommended.  
+- `src/public/app.js`: `renderTabBarCreatePoll(me)`, called from `renderSiteHeader`.  
+- `src/public/header-tab-bar-m3.css`: `.tab-create-poll{ display:none; }`.  
+- `src/public/phone-m3.css`, the `max-width: 480px` block: `.has-tab-bar .site-header .header-nav{ display:none; }`, `#tabBar .tab-create-poll{ display:inline-flex; … }`, its `.tab-icon` 20px.  
+- Measured at 480px, a creator named `Alexandra Montgomery-Smithson`: the tab bar holds Home, Your Polls, Popular, Search and Create Poll without scrolling; the user name `116px` → `220.1px`, on one line.  
+  ![Header and tab bar at 480px](tab-bar-480-tweak68.png)  
+- Tests: `tests/client-create-poll-item.test.ts` (1 test added), `tests/phone-sheets.test.ts` (1 test added).  
+  Tests written, not run (Run Tests not ticked).  
+- `devScripts/CROWDPOLL-BRANDMARKS-INSTRUCTIONS.md`: the mark's second place recorded.  
+- `tasks.md`: T101.  
+
+## TWEAK69 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK57 <short title here>  
+## TWEAK70 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK58 <short title here>  
+## TWEAK71 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK59 <short title here>  
+## TWEAK72 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK73 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK74 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  

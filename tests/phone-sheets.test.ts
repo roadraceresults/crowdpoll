@@ -1276,3 +1276,64 @@ describe("the Choices preview's lines on a phone (TWEAK55)", () => {
     }
   });
 });
+
+// TWEAK58: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the header's CreatePoll mark (TWEAK58)", () => {
+  it("is half the wordmark's height: 18.25px wider than a phone, 13px on one", () => {
+    const header = readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8");
+    expect(declarationsOf(header, ".header-nav-wordmark")).toContain("display:block;flex:00auto;width:auto;height:18.25px;");
+    expect(header).toContain('.header-nav-wordmark [fill="#EC0606" i]{ fill:var(--crowdpoll-red); }');
+    expect(header).toContain('.header-nav-wordmark [fill="#006120" i]{ fill:var(--crowdpoll-green); }');
+    expect(declarationsOf(read("phone-m3.css"), ".header-nav-wordmark")).toBe("height:13px;");
+  });
+});
+
+// TWEAK59: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the header on a phone of 480px or less (TWEAK59)", () => {
+  it("moves the brand 2px left, closes its gap and the Create Poll icon's by 2px, and narrows the CreatePoll mark to 95%", () => {
+    const css = read("phone-m3.css");
+    const start = css.indexOf("@media (max-width: 480px){");
+    expect(start).toBeGreaterThan(-1);
+    const inside = css.slice(start, css.indexOf("\n}\n", start));
+    expect(inside).toContain(".brand{ margin-left:-2px; gap:3px; }");
+    expect(inside).toContain(".header-nav-icon{ margin-right:2px; }");
+    // TWEAK62: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. 20% larger than TWEAK59, the same proportions (TWEAK61 undone).
+    expect(inside).toContain(".header-nav-wordmark{ width:70.16px; height:15.6px; }");
+    expect(readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8")).toContain(
+      ':root[data-theme="dark"] .header-nav-wordmark [fill="#000000" i]{ fill:var(--md-sys-color-on-surface); }',
+    );
+  });
+});
+
+// TWEAK63: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the CreatePoll mark's underline (TWEAK63)", () => {
+  it("is a 2px --crowdpoll-red line 2px below the words of the mark, not its TM, on every screen", () => {
+    const header = readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8");
+    expect(header).toContain(".header-nav-wordmark{ box-sizing:content-box; padding-bottom:4px; background:linear-gradient(var(--crowdpoll-red) 0 0) left bottom / 88.35% 2px no-repeat; }"); // TWEAK64: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Under the words, not the TM.
+  });
+});
+
+// TWEAK67: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the main tab bar on a phone of 480px or less (TWEAK67)", () => {
+  it("halves the bar's left padding and takes 2px off each side of every item", () => {
+    const css = read("phone-m3.css");
+    const start = css.indexOf("@media (max-width: 480px){");
+    const inside = css.slice(start, css.indexOf("\n}\n", start));
+    expect(inside).toContain(".tab-bar-wrap{ padding-left:8px; }");
+    expect(inside).toContain("#tabBar :is(.tab, .tab-group-btn, .tab-more){ padding-left:8px; padding-right:8px; }");
+    expect(declarationsOf(css, ".tab-bar-wrap")).toContain("padding-inline:16px;");
+  });
+});
+
+// TWEAK68: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("Create Poll in the tab bar on a phone of 480px or less (TWEAK68)", () => {
+  it("shows the tab bar's link there only, with a 20px icon, and hides the header's on pages with a tab bar", () => {
+    const css = read("phone-m3.css");
+    const start = css.indexOf("@media (max-width: 480px){");
+    const inside = css.slice(start, css.indexOf("\n}\n", start));
+    expect(inside).toContain(".has-tab-bar .site-header .header-nav{ display:none; }");
+    expect(inside).toContain("#tabBar .tab-create-poll{ display:inline-flex;");
+    expect(inside).toContain("#tabBar .tab-create-poll .tab-icon{ width:20px; height:20px; }");
+    expect(readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8")).toContain(".tab-create-poll{ display:none; }");
+  });
+});

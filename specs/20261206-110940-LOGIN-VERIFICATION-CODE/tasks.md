@@ -178,6 +178,19 @@ be entered; both are P1.
 - [X] T086 TWEAK53 (tweaks.md of 2026-12-08): /manage's Link Preview Message is the rich text field, as on /admin (TWEAK213's text area and TWEAK51's rules removed): `src/public/manageCard.js`, `src/public/manage-card-m3.css`, `src/public/phone-manage-m3.css`, `tests/client-admin-creator.test.ts`, `tests/phone-sheets.test.ts`, `tests/m3-assets.test.ts`
 - [X] T087 TWEAK54 (tweaks.md of 2026-12-08): /manage styled exactly as /admin, each pair of sheets identical but for comments: `src/public/phone-manage-m3.css`, `src/public/manage.css`, `src/public/admin-card-m3.css`, `tests/phone-sheets.test.ts`, `tests/poll-card-assets.test.ts`, `tests/client-admin-creator.test.ts`
 - [X] T088 TWEAK55 (tweaks.md of 2026-12-08): on a phone, the Choices preview on 20px lines (the typed fields on 18px): `src/public/phone-admin-m3.css`, `src/public/phone-manage-m3.css`, `tests/phone-sheets.test.ts`
+- [X] T089 TWEAK56 (tweaks.md of 2026-12-08): device evidence switched on in production by the developer (`ENV_DEVICE_EVENTS_ENABLED = "true"`, applied): `infra/app.tf`
+- [X] T090 TWEAK57 (tweaks.md of 2026-12-08): a CreatePoll brand mark sample in the wordmark's letters (Oswald 700, slanted), no site change: `specs/20261206-110940-LOGIN-VERIFICATION-CODE/createpoll-brand-mark-sample.svg`, `createpoll-brand-mark-preview.png`
+- [X] T091 TWEAK58 (tweaks.md of 2026-12-08): the header's Create Poll words drawn as the CreatePoll mark, half the wordmark's height: `src/public/app.js`, `src/public/header-tab-bar-m3.css`, `src/public/phone-m3.css`, `tests/client-create-poll-item.test.ts`, `tests/phone-sheets.test.ts`
+- [X] T092 TWEAK59 (tweaks.md of 2026-12-08): the phone header (480px or less) squeezed by 2px in three places, the CreatePoll mark at 95% width and with its TM: `src/public/app.js`, `src/public/phone-m3.css`, `src/public/header-tab-bar-m3.css`, `tests/phone-sheets.test.ts`, `tests/client-create-poll-item.test.ts`
+- [X] T093 TWEAK60 (tweaks.md of 2026-12-08): the phone CreatePoll mark 5% larger, same proportions (61.39 x 13.65px): `src/public/phone-m3.css`, `tests/phone-sheets.test.ts`
+- [X] T094 TWEAK61 (tweaks.md of 2026-12-08): TWEAK60 undone; the phone CreatePoll mark 10% larger, same proportions (64.32 x 14.3px): `src/public/phone-m3.css`, `tests/phone-sheets.test.ts`
+- [X] T095 TWEAK62 (tweaks.md of 2026-12-08): TWEAK61 undone; the phone CreatePoll mark 20% larger, same proportions (70.16 x 15.6px): `src/public/phone-m3.css`, `tests/phone-sheets.test.ts`
+- [X] T096 TWEAK63 (tweaks.md of 2026-12-08): a 2px --crowdpoll-red underline 2px below the CreatePoll mark, every screen: `src/public/header-tab-bar-m3.css`, `tests/phone-sheets.test.ts`
+- [X] T097 TWEAK64 (tweaks.md of 2026-12-08): the CreatePoll underline under the words only, not the TM (88.35%): `src/public/header-tab-bar-m3.css`, `tests/phone-sheets.test.ts`
+- [X] T098 TWEAK65 (tweaks.md of 2026-12-08): the brand marks' instructions, one source of truth for the logo, the wordmark and the CreatePoll mark: `devScripts/CROWDPOLL-BRANDMARKS-INSTRUCTIONS.md`, `.gitignore`
+- [X] T099 TWEAK66 (tweaks.md of 2026-12-08): SQL listing device events with the account's name and email; no project change
+- [X] T100 TWEAK67 (tweaks.md of 2026-12-08): on phones of 480px or less, the main tab bar's left padding 8px and each item's sides 8px: `src/public/phone-m3.css`, `tests/phone-sheets.test.ts`
+- [X] T101 TWEAK68 (tweaks.md of 2026-12-08): on phones of 480px or less, Create Poll moves from the home page's header to the end of its tab bar: `src/public/app.js`, `src/public/header-tab-bar-m3.css`, `src/public/phone-m3.css`, `tests/client-create-poll-item.test.ts`, `tests/phone-sheets.test.ts`, `devScripts/CROWDPOLL-BRANDMARKS-INSTRUCTIONS.md`
 
 ---
 

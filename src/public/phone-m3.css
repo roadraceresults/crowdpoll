@@ -65,6 +65,7 @@
     line-height:calc(var(--md-sys-typescale-label-small-size) * 0.9);
   }
   .header-nav-icon{ width:22px; height:22px; margin-right:4px; }
+  .header-nav-wordmark{ height:13px; } /* TWEAK58: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Half the phone wordmark's 26px. */
   .header-actions .btn-header-ghost::after,
   .header-actions .btn-header-primary::after,
   .tab-bar-wrap .tab-refresh--icon::after,
@@ -255,4 +256,21 @@
   .legal-table{ table-layout:fixed; font-size:var(--md-sys-typescale-body-small-size); line-height:var(--md-sys-typescale-body-small-line-height); overflow-wrap:anywhere; }
   .legal-table th,
   .legal-table td{ padding:6px; }
+}
+
+/* TWEAK59: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Every pixel for the header on a phone of 480px or less: the brand 2px further left, its icon and
+   wordmark 2px closer, the Create Poll icon 2px closer to the CreatePoll mark, and the mark at 95% of its width
+   (13px tall: 13 x 1273.6 / 269 = 61.55px, so 58.47px). */
+@media (max-width: 480px){
+  .brand{ margin-left:-2px; gap:3px; }
+  .header-nav-icon{ margin-right:2px; }
+  /* TWEAK67: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The main tab bar: half its 16px left padding, and each item 2px narrower on each side (10px to 8px). */
+  .tab-bar-wrap{ padding-left:8px; }
+  #tabBar :is(.tab, .tab-group-btn, .tab-more){ padding-left:8px; padding-right:8px; }
+  /* TWEAK68: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Create Poll moves from the header to the end of the home page's tab bar: its icon the tabs' 20px,
+     the mark as in the header. Pages without a tab bar keep it in the header. */
+  .has-tab-bar .site-header .header-nav{ display:none; }
+  #tabBar .tab-create-poll{ display:inline-flex; flex:0 0 auto; align-items:center; gap:6px; min-height:50px; padding:0 8px; color:var(--header-link); text-decoration:none; }
+  #tabBar .tab-create-poll .tab-icon{ width:20px; height:20px; }
+  .header-nav-wordmark{ width:70.16px; height:15.6px; } /* TWEAK62: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. TWEAK61's 10% undone; 20% larger, keeping TWEAK59's 95% width: 58.47px x 1.2 by 13px x 1.2. */
 }

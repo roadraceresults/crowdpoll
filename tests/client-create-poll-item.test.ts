@@ -74,7 +74,17 @@ describe("the header's Create Poll link icon", () => {
       expect(link.firstElementChild!.matches("svg.header-nav-icon[aria-hidden='true']")).toBe(true);
       expect(link.firstElementChild!.querySelector("circle")).not.toBeNull();
       expect(link.firstElementChild!.querySelector("path")!.getAttribute("d")).toBe("M32 18v28M18 32h28");
+      // TWEAK58: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The words are the CreatePoll mark, named by its title.
       expect(link.textContent).toBe("Create Poll");
+      const mark = link.querySelector("svg.header-nav-wordmark")!;
+      expect(mark.getAttribute("role")).toBe("img");
+      expect(mark.getAttribute("aria-label")).toBe("Create Poll");
+      expect(mark.querySelectorAll('path[fill="#006120"]').length).toBe(1);
+      expect(mark.querySelectorAll('path[fill="#EC0606"]').length).toBe(1);
+      // TWEAK59: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Its TM, and the width a phone can narrow.
+      expect(mark.querySelectorAll('path[fill="#000000"]').length).toBe(1);
+      expect(mark.getAttribute("preserveAspectRatio")).toBe("none");
+      expect(link.lastElementChild).toBe(mark);
       page.close();
       page = null;
     }
@@ -220,5 +230,24 @@ describe("the menu item for managing polls (TWEAK244)", () => {
     const creator = await menuFor(CREATOR);
     expect(labels(creator.menu!)).toContain("Manage Your Polls");
     expect(labels(creator.menu!)).not.toContain("Poll Administration");
+  });
+});
+
+// TWEAK68: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the tab bar's Create Poll link", () => {
+  it("follows Search, with the plus icon and the CreatePoll mark, for a creator and an administrator", async () => {
+    for (const user of [CREATOR, ADMINISTRATOR]) {
+      page = await openStubbedHome({ scripts: ["app.js"], user });
+      const links = page.document.querySelectorAll("#tabBar .tab-create-poll");
+      expect(links.length).toBe(1);
+      const link = links[0] as HTMLAnchorElement;
+      expect(link.previousElementSibling!.id).toBe("tab-search");
+      expect(link.getAttribute("href")).toBe(page.document.querySelector(".header-nav-link")!.getAttribute("href"));
+      expect(link.firstElementChild!.matches("svg.tab-icon[aria-hidden='true']")).toBe(true);
+      expect(link.querySelector("svg.header-nav-wordmark[aria-label='Create Poll']")).not.toBeNull();
+      expect(link.classList.contains("tab")).toBe(false);
+      page.close();
+      page = null;
+    }
   });
 });
