@@ -164,9 +164,11 @@ Facts measured on the `remove-comments` branch, 2026-12-09: 541 git-tracked file
 ## R12. Effect on the test suite
 
 - **Decision**: after the sweep run `npx tsc --noEmit` and `npm test`, and compare the test count with a run before the
-  sweep. About 20 suites read page assets as text (`readFileSync` of `pollCard.js`, CSS sheets); none matches on a
-  tracking comment's text (the sheet tests strip tweak comments with `tests/helpers/tweak-comments.ts` before
-  comparing), so none is expected to change. `tests/helpers/tweak-comments.ts` stays (NC2: tweak comments keep being
+  sweep. About 20 suites read page assets as text (`readFileSync` of `pollCard.js`, CSS sheets); most strip tweak
+  comments with `tests/helpers/tweak-comments.ts` before comparing, but a trial sweep showed five assertions in
+  `client-card-foot`, `m3-assets` and `phone-sheets` that used a tracking comment as their anchor (`TWEAK44`,
+  `TWEAK47`, `TWEAK173`, `TWEAK185`, and an HTML comment the TWEAK179 test required). They are re-anchored on the
+  rules or markup that follow the comment (T045), in a commit before the sweep, so they pass before and after it. `tests/helpers/tweak-comments.ts` stays (NC2: tweak comments keep being
   written).
 - **Rationale**: SC-002 and FR-024.
 

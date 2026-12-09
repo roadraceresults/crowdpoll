@@ -1146,7 +1146,7 @@ describe("the poll list's title and subtitle sizes (TWEAK45)", () => {
   it("sizes the title label-large at 400 and the subtitle body-small at 300, on every device", () => {
     for (const sheet of ["admin-search-m3.css", "manage-search-m3.css"]) {
       const css = readFileSync(path.join(publicDir, sheet), "utf8");
-      const after44 = css.indexOf("TWEAK44: See specs");
+      const after44 = css.indexOf(".admin-result-title,\n.admin-result-subtitle{\n  font-family:var(--crowdpoll-card-subtitle-font);");
       const title = css.indexOf(".admin-result-title{\n  font-size:var(--md-sys-typescale-label-large-size);");
       const subtitle = css.indexOf(".admin-result-subtitle{\n  font-size:var(--md-sys-typescale-body-small-size);");
       expect(title, sheet).toBeGreaterThan(after44);
@@ -1167,7 +1167,10 @@ describe("the three message fields wider than a phone, and their line on every d
   for (const card of ["admin-card-m3.css", "manage-card-m3.css"]) {
     it(`${card} sets it in the phone's type with a line above it, off phones only`, () => {
       const css = readFileSync(path.resolve("src/public", card), "utf8");
-      const at = css.indexOf("TWEAK47");
+      const at = css.lastIndexOf(
+        "@media not all and (max-width: 640px){",
+        css.indexOf(".poll-admin-card :is(.m3-field--link-preview, .m3-field--email-message, .m3-field--poll-notes) :is(.wizard-notes-preview, .notes-editor-text){"),
+      );
       expect(at).toBeGreaterThan(-1);
       const block = css.slice(at);
       expect(block).toContain("@media not all and (max-width: 640px){");

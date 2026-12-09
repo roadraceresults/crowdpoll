@@ -232,7 +232,7 @@ describe("editing your own poll from its card (TWEAK179)", () => {
     expect(index).toContain('<symbol id="edit-poll-pencil" viewBox="0 0 24 24">\n    <path fill="currentColor" fill-rule="evenodd" d="M12 0a12 12 0 1 0 0 24a12 12 0 1 0 0-24zM6 18l.8-3.4 7.3-7.3 2.6 2.6-7.3 7.3zM15.2 6.2l1.3-1.3 2.6 2.6-1.3 1.3z"/>');
     expect(index).not.toContain("edit-poll-cutout");
     expect(readFileSync(path.resolve("src/public/pageTabBar.js"), "utf8")).toContain('d="M6 18l.8-3.4 7.3-7.3 2.6 2.6-7.3 7.3zM15.2 6.2l1.3-1.3 2.6 2.6-1.3 1.3z"');
-    expect(index).toMatch(/<div class="maximized-actions">\s*<!--[^>]*-->\s*<a class="maximized-edit"/);
+    expect(index).toMatch(/<div class="maximized-actions">\s*(?:<!--[^>]*-->\s*)?<a class="maximized-edit"/);
     const m3 = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8");
     expect(m3).toContain(".card-face .poll-title-row:is(.has-share, .has-bookmark) .edit-poll-link{ right:calc(var(--title-icon-size) - 4px); }");
     expect(m3).toContain(".card-face .poll-title-row.has-share.has-bookmark .edit-poll-link{ right:calc(2 * (var(--title-icon-size) - 4px)); }");
@@ -314,7 +314,7 @@ describe("Your poll at the right of the first column (TWEAK185)", () => {
 .card-flip .card-face .card-foot:not(.is-initialized) .poll-totals:not(:empty){ display:flex; flex-wrap:wrap; }
 .card-flip .card-face .card-foot .poll-totals > .card-foot-item + .card-foot-item{ margin-left:auto; }`);
     // After the Initialized rule, so an Initialized foot still hides the count.
-    expect(css.indexOf(".card-face .card-foot.is-initialized .card-foot-end{ display:none; }")).toBeLessThan(css.indexOf("TWEAK185:"));
+    expect(css.indexOf(".card-face .card-foot.is-initialized .card-foot-end{ display:none; }")).toBeLessThan(css.indexOf(".card-flip .card-face .card-foot-start{ justify-self:start;"));
   });
 });
 

@@ -242,6 +242,10 @@ modification time change; the following real run changes exactly those.
   recording the seconds against SC-006 (under 60); check that the counts match the dry run and review
   `git diff --stat` (about 204 files expected); then review `git diff -U0 -- '*.css' '*.html' '*.ps1' '*.tf'` and confirm every removed line
   belongs to a comment and every added line is only a trailing-comment cut (SC-003).
+- [X] T045 Re-anchor the assertions that found their place by a tracking comment (`TWEAK44`, `TWEAK47`, `TWEAK173`,
+  `TWEAK185`, and the TWEAK179 test's required HTML comment) on the code that follows each comment, in
+  `tests/client-card-foot.test.ts`, `tests/m3-assets.test.ts` and `tests/phone-sheets.test.ts`; check that they give
+  the same result before and after a trial sweep (research R12), and commit them before the sweep.
 - [ ] T039 Run `npx tsc --noEmit` and `npm test`; the number of tests passed must equal the T001 baseline (SC-002,
   FR-024). If a suite fails, fix the cause in the script (and its test), revert the sweep with `git checkout -- .`,
   and redo T038.

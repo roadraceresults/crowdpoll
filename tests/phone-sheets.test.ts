@@ -1039,7 +1039,7 @@ describe("the card title beside the icons in the phone layout", () => {
 describe("the maximized view outside the phone layout (TWEAK173)", () => {
   // The rules after the TWEAK173 comment, up to the next @media query of the given width.
   const block = (css: string, query: string) => {
-    const start = css.indexOf(`@media ${query}{`, css.indexOf("/* TWEAK173:"));
+    const start = css.indexOf(`@media ${query}{`, css.lastIndexOf("@media", css.indexOf(".tab-bar-wrap:has(> #maximizedBack:not([hidden])) ~ .all-markets .search-tab-form{")));
     expect(start, query).toBeGreaterThan(-1);
     const end = css.indexOf("@media", start + 1);
     return css.slice(start, end < 0 ? undefined : end);
