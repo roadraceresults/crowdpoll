@@ -2,7 +2,8 @@
    Pattern: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
    Scrim: https://m3.material.io/components/dialogs/specs (the scrim of tabs-modal-m3.css).
    The header (z-index 41) stays above both and stays usable; the Tab Bar comes earlier in the page, so the
-   scrim covers it at the same z-index. */
+   scrim covers it at the same z-index. Both are placed in .page, the header's own stacking context, so these
+   z-indexes compare with the header's (TWEAK73: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.). */
 .card-dialog-scrim{
   position:fixed;
   top:var(--fixed-chrome-height-header);
@@ -48,3 +49,7 @@
 .card-dialog .poll-admin-card .notes-editor-bar{ top:0; }
 
 html.card-dialog-open{ overflow:hidden; }
+
+/* TWEAK73: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. With the dialog in .page, Back to top, which is on <body> and so
+   above all of .page, stays out of sight while it is open, as it was when the dialog came after it on <body>. */
+html.card-dialog-open .back-to-top-fab{ visibility:hidden; }

@@ -42,7 +42,7 @@ describe("after a send (C8, C9)", () => {
     page = await sendOnCard(freshEmail());
     expect(page.status()).toBe(SENT);
     const email = page.document.getElementById("email")!;
-    // TWEAK05: See specs61206-110940-LOGIN-VERIFICATION-CODE for details. The entry opens the slot under the field, before Send again; its status line is in the slot too.
+    // TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The entry opens the slot under the field, before Send again; its status line is in the slot too.
     const slot = email.nextElementSibling!;
     expect(slot.classList.contains("login-send")).toBe(true);
     expect(slot.classList.contains("has-code")).toBe(true);
@@ -125,9 +125,9 @@ describe("checking the code (C11)", () => {
     page.overrides.set("/api/auth/verify-code", () => ({ status: 429, body: { error: "x", nextAllowedAt: new Date(Date.now() + 60_000).toISOString() } }));
     await page.enterCode("A2B3");
     expect(entryError(page)).toMatch(/^Too many requests\. You can try again at .+\.$/);
-    page.overrides.set("/api/auth/verify-code", () => ({ status: 403, body: { error: "CrowdPoll hasn't launched yet.", code: "not-launched" } }));
+    page.overrides.set("/api/auth/verify-code", () => ({ status: 403, body: { error: "CrowdPoll has not launched yet.", code: "not-launched" } }));
     await page.enterCode("A2B3");
-    expect(page.document.querySelector(".login-field-error")?.textContent).toBe("CrowdPoll hasn't launched yet.");
+    expect(page.document.querySelector(".login-field-error")?.textContent).toBe("CrowdPoll has not launched yet.");
     page.overrides.set("/api/auth/verify-code", () => "network");
     await page.enterCode("A2B3");
     expect(entryError(page)).toBe("Could not reach the server, please try again.");

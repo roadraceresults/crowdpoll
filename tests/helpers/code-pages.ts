@@ -86,7 +86,7 @@ export async function openCodePage(
       input.dispatchEvent(new p.window.Event("input", { bubbles: true }));
       await p.settle(80);
     },
-    // TWEAK05: See specs61206-110940-LOGIN-VERIFICATION-CODE for details. On the Log in card the action sits in the slot under the field.
+    // TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. On the Log in card the action sits in the slot under the field.
     actionButton: () => document.querySelector(".login-send .card-shell-action button, .card-shell-actions .card-shell-action button") as HTMLButtonElement,
     status: () => document.querySelector(".login-send > .card-shell-action > .card-shell-status, .card-shell-actions .card-shell-action .card-shell-status")?.textContent ?? ""
   });

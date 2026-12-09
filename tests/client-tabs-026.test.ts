@@ -106,10 +106,10 @@ describe("the tab bar", () => {
 
 describe("empty tabs", () => {
   const LINES: Record<string, string> = {
-    "your-polls": "You haven't created any polls yet.",
+    "your-polls": "You have not created any polls yet.",
     "shared-with-you": "Nothing has been shared with you yet.",
-    "your-votes": "You haven't voted in any polls yet.",
-    watching: "You aren't following any polls yet."
+    "your-votes": "You have not voted in any polls yet.",
+    watching: "You are not following any polls yet."
   };
 
   it("say so to the user, mention neither email nor notifications, and offer Create Poll only to those who can create", async () => {

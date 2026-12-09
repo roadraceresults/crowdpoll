@@ -98,12 +98,14 @@
 /* TWEAK151: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details */
 .tab-menu-group-title{
   padding:8px 16px 2px;
-  font-family:var(--crowdpoll-branding-labels-font);
+  font-family:var(--crowdpoll-branding-title-font); /* TWEAK72: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Your Polls and Popular in the title font, as the items under them. */
   font-weight:600;
   font-size:calc(var(--md-sys-typescale-title-small-size) * var(--tab-label-scale, 1.15));
   color:var(--md-sys-color-on-surface-variant);
 }
 .tab-menu-item.tab-menu-item--nested{ padding-left:40px; }
+/* TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The kebab menu's Create Poll: the Tab Bar link's green icon and the CreatePoll mark. */
+.tab-menu-item.tab-menu-create-poll{ color:var(--header-link); text-decoration:none; }
 .tab-menu.tab-group-menu{
   right:auto;
   min-width:260px;

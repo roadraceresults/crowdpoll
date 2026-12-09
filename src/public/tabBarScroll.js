@@ -129,7 +129,7 @@
     item.setAttribute("role", "menuitem");
     item.dataset.tab = tab.dataset.tab;
     item.classList.toggle("is-active", tab.classList.contains("is-active"));
-    if (tab.getAttribute("aria-disabled") === "true") item.setAttribute("aria-disabled", "true");
+    // TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A guest's Your Polls items are not greyed: choosing one leads to Login, as its tab does.
     if (tab.title) item.title = tab.title;
     const icon = tab.querySelector(".tab-icon");
     if (icon) item.appendChild(icon.cloneNode(true));
@@ -148,11 +148,25 @@
     return Array.from(group.querySelectorAll(":scope > .tab")).filter((tab) => !tab.hidden);
   }
 
+  // TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Tab Bar's Create Poll link (app.js, for users who may create polls), as the menu's item after Home:
+  // its icon and the CreatePoll mark; a plain link, so choosing it leaves the page.
+  function createPollItem() {
+    const link = tabBar.querySelector(".tab-create-poll");
+    if (!link) return null;
+    const item = document.createElement("a");
+    item.className = "tab-menu-item tab-menu-create-poll";
+    item.setAttribute("role", "menuitem");
+    item.href = link.getAttribute("href");
+    Array.from(link.children).forEach((child) => item.appendChild(child.cloneNode(true)));
+    return item;
+  }
+
   function buildTabMenu() {
     menu.textContent = "";
     menu.appendChild(menuActions());
     menu.appendChild(menuDivider());
     let first = true;
+    let createPoll = createPollItem();
     Array.from(tabBar.children).forEach((child) => {
       const isGroup = child.classList.contains("tab-group");
       if (!isGroup && (!child.classList.contains("tab") || child.hidden)) return;
@@ -168,7 +182,15 @@
         menu.appendChild(title);
       }
       tabs.forEach((tab) => menu.appendChild(menuItem(tab, isGroup)));
+      if (createPoll && !isGroup && child.dataset.tab === "home") {
+        menu.appendChild(createPoll);
+        createPoll = null;
+      }
     });
+    if (createPoll) {
+      if (!first) menu.appendChild(menuDivider());
+      menu.appendChild(createPoll);
+    }
   }
 
   function menuItems() {
@@ -380,7 +402,9 @@
       return;
     }
     const item = event.target.closest(".tab-menu-item");
-    if (item) chooseMenuItem(item);
+    if (!item) return;
+    if (item.classList.contains("tab-menu-create-poll")) setMenuOpen(false, false);
+    else chooseMenuItem(item);
   });
   menu.addEventListener("keydown", moveMenuFocus);
   document.addEventListener("keydown", closeMenuOnEscape);

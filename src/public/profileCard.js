@@ -58,8 +58,8 @@
     },
     notLaunched: {
       title: "Not Launched Yet",
-      subtitle: "CrowdPoll hasn't launched yet. For now, accounts are open to invited testers only.",
-      onCard: "CrowdPoll hasn't launched yet. For now, accounts are open to invited testers only."
+      subtitle: "CrowdPoll has not launched yet. For now, accounts are open to invited testers only.",
+      onCard: "CrowdPoll has not launched yet. For now, accounts are open to invited testers only."
     }
   };
 

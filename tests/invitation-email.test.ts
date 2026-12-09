@@ -18,11 +18,11 @@ const BASE: InvitationInput = {
 const SUBJECT = 'David Brooks invited you to a private poll on CrowdPoll: "When do you want to meet?"';
 const PARAGRAPH_1 =
   'David Brooks (david@example.com) invited you to vote in their poll "When do you want to meet?" on CrowdPoll.';
-const PARAGRAPH_2 = "It's an Invitation Only private poll: only the people David Brooks invites can see it and vote.";
+const PARAGRAPH_2 = "It is an Invitation Only poll: only the people David Brooks invites can vote in or view it.";
 const ANONYMOUS = "Your vote will be anonymous: David Brooks will not see how you voted.";
 const CLOSING_1 =
-  "If you'd rather not take part, just ignore this email. We won't contact you again, except for up to one reminder about this poll if David Brooks re-sends it, another private invitation, or where the law requires it.";
-const REMINDER_CLOSING_1 = "If you'd rather not take part, just ignore this email. This is the only reminder we'll send about this poll.";
+  "If you would rather not take part, just ignore this email. We will not contact you again, except for up to one reminder about this poll if David Brooks re-sends it, another private invitation, or where the law requires it.";
+const REMINDER_CLOSING_1 = "If you would rather not take part, just ignore this email. This is the only reminder we will send about this poll.";
 const CLOSING_2 =
   "David Brooks gave us your address only for this poll; our Privacy Policy (https://crowdpoll.vote/privacy#invitations) explains how we use it and how to have it removed.";
 const STARTED = "Poll Started: Monday, October 26, 2026, 12:59 PM EDT";

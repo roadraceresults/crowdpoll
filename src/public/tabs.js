@@ -128,11 +128,11 @@
   }
 
   const EMPTY_LINES = {
-    home: "Nothing here yet. Polls shared with you, your polls, your votes, the polls you follow and what's trending will appear here.",
-    "your-polls": "You haven't created any polls yet.",
+    home: "Nothing here yet. Polls shared with you, your polls, your votes, the polls you follow and trending polls will appear here.",
+    "your-polls": "You have not created any polls yet.",
     "shared-with-you": "Nothing has been shared with you yet.",
-    "your-votes": "You haven't voted in any polls yet.",
-    watching: "You aren't following any polls yet."
+    "your-votes": "You have not voted in any polls yet.",
+    watching: "You are not following any polls yet."
   };
 
   function emptyLine(name) {
@@ -1498,7 +1498,8 @@
     const bar = tabBar();
     if (!bar) return;
     const homeBtn = bar.querySelector('.tab[data-tab="home"]');
-    if (homeBtn) homeBtn.hidden = !signedIn;
+    // TWEAK71: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Home shows for a guest too; choosing it opens Trending as a grid (select).
+    if (homeBtn) homeBtn.hidden = false;
     PERSONAL_TABS.forEach((name) => {
       const btn = bar.querySelector('.tab[data-tab="' + name + '"]');
       if (!btn || name === "home") return;
@@ -1538,8 +1539,8 @@
   */
   const POLL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const LANDING_NOTICES = {
-    unavailable: "That poll isn't available.",
-    unpublished: "This poll hasn't been published yet. It's waiting in Shared With You, and you can vote once it's published."
+    unavailable: "That poll is not available.",
+    unpublished: "This poll has not been published yet. It is waiting in Shared With You, and you can vote after it is Live."
   };
   const LANDING_PARAMS = ["open", "notice"];
 

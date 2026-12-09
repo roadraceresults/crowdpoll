@@ -186,7 +186,7 @@ describe("native login with the check on", () => {
 
     widgets[0]!.options.errorCallback();
     await page.settle();
-    expect(status(page).textContent).toBe("We couldn't confirm you're a person. Please try again.");
+    expect(status(page).textContent).toBe("We could not confirm you are not a Bot. Please try again.");
     expect(status(page).classList.contains("error")).toBe(true);
     expect(retry.hidden).toBe(false);
 
@@ -259,7 +259,7 @@ describe("native login with the check on", () => {
     expect(title(page)).toBe("Vote protection");
     expect(widgets[0]!.options.action).toBe("invite");
     await pass(page, widgets[0]!, "tok-invite");
-    expect(title(page)).toBe("You're invited to a poll");
+    expect(title(page)).toBe("You are invited to a poll");
   });
 
   it("puts the widget first after the header, works it from the keyboard, and reports each result", async () => {
@@ -273,7 +273,7 @@ describe("native login with the check on", () => {
 
     widgets[0]!.options.errorCallback();
     await page.settle();
-    expect(status(page).textContent).toBe("We couldn't confirm you're a person. Please try again.");
+    expect(status(page).textContent).toBe("We could not confirm you are not a Bot. Please try again.");
     widgets[0]!.options.errorCallback();
     widgets[0]!.options.errorCallback();
     await page.settle();

@@ -2443,7 +2443,7 @@
       ]),
       ...helpLines("Poll starts on", [
         "Your poll waits until this date and time, then voting starts.",
-        "Until then, anyone who opens it sees that voting hasn't started yet."
+        "Until then, anyone who opens it sees that voting has not started yet."
       ]),
       ...helpLines("Poll has no end date", ["Voting continues until you end it from its card."]),
       ...helpLines("Poll ends on", [
@@ -2464,9 +2464,9 @@
 
     // On an existing poll, what cannot change is shown disabled, with one line
     // saying why. Next still moves on.
-    const LOCKED_BY_VOTES = "This can't change once your poll has votes.";
-    const LOCKED_START = "Voting has started, so the start can't change.";
-    const LOCKED_CLOSED = "Voting has ended, so its dates can't change.";
+    const LOCKED_BY_VOTES = "This can not change once your poll has votes.";
+    const LOCKED_START = "Voting has started, so the start date can not change.";
+    const LOCKED_CLOSED = "Voting has ended, so its dates can not change.";
 
     function lockStep(body, n) {
       const reasons = [];
@@ -3483,7 +3483,7 @@
         }
         if ((value.slice(0, start) + "\n" + value.slice(end)).split("\n").length > runtime.maxChoices) {
           e.preventDefault();
-          hooks.setError(`That's the limit — ${runtime.maxChoices} choices maximum.`);
+          hooks.setError(`That is the limit — ${runtime.maxChoices} choices maximum.`);
         }
       });
       box.addEventListener("input", () => {

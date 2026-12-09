@@ -198,7 +198,7 @@ describe("Applying a pending choice deletion (R4)", () => {
       .set("X-Forwarded-For", "10.8.1.1")
       .send({ choiceIds: ["a"] });
     expect(stale.status).toBe(400);
-    expect(stale.body.error).toBe("That choice is no longer available — please choose again.");
+    expect(stale.body.error).toBe("That choice is no longer available — please select another Choice.");
 
     for (const key of await ctx.cache.scan("floor:*")) await ctx.cache.del(key);
     const empty = await request(ctx.app)

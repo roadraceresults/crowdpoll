@@ -134,7 +134,7 @@ export function loginLinkMessage(url: string, code: string, logoOrigin?: string)
       code,
       paragraphs: ["Enter this code on the log in page. It works once, for 15 minutes."],
       link: { label: "Or log in with this link", url },
-      closing: ["If you didn't ask to log in, you can ignore this email; nobody can log in without this code or link."]
+      closing: ["If you did not ask to log in, you can ignore this email; nobody can log in without this code or link."]
     })
   };
 }
@@ -149,10 +149,10 @@ export function createAccountMessage(url: string, code: string, logoOrigin?: str
       heading: "Create your CrowdPoll.vote account",
       code,
       paragraphs: [
-        "Someone asked to log in to CrowdPoll with this address, but there's no account for it yet. If it was you, enter this code on the log in page to create your account. It works once, for 15 minutes."
+        "Someone asked to log in to CrowdPoll with this address, but there is no account for it yet. If it was you, enter this code on the log in page to create your account. It works once, for 15 minutes."
       ],
       link: { label: "Or create your account with this link", url },
-      closing: ["If it wasn't you, you can ignore this email; no account is created unless you finish."]
+      closing: ["If it was not you, you can ignore this email; no account is created unless you finish."]
     })
   };
 }
@@ -168,7 +168,7 @@ export function emailChangeVerificationMessage(url: string, logoOrigin?: string)
         "You asked to change your CrowdPoll account's email address to this one. Use the button below to confirm it. The link works once, for 15 minutes."
       ],
       action: { label: "Confirm new address", url },
-      closing: ["If you didn't ask for this change, you can ignore this email; your account's address stays as it is."]
+      closing: ["If you did not ask for this change, you can ignore this email; your account's address stays as it is."]
     })
   };
 }
@@ -198,7 +198,7 @@ export function emailChangeNoticeMessage(origin: string, newEmail: string): Emai
       heading: "Your email address was changed",
       paragraphs: [
         `The email address on your CrowdPoll account was changed to ${newEmail}. This address no longer receives login links.`,
-        `If you didn't make this change, write to ${SUPPORT} straight away.`
+        `If you did not make this change, write to ${SUPPORT} straight away.`
       ]
     })
   };
@@ -242,19 +242,19 @@ export function invitationMessage(input: InvitationInput): EmailMessage {
   const subject = `${creatorName} invited you to a private poll on CrowdPoll: "${title}"`;
   const paragraphs = [
     `${creatorName} (${creatorEmail}) invited you to vote in their poll "${title}" on CrowdPoll.`,
-    `It's an Invitation Only private poll: only the people ${creatorName} invites can see it and vote.`
+    `It is an Invitation Only poll: only the people ${creatorName} invites can vote in or view it.`
   ];
   if (anonymous) paragraphs.push(`Your vote will be anonymous: ${creatorName} will not see how you voted.`);
   paragraphs.push(`Poll Started: ${formatPollDate(launchedAt, timeZone)}`);
   if (endAt) paragraphs.push(`Poll Ends: ${formatPollDate(endAt, timeZone)}`);
   const ignoreLine = reminder
-    ? "If you'd rather not take part, just ignore this email. This is the only reminder we'll send about this poll."
-    : `If you'd rather not take part, just ignore this email. We won't contact you again, except for up to one reminder about this poll if ${creatorName} re-sends it, another private invitation, or where the law requires it.`;
+    ? "If you would rather not take part, just ignore this email. This is the only reminder we will send about this poll."
+    : `If you would rather not take part, just ignore this email. We will not contact you again, except for up to one reminder about this poll if ${creatorName} re-sends it, another private invitation, or where the law requires it.`;
   return {
     subject: reminder ? `Reminder: ${subject}` : subject,
     ...layout({
       origin,
-      preheader: `You're invited to vote in "${title}".`,
+      preheader: `You are invited to vote in "${title}".`,
       heading: `${reminder ? "Reminder: you" : "You"} are invited to vote in a Private Poll:`,
       headingLine2: `"${title}"`,
       paragraphs,

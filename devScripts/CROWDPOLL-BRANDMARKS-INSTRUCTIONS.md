@@ -91,6 +91,7 @@ So `CrowdPoll` is Oswald Bold, slanted about 11° and tracked tight, and `.vote`
 **Where it lives.**
 - **In use:** `src/public/app.js`, the constant `CREATE_POLL_WORDMARK`, placed after the ⊕ icon in `CREATE_POLL_NAV`.
   - Also in the home page's tab bar, after Search (`renderTabBarCreatePoll`, TWEAK68). On phones of 480px or less it shows there instead of in the header; other pages keep the header's.
+  - In the hamburger menu, as the Create Poll item's label, for every user; and in the kebab (All tabs) menu after Home, copied from the tab bar's link (`createPollItem` in `tabBarScroll.js`), for users who may create polls (TWEAK69).
   - `<svg class="header-nav-wordmark" viewBox="0 0 1273.6 269" preserveAspectRatio="none" role="img" aria-label="Create Poll">`, with `<title>Create Poll</title>`.
   - Inside it, `<g transform="translate(-21.6 -740.6)">` holds three paths: green `Create`, red `Poll`, black `™`.
 - **The first sample** (TWEAK57), without the `™`:
@@ -181,9 +182,9 @@ If the script runs against the current wordmark, it prints `dx` = 27.8 and the v
 
 | Screen | Rule | Size |
 |---|---|---|
-| Wider than a phone | `header-tab-bar-m3.css` `.header-nav-wordmark{ … height:18.25px; }` | half the wordmark's 36.5px; width from the viewBox (≈ 86.4px) |
-| Phone (641px and less) | `phone-m3.css` `.header-nav-wordmark{ height:13px; }` | half the wordmark's 26px |
-| Phone of 480px or less | `phone-m3.css`, `@media (max-width: 480px)`: `width:70.16px; height:15.6px` | TWEAK59's 95% width (58.47 × 13px), then 20% larger (TWEAK62) |
+| Wider than a phone | `header-tab-bar-m3.css` `.header-nav-wordmark{ … height:21.9px; }` | 1.2 × (TWEAK76) half the wordmark's 36.5px; width from the viewBox (≈ 103.7px) |
+| Phone (641px and less) | `phone-m3.css` `.header-nav-wordmark{ height:15.6px; }` | 1.2 × (TWEAK76) half the wordmark's 26px |
+| Phone of 480px or less | `phone-m3.css`, `@media (max-width: 480px)`: `width:84.19px; height:18.72px` | TWEAK59's 95% width (58.47 × 13px), 20% larger (TWEAK62), then 1.2 × (TWEAK76) |
 
 - **The underline** (TWEAK63, TWEAK64) is in `header-tab-bar-m3.css`:
   `.header-nav-wordmark{ box-sizing:content-box; padding-bottom:4px; background:linear-gradient(var(--crowdpoll-red) 0 0) left bottom / 88.35% 2px no-repeat; }`.
@@ -216,3 +217,5 @@ If the script runs against the current wordmark, it prints `dx` = 27.8 and the v
 | 2026-12-08 | TWEAK63–64 | A red underline, 2px below, under the words only |
 | 2026-12-08 | TWEAK65 | This file |
 | 2026-12-08 | TWEAK68 | On phones of 480px or less, the home page shows the mark at the end of the tab bar, not in the header |
+| 2026-12-09 | TWEAK69 | The mark in the hamburger menu and the kebab menu |
+| 2026-12-09 | TWEAK76 | 1.2 times larger: 21.9px high; 15.6px on phones; 84.19 × 18.72px at 480px or less |

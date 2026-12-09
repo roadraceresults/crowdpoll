@@ -44,7 +44,7 @@ const foot = (p: BrowserPage) => p.document.querySelector(".card-shell-foot");
 // TWEAK215: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The question, a line break, then the rest.
 const NEW_HINT = "New to CrowdPoll.vote?Enter your email address and we will send you an email to create your account.";
 // TWEAK219: three lines, so no space after "account,".
-// TWEAK05: See specs61206-110940-LOGIN-VERIFICATION-CODE for details.
+// TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 // TWEAK06: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 const NEW_HINT_BOTH = "New to CrowdPoll.vote?To Create an Account, use one of the provider buttons above.OR enter your email address and we will send you an email to create your account.";
 const newHint = (p: BrowserPage) => p.document.querySelector("#login-form .login-new-hint");

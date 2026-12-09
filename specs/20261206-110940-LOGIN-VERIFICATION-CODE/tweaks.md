@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261206-110940-LOGIN-VERIFICATION-CODE` |
 | Tweak file created | 2026-12-08 08:56 |
-| Last updated | 2026-12-08 21:48 |
+| Last updated | 2026-12-09 11:44 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -2782,37 +2782,357 @@ Also remove "CreatePoll" vrom the header.
 - `devScripts/CROWDPOLL-BRANDMARKS-INSTRUCTIONS.md`: the mark's second place recorded.  
 - `tasks.md`: T101.  
 
-## TWEAK69 <short title here>  
+## TWEAK69 Tab Bar And Menus Tidied, CreatePoll Mark In The Menus  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All user types, including Guest  
+Phone device 480px and less 
+
+![alt text](image-54.png) 
+
+![alt text](image-55.png) 
+
+All devices, at all sizes
+
+![alt text](image-56.png)  
+
+![alt text](image-57.png)  
+
+For Guest users  
+do not grey out "Your Polls" items, since clicking them will navigate to Login page.  
+![alt text](image-58.png)  
+
+### RECOMMENDATION  
+
+2026-12-09 09:58  
+
+- Phones of 480px or less, the main tab bar:  
+  - Home shows its icon alone; the word stays for screen readers.  
+  - Every item's icon sits 2px closer to its words (6px → 4px).  
+- All devices:  
+  - the hamburger menu's Create Poll is drawn as the CreatePoll mark, for every user (a guest's still leads to Login);  
+  - the kebab (All tabs) menu gets Create Poll after Home, with its ⊕ and the mark, for users who may create polls, as the tab bar's link is.  
+- A guest's Your Polls items in the kebab menu and the Your Polls dropdown are no longer greyed; choosing one opens Login, as before.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 09:58  
+
+- Implemented as recommended.  
+- `src/public/index.html`, `src/public/pageTabBar.js`: Home's word in `<span class="tab-label">`.  
+- `src/public/phone-m3.css`, the `max-width: 480px` block: Home's `.tab-label` visually hidden; `#tabBar :is(.tab, .tab-group-btn, .tab-more, .tab-create-poll){ gap:4px; }`.  
+- `src/public/app.js`: the hamburger's Create Poll label holds `CREATE_POLL_WORDMARK` (its `<title>` keeps the name; a member's "Needs permission" reason still follows it).  
+- `src/public/tabBarScroll.js`:  
+  - `createPollItem()` copies the tab bar's `.tab-create-poll` link into the menu after Home, as `<a class="tab-menu-item tab-menu-create-poll" role="menuitem">`; choosing it closes the menu and follows the link;  
+  - `menuItem` no longer copies a tab's `aria-disabled`.  
+- `src/public/single-column-m3.css`: `.tab-menu-item.tab-menu-create-poll{ color:var(--header-link); text-decoration:none; }`.  
+- Measured at 480px: Home `36px` wide, icon only.  
+  ![Tab bar at 480px](tab-bar-480-tweak69.png)  
+- Tests:  
+  - `tests/client-create-poll-item.test.ts`: 3 tests added;  
+  - `tests/phone-sheets.test.ts`: 1 test added;  
+  - `tests/client-tab-bar-scroll.test.ts`: 2 tests now expect ungreyed items.  
+  Tests written, not run (Run Tests not ticked).  
+- `devScripts/CROWDPOLL-BRANDMARKS-INSTRUCTIONS.md`: the mark's menu places recorded.  
+- `tasks.md`: T102.  
+
+
+
+## TWEAK70 Contact Us Page  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All users 
+All devices
+
+Time to complete the 
+Contact us page  
+
+in the style of the Terms of Service page.
+
+Privacy Concerns: privacy@crowdpoll.vote
+General Inquiries: contact@crowdpoll.vote
+Support: support@crowdpoll.vote
+
+Make the email address use font:  
+--crowdpoll-branding-mono-font
+
+### RECOMMENDATION  
+
+2026-12-09 10:47  
+
+- Fill in `contact.html`, which already has the Terms of Service page's header, sheets and layout (`legal-doc`):  
+  - a line: Write to the address that fits your question;  
+  - three sections, each a heading, a line on what it is for, and its address as a `mailto:` link:  
+    - Privacy concerns: `privacy@crowdpoll.vote`, linking the Privacy Policy's rights section;  
+    - General inquiries: `contact@crowdpoll.vote`;  
+    - Support (logging in, your account, a poll, the Terms): `support@crowdpoll.vote`.  
+- Each address uses `--crowdpoll-branding-mono-font`.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 10:47  
+
+- Implemented as recommended.  
+- `src/public/contact.html`: the sections `#privacy`, `#general` and `#support`, with `<a class="contact-email">`; its description meta updated.  
+- `src/public/legal-m3.css`: `.legal-doc .contact-email{ font-family:var(--crowdpoll-branding-mono-font); }`.  
+  ![Contact Us](contact-us-tweak70.png)  
+- Tests, in `tests/legal-pages.test.ts`:  
+  - the shell test now allows content on Contact Us, and FAQ stays empty;  
+  - 1 test added for the three addresses.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T105.  
+
+
+## TWEAK71 Home Tab For Guests  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All devices at all sizes
+Guest users 
+add Home item to Tab Bar menu.  
+It navigates to Trending on Grid View.  
+
+### RECOMMENDATION  
+
+2026-12-09 10:03  
+
+- Show the Home tab to guests, on every device and size, in the tab bar and in the kebab (All tabs) menu, which copies the bar.  
+- Choosing it opens Trending as a grid: `select("home")` already sends a guest to Trending and closes any maximized card. Home itself stays a logged-in tab, so Trending is the highlighted tab.  
+- Pages with a copied tab bar (/admin, /manage, /profile, /settings): a guest's Home links to `/?tab=trending`.  
+- On a 480px phone it is the icon alone, as TWEAK69 made it.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 10:03  
+
+- Implemented as recommended.  
+- `src/public/tabs.js`, `applyGuestState`: the Home tab is no longer hidden from guests.  
+- `src/public/pageTabBar.js`, `applyState`: Home always shown; a guest's links to `/?tab=trending`.  
+- Tests:  
+  - `tests/client-home-tab.test.ts`: 3 tests updated (the guest's landing, now also clicking Home from Newest; the arrow keys; sign-out keeps Home);  
+  - `tests/client-page-tab-bar.test.ts`: 1 test updated.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T103.  
+
+
+
+## TWEAK72 Title Font In The Menus  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+![alt text](image-60.png)
+
+### RECOMMENDATION  
+
+2026-12-09 10:34  
+
+- Set these in `--crowdpoll-branding-title-font` (Oswald), as the Tab Bar menu's items already are:  
+  - the Tab Bar (kebab) menu's group titles, Your Polls and Popular (`.tab-menu-group-title`, Carlito until now);  
+  - the poll card's ⋮ menu items, such as Duplicate This Poll, Copy Poll Link and Delete This Poll (`.actions-menu` links and buttons, Carlito until now), on /admin and /manage. This includes the invitee rows' ⋮ menus, which share the rule.  
+- Sizes, weights and colours unchanged.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 10:34  
+
+- Implemented as recommended.  
+- `src/public/single-column-m3.css`: `.tab-menu-group-title` `font-family:var(--crowdpoll-branding-title-font)`.  
+- `src/public/admin-card-m3.css`, `src/public/manage-card-m3.css`: `.actions-menu :is(a, button){ font-family:var(--crowdpoll-branding-title-font); }` after the shared labels-font rule. The two sheets stay alike.  
+- Tests:  
+  - `tests/single-column-sheets.test.ts`: 1 test added;  
+  - `tests/client-tab-bar-scroll.test.ts`: the group title's font expectation updated.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T104.  
+
+
+## TWEAK73 Hamburger Menu Above The Phone Card Dialog  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+![alt text](image-61.png)
+
+### RECOMMENDATION  
+
+2026-12-09 11:10  
+
+- Cause:  
+  - `.page` (`tabs.css`) is a stacking context of its own (`position:relative; z-index:1`), and the site header lives inside it;  
+  - the phone card dialog and its scrim were added to `<body>` at z-index 40, so they rose above the whole of `.page`, the header's 41 and its menu included;  
+  - the header itself stayed visible only because the dialog starts below it, so the menu was covered where it dropped below the header.  
+- Fix: place the scrim and the dialog inside `.page`, beside the header. Their 40 is then compared with the header's 41, as the POLL-CARD-MODAL design intended (R2, R3), so the hamburger menu opens over the card.  
+- Back to top sits on `<body>`, so it would now be above the dialog. It is hidden while a dialog is open, which is how it looked before.  
+- /admin and /manage only: the home page doesn't use the card dialog.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 11:10  
+
+- Implemented as recommended.  
+- `src/public/cardDialog.js`, `open`: `(document.querySelector("body > .page") || document.body).append(scrim, box)`.  
+- `src/public/card-dialog-m3.css`:  
+  - the stacking note;  
+  - `html.card-dialog-open .back-to-top-fab{ visibility:hidden; }`.  
+- Tests, in `tests/client-card-dialog.test.ts`:  
+  - the placement test now expects `.page` as the parent;  
+  - 1 test added.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T106.  
+
+
+## TWEAK74 Contractions Still In User-Facing Text  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I removed many contractions, i.e. won't -> will not, can't -> cannot, etc.  
+for the markup.  
+
+Please find other instances of contractions and  
+I will decide whether to replace them with their expanded forms. 
+
+### RECOMMENDATION  
+
+2026-12-09 11:19  
+
+I scanned all the HTML pages (comments, scripts and styles left out), the client scripts and the server's emails and error messages (code comments left out). The pages have none left; 18 wordings remain, with 26 copies. Reply with the numbers to expand (e.g. `1 4 11`), `all`, or `none`.  
+
+| # | Where | Now | Expanded |  
+|---|---|---|---|  
+| 1 | Not-yet-launched notice: `src/auth/allowlist.ts:6`, `loginCard.js:22`, `profileCard.js:61-62` (4 copies) | CrowdPoll hasn't launched yet. | has not |  
+| 2 | Login email, closing (`src/email/templates.ts:137`) | If you didn't ask to log in, … | did not |  
+| 3 | New-account code email (`templates.ts:152`) | … but there's no account for it yet. | there is |  
+| 4 | New-account code email, closing (`templates.ts:155`) | If it wasn't you, … | was not |  
+| 5 | Email-change email, closing (`templates.ts:171`) | If you didn't ask for this change, … | did not |  
+| 6 | Address-changed email (`templates.ts:201`) | If you didn't make this change, … | did not |  
+| 7 | Invitation email (`templates.ts:245`) | It's an Invitation Only private poll: … | It is |  
+| 8 | Invitation email, closing (`templates.ts:251-252`, 2 copies) | If you'd rather not take part, … the only reminder we'll send … | you would; we will |  
+| 9 | Poll card, schedule note (`adminCard.js:2446`, `manageCard.js:2157`) | … sees that voting hasn't started yet. | has not |  
+| 10 | Choices limit error (`adminCard.js:3486`, `manageCard.js:3196`) | That's the limit — N choices maximum. | That is |  
+| 11 | Empty list: /admin, /manage, Polls You Created tab (`adminList.js:775`, `manageList.js:777`, `tabs.js:132`) | You haven't created any polls yet. | have not |  
+| 12 | Empty Home tab (`tabs.js:131`) | … and what's trending will appear here. | what is |  
+| 13 | Empty Polls You Voted In tab (`tabs.js:134`) | You haven't voted in any polls yet. | have not |  
+| 14 | Empty Polls You Are Following tab (`tabs.js:135`) | You aren't following any polls yet. | are not |  
+| 15 | Linked poll notice (`tabs.js:1542`) | That poll isn't available. | is not |  
+| 16 | Linked unpublished poll notice (`tabs.js:1543`) | This poll hasn't been published yet. It's waiting … once it's published. | has not; It is; it is |  
+| 17 | Add-a-choice error (`src/routes/pollsApi.ts:258`) | Couldn't check this choice. Try again. | Could not |  
+| 18 | Add-a-choice error (`src/votes/votePath.ts:158`) | This poll doesn't take new choices. | does not |  
+
+Also found: a typo in the invitation email, `templates.ts:252`: "We wil not contact you again". I recommend fixing it to "will" whatever you choose above.  
+
+Tests that check these wordings will be updated with them.
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 11:31  
+
+- All 18 expanded, as the developer asked ("Make all the recommended changes"), on top of the developer's own edits made meanwhile:  
+  - the invitation email's typo fixed and its preheader expanded;  
+  - the empty Home line now ends "trending polls";  
+  - the unpublished-poll notice ends "after it is Live";  
+  - the add-choice refusal reads "allow new choices to be added";  
+  - the stale-choice error reads "please select another Choice".  
+- 25 lines changed: `src/auth/allowlist.ts`, `src/email/templates.ts`, `src/public/adminCard.js`, `adminList.js`, `loginCard.js`, `manageCard.js`, `manageList.js`, `profileCard.js`, `tabs.js`, `src/routes/pollsApi.ts`, `src/votes/votePath.ts`. A rescan finds no contraction left in user-facing text.  
+- `postman/openapi.json`: three example messages updated.  
+- Tests updated to the new wordings, the developer's included:  
+  - `add-choice`, `client-admin-creator`, `client-admin-info`, `client-home-tab`, `client-home`, `client-human-check` ("You are invited to a poll"), `client-landing`, `client-login-code`, `client-tabs-026`, `email-layout`, `invitation-email`, `polls-pending-update`;  
+  - the fixture `tests/fixtures/email-messages-before-heading-line-2.json`.  
+  Tests written, not run (Run Tests not ticked).  
+- The invitation email's "can see vote in or view it": the developer fixed it to "can vote in or view it"; `tests/invitation-email.test.ts` follows.  
+- `tasks.md`: T107.  
+
+
+## TWEAK75 Footer Links To Contact Us  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Now that the Contact Us page is complete  
+Please change the footer so that the email addresses 
+are replaced with a link to the Contact Us page.
+
+![alt text](image-62.png)
+
+### RECOMMENDATION  
+
+2026-12-09 11:41  
+
+- In the footer, drop the line "Privacy: privacy@… · Other questions: support@…".  
+- Add a Contact Us link (`/contact`) to the footer's links, after Cookie Use and before Delete Account. Delete Account shows only to a logged-in user, so Contact Us is never left at the end of a dangling dot.  
+- The footer is then the links line and the copyright.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 11:41  
+
+- Implemented as recommended.  
+- `src/public/app.js`, `renderSiteFooter`: Contact Us added to the links; the addresses paragraph removed.  
+  ![Footer](footer-tweak75.png)  
+- Tests:  
+  - `tests/client-footer.test.ts`: 3 tests updated (the links, with no `mailto:`; the nav's text; only the copyright paragraph is left).  
+  - `tests/legal-pages.test.ts`: the TWEAK70 test now follows the developer's new Contact Us layout, with each address in its heading.  
+  Tests written, not run (Run Tests not ticked).  
+- Also repaired: the spec path in 12 tweak comments (TWEAK05, TWEAK69, TWEAK75, in `src/public/app.js`, `index.html`, `pageTabBar.js`, `phone-m3.css`, `single-column-m3.css`, `tabBarScroll.js`, `tests/client-login-card.test.ts`, `tests/client-login-code.test.ts`, `tests/helpers/code-pages.ts`, `tests/client-footer.test.ts`). An edit script had turned `specs\2026…` into an invisible control character.  
+- `tasks.md`: T108.  
+
+
+## TWEAK76 CreatePoll Mark 1.2 Times Larger  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Let's try scaling up the "CreatePoll" SVG  
+from:  
+viewBox="0 0 1273.6 269"  
+to scale it up 1.2X
+
+### RECOMMENDATION  
+
+2026-12-09 11:44  
+
+- The mark's size is set by its CSS height (its viewBox only sets the shape), so scale the three size rules by 1.2. The viewBox `0 0 1273.6 269` stays, and the mark keeps its proportions and its underline (a percentage of its width):  
+  - wider than a phone: height `18.25px` → `21.9px`;  
+  - phones up to 640px: `13px` → `15.6px`;  
+  - phones of 480px or less: `70.16 × 15.6px` → `84.19 × 18.72px` (keeping TWEAK59's 95% width).  
+- Every place the mark appears grows with it: the header, the small-phone tab bar, and the hamburger and kebab menus.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 11:44  
+
+- Implemented as recommended.  
+- `src/public/header-tab-bar-m3.css`, `src/public/phone-m3.css` (the 640 and 480 blocks).  
+- Seen at 480px, user name `Alexandra Montgomery-Smithson`:  
+  - home page: the tab bar still holds Home, Your Polls, Popular, Search and Create Poll without scrolling;  
+    ![Tab bar at 480px](tab-bar-480-tweak76.png)  
+  - a page without a tab bar (/contact): the header's mark fits, and the long name wraps and is cut short, as it was already at TWEAK62's size.  
+    ![Header at 480px](createpoll-header-480-tweak76.png)  
+- `devScripts/CROWDPOLL-BRANDMARKS-INSTRUCTIONS.md`: the sizes table and History updated.  
+- Tests: `tests/phone-sheets.test.ts`, 3 expectations updated.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T109.  
+
+
+## TWEAK77 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK70 <short title here>  
+## TWEAK78 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK71 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
-
-## TWEAK72 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
-
-## TWEAK73 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
-
-## TWEAK74 <short title here>  
+## TWEAK79 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  

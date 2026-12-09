@@ -236,7 +236,7 @@
 }
 .header-nav-icon{ width:24px; height:24px; flex:0 0 auto; margin-right:8px; }
 /* TWEAK58: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The CreatePoll mark, half the wordmark's 36.5px (site.css). */
-.header-nav-wordmark{ display:block; flex:0 0 auto; width:auto; height:18.25px; }
+.header-nav-wordmark{ display:block; flex:0 0 auto; width:auto; height:21.9px; } /* TWEAK76: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. 1.2 times TWEAK58's 18.25px. */
 /* TWEAK68: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The tab bar's Create Poll link is for phones of 480px or less only (phone-m3.css). */
 .tab-create-poll{ display:none; }
 /* TWEAK63: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A --crowdpoll-red underline 2px below the mark, so it reads as a link; below its own height,

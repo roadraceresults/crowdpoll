@@ -1281,10 +1281,10 @@ describe("the Choices preview's lines on a phone (TWEAK55)", () => {
 describe("the header's CreatePoll mark (TWEAK58)", () => {
   it("is half the wordmark's height: 18.25px wider than a phone, 13px on one", () => {
     const header = readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8");
-    expect(declarationsOf(header, ".header-nav-wordmark")).toContain("display:block;flex:00auto;width:auto;height:18.25px;");
+    expect(declarationsOf(header, ".header-nav-wordmark")).toContain("display:block;flex:00auto;width:auto;height:21.9px;"); // TWEAK76
     expect(header).toContain('.header-nav-wordmark [fill="#EC0606" i]{ fill:var(--crowdpoll-red); }');
     expect(header).toContain('.header-nav-wordmark [fill="#006120" i]{ fill:var(--crowdpoll-green); }');
-    expect(declarationsOf(read("phone-m3.css"), ".header-nav-wordmark")).toBe("height:13px;");
+    expect(declarationsOf(read("phone-m3.css"), ".header-nav-wordmark")).toContain("height:15.6px;"); // TWEAK76
   });
 });
 
@@ -1298,7 +1298,7 @@ describe("the header on a phone of 480px or less (TWEAK59)", () => {
     expect(inside).toContain(".brand{ margin-left:-2px; gap:3px; }");
     expect(inside).toContain(".header-nav-icon{ margin-right:2px; }");
     // TWEAK62: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. 20% larger than TWEAK59, the same proportions (TWEAK61 undone).
-    expect(inside).toContain(".header-nav-wordmark{ width:70.16px; height:15.6px; }");
+    expect(inside).toContain(".header-nav-wordmark{ width:84.19px; height:18.72px; }"); // TWEAK76
     expect(readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8")).toContain(
       ':root[data-theme="dark"] .header-nav-wordmark [fill="#000000" i]{ fill:var(--md-sys-color-on-surface); }',
     );
@@ -1335,5 +1335,17 @@ describe("Create Poll in the tab bar on a phone of 480px or less (TWEAK68)", () 
     expect(inside).toContain("#tabBar .tab-create-poll{ display:inline-flex;");
     expect(inside).toContain("#tabBar .tab-create-poll .tab-icon{ width:20px; height:20px; }");
     expect(readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8")).toContain(".tab-create-poll{ display:none; }");
+  });
+});
+
+// TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the tab bar on a phone of 480px or less (TWEAK69)", () => {
+  it("shows Home's icon alone and sets each item's icon 2px closer to its words", () => {
+    const css = read("phone-m3.css");
+    const start = css.indexOf("@media (max-width: 480px){");
+    const inside = css.slice(start, css.indexOf("\n}\n", start));
+    expect(inside).toContain('#tabBar .tab[data-tab="home"] .tab-label{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);');
+    expect(inside).toContain("#tabBar :is(.tab, .tab-group-btn, .tab-more, .tab-create-poll){ gap:4px; }");
+    expect(readFileSync(path.resolve("src/public/index.html"), "utf8")).toContain('<span class="tab-label">Home</span>');
   });
 });

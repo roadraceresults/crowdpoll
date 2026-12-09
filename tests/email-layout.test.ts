@@ -188,7 +188,7 @@ describe("the log in and create-account emails carry a code (E1–E3)", () => {
         "Copy this code into the CrowdPoll.vote log in page.",
         "Enter this code on the log in page. It works once, for 15 minutes.",
         `Or log in with this link:\n${url}`,
-        "If you didn't ask to log in, you can ignore this email; nobody can log in without this code or link.",
+        "If you did not ask to log in, you can ignore this email; nobody can log in without this code or link.",
         [
           "Questions? Write to support@crowdpoll.vote.",
           "You received this email because someone entered this address at crowdpoll.vote.",

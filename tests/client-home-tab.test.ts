@@ -95,15 +95,23 @@ describe("landing", () => {
     expect(own.hidden).toBe(true);
   });
 
-  it("lands a guest on Trending, with no Home tab and none in the All tabs menu", async () => {
+  // TWEAK71: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  it("lands a guest on Trending, with a Home tab, in the All tabs menu too, that opens Trending", async () => {
     page = await open({ scripts: SCRIPTS });
     expect(activeTab(page)).toBe("trending");
-    expect(homeTab(page).hidden).toBe(true);
+    expect(homeTab(page).hidden).toBe(false);
+    expect(homeTab(page).hasAttribute("aria-disabled")).toBe(false);
     expect(homeRequests(page)).toHaveLength(0);
     (page.document.getElementById("tabMenuBtn") as HTMLButtonElement).click();
     const items = Array.from(page.document.querySelectorAll<HTMLElement>("#tabMenu .tab-menu-item")).map((item) => item.dataset.tab);
-    expect(items).not.toContain("home");
+    expect(items[0]).toBe("home");
     expect(items).toContain("trending");
+    await (page.window as unknown as { Tabs: { select(name: string): Promise<void> } }).Tabs.select("newest");
+    homeTab(page).click();
+    await page.settle(50);
+    expect(activeTab(page)).toBe("trending");
+    expect(homeRequests(page)).toHaveLength(0);
+    expect(page.navigations).toEqual([]);
   });
 
   it("lets a link's landing tab win over Home", async () => {
@@ -127,25 +135,28 @@ describe("landing", () => {
     const empty = page.document.querySelector('.tab-panel[data-panel="home"] .tab-empty') as HTMLElement;
     expect(empty.hidden).toBe(false);
     expect(empty.textContent).toBe(
-      "Nothing here yet. Polls shared with you, your polls, your votes, the polls you follow and what's trending will appear here."
+      "Nothing here yet. Polls shared with you, your polls, your votes, the polls you follow and trending polls will appear here."
     );
   });
 });
 
 describe("guests", () => {
-  it("skips the hidden Home tab with the arrow keys", async () => {
+  // TWEAK71: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A guest's Home tab is shown, so the keys reach it.
+  it("reaches the guest's Home tab with the arrow keys", async () => {
     page = await open({ scripts: SCRIPTS });
     const press = (key: string) =>
       page!.document.activeElement!.dispatchEvent(new page!.window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
-    // TWEAK151: the keys move over the bar's own items; the Your Polls group button is first for a guest.
+    // TWEAK151: the keys move over the bar's own items.
     (page.document.getElementById("tabGroup-yours") as HTMLElement).focus();
+    press("ArrowLeft");
+    expect(page.document.activeElement!.id).toBe("tab-home");
     press("ArrowLeft");
     expect(page.document.activeElement!.id).toBe("tab-search");
     press("Home");
-    expect(page.document.activeElement!.id).toBe("tabGroup-yours");
+    expect(page.document.activeElement!.id).toBe("tab-home");
   });
 
-  it("hides Home and opens Trending on sign-out, and shows it again on login without leaving the tab", async () => {
+  it("keeps Home and opens Trending on sign-out, and keeps it on login without leaving the tab (TWEAK71)", async () => {
     const me = await visitor();
     page = await open(me.options);
     expect(activeTab(page)).toBe("home");
@@ -154,7 +165,7 @@ describe("guests", () => {
     delete me.options.cookie;
     await session.refresh();
     await page.settle(50);
-    expect(homeTab(page).hidden).toBe(true);
+    expect(homeTab(page).hidden).toBe(false);
     expect(activeTab(page)).toBe("trending");
 
     me.options.cookie = (await forgeSession(ctx, `home-again${visitors++}@example.com`)).cookie;

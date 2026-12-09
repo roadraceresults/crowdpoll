@@ -251,3 +251,35 @@ describe("the tab bar's Create Poll link", () => {
     }
   });
 });
+
+// TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the CreatePoll mark in the menus", () => {
+  it("draws the hamburger menu's Create Poll as the mark, for a guest, a member and a creator", async () => {
+    for (const user of [null, PLAIN_MEMBER, CREATOR]) {
+      const { menu } = await menuFor(user);
+      const label = item(menu!).querySelector(".avatar-menu-label")!;
+      expect(label.firstElementChild!.matches("svg.header-nav-wordmark[aria-label='Create Poll']")).toBe(true);
+      page!.close();
+      page = null;
+    }
+  });
+
+  it("puts Create Poll in the kebab menu after Home, as a link with its icon and the mark", async () => {
+    page = await openStubbedHome({ scripts: ["app.js", "tabBarScroll.js"], user: CREATOR });
+    (page.document.getElementById("tab-home") as HTMLElement).hidden = false;
+    (page.document.getElementById("tabMenuBtn") as HTMLElement).click();
+    const created = page.document.querySelector("#tabMenu a.tab-menu-item.tab-menu-create-poll") as HTMLAnchorElement;
+    expect(created).not.toBeNull();
+    expect(created.getAttribute("role")).toBe("menuitem");
+    expect(created.getAttribute("href")).toBe("/manage");
+    expect((created.previousElementSibling as HTMLElement).dataset.tab).toBe("home");
+    expect(created.firstElementChild!.matches("svg.tab-icon")).toBe(true);
+    expect(created.querySelector("svg.header-nav-wordmark")).not.toBeNull();
+  });
+
+  it("leaves Create Poll out of the kebab menu for a user who may not create polls", async () => {
+    page = await openStubbedHome({ scripts: ["app.js", "tabBarScroll.js"], user: PLAIN_MEMBER });
+    (page.document.getElementById("tabMenuBtn") as HTMLElement).click();
+    expect(page.document.querySelector("#tabMenu .tab-menu-create-poll")).toBeNull();
+  });
+});

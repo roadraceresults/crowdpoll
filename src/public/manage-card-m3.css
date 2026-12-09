@@ -33,6 +33,8 @@
   font-family:var(--crowdpoll-branding-labels-font);
   filter:none;
 }
+/* TWEAK72: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The card's menu items (Duplicate This Poll, Copy Poll Link, Delete This Poll, …) in the title font, as the Tab Bar menu's are. */
+.actions-menu :is(a, button){ font-family:var(--crowdpoll-branding-title-font); }
 
 /* The status line: supporting text in a tonal container. */
 .poll-admin-card .card-status-line{

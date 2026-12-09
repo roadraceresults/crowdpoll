@@ -47,7 +47,7 @@
   }
 
   function mountCard() {
-    return window.CardShell.mount(main, { title: "You're invited to a poll", signin: true, closeHref: "/" });
+    return window.CardShell.mount(main, { title: "You are invited to a poll", signin: true, closeHref: "/" });
   }
 
   /* What the person had chosen when the server asked for the human check again. */

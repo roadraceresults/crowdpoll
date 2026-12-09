@@ -461,6 +461,8 @@
     // A guest's Create Poll leads to Login; a member without the permission sees it greyed, with the reason.
     const createPollLink = menuItem(me ? managePath(me) : "/login", CREATE_POLL_GLYPH, "Create Poll");
     createPollLink.classList.add("avatar-menu-create-poll");
+    // TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The words drawn as the CreatePoll mark, as in the header; its title keeps the name.
+    createPollLink.querySelector(".avatar-menu-label").innerHTML = CREATE_POLL_WORDMARK;
     if (me && !canCreatePolls(me)) {
       const reason = document.createElement("span");
       reason.id = "createPollReason";
@@ -625,20 +627,17 @@
       span.textContent = "·";
       return span;
     };
-    nav.append(link("/privacy", "Privacy Policy"), " ", dot(), " ", link("/terms", "Terms of Service"), " ", dot(), " ", link("/privacy#cookies", "Cookie Use"));
+    // TWEAK75: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Contact Us joins the links, after Cookie Use; the line of
+    // email addresses under them is gone, as the Contact Us page lists them.
+    nav.append(link("/privacy", "Privacy Policy"), " ", dot(), " ", link("/terms", "Terms of Service"), " ", dot(), " ", link("/privacy#cookies", "Cookie Use"), " ", dot(), " ", link("/contact", "Contact Us"));
     const deleteAccount = document.createElement("span");
     deleteAccount.className = "site-footer-delete-account";
     deleteAccount.hidden = true;
     deleteAccount.append(" ", dot(), " ", link("/profile#delete-account", "Delete Account"));
     nav.append(deleteAccount);
-    const contact = document.createElement("p");
-    contact.append(
-      "Privacy: ", link("mailto:privacy@crowdpoll.vote", "privacy@crowdpoll.vote"),
-      " ", dot(), " Other questions: ", link("mailto:support@crowdpoll.vote", "support@crowdpoll.vote")
-    );
     const copyright = document.createElement("p");
-    copyright.textContent = "© " + new Date().getFullYear() + " CrowdPoll";
-    footer.append(nav, contact, copyright);
+    copyright.textContent = "© " + new Date().getFullYear() + " CrowdPoll™";
+    footer.append(nav, copyright);
     document.body.appendChild(footer);
   }
 

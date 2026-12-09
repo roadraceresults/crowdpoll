@@ -174,7 +174,7 @@ describe("the Privacy Policy and Terms of Service pages (A1, A2)", () => {
 });
 
 describe("the FAQ and Contact Us pages", () => {
-  it("are empty pages styled as the Terms of Service is, each with its own title", () => {
+  it("are pages styled as the Terms of Service is, each with its own title", () => {
     const shell = (html: string) => html.replace(/<title>[^<]*<\/title>|<meta name="description"[^>]*>|<main class="legal-doc">[\s\S]*<\/main>/g, "");
     const terms = shell(source("terms.html"));
     for (const [name, title, h1] of [
@@ -184,7 +184,22 @@ describe("the FAQ and Contact Us pages", () => {
       const html = source(name);
       expect(shell(html), name).toBe(terms);
       expect(html).toContain(`<title>${title}</title>`);
-      expect(html).toMatch(new RegExp(`<main class="legal-doc">\\s*<h1>${h1}</h1>\\s*</main>`));
+      expect(html).toMatch(new RegExp(`<main class="legal-doc">[\\s\\S]*?<h1>${h1}</h1>`));
     }
+    expect(source("faq.html")).toMatch(/<main class="legal-doc">\s*<h1>Frequently Asked Questions<\/h1>\s*<\/main>/);
+  });
+
+  // TWEAK70: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  it("lists the three addresses on Contact Us, each a mailto link in the mono font", () => {
+    const html = source("contact.html");
+    for (const [id, heading, address] of [
+      ["privacy", "Privacy concerns", "privacy@crowdpoll.vote"],
+      ["general", "General inquiries", "contact@crowdpoll.vote"],
+      ["support", "Support", "support@crowdpoll.vote"]
+    ] as const) {
+      // The developer set each address in its heading after TWEAK70.
+      expect(html).toContain(`<h2 id="${id}">${heading}: <a class="contact-email" href="mailto:${address}">${address}</a></h2>`);
+    }
+    expect(source("legal-m3.css")).toContain(".legal-doc .contact-email{ font-family:var(--crowdpoll-branding-mono-font); }");
   });
 });

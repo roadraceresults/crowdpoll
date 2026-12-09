@@ -213,8 +213,12 @@ describe("CardDialog", () => {
     expect(box.getAttribute("aria-modal")).toBe("true");
     expect(box.getAttribute("aria-labelledby")).toBe("t");
     expect(box.firstElementChild).toBe(element);
-    expect(scrim(p)!.parentElement).toBe(p.document.body);
-    expect(box.parentElement).toBe(p.document.body);
+    // TWEAK73: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. In .page, the header's stacking context, so the header's menu stays above the dialog.
+    const page = p.document.querySelector("body > .page");
+    expect(page).not.toBeNull();
+    expect(scrim(p)!.parentElement).toBe(page);
+    expect(box.parentElement).toBe(page);
+    expect(page!.contains(p.document.getElementById("site-header"))).toBe(true);
     expect(inert(p.document.getElementById("site-header"))).toBe(false);
     expect(inert(p.document.getElementById("pollList"))).toBe(true);
     expect(inert(box)).toBe(false);
@@ -699,5 +703,15 @@ describe("other openings", () => {
     await h.p.settle(150);
     expect(dialogCard(h.p)).toBe(element);
     expect(step()).toBe(before);
+  });
+});
+
+// TWEAK73: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the dialog in the header's stacking context (TWEAK73)", () => {
+  it("keeps the dialog under the header, both in .page, and Back to top out of sight while it is open", () => {
+    const css = readFileSync(path.resolve("src/public/card-dialog-m3.css"), "utf8");
+    expect(css).toContain("html.card-dialog-open .back-to-top-fab{ visibility:hidden; }");
+    expect(readFileSync(path.resolve("src/public/tabs.css"), "utf8")).toMatch(/\.page\{[^}]*position:relative;[^}]*z-index:1;/);
+    expect(readFileSync(path.resolve("src/public/cardDialog.js"), "utf8")).toContain('(document.querySelector("body > .page") || document.body).append(scrim, box);');
   });
 });

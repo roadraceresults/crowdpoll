@@ -255,7 +255,7 @@ export function createVoteRouter(context: AppContext): Router {
           verdict = await screenWithTimeout(localScreener, { title: "", subtitle: "", notes: "", invitationMessage: "", linkPreviewMessage: "", choiceLabels: [label] }, config.screeningCallTimeoutMs);
         } catch (err) {
           console.log(`[choices] Screening failed for poll ${pid}: ${err instanceof Error ? err.message : String(err)}`);
-          throw new ChoiceError(503, "Couldn't check this choice. Try again.", "SCREENING_UNAVAILABLE");
+          throw new ChoiceError(503, "Could not check this choice. Try again.", "SCREENING_UNAVAILABLE");
         }
         if (verdict !== "") throw new ChoiceError(422, "The added choice uses language that is not permitted.", "UNACCEPTABLE_LANGUAGE");
         const saved = await appendChoice({ db, cache }, pid, (locked) => {

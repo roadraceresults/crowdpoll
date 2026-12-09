@@ -89,7 +89,7 @@ describe("the regular users' page (TWEAK200) for a poll creator", () => {
   it("says so when the creator has no polls yet", async () => {
     const creator = await forgeSession(ctx, "creator-empty@example.com");
     const p = await openManage(creator.cookie);
-    expect(notice(p).textContent).toBe("You haven't created any polls yet.");
+    expect(notice(p).textContent).toBe("You have not created any polls yet.");
   });
 
   it("draws the creator's polls as rows with no card, and opens the only one by itself", async () => {

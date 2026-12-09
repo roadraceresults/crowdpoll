@@ -774,7 +774,7 @@
   };
   const CREATOR_VIEW = {
     url: newestUrl,
-    empty: "You haven't created any polls yet.",
+    empty: "You have not created any polls yet.",
     cutOff: (n) => "Only your newest " + n + " polls are shown."
   };
   let activeTab = "newest";

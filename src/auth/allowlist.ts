@@ -3,7 +3,7 @@ import { maskAddress } from "../email/mailer.js";
 import { emailKeyOf } from "./emailKey.js";
 
 export const NOT_LAUNCHED_MESSAGE =
-  "CrowdPoll hasn't launched yet. For now, accounts are open to invited testers only.";
+  "CrowdPoll has not launched yet. For now, accounts are open to invited testers only.";
 
 export const NOT_LAUNCHED = { error: NOT_LAUNCHED_MESSAGE, code: "not-launched" } as const;
 

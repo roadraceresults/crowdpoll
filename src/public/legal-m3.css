@@ -28,6 +28,9 @@
 
 .legal-doc code{ font-family:var(--crowdpoll-branding-mono-font); }
 
+/* TWEAK70: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Contact Us page's addresses. */
+.legal-doc .contact-email{ font-family:var(--crowdpoll-branding-mono-font); }
+
 .legal-summary{
   background:var(--crowdpoll-color-light-control);
   border-radius:12px;

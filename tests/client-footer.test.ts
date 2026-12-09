@@ -27,14 +27,16 @@ const PAGES: [string, string[]][] = [
 
 describe("the site footer (C1)", () => {
   for (const [file, scripts] of PAGES) {
-    it(`appears once on ${file} with the legal links and both addresses`, async () => {
+    // TWEAK75: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A Contact Us link in place of the addresses.
+    it(`appears once on ${file} with the legal links and Contact Us, and no addresses`, async () => {
       page = await openPage(ctx, file, { scripts });
       const footers = page.document.querySelectorAll("footer.site-footer");
       expect(footers).toHaveLength(1);
       const hrefs = [...footers[0]!.querySelectorAll("a")].map((a) => a.getAttribute("href"));
       expect(hrefs).toEqual(
-        expect.arrayContaining(["/privacy", "/terms", "/privacy#cookies", "mailto:privacy@crowdpoll.vote", "mailto:support@crowdpoll.vote"])
+        expect.arrayContaining(["/privacy", "/terms", "/privacy#cookies", "/contact"])
       );
+      expect(hrefs.filter((href) => href!.startsWith("mailto:"))).toEqual([]);
       expect(footers[0]!.textContent).toContain(`© ${new Date().getFullYear()} CrowdPoll`);
     });
   }
@@ -53,14 +55,15 @@ describe("the footer's Delete Account link", () => {
     page = await openPage(ctx, "index.html", { cookie, scripts: ["app.js"] });
     expect(item(page).hidden).toBe(false);
     expect(item(page).querySelector("a")!.getAttribute("href")).toBe("/profile#delete-account");
-    expect(page.document.querySelector(".site-footer nav")!.textContent).toBe("Privacy Policy · Terms of Service · Cookie Use · Delete Account");
+    expect(page.document.querySelector(".site-footer nav")!.textContent).toBe("Privacy Policy · Terms of Service · Cookie Use · Contact Us · Delete Account");
   });
 
   it("puts every separator dot in its own element, so the phone layout can size it", async () => {
     page = await openPage(ctx, "index.html", { scripts: ["app.js"] });
     const dots = Array.from(page.document.querySelectorAll(".site-footer .site-footer-dot"));
     expect(dots.map((dot) => dot.textContent)).toEqual(["·", "·", "·", "·"]);
-    expect(page.document.querySelector(".site-footer p")!.textContent).toBe("Privacy: privacy@crowdpoll.vote · Other questions: support@crowdpoll.vote");
+    // TWEAK75: the addresses line is gone; the one paragraph left is the copyright.
+    expect(Array.from(page.document.querySelectorAll(".site-footer p")).map((p) => p.textContent)).toEqual([`© ${new Date().getFullYear()} CrowdPoll™`]);
   });
 });
 

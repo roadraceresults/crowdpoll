@@ -109,7 +109,7 @@ describe("a landing for a poll no list holds", () => {
     const { cookie } = await forgeSession(ctx, "landing-refused@example.com");
     page = await arrive(`?open=${randomUUID()}&tab=trending`, cookie);
     await page.settle(400);
-    expect(page.document.getElementById("tabNotice")!.textContent).toBe("That poll isn't available.");
+    expect(page.document.getElementById("tabNotice")!.textContent).toBe("That poll is not available.");
     expect(maximized(page, "trending")?.hidden ?? true).toBe(true);
   });
 });

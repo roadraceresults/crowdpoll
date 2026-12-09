@@ -120,9 +120,12 @@ describe("the Tab Bar on the pages without tabs", () => {
     }
   });
 
-  it("hides Home from a guest and sends the personal tabs to /login", async () => {
+  // TWEAK71: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  it("shows a guest Home, to Trending, and sends the personal tabs to /login", async () => {
     const doc = await open({ liveResultsEnabled: true });
-    expect(tab(doc, "home").hidden).toBe(true);
+    expect(tab(doc, "home").hidden).toBe(false);
+    expect(tab(doc, "home").getAttribute("href")).toBe("/?tab=trending");
+    expect(tab(doc, "home").hasAttribute("aria-disabled")).toBe(false);
     for (const name of PERSONAL) {
       expect(tab(doc, name).getAttribute("href"), name).toBe("/login");
       expect(tab(doc, name).getAttribute("aria-disabled"), name).toBe("true");

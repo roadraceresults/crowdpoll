@@ -12,10 +12,10 @@
   var TITLE = "Vote protection";
   var LABEL = "I am not a Bot or AI Agent";
   var LOAD_TIMEOUT_MS = 10000;
-  var FAILED = "We couldn't confirm you're a person. Please try again.";
+  var FAILED = "We could not confirm you are not a Bot. Please try again.";
   var KEEPS_FAILING = " If this keeps happening, write to support@crowdpoll.vote.";
   var UNAVAILABLE = "The human check is unavailable right now.";
-  var PASSED = "Thanks, you're through.";
+  var PASSED = "Thanks, you are confirmed.";
 
   var token = null;
   var failures = 0;

@@ -65,7 +65,7 @@
     line-height:calc(var(--md-sys-typescale-label-small-size) * 0.9);
   }
   .header-nav-icon{ width:22px; height:22px; margin-right:4px; }
-  .header-nav-wordmark{ height:13px; } /* TWEAK58: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Half the phone wordmark's 26px. */
+  .header-nav-wordmark{ height:15.6px; } /* TWEAK76: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. 1.2 times TWEAK58's 13px. */ /* TWEAK58: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Half the phone wordmark's 26px. */
   .header-actions .btn-header-ghost::after,
   .header-actions .btn-header-primary::after,
   .tab-bar-wrap .tab-refresh--icon::after,
@@ -272,5 +272,8 @@
   .has-tab-bar .site-header .header-nav{ display:none; }
   #tabBar .tab-create-poll{ display:inline-flex; flex:0 0 auto; align-items:center; gap:6px; min-height:50px; padding:0 8px; color:var(--header-link); text-decoration:none; }
   #tabBar .tab-create-poll .tab-icon{ width:20px; height:20px; }
-  .header-nav-wordmark{ width:70.16px; height:15.6px; } /* TWEAK62: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. TWEAK61's 10% undone; 20% larger, keeping TWEAK59's 95% width: 58.47px x 1.2 by 13px x 1.2. */
+  /* TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Home shows its icon alone (the word stays for screen readers), and every item's icon sits 2px closer to its words (6px to 4px). */
+  #tabBar .tab[data-tab="home"] .tab-label{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  #tabBar :is(.tab, .tab-group-btn, .tab-more, .tab-create-poll){ gap:4px; }
+  .header-nav-wordmark{ width:84.19px; height:18.72px; } /* TWEAK76: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. 1.2 times TWEAK62's 70.16px by 15.6px. */ /* TWEAK62: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. TWEAK61's 10% undone; 20% larger, keeping TWEAK59's 95% width: 58.47px x 1.2 by 13px x 1.2. */
 }

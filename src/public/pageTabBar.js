@@ -48,7 +48,9 @@
 
   function tabLink(name) {
     const tab = TABS.find((entry) => entry.name === name);
-    return '<a class="tab" href="' + tabHref(tab.name) + '" data-tab="' + tab.name + '">' + tab.icon + tab.label + "</a>";
+    // TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Home's word in its own span, as on the home page, so a small phone can show the icon alone.
+    const label = tab.name === "home" ? '<span class="tab-label">' + tab.label + "</span>" : tab.label;
+    return '<a class="tab" href="' + tabHref(tab.name) + '" data-tab="' + tab.name + '">' + tab.icon + label + "</a>";
   }
 
   function barItem(item) {
@@ -84,7 +86,8 @@
   function applyState() {
     bar.querySelectorAll(".tab").forEach((tab) => {
       const name = tab.dataset.tab;
-      if (name === "home") tab.hidden = !signedIn;
+      // TWEAK71: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Home shows for a guest too, and opens the home page on Trending.
+      if (name === "home") tab.href = signedIn ? tabHref("home") : tabHref("trending");
       if (name === "live") tab.hidden = !liveResultsOn;
       if (PERSONAL_TABS.indexOf(name) === -1 || name === "home") return;
       if (signedIn) {

@@ -164,7 +164,8 @@ describe("the all-tabs menu", () => {
     expect(byId(home, "tabMenu").hidden).toBe(false);
   });
 
-  it("copies a guest's greyed tabs and hands a choice to the real tab, which alone scrolls into view", async () => {
+  // TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A guest's Your Polls items are not greyed in the menus.
+  it("copies a guest's greyed tabs ungreyed and hands a choice to the real tab, which alone scrolls into view", async () => {
     const home = await open();
     byId(home, "tab-your-polls").setAttribute("aria-disabled", "true");
     const chosen: string[] = [];
@@ -175,7 +176,7 @@ describe("the all-tabs menu", () => {
     }
     byId(home, "tabMenuBtn").click();
     const greyed = home.document.querySelector('#tabMenu .tab-menu-item[data-tab="your-polls"]') as HTMLElement;
-    expect(greyed.getAttribute("aria-disabled")).toBe("true");
+    expect(greyed.hasAttribute("aria-disabled")).toBe(false);
     greyed.click();
     expect(chosen).toEqual(["your-polls"]);
     expect(byId(home, "tabMenu").hidden).toBe(true);
@@ -438,7 +439,7 @@ describe("the Tab Bar's dropdowns", () => {
     expect(groupButton(home, "yours").getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("hands a choice to the real tab and closes, greying a guest's tabs as the bar does", async () => {
+  it("hands a choice to the real tab and closes, a guest's tabs not greyed (TWEAK69)", async () => {
     const home = await open();
     byId(home, "tab-your-polls").setAttribute("aria-disabled", "true");
     byId(home, "tab-your-polls").title = "Log in to use this tab";
@@ -446,7 +447,7 @@ describe("the Tab Bar's dropdowns", () => {
     for (const tab of Array.from(home.document.querySelectorAll<HTMLElement>("#tabBar .tab"))) tab.addEventListener("click", () => chosen.push(tab.dataset.tab as string));
     groupButton(home, "yours").click();
     const greyed = dropdown(home).querySelector('.tab-menu-item[data-tab="your-polls"]') as HTMLElement;
-    expect(greyed.getAttribute("aria-disabled")).toBe("true");
+    expect(greyed.hasAttribute("aria-disabled")).toBe(false);
     expect(greyed.title).toBe("Log in to use this tab");
     expect(greyed.textContent).toBe("Polls You Created");
     groupButton(home, "popular").click();
@@ -509,7 +510,7 @@ describe("the Tab Bar's dropdowns", () => {
     expect(closed).not.toMatch(/opacity:0|translateY|scaleY/);
     expect(css).toMatch(/\.tab-menu\.tab-group-menu\.is-open\{[^}]*clip-path:inset\(-4px -16px -16px -16px\);[^}]*transition:clip-path var\(--crowdpoll-tab-bar-menu-open-duration, 800ms\) var\(--md-sys-motion-easing-emphasized-decelerate\)/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\{\s*\.tab-menu\.tab-group-menu\{ clip-path:none; opacity:0; \}\s*\.tab-menu\.tab-group-menu\.is-open\{ clip-path:none; opacity:1; \}/);
-    expect(css).toMatch(/\.tab-menu-group-title\{[^}]*font-family:var\(--crowdpoll-branding-labels-font\)/);
+    expect(css).toMatch(/\.tab-menu-group-title\{[^}]*font-family:var\(--crowdpoll-branding-title-font\)/);
     const tabsCss = readFileSync(path.resolve("src/public/tabs.css"), "utf8");
     expect(tabsCss).toMatch(/\.tab-chevron\{[^}]*transition:transform var\(--crowdpoll-tab-bar-menu-close-duration, 150ms\)/);
     expect(tabsCss).toContain('.tab-group-btn[aria-expanded="true"] .tab-chevron{ transform:rotate(180deg); transition:transform var(--crowdpoll-tab-bar-menu-open-duration, 800ms)');

@@ -1810,7 +1810,7 @@ describe("where a poll link landed, in a browser", () => {
     const { cookie } = await forgeSession(ctx, "landing-unavailable@example.com");
     page = await arrive("?notice=unavailable", cookie);
     await page.settle(100);
-    expect(page.document.getElementById("tabNotice")!.textContent).toBe("That poll isn't available.");
+    expect(page.document.getElementById("tabNotice")!.textContent).toBe("That poll is not available.");
     expect(activeTab(page)).toBe("home");
     expect(page.window.location.search).toBe("?tab=home");
   });
@@ -1819,7 +1819,7 @@ describe("where a poll link landed, in a browser", () => {
     const { cookie } = await forgeSession(ctx, "landing-unpublished@example.com");
     page = await arrive("?tab=shared-with-you&notice=unpublished", cookie);
     await page.settle(100);
-    expect(page.document.getElementById("tabNotice")!.textContent).toContain("hasn't been published yet");
+    expect(page.document.getElementById("tabNotice")!.textContent).toContain("has not been published yet");
     expect(activeTab(page)).toBe("shared-with-you");
   });
 });

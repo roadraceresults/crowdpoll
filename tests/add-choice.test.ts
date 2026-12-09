@@ -106,7 +106,7 @@ describe("POST /api/polls/:pid/choices", () => {
       for (const key of await ctx.cache.scan("floor:*")) await ctx.cache.del(key);
       const res = await add(pid, voter.cookie, "Tacos");
       expect(res.status).toBe(403);
-      expect(res.body).toEqual({ error: "This poll doesn't take new choices.", code: "ADD_CHOICES_OFF" });
+      expect(res.body).toEqual({ error: "This poll does not allow new choices to be added.", code: "ADD_CHOICES_OFF" });
     }
   });
 
@@ -266,7 +266,7 @@ describe("refused choices", () => {
   it("refuses unacceptable language, and says so when screening cannot answer", async () => {
     expect((await refusedWith("shit")).body).toEqual({ error: "The added choice uses language that is not permitted.", code: "UNACCEPTABLE_LANGUAGE" });
     screening.fail = true;
-    expect((await refusedWith("Tacos")).body).toEqual({ error: "Couldn't check this choice. Try again.", code: "SCREENING_UNAVAILABLE" });
+    expect((await refusedWith("Tacos")).body).toEqual({ error: "Could not check this choice. Try again.", code: "SCREENING_UNAVAILABLE" });
   });
 });
 

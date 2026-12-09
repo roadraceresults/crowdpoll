@@ -1242,7 +1242,7 @@
         "properties": {
           "error": {
             "type": "string",
-            "example": "CrowdPoll hasn't launched yet. For now, accounts are open to invited testers only."
+            "example": "CrowdPoll has not launched yet. For now, accounts are open to invited testers only."
           },
           "code": {
             "type": "string",
@@ -7401,7 +7401,7 @@
             }
           },
           "400": {
-            "description": "EMPTY_CHOICE \"Enter a choice.\", CHOICE_TOO_LONG \"A choice can be at most 35 characters.\" or CHOICE_CHARACTERS \"A choice can't contain line breaks, tabs or invisible characters.\"",
+            "description": "EMPTY_CHOICE \"Enter a choice.\", CHOICE_TOO_LONG \"A choice can be at most 35 characters.\" or CHOICE_CHARACTERS \"A choice can not contain line breaks, tabs or invisible characters.\"",
             "content": {
               "application/json": {
                 "schema": {
@@ -7421,7 +7421,7 @@
             }
           },
           "403": {
-            "description": "no-vote-permission (lacks Vote on Polls), ADD_CHOICES_OFF \"This poll doesn't take new choices.\" (Public poll or setting off), or the vote path's ban, invitation and voter-limit refusals; or terms-required (see TermsRequired)",
+            "description": "no-vote-permission (lacks Vote on Polls), ADD_CHOICES_OFF \"This poll does not allow new choices to be added.\" (Public poll or setting off), or the vote path's ban, invitation and voter-limit refusals; or terms-required (see TermsRequired)",
             "content": {
               "application/json": {
                 "schema": {
@@ -7471,7 +7471,7 @@
             }
           },
           "503": {
-            "description": "busy (shed), or SCREENING_UNAVAILABLE \"Couldn't check this choice. Try again.\"",
+            "description": "busy (shed), or SCREENING_UNAVAILABLE \"Could not check this choice. Try again.\"",
             "content": {
               "application/json": {
                 "schema": {

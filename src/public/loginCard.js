@@ -19,7 +19,7 @@
 
   var NOT_LAUNCHED_ERROR = "not-launched";
   var NOT_LAUNCHED_MESSAGE =
-    "CrowdPoll hasn't launched yet. For now, accounts are open to invited testers only.";
+    "CrowdPoll has not launched yet. For now, accounts are open to invited testers only.";
 
   /* Wording and start route of each provider button (contracts/ui-contracts.md C1). */
   var PROVIDERS = {

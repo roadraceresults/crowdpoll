@@ -155,7 +155,7 @@ export type AddChoicePoll = Pick<PollProjection, "pid" | "pollVisibility" | "pol
 /** Whether this caller may add a choice to this poll: whom a vote is open to, before their final vote. */
 export async function assertMayAddChoice(deps: VotePathDeps, poll: AddChoicePoll, caller: ChoiceAdder): Promise<void> {
   if (poll.pollVisibility !== "Private Poll" || !poll.votersAddChoices) {
-    throw new VoteError(403, "This poll doesn't take new choices.", "ADD_CHOICES_OFF");
+    throw new VoteError(403, "This poll does not allow new choices to be added.", "ADD_CHOICES_OFF");
   }
   if (caller.userId !== "" && caller.userId === poll.createdById) return;
   const votedBefore = await hasVotedBefore(deps, caller.sessionId, caller.email, poll.pid);
@@ -177,7 +177,7 @@ export async function castVote(deps: VotePathDeps, vote: VoteRequest): Promise<V
     // An approved choice deletion can remove an id between the card's render and
     // the vote, so the refusal invites a fresh pick rather than reading like an
     // empty selection.
-    throw new VoteError(400, "That choice is no longer available — please choose again.");
+    throw new VoteError(400, "That choice is no longer available — please select another Choice.");
   }
 
   // The previous selection is shared by every session of the address, so a voter who

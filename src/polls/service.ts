@@ -984,7 +984,7 @@ export function validateAddedChoice(
     throw new ChoiceError(400, `A choice can be at most ${CHOICE_LABEL_MAX} characters.`, "CHOICE_TOO_LONG");
   }
   if (FORBIDDEN_CHOICE_CHARACTERS.test(label)) {
-    throw new ChoiceError(400, "A choice can't contain line breaks, tabs or invisible characters.", "CHOICE_CHARACTERS");
+    throw new ChoiceError(400, "A choice can not contain line breaks, tabs or invisible characters.", "CHOICE_CHARACTERS");
   }
   const key = normalizedChoiceKey(label);
   if (poll.choices.some((c) => normalizedChoiceKey(c.label) === key)) throw duplicateChoiceError();

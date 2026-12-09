@@ -100,7 +100,7 @@ const HOW_HELP: Record<string, string[]> = { // TWEAK348: "select", never "pick"
 };
 const WHEN_HELP: [string, string[]][] = [
   ["Poll starts immediately", ['Voting starts after "Go Live".', "On a public poll it starts once the poll has been reviewed."]],
-  ["Poll starts on", ["Your poll waits until this date and time, then voting starts.", "Until then, anyone who opens it sees that voting hasn't started yet."]],
+  ["Poll starts on", ["Your poll waits until this date and time, then voting starts.", "Until then, anyone who opens it sees that voting has not started yet."]],
   ["Poll has no end date", ["Voting continues until you end it from its card."]],
   ["Poll ends on", ["Voting ends at this date and time.", "The results stay available after it ends."]],
   ["Time zone", ["Dates and times are in your time zone.", "Voters see them in their own."]]

@@ -281,3 +281,15 @@ describe("the compact header", () => {
     expect(outside).toContain('.avatar-menu-create-poll[aria-disabled="true"] .avatar-menu-label{');
   });
 });
+
+// TWEAK72: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the title font in the menus (TWEAK72)", () => {
+  it("sets the Tab Bar menu's group titles and the poll cards' menu items in the title font", () => {
+    const sheet = (name: string) => readFileSync(path.resolve("src/public", name), "utf8");
+    const title = sheet("single-column-m3.css").match(/.tab-menu-group-title{[^}]*}/)![0];
+    expect(title).toContain("font-family:var(--crowdpoll-branding-title-font);");
+    for (const name of ["admin-card-m3.css", "manage-card-m3.css"]) {
+      expect(sheet(name), name).toContain(".actions-menu :is(a, button){ font-family:var(--crowdpoll-branding-title-font); }");
+    }
+  });
+});

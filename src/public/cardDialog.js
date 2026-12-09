@@ -87,7 +87,9 @@
       grown: 0, inerted: [], historyPushed: false, observer: null
     };
     scrim.addEventListener("click", () => { void dismiss("scrim"); });
-    document.body.append(scrim, box);
+    // TWEAK73: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Inside .page, beside the header: .page is a stacking context of its own (z-index 1, tabs.css),
+    // so on <body> the dialog's 40 outranked the whole page, the header's menus included; in .page the header's 41 wins.
+    (document.querySelector("body > .page") || document.body).append(scrim, box);
     shown = dialog;
     makePageInert(dialog);
     document.documentElement.classList.add("card-dialog-open");
