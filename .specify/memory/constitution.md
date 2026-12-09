@@ -1,23 +1,28 @@
 <!--
 Sync Impact Report
 ==================
-Version change: 1.1.0 → 1.2.0 (MINOR)
-Bump rationale: Principle VI gains an exception allowing a comment to cite the
-  /speckit-tweak tweak id (TWEAK###) that changed the code, together with the spec
-  folder where the tweak is recorded, so each tweak's code can be traced to its
-  record in tweaks.md. Materially changed guidance = MINOR.
+Version change: 1.2.0 → 1.3.0 (MINOR)
+Bump rationale: the Governance "Scope of the comment policy" clause gains a single,
+  named exception to the no-sweep rule: tracking comments (those matching the catalogue
+  of devScripts/remove-tracking-comments.ts) MAY be removed anywhere by
+  `npm run remove-tracking-comments`, in a commit that holds nothing else. Materially
+  changed guidance = MINOR.
 
 Modified principles:
-  - VI. Self-Documenting Code ......................... EXCEPTION ADDED (tweak ids)
-  - I–V ............................................... unchanged
+  - I–VI .............................................. unchanged
+    (VI keeps its tweak-id exception)
+
+Modified sections:
+  - Governance → Scope of the comment policy ........... EXCEPTION ADDED (tracking sweep)
 
 Added sections: none
 Removed sections: none
 
 Templates requiring updates:
-  - .claude/skills/speckit-tweak/SKILL.md .............. ✅ UPDATED
-      (Operating Constraints → Surgical changes now allows tweak-id comments)
   - .specify/templates/*, CLAUDE.md .................... ✅ compatible, no change needed
+
+Previous amendment (1.1.0 → 1.2.0): Principle VI gained an exception allowing a comment
+  to cite the /speckit-tweak tweak id (TWEAK###) that changed the code.
 
 Previous amendment (1.0.1 → 1.1.0): added Principle VI, Documentation Deliverables
   and the Governance "Scope of the comment policy" clause; expanded Principle V.
@@ -29,9 +34,10 @@ Follow-up TODOs:
     and designDocs/, which Documentation Deliverables now forbids. Remove it when
     README.md is next regenerated; not swept here, per Principle III.
   - The existing codebase carries extensive explanatory and requirement-referencing
-    comments that predate Principle VI. Per the Governance scope clause they are NOT
-    to be mass-removed; they are corrected only where the surrounding code is already
-    being changed for another reason.
+    comments that predate Principle VI. Those that cite tweaks, requirements, tasks or
+    spec paths are removed by `npm run remove-tracking-comments`, in a commit of their
+    own; other explanatory comments are still corrected only where the surrounding code
+    is already being changed for another reason.
 -->
 
 # NativeAuthOAuth Constitution
@@ -209,7 +215,9 @@ given task; absent an explicit trivial-task exception, all principles apply.
 It is NOT a mandate to sweep pre-existing comments out of the codebase — Principle III forbids
 exactly that kind of unrelated edit. A file's existing comments are brought into line with
 Principle VI only when that file is already being changed for another reason, and only in the
-region being changed.
+region being changed. The one exception: tracking comments (those matching the catalogue of
+`devScripts/remove-tracking-comments.ts`) MAY be removed anywhere by
+`npm run remove-tracking-comments`, in a commit that holds nothing else.
 
 **Amendment procedure**: Amendments are proposed by updating the source guidance (e.g.
 `designDocs/constitution-prompt.md`) or by direct edit of this file, then re-running the
@@ -228,4 +236,4 @@ requests and agent-produced changes MUST verify adherence to these principles be
 Every feature's task list MUST carry a post-implementation documentation phase covering the
 two Documentation Deliverables.
 
-**Version**: 1.2.0 | **Ratified**: 2026-07-29 | **Last Amended**: 2026-12-02
+**Version**: 1.3.0 | **Ratified**: 2026-07-29 | **Last Amended**: 2026-12-09

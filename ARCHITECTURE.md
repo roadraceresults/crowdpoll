@@ -1635,6 +1635,47 @@ daylight-saving change never shifts a vote onto the wrong day. Voters from one p
 one, so the final bars follow the latest data point. `updatePoll` stamps `launched_at` only when a poll
 enters OPEN, so a rerun writes `launched_at = start_at` itself.
 
+## Remove-tracking-comments script
+
+`devScripts/remove-tracking-comments.ts`, run with `npm run remove-tracking-comments [-- [--dry-run] [<path> ...]]`
+through `tsx`, removes from the project's code every comment that cites a tweak, a requirement, a task, a story,
+a research or contract item, a finding or a spec path, and changes nothing else. Like the file manifest it shares
+no code with `src/`. Its catalogue of patterns is one exported read-only array, `TRACKING_PATTERNS`; a comment
+qualifies when any pattern matches its text.
+
+It processes the git-tracked `.ts`, `.js`, `.mjs`, `.css`, `.html`, `.ps1` and `.tf` files under `src/`,
+`tests/`, `devScripts/`, `devScripts.example/` and `infra/`, except `src/public/vendor/` (third-party
+code), any `fixtures/` folder (captured pages and inputs the tests compare byte for byte), and the script and its
+own test, whose patterns are written in strings and regular expressions.
+
+```mermaid
+flowchart TD
+  List["git ls-files: processed roots or the named paths"] --> Filter["processed extensions, exclusions"]
+  Filter --> Lang{"language"}
+  Lang -->|"ts, js"| Parser["TypeScript parser: comments in the trivia between leaf tokens"]
+  Lang -->|"css, html, ps1, tf"| Scanner["hand scanner per language; inline script and style in HTML"]
+  Parser --> Runs["merge comment runs"]
+  Scanner --> Runs
+  Runs --> Remove["remove each qualifying comment whole"]
+  Remove --> Check{"ts, js: code tokens unchanged?"}
+  Check -->|"no"| Failed["file failed"]
+  Check -->|"yes"| Pending["pending"]
+  Failed --> Any{"any file failed?"}
+  Pending --> Any
+  Any -->|"yes"| Stop["errors, nothing written, exit 1"]
+  Any -->|"no, --dry-run"| Report["report only"]
+  Any -->|"no"| Write["temporary file and rename per changed file, exit 0"]
+```
+
+Comments are found by each language's syntax, never by text search, so strings, template literals, regular
+expressions and test titles never change. Adjacent own-line `//` or `#` comments at one indentation form one
+comment run, removed whole when any of its lines qualifies. An own-line comment takes its line with it; a
+trailing comment takes the spaces before it. Pass 1 reads every file (UTF-8 only; a byte-order mark and the line
+endings are kept) and, for TypeScript and JavaScript, compares the code tokens before and after; any failure
+stops the run before a file is written. The repository-wide sweep was committed alone, and its hash is listed in
+`.git-blame-ignore-revs` so `git blame` (with `git config blame.ignoreRevsFile .git-blame-ignore-revs`) and
+GitHub skip it.
+
 ## Poll data extractors
 
 `devScripts/extract/` turns a saved poll page into the JSON file the populate script reads. Its five entries

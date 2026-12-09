@@ -31,7 +31,8 @@
     "file-manifest": "tsx devScripts/file-manifest.ts",
     "prototypes": "tsx devScripts/serve-prototypes.ts",
     "voting-instructions": "tsx devScripts/generateVotingInstructions.ts",
-    "addVotes": "tsx devScripts/addVotes/addVotes.ts"
+    "addVotes": "tsx devScripts/addVotes/addVotes.ts",
+    "remove-tracking-comments": "tsx devScripts/remove-tracking-comments.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1135.0",

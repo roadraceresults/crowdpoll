@@ -6,18 +6,17 @@ The full description, every earlier feature's decisions and the settings table a
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/20261207-140613-POLL-CARD-MODAL/plan.md` (research R1–R16, `data-model.md` — page state only, no server change;
-the contract `contracts/ui.md` C1–C14 and the quickstart live alongside it).
-The requirements report is `requirements/20261207-140613-poll-card-modal/requirements-report.md`: 15 findings, all
-resolved. Built on `origin/voting2` (tweaks up to 355), merged at `8a56329`.
+`specs/20261209-120539-REMOVE-TRACKING-COMMENTS/plan.md` (research R1–R14, `data-model.md` — in-memory state of one run,
+no server change; the contract `contracts/cli.md` K1–K4 and the quickstart live alongside it).
+The requirements report is `requirements/20261209-120539-remove-tracking-comments/requirements-report.md`: 14
+findings, all resolved.
 Decisions that are easy to get wrong:
-- **The phone card dialog is hand-built, never `<dialog>`/`showModal()`**: the header must stay usable; the dialog and
-  scrim sit at `z-index: 40` after `.tab-bar-wrap`, under the header (41) (R2, R3).
-- **Its height only grows while open**: `min(var(--card-dialog-grown), 100dvh − header)`; the grown value resets on
-  each open (R4).
-- **Closing after Save / Go Live / Cancel hooks onto the card's `deps.refresh`**, not the card's save code (R9).
-- **Step ✓ means "complete", not "visited"**: `stepComplete(n)` reuses `titleIsSet`, `choicesProblem`,
-  `duplicateMessage`, `scheduleProblem`; `wizard.visited` stays for its other readers (R13).
+- **Comments are found by syntax, never by text search**: the TypeScript parser for `.ts`/`.js`/`.mjs` (trivia gaps
+  between leaf tokens), hand scanners for CSS, HTML, PowerShell, Terraform; strings and test titles never change (R1–R5).
+- **A qualifying comment goes whole**, and adjacent own-line `//`/`#` comments at one indentation are one comment (R6).
+- **Two passes**: any failing file → nothing written; `.ts`/`.js` are written only if their code tokens are unchanged (R9).
+- **Never processed**: `src/public/vendor/`, any `fixtures/` folder, the script and its test (R10).
+- **The sweep is a commit of its own**, its hash in `.git-blame-ignore-revs`; the constitution goes to 1.3.0 first (R11).
 <!-- SPECKIT END -->
 
 ## Project Overview

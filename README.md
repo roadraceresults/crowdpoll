@@ -544,6 +544,7 @@ npm run fcaptcha     # runs the FCaptcha server locally on port 3001, for the hu
 npm run deploy       # starts a production deployment of main and follows it (needs DIGITALOCEAN_TOKEN)
 npm run file-manifest -- <project>   # writes a file manifest of a git project (see File manifest below)
 npm run voting-instructions   # writes devScripts/VOTING-INSTRUCTIONS.md: every Voting Instruction a poll card can show, numbered and titled by poll state, viewer, face and place, bold and italics as on the card
+npm run remove-tracking-comments   # removes comments that cite tweaks, requirements, tasks or spec paths; -- --dry-run previews, -- <path> narrows
 npx tsx devScripts/favicon-ico.ts    # regenerates src/public/favicon.ico from favicon.svg (see Site icon below)
 ```
 
