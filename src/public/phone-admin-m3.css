@@ -1,7 +1,5 @@
 @media (max-width: 640px){
   .admin-head{ --admin-head-gap:18px; }
-  /* TWEAK278: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The toolbar is as tall as its tallest
-     control, the 30px back arrow, moved down 9px so the space above it is unchanged. */
   .admin-toolbar{ gap:16px; min-height:30px; margin-top:4px; margin-bottom:0; }
   .admin-toolbar .admin-create-btn{
     position:relative;
@@ -13,8 +11,6 @@
     line-height:var(--md-sys-typescale-label-large-line-height);
   }
 
-  /* TWEAK278: each tab keeps its 48px box, the touch target, but the bar takes 12px less of the page: it reaches 6px
-     up into the toolbar's foot, and leaves 6px less below. */
   .admin-tab-bar{
     width:100%;
     margin:-6px 0 10px;
@@ -50,7 +46,7 @@
   .admin-search .admin-checkbox,
   .admin-search .admin-search-btn,
   .admin-search .admin-search-clear,
-  .admin-result-row{ /* TWEAK45: the title and subtitle take their own sizes (admin-search-m3.css, manage-search-m3.css). */
+  .admin-result-row{
     font-size:var(--md-sys-typescale-label-small-size);
     line-height:var(--md-sys-typescale-label-small-line-height);
   }
@@ -115,22 +111,15 @@
   .poll-admin-card .admin-icon-btn svg,
   .poll-admin-card .actions-menu-trigger svg,
   .poll-admin-card .invitee-row .actions-menu-trigger svg{ width:28px; height:28px; }
-  /* TWEAK284: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The card head's icons with half their side padding (10px to 5px around the 28px icon),
-     so the state fits beside them; their halo keeps the touch target. */
   .poll-admin-card .card-readonly-header .card-actions .admin-icon-btn,
-  .poll-admin-card .card-readonly-header .card-actions .actions-menu-trigger{ width:32px; } /* TWEAK288, TWEAK292: 2px each side. */
-  /* TWEAK292: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The space between the head's icons halved (2px + 8px + 2px, from 4px + 16px + 4px);
-     half the card's padding above its head (20px to 10px) and half the gap under the head's top row (16px to 8px). */
+  .poll-admin-card .card-readonly-header .card-actions .actions-menu-trigger{ width:32px; }
   .poll-admin-card .card-readonly-header .card-actions{ gap:8px; }
   .poll-admin-card:has(> .card-readonly-header){ padding-top:10px; }
   .poll-admin-card .card-readonly-header{ row-gap:8px; }
-  /* TWEAK288: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The next step's name link drawn like the Summary's links, its underline 3px below the text. */
   .poll-admin-card .card-publish-step-link{ text-underline-offset:3px; }
-  /* TWEAK07: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Summary's sentence size on a phone. */
   .poll-admin-card .card-publish-step-link{ font-size:var(--md-sys-typescale-body-small-size); line-height:18px; }
-  /* TWEAK272: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Text buttons are 24px tall; their halo stays. */
   .poll-admin-card :is(.admin-state-btn, .admin-rescreen-btn){ height:24px; padding:0 20px; overflow:visible; }
-  .poll-admin-card .card-readonly{ gap:16px; margin-inline:-20px; } /* TWEAK284: the panels reach the card's sides, without its 20px padding. */
+  .poll-admin-card .card-readonly{ gap:16px; margin-inline:-20px; }
   .poll-admin-card .card-panel{ gap:8px; padding:16px; }
   .poll-admin-card .card-dates-panel .card-state-buttons{ gap:16px; margin-bottom:2px; }
   .poll-admin-card .card-field{ gap:12px; }
@@ -199,9 +188,8 @@
   .poll-admin-card .wizard-step-circle{ width:40px; height:40px; }
   .poll-admin-card .is-complete .wizard-step-circle{ font-size:var(--md-sys-typescale-title-medium-size); }
 
-  .poll-admin-card .m3-field--inline .m3-field-box{ margin-right:-16px; } /* TWEAK321: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Step panel's 16px right padding here. */
-  .poll-admin-card .wizard-panel{ gap:12px; padding:12px 16px; margin-inline:-20px; } /* TWEAK285: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Step panel reaches the card's sides, without its 20px padding. */
-  /* TWEAK287: the step's top row (Prev, heading, Next) is laid out by the card sheet on every device. */
+  .poll-admin-card .m3-field--inline .m3-field-box{ margin-right:-16px; }
+  .poll-admin-card .wizard-panel{ gap:12px; padding:12px 16px; margin-inline:-20px; }
   .poll-admin-card .wizard-fields{ gap:12px; }
   .poll-admin-card .wizard-how{ gap:4px; }
   .poll-admin-card .wizard-question{ margin-top:8px; }
@@ -211,7 +199,7 @@
   .poll-admin-card .wizard-panel-actions{ padding-block:0; }
 
   .poll-admin-card .m3-radio-list{ gap:0; }
-  .poll-admin-card .m3-radio-list:has(> .wizard-who-section){ gap:8px; } /* TWEAK349 */
+  .poll-admin-card .m3-radio-list:has(> .wizard-who-section){ gap:8px; }
   .poll-admin-card .m3-radio-item{ gap:16px; min-height:48px; padding:6px 8px 6px 4px; box-sizing:border-box; }
   .poll-admin-card .m3-radio{ width:24px; height:24px; margin:3px 0 0 4px; }
   .poll-admin-card .m3-radio::before{ width:12px; height:12px; }
@@ -230,13 +218,11 @@
     line-height:18px;
   }
   .poll-admin-card .m3-field--choices .m3-field-input{ min-height:calc(4 * 24px + 24px); }
-  /* TWEAK310: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The typed title and subtitle only. */
   .poll-admin-card textarea[id^="pollTitle-"],
-  .poll-admin-card textarea[id^="pollSubtitle-"]{ letter-spacing:-0.7px; } /* TWEAK319: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Back after TWEAK318 */
+  .poll-admin-card textarea[id^="pollSubtitle-"]{ letter-spacing:-0.7px; }
 
   .poll-admin-card .m3-field-below{ padding-top:4px; }
   .poll-admin-card .m3-chip-row{ gap:8px; padding-block:4px; }
-  /* TWEAK283: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The keyword chips half as tall (48px to 24px); the remove button's halo keeps its 48px target. */
   .poll-admin-card .m3-chip{ height:24px; gap:0; padding:0 0 0 16px; }
   .poll-admin-card .m3-chip-remove{
     width:24px;
@@ -246,34 +232,25 @@
     line-height:24px;
   }
   .poll-admin-card .m3-chip-input{ height:24px; min-width:120px; padding-block:0; }
-  /* TWEAK283: the Title and the Subtitle 25% less tall (48px to 36px). */
   .poll-admin-card textarea[id^="pollTitle-"],
   .poll-admin-card textarea[id^="pollSubtitle-"]{ min-height:36px; padding-block:6px; }
   .poll-admin-card .wizard-paste{ gap:16px; margin-top:0; }
   .poll-admin-card :is(.m3-filled-btn, .m3-tonal-btn, .btn-header-primary, .btn-header-ghost){ height:24px; overflow:visible; }
-  /* TWEAK17: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The card's Go Live sized as the Copy poll link here too. */
   .poll-admin-card .card-readonly-header .card-publish-btn{ height:auto; padding:1px 8px; line-height:1.2; }
   .poll-admin-card .wizard-footer{ flex-wrap:wrap; gap:16px; padding-block:0; }
   .poll-admin-card .wizard-footer-right{ gap:16px; margin-left:auto; }
   .poll-admin-card .wizard-footer :is(.btn-header-ghost, .btn-header-primary){ padding:0 24px; }
 
-  /* TWEAK280: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. One line tall; a halo keeps the 48px touch target. */
   .poll-admin-card .wizard-notes-preview{ min-height:24px; }
   .poll-admin-card .m3-field--notes .wizard-notes-preview::after{ content:""; position:absolute; inset:-12px 0; }
-  /* TWEAK286: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Link Preview and Custom Email Message: one line with 8px above and below (40px), the halo 48px;
-     the three message fields in the labels font. */
   .poll-admin-card .m3-field--support-above .wizard-notes-preview{ padding-block:8px; }
   .poll-admin-card .m3-field--support-above .wizard-notes-preview::after{ inset:-4px 0; }
-  /* TWEAK289 and TWEAK290 (the Custom Email Message taller, its text at the bottom) removed by
-     TWEAK50: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. It is styled exactly as the Link Preview Message. */
   .poll-admin-card .m3-field--notes .wizard-notes-preview,
   .poll-admin-card .m3-field--notes .notes-editor-text{ font-family:var(--crowdpoll-branding-labels-font); }
-  .poll-admin-card .wizard-choices-preview{ min-height:48px; line-height:20px; } /* TWEAK55: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A little more room between its lines than the typed fields' 18px. */
+  .poll-admin-card .wizard-choices-preview{ min-height:48px; line-height:20px; }
   .poll-admin-card .wizard-info{ overflow:visible; }
   .poll-admin-card .notes-editor-bar{ gap:16px; padding:4px 8px 4px 16px; }
-  /* TWEAK41: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A second Done row under the Choices help line, like the top bar. */
   .poll-admin-card .choices-done-row{ display:flex; justify-content:flex-end; padding:4px 8px 4px 16px; }
-  /* TWEAK43: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Tinted as the top bar, its corners at the bottom. */
   .poll-admin-card .choices-done-row{ background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control); border-radius:0 0 var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-small); }
   .poll-admin-card .notes-editor-actions,
   .poll-admin-card .notes-editor-toolbar{ gap:16px; }
@@ -288,7 +265,7 @@
     line-height:var(--md-sys-typescale-label-large-line-height);
   }
   .poll-admin-card .notes-editor-actions button{ min-height:24px; }
-  .poll-admin-card .notes-editor-text{ min-height:24px; padding:12px 16px; } /* TWEAK280 */
+  .poll-admin-card .notes-editor-text{ min-height:24px; padding:12px 16px; }
   .poll-admin-card .notes-editor-counter{ padding:4px 16px 8px; }
 
   .poll-admin-card .m3-datetime{
@@ -363,7 +340,7 @@
   .modal .modal-action::after,
   .modal .modal-ok::after{ content:''; position:absolute; inset:-8px; }
   .poll-admin-card .wizard-info::after{ inset:-20px; }
-  .poll-admin-card .m3-chip-remove::after{ inset:-12px; } /* TWEAK283 */
+  .poll-admin-card .m3-chip-remove::after{ inset:-12px; }
   .admin-card-list:has(> .admin-result){
     width:auto;
     margin-inline:-14px;

@@ -38,7 +38,6 @@ export interface PollFacts {
 export interface SharedLinkDecision {
   landing: Landing;
   recordView: boolean;
-  /** The invited caller of an Invitation Only poll is shown it (R3). */
   accept?: boolean;
 }
 

@@ -1,7 +1,3 @@
-/**
- * devScripts/addVotes/addVotes.ts: the JSON checks, the launch-dev.ps1 reading, the vote plan, and a run
- * against a test database (TWEAK145: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details).
- */
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDefaultPoll } from "../src/polls/service.js";

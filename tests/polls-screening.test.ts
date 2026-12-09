@@ -1,9 +1,3 @@
-/**
- * 011-SIMPLIFY-POLL-STATES — publish and Acceptability Screening (US3).
- *
- * Every time-dependent behaviour is exercised by passing a chosen timestamp and
- * calling one sweep tick directly. No test sleeps.
- */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import request from "supertest";
 import { startTestContext, forgeSession, type TestContext } from "./helpers/setup.js";
@@ -121,7 +115,6 @@ describe("Publish and approval (011 US3)", () => {
     expect(after.pollState).toBe("REJECTED");
     expect(after.pollRejectionReason).toMatch(/unacceptable language/i);
     expect(after.pollApprovalTimestamp).toBeNull();
-    // A call that completed resets the count, whatever it decided (FR-038).
     expect(after.pollAcceptabilityScreeningAttempts).toBe(0);
   });
 
@@ -555,7 +548,6 @@ describe("Pending review of an ever-voted poll (EDITING-POLL-AVAILABLE US1)", ()
     { id: "b", label: "Digestive", position: 1 }
   ];
 
-  /** An OPEN, published, ever-voted poll — the poll US1 must never pause. */
   async function votedOpenPoll(over: Record<string, unknown> = {}) {
     const poll = makePoll({
       pollState: "OPEN",

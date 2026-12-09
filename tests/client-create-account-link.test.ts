@@ -1,4 +1,3 @@
-/** TWEAK04 — the Create Account card opened from the one-time link in the create-account email. */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { startTestContext, type TestContext } from "./helpers/setup.js";
 import { openPage, type BrowserPage } from "./helpers/browser.js";
@@ -72,7 +71,7 @@ describe("the Create Account card opened from the emailed link", () => {
     expect(page.document.body.textContent).toContain("Create your account as j•••@gmail.com.");
     expect(page.document.getElementById("email")).toBeNull();
     const button = actionButton(page);
-    expect(button.textContent).toBe("Create account"); // TWEAK296
+    expect(button.textContent).toBe("Create account");
     expect(button.disabled).toBe(true);
     tickTerms(page);
     expect(button.disabled).toBe(false);

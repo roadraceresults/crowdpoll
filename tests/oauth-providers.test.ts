@@ -1,8 +1,3 @@
-/**
- * Provider login end to end, with each provider's token and profile calls stubbed (research R3–R8;
- * contracts/api.md A2, A3): logging in, refusals, linking by email key, Apple's form_post and Amazon.
- * The refusal of an address the pre-launch allowlist does not hold is in allowlist.test.ts (T033).
- */
 import { generateKeyPairSync } from "node:crypto";
 import { sql } from "kysely";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";

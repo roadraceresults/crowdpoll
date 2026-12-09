@@ -1,15 +1,3 @@
-# Development launch script (FR-025). The working copy lives at
-# devScripts/launch-dev.ps1 and is git-ignored. First-time setup:
-#   ./devScripts.example/setup-dev.ps1
-# copies this template there (and .vscode/launch.json from launch.json.example)
-# and replaces __GENERATED_ON_SETUP__ with one shared random secret in both.
-# Then fill in your SES development sending key in the git-ignored copies.
-#
-# The settings are in the eleven groups of requirements/environmentVariablesGroups.md.
-# Unless a note says otherwise, a value is the production default and intervals are in ms.
-# The settings changed most often while testing are pulled out of their groups to the top.
-#
-# -Built builds the site and serves dist/ (the files a release serves) instead of watching src/.
 
 param([switch]$Built)
 

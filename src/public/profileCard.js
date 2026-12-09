@@ -1,14 +1,3 @@
-/**
- * 013-UI-UX-revisions — the Profile page (US1).
- *
- * Two states drawn by one script:
- *   - the verification result, rendered from the query string alone, which is
- *     what a link followed in a browser with no session lands on;
- *   - the Profile card, for a logged-in visitor.
- *
- * The result is read before the session is evaluated, so the same script draws
- * the page on both paths and the result never depends on a session lookup.
- */
 (function () {
   "use strict";
 
@@ -63,9 +52,6 @@
     }
   };
 
-  /* FR-006: read from the query string only, and never an address. The four
-     refusal causes are stated together rather than identifying which occurred —
-     the redirect reports only that the link was refused. */
   var params = new URLSearchParams(location.search);
   var result =
     params.get("changed") === "1" ? "changed" :
@@ -114,7 +100,7 @@
     var group = el("div", "card-shell-action");
     var link = el("a", "btn-primary btn-vote");
     link.href = "/login";
-    link.textContent = "Log in"; // TWEAK216: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    link.textContent = "Log in";
     group.appendChild(link);
     row.appendChild(group);
     card.face.appendChild(row);
@@ -171,7 +157,7 @@
     var currentName = field(nameSection, "Current User Name", { id: "currentUserName", readOnly: true });
     var nameInput = field(nameSection, "New User Name", { id: "userName", placeholder: "enter new user name" });
 
-    var saveName = card.addAction("Save user name", function (status) { // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    var saveName = card.addAction("Save user name", function (status) {
       return fetch("/api/me", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -183,8 +169,6 @@
         .then(function (r) {
           report(status, r.res, r.body, "Saved.");
           if (r.res.ok) showSnackbar("User name saved");
-          /* FR-033: this action does not navigate. The card and the header both
-             show the new name, which the shared snapshot delivers. */
           if (r.res.ok && window.Session) window.Session.refresh();
         })
         .catch(function () {
@@ -193,7 +177,6 @@
         });
     }, { into: nameSection });
 
-    // FR-057 precedent: maxlength stops the typing, this is the feedback half.
     nameInput.addEventListener("input", function () {
       if (nameInput.value.length >= nameInput.maxLength) {
         saveName.status.textContent = "Maximum " + nameInput.maxLength + " characters reached.";
@@ -215,7 +198,7 @@
     var changeGroup = changeInput.parentNode;
     var homepage = window.CardShell.hiddenField(emailSection);
 
-    var sendLink = card.addAction("Send verification link", function (status) { // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    var sendLink = card.addAction("Send verification link", function (status) {
       var address = changeInput.value;
       return fetch("/api/me/email-change", {
         method: "POST",
@@ -310,7 +293,7 @@
     cancel.textContent = "Cancel";
     var confirm = el("button", "profile-delete-btn");
     confirm.type = "button";
-    confirm.textContent = "Delete account"; // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    confirm.textContent = "Delete account";
     confirm.disabled = true;
     actions.append(cancel, confirm);
     dialog.append(label, field, status, actions);
@@ -376,18 +359,9 @@
   function applyProfile(me, config) {
     ui.avatar.src = me.profileAvatar || "/avatar-default.svg";
 
-    /* The current values are read-only, so a snapshot writes them freely — the
-       person is never typing in them. FR-019's concern moves to the "new"
-       fields below, which hold their own text. */
     ui.currentName.value = me.userName || "";
     ui.currentEmail.value = me.emailAddress || "";
 
-    /* FR-018: when a value itself has changed, whatever the person typed to
-       change it has either completed or been superseded — so that field is
-       cleared, and so is anything reported about it, which now describes a
-       change that is no longer pending. A snapshot differing in any other
-       field leaves both alone, and neither is touched while it holds text the
-       person is still working on. */
     if (ui.lastName !== null && ui.lastName !== me.userName) {
       ui.nameInput.value = "";
       ui.saveAction.status.textContent = "";
@@ -402,12 +376,6 @@
     }
     ui.lastEmail = me.emailAddress;
 
-    /* FR-037: in oauth mode the address is provider-supplied and read-only,
-       and POST /api/me/email-change answers 404. A card must not offer a
-       control the system would refuse. */
-    /* FR-037: in oauth mode the address is provider-supplied and read-only and
-       the endpoint answers 404, so the whole section goes rather than leaving a
-       current-value box above a hidden field. */
     var oauth = config && config.signinMethod === "oauth";
     ui.emailSection.hidden = oauth;
 
@@ -437,9 +405,6 @@
     fetchConfig().then(function (config) {
       window.Session.subscribe(function (me) {
         if (!me) {
-          /* The server serves this page to a session-less visitor only when a
-             result is present, so this is the R8 landing. Anything else means
-             the session ended while the page was open (FR-014). */
           if (result) {
             if (!ui) renderResultCard();
           } else {
@@ -451,8 +416,6 @@
         applyProfile(me, config);
         openDeleteDialogWhenAsked(true);
         window.addEventListener("hashchange", function () { openDeleteDialogWhenAsked(false); });
-        /* FR-007: a link followed in the browser that requested it is reported
-           on the card, in the status line of the action it concerns. */
         if (result && ui.sendAction.status.textContent === "") {
           ui.sendAction.status.textContent = RESULTS[result].onCard;
           ui.sendAction.status.className =

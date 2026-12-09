@@ -11,13 +11,9 @@
   color:var(--md-sys-color-on-surface);
 }
 
-/* TWEAK166: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The card's dialog: the ballot icon before
-   the headline, and the poll's title under it in the supporting text's colour. */
 .modal-headline:has(.modal-headline-icon){ display:flex; align-items:center; gap:12px; }
 .modal-headline-icon{ display:inline-flex; flex:0 0 auto; width:32px; height:32px; }
 .modal-headline-icon svg{ width:100%; height:100%; }
-/* TWEAK167: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The icon's disc and its mark in the
-   control colours, in place of the tab icon's own greys. */
 .modal-headline-icon svg circle{ fill:var(--crowdpoll-color-control); }
 .modal-headline-icon svg g{ stroke:var(--crowdpoll-color-on-control); }
 .modal-subtitle{

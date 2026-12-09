@@ -104,8 +104,6 @@ export function createApp(context: AppContext): Express {
   app.use(shedding.countInFlight);
   if (config.humanCheck && isLocalOrigin(config.publicOrigin)) app.use(createFcaptchaDevProxy(config.humanCheck, context.humanCheckFetch));
 
-  // The provider login routes are the library's own handler, mounted path by path so the email routes
-  // stay CrowdPoll's in both mode, and before the JSON parser, since it reads its own body (research R3).
   if (config.oauthSignin) {
     const handler = toNodeHandler(auth);
     // The check reads only its header, so the library's handler still reads an untouched body.

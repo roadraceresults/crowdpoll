@@ -1,11 +1,6 @@
-/* TWEAK116: the add-your-own panel's contents. The panel itself is laid out with the floating Voting Instructions
-   (pollCard-m3.css), and its Add your own choice button with More choices. The field is underlined, as the Profile
-   page's fields are. */
 
 .add-own-float{ cursor:grab; }
-/* TWEAK121: room on the left; outranks the padding it shares with the Voting Instructions panel. */
 .card-viewport > .add-own-float{ padding-left:20px; }
-/* TWEAK123: under the field, 4px below its line, and 16px above Cancel and Save. */
 .add-own-intro{
   margin:0 0 16px;
   font-size:var(--md-sys-typescale-body-medium-size);
@@ -102,7 +97,6 @@
   border:0;
   background:var(--crowdpoll-color-control);
   color:var(--crowdpoll-color-on-control);
-  /* TWEAK125: the card's filled button look, a ring in the label's colour inside the pill. */
   outline:2px solid currentColor;
   outline-offset:-5px;
 }

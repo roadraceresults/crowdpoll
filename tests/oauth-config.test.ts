@@ -1,7 +1,3 @@
-/**
- * Social login settings (research R1, R2, R4; FR-003): one public origin, three login modes, and a
- * provider that is on only when every one of its settings is set.
- */
 import { describe, expect, it } from "vitest";
 import { loadConfig, ConfigError } from "../src/config.js";
 

@@ -1,7 +1,3 @@
-/**
- * The maximized view in the phone layout, on the home page against the app (contracts/poll-card.md C3 to C5):
- * Vote on a long poll, the Submit bar, and the extras tab bar.
- */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { forgeSession, startTestContext, type TestContext } from "./helpers/setup.js";
 import { polls } from "./helpers/poll-fixtures.js";
@@ -163,13 +159,12 @@ describe("the extras tab bar of the maximized view", () => {
     await sweeps();
     page = await openHome(ctx, { phoneLayout: true });
     await clickIn(page, cardByTitle(page, "Bare").querySelector(".maximize-btn"));
-    for (const extra of ["graph", "voters"]) { // TWEAK22: no Articles tab
+    for (const extra of ["graph", "voters"]) {
       expect(greyed(page, extra), extra).toBe(true);
       expect(selected(page, extra), extra).toBe(false);
     }
     expect(shownExtra(page)).toBe("");
 
-    // TWEAK131: a bar opened the view, so the Poll Tab Menu is on Vote.
     expect(selected(page, "vote")).toBe(true);
     expect(shownTab(page)).toBe("vote");
     await clickIn(page, extraTab(page, "voters"));
@@ -185,11 +180,9 @@ describe("the extras tab bar of the maximized view", () => {
     await page.settle(50);
 
     const view = maximizedGrid(page, "shared-with-you")!;
-    // TWEAK139: the Share and Follow row comes first; the menu sits in the head of the card's shown face.
     expect(view.firstElementChild!.classList.contains("maximized-actions")).toBe(true);
     expect(view.querySelector(".extras-tabs")!.parentElement).toBe(card.querySelector(".card-front .poll-title-wrap"));
     const tabs = Array.from(view.querySelectorAll<HTMLElement>(".extras-tab"));
-    // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. No Articles tab.
     expect(tabs.map((tab) => tab.dataset.extra)).toEqual(["results", "vote", "graph", "voters"]);
     expect(tabs.map((tab) => tab.getAttribute("aria-label"))).toEqual(["Poll Results", "Vote", "Voting Trend", "Who Voted"]);
     for (const tab of tabs.slice(2)) expect(view.querySelector("#" + tab.getAttribute("aria-controls"))!.className).toBe("maximized-" + tab.dataset.extra);
@@ -216,7 +209,6 @@ describe("the extras tab bar of the maximized view", () => {
     await clickIn(page, extraTab(page, "graph"));
     expect(shownTab(page)).toBe("voters");
 
-    // TWEAK22: the notes have no tab or section; the card's own notes box stays.
     expect(view.querySelector('.extras-tab[data-extra="notes"], .maximized-notes')).toBeNull();
 
     await clickIn(page, extraTab(page, "results"));
@@ -236,7 +228,6 @@ describe("the extras tab bar of the maximized view", () => {
     expect(votersRequests(page)).toBe(0);
   });
 
-  // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   it("opens the Voting Notes panel over the card from its notes line, not the maximized view", async () => {
     await seedPrivate("Noted", "Read me first.");
     page = await openShared(true, cookie);
@@ -291,7 +282,6 @@ describe("the extras tab bar of the maximized view", () => {
 
     // The menu is in the card's head while maximized, and back after the row once the card is minimized.
     expect(view.querySelector(".extras-tabs")!.closest(".poll-title-wrap")).toBe(card.querySelector(".card-front .poll-title-wrap"));
-    // TWEAK140: the sections are in the card's body, under its head.
     expect(card.querySelector(".card-front > .poll-title-wrap")!.nextElementSibling!.classList.contains("maximized-space-right")).toBe(true);
     await clickIn(page, card.querySelector(".card-front .maximize-btn"));
     await page.settle(50);

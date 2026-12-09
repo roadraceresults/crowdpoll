@@ -19,9 +19,6 @@
 .admin-tab-bar{ width:min(420px,100%); margin:0 auto 16px; justify-content:center; }
 .admin-search[hidden]{ display:none; }
 
-/* 014 FR-037: the create control is disabled while a card is being edited. .btn-primary
-   styles :disabled nowhere, and site.css's rule is scoped to .card-shell-action, so
-   without this the disabled button renders identically to a live one. */
 .admin-create-btn:disabled{ opacity:0.5; cursor:default; box-shadow:none; }
 
 .admin-back-link{ margin-bottom:10px; }
@@ -57,8 +54,6 @@
 .actions-menu a:hover,
 .actions-menu button:hover{ background:var(--paper); text-decoration:none; }
 
-/* FR-024: always rendered, greyed when unavailable — which is what keeps columns
-   3-5 aligned down a table whose rows differ in height. */
 /* `color` is not optional here: styles.css styles every <button> as a filled accent
    control with white text. Overriding `background` alone leaves that white text on a
    transparent ground — an outlined box with nothing legible in it. */
@@ -83,10 +78,7 @@
   cursor: not-allowed;
 }
 
-/* ── 012 US5: icons and empty dates ───────────────────────────────────────*/
 
-/* FR-038: an absent date is a statement, not a missing value — it reads as words,
-   set apart from a real timestamp without shouting. */
 .admin-date-absent {
   font-style: italic;
   opacity: 0.7;
@@ -109,8 +101,6 @@
   white-space: nowrap;
 }
 
-/* FR-039: every icon is always rendered; a disabled one greys rather than vanishing,
-   so the column does not jump between rows. */
 .admin-icon-btn {
   display: inline-flex;
   align-items: center;
@@ -376,13 +366,8 @@
 .card-readonly-header .card-state { flex: 1 1 auto; }
 .card-readonly-header .card-actions { gap: 0; }
 
-/* TWEAK249: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Clipped, as on every other page, not scrolled:
-   overflow-x:auto made .page a scroll box of its own, which the sticky Poll management head
-   (TWEAK248) then stuck to instead of the window, so it scrolled away with the list. */
 .page { overflow-x: clip; }
 
-/* TWEAK203: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The next step to publish, on its own line under
-   Poll State Is (after the actions); its step name is a text link. */
 .card-readonly-header .card-publish-step {
   order: 1;
   flex: 1 1 100%;

@@ -1,8 +1,3 @@
-/**
- * GET /login page-route guard (FR-008/FR-009; contracts/page-routes.md):
- * a logged-in user is redirected to / before login.html is ever sent; a
- * guest still gets the login form unchanged.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -32,19 +27,10 @@ describe("GET /login (FR-008/FR-009)", () => {
   it("serves the login page to a guest", async () => {
     const res = await request(ctx.app).get("/login");
     expect(res.status).toBe(200);
-    // 013 US4: the form is built by loginCard.js rather than shipped as static
-    // markup, so the served HTML carries the script that mounts it rather than
-    // the form's own id. What this guards is unchanged: a guest is not
-    // redirected away from the login page.
     expect(res.text).toContain("/loginCard.js");
   });
 });
 
-/**
- * 012 T079 (US7, FR-053): `isAdmin` changes what the header draws and nothing else.
- * A user who forges the flag in devtools reveals a menu entry whose target still
- * refuses them — the page route never consults the flag, only the allow-list.
- */
 async function forgeWithPermissions(permissions?: string[]) {
   const forged = await forgeSession(ctx, freshEmail());
   if (permissions) {
@@ -73,7 +59,6 @@ describe("Admin pages ignore the isAdmin hint (012 FR-053)", () => {
 
   it("serves the page to a creator holding Create Poll and View Polls", async () => {
     const { cookie } = await forgeWithPermissions();
-    // TWEAK200: a creator who is not an administrator has their own page, /manage; /admin sends them there.
     const res = await request(ctx.app).get("/manage").set("Cookie", cookie);
     expect(res.status).toBe(200);
     const sent = await request(ctx.app).get("/admin").set("Cookie", cookie);
@@ -83,16 +68,8 @@ describe("Admin pages ignore the isAdmin hint (012 FR-053)", () => {
 });
 
 
-/**
- * 013 FR-042/FR-044 (contracts/page-routes.md): the refusal becomes a page
- * rather than a JSON fragment. The status stays 403 -- the request is still
- * refused, and a 200 would tell caches, crawlers and monitoring the page
- * loaded normally. One card serves a guest and a logged-in non-administrator
- * alike, revealing neither which they are nor whether logging in would help.
- */
 describe("Unauthorized access to an admin page (013 FR-042/FR-044)", () => {
-  // 014 FR-004: /admin/poll and /admin/poll/update are removed; editing is on the card.
-const ADMIN_PAGES = ["/admin", "/manage"]; // TWEAK200
+const ADMIN_PAGES = ["/admin", "/manage"];
 
   it("answers every admin page route with the card, at 403", async () => {
     for (const page of ADMIN_PAGES) {
@@ -111,12 +88,6 @@ const ADMIN_PAGES = ["/admin", "/manage"]; // TWEAK200
     expect(signedIn.text).toBe(guest.text);
   });
 
-  /**
-   * createRequireAdmin is a single factory with two instances (pages.ts and
-   * pollsApi.ts). Editing the factory is the obvious way to implement the
-   * refusal page and the wrong one -- it would turn every admin API refusal
-   * into HTML, which no caller expects (research R10).
-   */
   it("leaves the admin API refusing in JSON", async () => {
     const res = await request(ctx.app).get("/api/admin/polls");
     expect(res.status).toBe(403);
@@ -125,23 +96,17 @@ const ADMIN_PAGES = ["/admin", "/manage"]; // TWEAK200
   });
 });
 
-/**
- * 012 T082 (FR-052): the header renders the entry from the server's hint, in the
- * documented position. Guarded against the served asset, because a menu item that
- * silently stops rendering is not something any server-side test would catch.
- */
 describe("Avatar menu carries Poll Administration (012 FR-052)", () => {
   it("renders it only for a user who may create polls, first in the menu, above Edit Profile and Log out", async () => {
     const res = await request(ctx.app).get("/app.js");
     expect(res.status).toBe(200);
-    // TWEAK197: the item reads Manage Your Polls.
     expect(res.text).toContain("Manage Your Polls");
     expect(res.text).toMatch(/if \(canCreatePolls\(me\)\)/);
 
     // Position is part of the requirement, so it is asserted rather than assumed.
     const edit = res.text.indexOf('"Edit Profile"');
     const admin = res.text.indexOf('"Manage Your Polls"');
-    const logout = res.text.indexOf('"Log out"'); // TWEAK216
+    const logout = res.text.indexOf('"Log out"');
     // The poll page comes first in the menu, then Edit Profile, and Log out last.
     expect(admin).toBeGreaterThan(-1);
     expect(edit).toBeGreaterThan(admin);
@@ -167,7 +132,6 @@ describe("The tabbed home page (017)", () => {
   it("serves the eight tabs in order and the Refresh control, with TRENDING selected and no search box of its own (FIX013)", async () => {
     const res = await request(ctx.app).get("/");
     expect(res.status).toBe(200);
-    // TWEAK151: the personal tabs in the Your Polls group, Trending and Newest in the Popular group, then Search.
     const order = ["your-votes", "your-polls", "shared-with-you", "watching", "live", "trending", "newest", "search"];
     const positions = order.map((tab) => res.text.indexOf(`<button class="tab`) >= 0 ? res.text.indexOf(`data-tab="${tab}"`) : -1);
     expect(positions.every((p) => p > 0)).toBe(true);
@@ -246,7 +210,7 @@ describe("The site favicon (FR-010)", () => {
       ["/login", undefined, 200],
       ["/create-account", undefined, 200],
       ["/profile", signedIn.cookie, 200],
-      ["/manage", creator.cookie, 200], // TWEAK200: a creator's own page
+      ["/manage", creator.cookie, 200],
       ["/admin", undefined, 403],
     ];
     for (const [url, cookie, status] of pages) {
@@ -328,7 +292,6 @@ describe("The site favicon (FR-010)", () => {
     expect(res.headers["content-type"]).toMatch(/^image\/png/);
   });
 
-  // TWEAK191: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   it("GET /email-brand.png answers with the emails' brand", async () => {
     const res = await request(ctx.app).get("/email-brand.png");
     expect(res.status).toBe(200);

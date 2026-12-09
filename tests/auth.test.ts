@@ -1,7 +1,3 @@
-/**
- * US1 — account creation, login-link issue/verify, expiry/reuse/supersede
- * (FR-001–FR-004; spec Story 1 scenarios 1–4).
- */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import request from "supertest";
 import { AGREED,

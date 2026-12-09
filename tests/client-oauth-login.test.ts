@@ -1,8 +1,3 @@
-/**
- * The Login card's provider buttons (contracts/ui-contracts.md C1, C2): one per enabled provider in display
- * order, usable at once (agreement is asked for afterwards, on the Accept Terms card), each starting its provider's login; the email form follows a
- * divider in both mode; a refused login's ?error= code shows its message.
- */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { NOT_LAUNCHED_MESSAGE } from "../src/auth/allowlist.js";
 import { startTestContext, type TestContext } from "./helpers/setup.js";
@@ -142,7 +137,7 @@ describe("both mode", () => {
     const wrap = page.document.querySelector(".oauth-providers")!;
     const divider = page.document.querySelector(".oauth-divider")!;
     const form = page.document.getElementById("login-form")!;
-    expect(divider.textContent).toBe("OR"); // TWEAK215: the divider reads OR
+    expect(divider.textContent).toBe("OR");
     expect(wrap.compareDocumentPosition(divider) & page.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(divider.compareDocumentPosition(form) & page.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const terms = page.document.querySelectorAll(".login-terms-line");

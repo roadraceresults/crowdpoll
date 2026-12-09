@@ -177,8 +177,6 @@
       if (series.id === focused) entry.focus();
     }
     state.rebuildingLegend = false;
-    // TWEAK03: "voters" only on a multiple-choice poll, read from the card the
-    // mount context carries, so the noun always agrees with the card's own totals.
     const detail = state.ctx.card && state.ctx.card.detail ? state.ctx.card.detail() : null;
     const noun = detail && detail.choiceMode === 'Multiple-Choice Poll' ? ' voter' : ' vote';
     state.totalEl.textContent = data.totalVoted + noun + (data.totalVoted === 1 ? '' : 's');
@@ -587,7 +585,6 @@
     state.readoutEl.append(state.readoutTimeEl, state.totalEl);
     state.legendEl = el('div', 'line-graph-legend');
     state.legendEl.hidden = true;
-    // TWEAK148: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     state.hintEl = el('p', 'line-graph-hint', 'Click any label to highlight that choice');
     state.hintEl.hidden = true;
     state.showAllEl = el('button', 'line-graph-show-all');

@@ -1,10 +1,3 @@
-/**
- * Renders the draft invitation email (requirements UA14, UA15, IN2, AM4, UA16, UA17) through the production email layout
- * into a stand-alone page that opens from disk: invitation-email.html, with switches for the
- * reminder version, anonymous votes, a poll with or without an end and the plain-text part, and the logo copied beside it.
- * The message is production's own invitationMessage(), so the page shows exactly what is sent.
- * Usage: npx tsx devScripts/render-invitation-email.ts <output folder> [--force]
- */
 import { copyFileSync, existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { escapeHtml, invitationMessage, type EmailMessage } from "../src/email/templates.js";

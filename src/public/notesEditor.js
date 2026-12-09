@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  const NOTES_MAX = 400; // TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. TWEAK38: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  const NOTES_MAX = 400;
   const MARKS = [
     { name: "bold", label: "Bold", shortcut: "B", tag: "strong" },
     { name: "italic", label: "Italic", shortcut: "I", tag: "em" },
@@ -125,7 +125,6 @@
     const bar = el("div", "notes-editor-bar");
     const heading = el("h3", "notes-editor-heading", label);
     const actions = el("div", "notes-editor-actions");
-    // TWEAK210: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No Cancel: Done is the only way out.
     const done = el("button", "notes-editor-done", "Done");
     done.type = "button";
     actions.append(done);
@@ -236,7 +235,6 @@
     done.addEventListener("click", () => {
       if (!overLimit()) finish();
     });
-    // TWEAK210: Escape no longer cancels; it is still kept from the card.
     root.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
@@ -264,9 +262,6 @@
       if (options.onInput) options.onInput();
     });
     document.addEventListener("selectionchange", refreshMarks);
-    // TWEAK212: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A press anywhere outside the editor
-    // (a click, or a tap on a touch screen) acts as Done; over the limit, as Done does, it leaves the editor open.
-    // On pointerdown, before the press moves the focus, so the pressed control keeps it.
     function doneOutside(event) {
       if (closed) return;
       if (!root.isConnected) {

@@ -145,7 +145,6 @@ describe("branded layout and messages (US2)", () => {
       createAccountMessage(`${ORIGIN}/create-account`, "a2b3"),
       emailChangeVerificationMessage(`${ORIGIN}/api/me/email-change/verify?token=t`)
     ]) {
-      // TWEAK191: the site header's brand.
       expect(message.html).toContain(`src="${ORIGIN}/email-brand.png"`);
       expect(message.html).toContain('alt="CrowdPoll.vote"');
       expect(message.html).toContain("support@crowdpoll.vote");

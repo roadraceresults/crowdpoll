@@ -255,7 +255,6 @@ describe("the graph route follows the setting", () => {
   });
 });
 
-// TWEAK260: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A poll's creator sets it too.
 describe("a non-Administrator creator changes the setting", () => {
   it("a save carrying the field stores it", async () => {
     const poll = await seed({ pollState: "INITIALIZED" });

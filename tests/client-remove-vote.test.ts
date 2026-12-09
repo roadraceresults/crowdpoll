@@ -1,8 +1,3 @@
-/**
- * Removing a vote from the card: on a Dynamic-Vote poll a voter who holds a vote
- * un-sets every choice, the button reads "Remove this vote" ("Remove these votes" for a vote of two or more choices), and one click removes the
- * vote on the card at once (specs/20261112-173151-REMOVE-VOTE/contracts/ui-contracts.md).
- */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { forgeSession, startTestContext, type TestContext } from "./helpers/setup.js";

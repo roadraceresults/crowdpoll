@@ -1,10 +1,3 @@
-/**
- * lineGraph.js in jsdom (opt-in script list, as the tooltip tests do): mount on
- * maximize renders title, subtitle, legend and the SVG; line colours come from
- * the response's manual hex or the card's own resultColors(); the placeholders
- * (sparse data, 404, failed first load) and unmount empty-column behaviour per
- * contracts/ui-contracts.md C1, C2, C4–C6, C9 and spec FR-018.
- */
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestContext, type TestContext } from "./helpers/setup.js";
@@ -346,7 +339,6 @@ describe("placeholders and unmount (C6, C9, C1)", () => {
     const side = await maximize(page, "Sparse");
     expect(noteText(side)).toBe("Not enough voting data to graph yet");
     expect(side.querySelector("svg.line-graph-svg")).toBeNull();
-    // TWEAK148: no legend, so no hint.
     expect((side.querySelector(".line-graph-hint") as HTMLElement).hidden).toBe(true);
     expect((side.querySelector(".line-graph-readout") as HTMLElement).hidden).toBe(true);
     expect(side.querySelector(".line-graph-title")!.textContent).toBe("Sparse");

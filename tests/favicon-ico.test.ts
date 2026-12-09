@@ -22,7 +22,6 @@ describe("The email logo", () => {
   });
 });
 
-// TWEAK191: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("The emails' brand", () => {
   const brand = () => readFileSync(path.resolve("src/public/email-brand.png"));
 

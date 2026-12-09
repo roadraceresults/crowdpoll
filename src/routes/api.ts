@@ -70,7 +70,6 @@ export interface ApiDeps {
 
 const EMAIL_MAX = 200;
 
-/** Normalize + validate an email; null when unusable (FR-022 validation). */
 function parseEmail(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const email = raw.trim().toLowerCase();
@@ -88,7 +87,6 @@ function requestOrigin(req: Request): string {
   return `${req.protocol}://${req.get("host")}`;
 }
 
-/** Contract shape for a refused, over-limit request (FR-004a/013c). */
 function respondRateLimited(res: Response, nextAllowedAt: Date): void {
   res.status(429).json({
     error: `Too many requests. You can try again at ${nextAllowedAt.toISOString()}.`,
@@ -127,7 +125,6 @@ function respondMailFailure(res: Response): void {
   res.status(502).json({ error: "Could not send email, try again later" });
 }
 
-/** Route async errors into the central error handler (FR-022). */
 const wrap =
   (fn: (req: Request, res: Response) => Promise<void>): RequestHandler =>
   (req, res, next) => {
@@ -160,7 +157,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     return true;
   };
 
-  // In oauth mode every native email flow is unavailable (FR-019/020); both keeps them.
   const nativeOnly: RequestHandler = (_req, res, next) => {
     if (!config.nativeSignin) {
       res.status(404).json({ error: "Not found" });
@@ -169,7 +165,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     next();
   };
 
-  // GET /api/config — the login mode drives client rendering (FR-015/019).
   router.get("/api/config", (_req, res) => {
     res.setHeader("Cache-Control", "public, max-age=300");
     res.json({
@@ -193,12 +188,7 @@ export function createApiRouter(deps: ApiDeps): Router {
       liveResultsEnabled: config.liveResultsEnabled,
       maxLiveResultsPerUser: config.maxLiveResultsPerUser,
       liveResultsMaxIdleTimeMs: config.liveResultsMaxIdleTimeMs,
-      // 011 FR-059: the admin list refreshes on its own interval, deliberately
-      // kept distinct from the poll-card polling interval above.
       pollAdminPageRefreshIntervalMs: config.pollAdminPageRefreshIntervalMs,
-      // 012 FR-066: the editing page validates the voter limit as you type and labels
-      // the field with it. Hard-coding 500 there would let the two disagree the moment
-      // the setting changed, so the client is told rather than assuming.
       maxPrivatePollVoters: config.maxPrivatePollVoters,
       participantsViewportSize: config.participantsViewportSize,
       maxInvitationsPerDay: config.maxInvitationsPerDay,
@@ -229,7 +219,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     await supersedeLoginLinks(db, email);
     const binding = randomBytes(24).toString("base64url");
     await supersedeLoginCodes(db, email, hashToken(binding));
-    // The email's code; sendMagicLink stores it beside the link's row (research R5).
     const code = generateLoginCode();
     // Server-side call: controlled headers keep the library's CSRF/origin
     // checks out of play behind the deployment proxy.
@@ -244,7 +233,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     res.append("Set-Cookie", bindingCookie(binding, LINK_EXPIRY_SECONDS));
   }
 
-  /** Mints a login token for server-side consumption; no email, no binding cookie (R5). */
   async function mintLoginToken(email: string): Promise<string> {
     await supersedeLoginLinks(db, email);
     const mint = randomBytes(18).toString("base64url");
@@ -292,11 +280,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     await finishCreateAccount(req, res, { ...link, tab: parseTab(req.body?.tab) }, account, "link", () => useCreateAccountToken(db, token));
   }
 
-  /**
-   * The end of creating an account, shared by the emailed link and the emailed code (research R9): rate limit,
-   * allowlist, use the create-account row up, create the account unless the address gained one meanwhile, record the
-   * agreement, log in.
-   */
   async function finishCreateAccount(
     req: Request,
     res: Response,
@@ -367,7 +350,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     })
   );
 
-  // POST /api/auth/create-account (FR-001)
   router.post(
     "/api/auth/create-account",
     nativeOnly,
@@ -432,7 +414,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     })
   );
 
-  // POST /api/auth/request-login-link (FR-002, FR-004a)
   router.post(
     "/api/auth/request-login-link",
     nativeOnly,
@@ -465,9 +446,6 @@ export function createApiRouter(deps: ApiDeps): Router {
           await issueLoginLink(req, res, email, stay, parsePid(req.body?.pid), parseTab(req.body?.tab));
           console.log(`[auth] Login link sent to ${mailer.maskAddress(email)}`);
         } else {
-          // Never reveal whether an address is registered: identical response,
-          // but the inbox gets a one-time link that creates the account instead.
-          // It carries a code too, bound to this browser like a login link's (research R11).
           const pid = parsePid(req.body?.pid);
           const tab = parseTab(req.body?.tab);
           const binding = randomBytes(24).toString("base64url");
@@ -504,10 +482,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     })
   );
 
-  /**
-   * Consume a login token and shape the session cookie (FR-003/004, FR-006, FR-007a).
-   * Shared by the verify link's fast path and the confirmation page (R9).
-   */
   async function completeSignIn(
     req: Request,
     res: Response,
@@ -516,10 +490,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     pid: string | null,
     tab: TabName | null = null
   ): Promise<string | null> {
-    // Direct server API call: consumes the token atomically and runs the
-    // session hook (other sessions revoked, account activated) without
-    // touching the request-rate limiter — verification clicks are not
-    // email-sending requests (FR-004a scope).
     const verifyResponse = await auth.api.magicLinkVerify({
       query: { token, callbackURL: "/" },
       headers: new Headers({ "x-forwarded-for": req.ip ?? "" }),
@@ -533,9 +503,6 @@ export function createApiRouter(deps: ApiDeps): Router {
       return null;
     }
 
-    // Shape persistence to the user's stay-logged-in choice (FR-006):
-    // persistent cookie + extended server expiry when chosen, otherwise a
-    // browser-session cookie backed by the 24h server-side session.
     const attrs = sessionCookie
       .split(";")
       .map((p) => p.trim())
@@ -576,7 +543,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     }
   }
 
-  // GET /api/auth/verify?token=…&stay=0|1[&PID=…][&bind=…] (A4, R9)
   router.get(
     "/api/auth/verify",
     nativeOnly,
@@ -624,8 +590,6 @@ export function createApiRouter(deps: ApiDeps): Router {
         res.status(404).json({ error: INVALID_LINK });
         return;
       }
-      // TWEAK225: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The link is being opened on another
-      // browser or device than the one that asked for it, so the address is masked, as on the other link cards.
       res.json({ email: mailer.maskAddress(link.email), requestedAt: link.requestedAt.toISOString() });
     })
   );
@@ -665,7 +629,6 @@ export function createApiRouter(deps: ApiDeps): Router {
   async function finishCodeForNewAddress(req: Request, res: Response, row: LoginCode): Promise<void> {
     const account = await userByKey(row.email);
     if (!account && req.body?.acceptedTerms !== true) {
-      // Nothing is used up: the step can be left, reloaded and finished with the same code (FR-027a).
       res.json({ step: "create-account", email: mailer.maskAddress(row.email), termsVersion: TERMS_VERSION });
       return;
     }
@@ -722,7 +685,6 @@ export function createApiRouter(deps: ApiDeps): Router {
         return;
       }
       await deleteLoginCode(db, row.bindingHash);
-      // The link's own path from here: minting supersedes the emailed link, so it dies with the code (FR-013, FR-015).
       let target: string | null = null;
       try {
         target = await completeSignIn(req, res, await mintLoginToken(row.email), row.stay, row.pid, parseTab(row.tab));
@@ -739,7 +701,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     })
   );
 
-  // GET /api/auth/verify-code/pending (A4): lets a reloaded card show the code entry again (FR-025a).
   router.get(
     "/api/auth/verify-code/pending",
     nativeOnly,
@@ -782,7 +743,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     })
   );
 
-  // POST /api/invitations/redeem (A3): Continue on the confirmation card, in the order of research R6.
   router.post(
     "/api/invitations/redeem",
     nativeOnly,
@@ -862,7 +822,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     })
   );
 
-  // POST /api/auth/logout (FR-007)
   router.post(
     "/api/auth/logout",
     wrap(async (req, res) => {
@@ -878,7 +837,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     })
   );
 
-  // GET /api/me (FR-014–017 support; contract "Profile"); the one request a page load costs.
   router.get(
     "/api/me",
     pageLoads,
@@ -906,10 +864,6 @@ export function createApiRouter(deps: ApiDeps): Router {
         emailAddress: user.email,
         profileAvatar: avatarUrl(user.profileAvatar, config),
         status: user.status,
-        // 012 T081 (FR-049/FR-052): a rendering hint for the avatar menu, produced by
-        // the same predicate that gates every admin route — never an authorization
-        // decision. Forging it in devtools reveals a menu entry whose target still
-        // returns 403. Guests never see it at all: this route 401s them above.
         isAdmin: isAdminEmail(user.email, config),
         permissions: effectivePermissions(user as Caller, config),
         termsAccepted: hasAcceptedTerms(session),
@@ -1010,7 +964,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     })
   );
 
-  // PATCH /api/me — edit userName (FR-013) and/or the color scheme (Site Settings)
   router.patch(
     "/api/me",
     wrap(async (req, res) => {
@@ -1086,7 +1039,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     })
   );
 
-  // POST /api/me/email-change (FR-013a–c; native mode only)
   router.post(
     "/api/me/email-change",
     nativeOnly,
@@ -1132,8 +1084,6 @@ export function createApiRouter(deps: ApiDeps): Router {
 
       const userId = session.user.id;
 
-      // Newer request supersedes older (FR-013a): drop the pending request
-      // and its verification token before issuing a new one.
       const prior = await db
         .selectFrom("email_change_requests")
         .select("token_hash")
@@ -1182,9 +1132,6 @@ export function createApiRouter(deps: ApiDeps): Router {
     })
   );
 
-  // GET /api/me/email-change/verify?token=… — self-contained, no session
-  // required (FR-013a); re-checks uniqueness at consume, notifies the old
-  // address on completion (FR-013d).
   router.get(
     "/api/me/email-change/verify",
     nativeOnly,

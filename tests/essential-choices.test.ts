@@ -1,4 +1,3 @@
-/** Contract C1 (contracts/poll-card.md): which choices a phone card shows, and what it leaves out. */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { openStubbedHome, type StubbedHome } from "./helpers/single-column-page.js";
 

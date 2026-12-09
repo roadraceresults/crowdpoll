@@ -169,7 +169,7 @@ describe("Admin poll CRUD (US4)", () => {
     const created = await request(ctx.app).post("/api/admin/polls").set("Cookie", cookie);
     expect(created.status).toBe(201);
     const detail = await request(ctx.app).get(`/api/admin/polls/${created.body.pid}`).set("Cookie", cookie);
-    expect(detail.body.title).toBe(""); // TWEAK204: a new poll starts with no title
+    expect(detail.body.title).toBe("");
     expect(detail.body.subtitle).toBe("");
     expect(detail.body.choiceMode).toBe("Single-Choice Poll");
     expect(detail.body.voteMutability).toBe("Dynamic-Vote Poll");
@@ -649,7 +649,6 @@ describe("Admin poll CRUD (US4)", () => {
     expect(adminRes.status).toBe(200);
   });
 
-  // TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The refusals say hidden, not archived.
   it("refuses hiding a poll before voting has ended, and any change to a hidden poll, in Hide wording", async () => {
     const cookie = await adminCookie();
     const open = makePoll({ pollState: "OPEN" });
@@ -659,7 +658,6 @@ describe("Admin poll CRUD (US4)", () => {
     const early = await request(ctx.app).patch(`/api/admin/polls/${open._id}`).set("Cookie", cookie).send({ pollState: "ARCHIVED" });
     expect(early.status).toBe(409);
     expect(JSON.stringify(early.body)).toContain("A poll can only be hidden once voting has ended.");
-    // TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Showing it again (CLOSED) is allowed; hiding it again is refused.
     const again = await request(ctx.app).patch(`/api/admin/polls/${hidden._id}`).set("Cookie", cookie).send({ pollState: "ARCHIVED" });
     expect(again.status).toBe(409);
     expect(JSON.stringify(again.body)).toContain("This poll is hidden.");
@@ -737,9 +735,6 @@ describe("Admin poll CRUD (US4)", () => {
     expect(res.body.error).toMatch(/pollVisibility cannot be changed/);
   });
 
-  // 012 T025 (FR-001/FR-002): all five values are stored and returned byte-for-byte.
-  // There is deliberately no code-to-label map anywhere, so a round-trip is the whole
-  // contract — if the stored form ever diverges from the displayed form, this fails.
   it("012 FR-002: every visibility value round-trips verbatim", async () => {
     const cookie = await adminCookie();
     for (const value of POLL_VISIBILITIES) {
@@ -776,7 +771,6 @@ describe("Admin poll CRUD (US4)", () => {
     }
   });
 
-  // 012 T026 (FR-006): a public poll never carries a limit, whatever the caller sends.
   it("012 FR-006: forces voterCountLimit to null for Public Poll", async () => {
     const cookie = await adminCookie();
     const poll = makePoll({
@@ -792,10 +786,6 @@ describe("Admin poll CRUD (US4)", () => {
     expect(res.body.voterCountLimit).toBeNull();
   });
 
-  // 012 T028 (FR-004): all three mechanics fields freeze together once a vote exists.
-  // EDITING-POLL-AVAILABLE relaxed 012 FR-004: choiceMode widens Single→Multiple and
-  // voteMutability switches both ways once voted, while visibility, anonymity and a
-  // public poll's sharing mode stay frozen with their own 409s.
   it("keeps pollVisibility, voteAnonymity and a public poll's sharingMode frozen once voted on", async () => {
     const cookie = await adminCookie();
     for (const [field, value] of [
@@ -850,10 +840,6 @@ describe("Admin poll CRUD (US4)", () => {
     }
   });
 
-  // ── 012 US4 (T046-T048): one save action ────────────────────────────────────
-  // The choices used to have their own button and their own route, so a rejected
-  // publish could leave choices already persisted — a partial save the administrator
-  // had no way to detect. One route, one validation pass, one $set removes that.
 
   it("012 T046: publish carries labels, replacing the choice list in the same write", async () => {
     const cookie = await adminCookie();
@@ -901,8 +887,6 @@ describe("Admin poll CRUD (US4)", () => {
     expect(after?.title).toBe("Original title");
   });
 
-  // EDITING-POLL-AVAILABLE US2 reversed 012 FR-014: labels on a voted poll merge by
-  // id into the pending update, leaving the stored choices for the review to apply.
   it("parks labels sent on the update surface as the pending update", async () => {
     const cookie = await adminCookie();
     const poll = makePoll({ pollState: "OPEN" });
@@ -934,9 +918,6 @@ describe("Admin poll CRUD (US4)", () => {
     expect(res.status).toBe(404);
   });
 
-  // 012 FR-023: a visibility change never clears either participant list. This is a
-  // regression guard, not a driver of new code — nothing clears them today, and
-  // FR-023 exists to keep it that way.
   it("012 FR-023: retains the invited and banned lists across a visibility change", async () => {
     const cookie = await adminCookie();
     const poll = makePoll({
@@ -1098,8 +1079,6 @@ describe("Admin poll CRUD (US4)", () => {
     expect(after?.voteAnonymity).toBe("Yes");
   });
 
-  // 012 FR-003: the access/visibility auto-switch is deleted along with the pair it
-  // reconciled. Setting one field must never rewrite another.
   it("012 FR-003: setting pollVisibility changes no other field", async () => {
     const cookie = await adminCookie();
     const poll = makePoll({ pollVisibility: "Public Poll", voterCountLimit: null });
@@ -1115,7 +1094,6 @@ describe("Admin poll CRUD (US4)", () => {
     expect(res.body.voteMutability).toBe(poll.voteMutability);
   });
 
-  // 012 FR-007: the public->private auto-fill of 500 is deleted. The field stays blank.
   it("012 FR-007: a public->private change leaves voterCountLimit blank, and public clears it", async () => {
     const cookie = await adminCookie();
     // Unpublished, so each publish holds it back (starter choices) and it stays editable.
@@ -1137,12 +1115,6 @@ describe("Admin poll CRUD (US4)", () => {
     expect(back.body.voterCountLimit).toBeNull();
   });
 
-  /**
-   * 012 FR-066: the ceiling is configurable, and BOTH halves of it move together —
-   * the maximum an administrator may enter, and the limit a blank field means. A
-   * setting that only moved one of them would let a poll accept a value it then
-   * refused to honour.
-   */
   it("012 FR-066: a configured ceiling governs both the maximum and the blank default", async () => {
     const small = await startTestContext({ ENV_MAX_PRIVATE_POLL_VOTERS: "10" });
     try {
@@ -1174,14 +1146,6 @@ describe("Admin poll CRUD (US4)", () => {
     }
   });
 
-  /**
-   * 012 FR-064: the voter count limit stays editable once a poll has votes.
-   *
-   * It was frozen only by omission — 011 FR-009's reduced update surface never listed
-   * it — rather than by any rule. Unlike choice mode, vote mutability and visibility,
-   * it changes the poll's capacity and not the meaning of any vote already cast, so
-   * raising it invalidates nothing. A poll filling up is precisely when it matters.
-   */
   it("012 FR-064: the limit can be raised on a poll that already has votes", async () => {
     const cookie = await adminCookie();
     const poll = makePoll({
@@ -1254,12 +1218,6 @@ describe("Admin poll CRUD (US4)", () => {
     expect((await polls(ctx).findOne({ _id: poll._id }))?.voterCountLimit).toBeNull();
   });
 
-  /**
-   * 012 FR-061: clearing the field. A number input yields "" when emptied, and
-   * `Number("")` is 0 — which failed the range check and told the administrator their
-   * empty box "must be a whole number between 1 and 500". Blank of any shape means
-   * cleared, whatever the form sends.
-   */
   it("012 FR-061: clearing the voter count limit clears it, rather than erroring", async () => {
     const cookie = await adminCookie();
     for (const blank of ["", "   ", null]) {
@@ -1292,8 +1250,6 @@ describe("Admin poll CRUD (US4)", () => {
       .send({ voterCountLimit: "" });
     const after = await polls(ctx).findOne({ _id: poll._id });
     expect(after?.voterCountLimit).toBeNull();
-    // FR-008: null on a private poll is the default, not "no limit at all".
-    // No config passed: falls back to the built-in 100 (FR-066).
     expect(effectiveVoterLimit(after!)).toBe(100);
   });
 
@@ -1312,7 +1268,6 @@ describe("Admin poll CRUD (US4)", () => {
     }
   });
 
-  // 012 FR-009: the ceiling (100 by default) is enforced server-side, not only in the browser.
   it("012 FR-009: rejects a voterCountLimit above the default of 100 or below 1", async () => {
     const cookie = await adminCookie();
     const poll = makePoll({

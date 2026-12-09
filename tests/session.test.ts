@@ -1,7 +1,3 @@
-/**
- * US1 — session cookie flags, stay-logged-in persistence, single active
- * session, logout (FR-006–FR-009; SC-006 single-cookie check).
- */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { AGREED,
@@ -148,13 +144,6 @@ describe("US2 — profile access & guest guard (FR-014)", () => {
   });
 });
 
-/**
- * 013 FR-002/FR-003 (contracts/page-routes.md): an email-change verification
- * link is consumed without a session and lands on /profile. Before this
- * feature the page route redirected that request to /login, so the change
- * succeeded and the confirmation was discarded. The relaxation is narrow --
- * the guard above still stands for every request that carries no result.
- */
 describe("GET /profile verification results (013 FR-002/FR-003)", () => {
   it("serves the page to a guest carrying changed=1", async () => {
     const res = await request(ctx.app).get("/profile?changed=1");

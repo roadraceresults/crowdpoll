@@ -232,7 +232,7 @@ describe("replaceChoices (006-poll-choices-editor FR-004-008)", () => {
 describe("createDefaultPoll (FR-036 AC1)", () => {
   it("matches the documented defaults", () => {
     const poll = createDefaultPoll(new Date("2026-01-01T00:00:00Z"));
-    expect(poll.title).toBe(""); // TWEAK204: no title until one is given
+    expect(poll.title).toBe("");
     expect(poll.subtitle).toBe("");
     expect(poll.choiceMode).toBe("Single-Choice Poll");
     expect(poll.voteMutability).toBe("Dynamic-Vote Poll");
@@ -274,8 +274,6 @@ describe("nextAvailableCopyTitle (FR-001/002)", () => {
   });
 });
 
-// 012 T012 (FR-030/FR-031): one predicate decides every row action. Asserted for all
-// eight states so a greyed button and a refused request can never disagree.
 describe("capabilitiesFor (012 FR-030/FR-031)", () => {
   const base = { pollAcceptabilityScreeningAttempts: 0 };
   const caps = (pollState: string, voted = false, attempts = 0) =>
@@ -301,7 +299,6 @@ describe("capabilitiesFor (012 FR-030/FR-031)", () => {
     }
   });
 
-  // TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   it("offers Un-Hide only on a hidden (ARCHIVED) poll", () => {
     expect(caps("ARCHIVED").canUnhide).toBe(true);
     for (const st of ["INITIALIZED", "EDITING", "AWAITING APPROVAL", "REJECTED", "WAITING TO OPEN", "OPEN", "CLOSED"]) {
@@ -376,8 +373,6 @@ describe("validatePollFields freezes the visibility settings once voted on", () 
     }
   });
 
-  // EDITING-POLL-AVAILABLE FR-016 relaxed the old sharing-mode freeze: a Private
-  // poll's mode switches both ways after votes; a public poll's stays frozen.
   it("accepts the sharing mode both ways on a voted Private poll, never on a public one", () => {
     expect(validatePollFields(voted, { pollSharingMode: "Invitation Only" }, true).pollSharingMode).toBe("Invitation Only");
     expect(

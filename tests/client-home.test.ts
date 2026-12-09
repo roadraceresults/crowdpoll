@@ -76,7 +76,7 @@ describe("the home page in a browser", () => {
     await page.settle(50);
     const actions = page.document.getElementById("header-actions")!;
     const buttons = Array.from(actions.querySelectorAll("button"));
-    expect(buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Search", "Log in", "Menu", "Close menu"]); // TWEAK161: the menu's own Close menu button
+    expect(buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Search", "Log in", "Menu", "Close menu"]);
     const search = buttons[0]!;
     expect(search.classList.contains("header-search-tab-btn")).toBe(true);
     // The header draws the tab's magnifier on its own, without the tab icon's disc.
@@ -103,7 +103,6 @@ describe("the home page in a browser", () => {
     });
     const live = page.document.querySelector('.tab[data-tab="live"] .live-bars')!;
     expect(live.querySelectorAll("i").length).toBe(3);
-    // TWEAK151: the avatar's 64-unit icon is the Your Polls group button's; Polls You Created has a pencil.
     expect(page.document.querySelector("#tabGroup-yours svg.tab-icon")!.getAttribute("viewBox")).toBe("0 0 64 64");
   });
 
@@ -288,7 +287,7 @@ describe("the Refresh control across the reordered bar (FR-003)", () => {
     expect(page.document.querySelector('.tab[data-tab="trending"]')!.classList.contains("is-active")).toBe(true);
 
     await page.click('.tab[data-tab="live"]');
-    expect(tabs[5]!.getAttribute("data-tab")).toBe("live"); // TWEAK151: Live Results is in the Your Polls group
+    expect(tabs[5]!.getAttribute("data-tab")).toBe("live");
     expect(wrap.getAttribute("data-active")).toBe("live");
   });
 });
@@ -557,7 +556,6 @@ describe("the Search tab in a browser", () => {
     page = await openPage(ctx, "index.html");
     // FIX013: the Search tab, opened without terms, asks for them.
     await page.click('.tab[data-tab="search"]');
-    // TWEAK160: no prompt line; the tab has its own Search CrowdPoll field.
     expect((page.document.querySelector('.tab-panel[data-panel="search"] .tab-empty') as HTMLElement).hidden).toBe(true);
     expect(page.document.querySelector('.tab-panel[data-panel="search"] #searchTabBox')!.getAttribute("placeholder")).toBe("Search CrowdPoll");
     await page.submitForm("#siteSearch", { siteSearchBox: "kettle" });
@@ -575,8 +573,6 @@ describe("the Search tab in a browser", () => {
     const liveLinks = page.document.querySelectorAll('.tab-panel[data-panel="search"] .live-link:not([hidden])');
     expect(liveLinks.length).toBe(2);
 
-    // Refresh is a refresh-kind request with its own allowance, so it may follow
-    // the search at once (FR-025); a second press inside its floor sends nothing.
     await page.click("#refreshBtn");
     expect(requestsTo(page, "/api/search/refresh").length).toBe(1);
     await page.click("#refreshBtn");
@@ -595,7 +591,6 @@ describe("the Search tab in a browser", () => {
     expect(clear.hidden).toBe(true);
     expect(page.document.querySelector('.tab[data-tab="search"]')!.classList.contains("is-active")).toBe(true);
     expect(page.cardTitles("search")).toEqual([]);
-    // TWEAK160: no prompt line; the tab has its own Search CrowdPoll field.
     expect((page.document.querySelector('.tab-panel[data-panel="search"] .tab-empty') as HTMLElement).hidden).toBe(true);
     expect(page.document.querySelector('.tab-panel[data-panel="search"] #searchTabBox')!.getAttribute("placeholder")).toBe("Search CrowdPoll");
     await page.settle(1300);
@@ -754,7 +749,6 @@ describe("the Live Results tab in a browser", () => {
       expect(cardCss).toContain(".is-guest .live-bars i{ animation:none; }");
       expect(cardCss).not.toMatch(/is-guest[^\n]*live-x/);
 
-      // T012: the corner control exists nowhere, on any tab, hidden or not.
       expect(livePage.document.querySelectorAll(".card-close-btn").length).toBe(0);
 
       stop.click();
@@ -801,8 +795,7 @@ describe("the Live Results tab in a browser", () => {
 
       const card = livePage.document.querySelector('.tab-panel[data-panel="live"] .card-viewport')!;
       expect((card.querySelector(".card-front .poll-closed-message") as HTMLElement).hidden).toBe(false);
-      // TWEAK253: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-      expect(card.querySelector(".card-front .poll-closed-message")!.textContent).toMatch(/^Voting ended /); // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      expect(card.querySelector(".card-front .poll-closed-message")!.textContent).toMatch(/^Voting ended /);
       expect(card.querySelector(".poll-closed-message--back")!.textContent).toMatch(/^Voting ended /);
       expect(card.querySelector(".card-front .result-row.is-votable")).toBeNull();
       const link = card.querySelector(".live-link") as HTMLAnchorElement;
@@ -1022,13 +1015,13 @@ describe("the date fields on an admin card", () => {
           el.querySelector(".card-field-label")!.textContent,
           el.querySelector(".card-field-value")!.textContent
         ]);
-      expect((await fieldsOf("Running")).map((f) => f[0])).toEqual(["Created", "Go Live date"]); // TWEAK302
+      expect((await fieldsOf("Running")).map((f) => f[0])).toEqual(["Created", "Go Live date"]);
       expect((await fieldsOf("Running"))[1]![1]).toBe(new Date(launchedAt).toLocaleString());
       expect((await fieldsOf("Finished"))[1]![1]).toBe("not Live");
       expect((await fieldsOf("Waiting"))[1]![1]).toBe("not Live");
       // The start and end are the Settings Summary's when-line now
       // (client-admin-wizard.test.ts covers its wording in each state).
-      expect((await cardOf("Running")).querySelector(".wizard-summary-when")!.textContent).toMatch(/^Voting (has )?started/); // TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      expect((await cardOf("Running")).querySelector(".wizard-summary-when")!.textContent).toMatch(/^Voting (has )?started/);
       expect((await cardOf("Waiting")).querySelector(".wizard-summary-when")!.textContent).toMatch(/^Voting starts (Sun|Mon|Tue|Wed|Thu|Fri|Sat), /);
     } finally {
       adminPage?.close();
@@ -1731,7 +1724,6 @@ describe("the header's Create Poll link and the vote grant (025)", () => {
     expect(createPollLink(page)).toBeNull();
   });
 
-  // TWEAK200: a creator who is not an administrator goes to their own page, /manage.
   it("goes to /manage for a creator and to /admin for an administrator", async () => {
     page = await signedInWith("link-creator@example.com");
     expectLive(createPollLink(page), "/manage");
@@ -1747,8 +1739,8 @@ describe("the header's Create Poll link and the vote grant (025)", () => {
     expect(menuLinks(page)).toEqual([
       ["Home", "/?tab=home"],
       ["Search", "/?tab=search"],
-      ["Create Poll", "/manage"], // TWEAK200: a regular user's page
-      ["Manage Your Polls", "/manage"], // TWEAK197, TWEAK200
+      ["Create Poll", "/manage"],
+      ["Manage Your Polls", "/manage"],
       ["Edit Profile", "/profile"],
       ["Site Settings", "/settings"],
       ["FAQ", "/faq"],

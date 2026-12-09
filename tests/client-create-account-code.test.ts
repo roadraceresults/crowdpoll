@@ -1,6 +1,3 @@
-/**
- * LOGIN-VERIFICATION-CODE: the Create Account page's code entry (contracts/ui.md C14–C16).
- */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { startTestContext, type TestContext } from "./helpers/setup.js";
 import { codeOf, openCodePage, sendFromBrowser, type CodePage } from "./helpers/code-pages.js";
@@ -63,7 +60,7 @@ describe("the Create Account page (C14, C15)", () => {
     expect(entryError(page)).toBe("That code is not correct. Check the email and try again.");
     await page.type("#email", "other@example.com");
     expect(page.codeInput()).toBeNull();
-    expect(page.actionButton().textContent).toBe("Create account"); // TWEAK296
+    expect(page.actionButton().textContent).toBe("Create account");
     expect(page.status()).toBe("");
   });
 });

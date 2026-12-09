@@ -1,8 +1,3 @@
-/**
- * whoVoted.js alone in jsdom: which polls it asks about, the panel it builds,
- * the two sorts, its retries and the order of the maximized view's right column
- * (specs/20261110-123524-WHO-VOTED-REPORT/contracts/ui-contracts.md C1–C3).
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { JSDOM } from "jsdom";
@@ -78,7 +73,6 @@ function panelPage(options: { phone?: boolean } = {}) {
     if (holding) return new Promise((resolve) => held.push((reply) => resolve(answer(reply))));
     return Promise.resolve(answer(replies.shift() ?? { status: 500 }));
   }) as unknown as typeof window.fetch;
-  // TWEAK143: the phone layout's media query, which the test can flip.
   const layout = { matches: Boolean(options.phone), listeners: [] as (() => void)[] };
   (window as unknown as { matchMedia: unknown }).matchMedia = (query: string) => {
     expect(query).toBe("(max-width: 640px)");
@@ -427,12 +421,11 @@ describe("structure", () => {
     expect(Array.from(right.children).map((child) => child.className)).toEqual([
       "maximized-instruction",
       "maximized-voters",
-      "maximized-graph" // TWEAK22: no notes panel
+      "maximized-graph"
     ]);
-    // TWEAK131: the Poll Tab Menu, in its order; TWEAK139: after the Share and Follow row, the view's first child.
     expect(view.firstElementChild!.className).toBe("maximized-actions");
     expect(view.firstElementChild!.nextElementSibling!.className).toBe("extras-tabs");
-    expect(Array.from(view.querySelectorAll<HTMLElement>(".extras-tab")).map((tab) => tab.dataset.extra)).toEqual(["results", "vote", "graph", "voters"]); // TWEAK22: no Articles tab
+    expect(Array.from(view.querySelectorAll<HTMLElement>(".extras-tab")).map((tab) => tab.dataset.extra)).toEqual(["results", "vote", "graph", "voters"]);
   });
 
   it("keeps the panel's look in M3 tokens with no height cap or scrolling of its own", () => {

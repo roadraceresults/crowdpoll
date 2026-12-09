@@ -40,7 +40,6 @@ describe("the back-arrow sheet", () => {
     expect(rule(".back-arrow svg")).toContain("width:26px; height:26px;");
   });
 
-  // TWEAK177: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   it("borders the arrow's button in the arrow's colour, inside its size, wherever a Back arrow is drawn", () => {
     const button = rule(".back-arrow");
     expect(button).toContain("box-sizing:border-box;");

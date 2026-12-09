@@ -213,7 +213,6 @@ describe("CardDialog", () => {
     expect(box.getAttribute("aria-modal")).toBe("true");
     expect(box.getAttribute("aria-labelledby")).toBe("t");
     expect(box.firstElementChild).toBe(element);
-    // TWEAK73: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. In .page, the header's stacking context, so the header's menu stays above the dialog.
     const page = p.document.querySelector("body > .page");
     expect(page).not.toBeNull();
     expect(scrim(p)!.parentElement).toBe(page);
@@ -360,7 +359,6 @@ for (const which of ["admin", "manage"] as const) {
       }
     });
 
-    // TWEAK01: See specs/20261207-140613-POLL-CARD-MODAL for details.
     it("closes the read-only card with its X and its Close button, in the dialog and in the row, giving the focus back to its row", async () => {
       await seed(which, { title: "First poll", pollState: "INITIALIZED" }, { title: "Second poll", pollState: "INITIALIZED" });
       for (const phone of [true, false]) {
@@ -643,7 +641,6 @@ describe("the button row in the dialog", () => {
   });
 });
 
-// TWEAK03: See specs/20261207-140613-POLL-CARD-MODAL for details.
 describe("pull-to-refresh with the dialog open", () => {
   it("lets a pull at the dialog's top pass on to the browser: the dialog's rule sets no overscroll-behavior", () => {
     const sheet = readFileSync(path.resolve("src/public/card-dialog-m3.css"), "utf8");
@@ -706,7 +703,6 @@ describe("other openings", () => {
   });
 });
 
-// TWEAK73: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 describe("the dialog in the header's stacking context (TWEAK73)", () => {
   it("keeps the dialog under the header, both in .page, and Back to top out of sight while it is open", () => {
     const css = readFileSync(path.resolve("src/public/card-dialog-m3.css"), "utf8");

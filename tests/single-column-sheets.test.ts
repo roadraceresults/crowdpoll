@@ -60,8 +60,6 @@ describe("the single-column sheets", () => {
     const all = [...rest.matchAll(/([^{}]+)\{/g)].map((match) => match[1].trim());
     // The all-tabs button and its menu, at every width, then the Search tab field.
     const firstSearch = all.indexOf(".search-tab-form");
-    // TWEAK154/TWEAK156/TWEAK157/TWEAK158: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The dropdown's
-    // swipe stops under reduced motion.
     for (const selector of all.slice(0, firstSearch)) expect(selector).toMatch(/^(\.tab-menu|@media \(hover:hover\)|@media \(prefers-reduced-motion: reduce\))/);
     expect(all.slice(0, firstSearch)).toContain(".tab-menu-btn");
     expect(all.slice(0, firstSearch)).toContain(".tab-menu");
@@ -282,7 +280,6 @@ describe("the compact header", () => {
   });
 });
 
-// TWEAK72: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 describe("the title font in the menus (TWEAK72)", () => {
   it("sets the Tab Bar menu's group titles and the poll cards' menu items in the title font", () => {
     const sheet = (name: string) => readFileSync(path.resolve("src/public", name), "utf8");

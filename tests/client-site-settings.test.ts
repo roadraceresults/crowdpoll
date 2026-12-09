@@ -151,7 +151,7 @@ describe("the avatar menu (C1)", () => {
 
   it("gives Poll Administration a checklist and Site Settings the gear, in theme colours only (FR-003, FR-004)", async () => {
     home = await openStubbedHome({ scripts: ["app.js"], user: CREATOR });
-    const admin = link(home, "Manage Your Polls").querySelector("svg")!; // TWEAK197
+    const admin = link(home, "Manage Your Polls").querySelector("svg")!;
     const gear = link(home, "Site Settings").querySelector("svg")!;
     expect(admin.querySelector('circle[fill="currentColor"]')).not.toBeNull();
     expect(admin.querySelectorAll('path[stroke="currentColor"]')).toHaveLength(3);

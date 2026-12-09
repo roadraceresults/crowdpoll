@@ -1,19 +1,6 @@
-/**
- * 013-UI-UX-revisions — the card shell (contract C1).
- *
- * A sibling of PollCard, not a reuse of it: one face, no rear face, no flip,
- * no polling timer. Login, Create Account, Profile and Not Authorized mount
- * their contents into it. It shares pollCard.css's tokens and its
- * .card-viewport / .card-face / .poll-title / .poll-subtitle / .btn-primary.btn-vote
- * / .icon-btn rules; the shell's own rules live in site.css.
- */
 (function () {
   "use strict";
 
-  /* research R13: the close control is named for where it goes, matching the
-     app's two existing back controls ("Back to poll list", "Back to results
-     without voting"). An × that announced itself as "Close" would promise a
-     dismissal it cannot perform — it navigates. */
   var CLOSE_LABEL = "Back to the home page";
 
   function el(tag, className) {
@@ -39,12 +26,6 @@
     '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>' +
     '<path d="M12 15v2"/></svg>';
 
-  /**
-   * Mounts the shell into `container` and returns the regions the caller fills.
-   * Only regions with content are rendered (FR-035): a card with no subtitle
-   * has no subtitle region and no space where one would have been, and the
-   * action row appears only once an action is added.
-   */
   function mount(container, options) {
     var opts = options || {};
 
@@ -52,9 +33,6 @@
     var face = el("div", "card-face card-shell-face");
 
     var titleRow = el("div", "card-shell-title-row");
-    /* FR-030: the title is the page's heading. A poll card is one of many in a
-       grid and titles nothing, so it uses a <p>; each of these pages is a
-       single card and its title is the page's heading. */
     var heading = el("h1", "poll-title");
     heading.textContent = opts.title || "";
     var close = closeControl(opts.closeHref || "/");
@@ -102,12 +80,6 @@
     viewport.appendChild(face);
     container.replaceChildren(viewport);
 
-    /**
-     * One action plus its own status line (contract C2). The status element is
-     * present and empty from first paint — a live region announces text
-     * arriving *into* it, so a message rendered into an element created at the
-     * same moment announces nothing.
-     */
     function addAction(label, onRun, options) {
       /* By default an action joins the card's action row at the foot of the
          face. A card whose actions belong beside the fields they act on —
@@ -121,10 +93,6 @@
       var status = el("p", "card-shell-status");
       status.setAttribute("role", "status");
 
-      /* T008 / FR-046: the action is unavailable from click until its outcome
-         arrives. The email-sending endpoints allow 2 requests per 15 minutes by
-         default, so without this a double-click spends someone's whole
-         allowance and locks them out. */
       var running = false;
       var settled = false;
       /* Held unavailable by the page — e.g. until a required field has been

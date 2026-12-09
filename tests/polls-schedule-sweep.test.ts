@@ -1,8 +1,3 @@
-/**
- * 011-SIMPLIFY-POLL-STATES — pollDateCheckSweep (US4).
- *
- * Every case injects a timestamp and calls one tick directly. No test sleeps.
- */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { startTestContext, type TestContext } from "./helpers/setup.js";
 import { makePoll } from "./helpers/poll-fixtures.js";
@@ -119,16 +114,6 @@ describe("pollDateCheckSweep (011 FR-042..FR-046)", () => {
   });
 });
 
-/**
- * 012 T038 (US3, FR-028): convergence.
- *
- * These are the tests that justify the schedule rules in `validateStateAction`.
- * The sweep re-derives state from startAt/endAt and *writes* the result, so an
- * administrator's one-click transition survives only if the schedule it leaves
- * behind is one the sweep independently agrees with. Each case performs the
- * transition at an injected time, runs the sweep a full interval later, and
- * asserts the state the administrator chose is still in effect.
- */
 describe("Manual transitions survive the date sweep (012 FR-028)", () => {
   let ctx: TestContext;
   beforeAll(async () => {

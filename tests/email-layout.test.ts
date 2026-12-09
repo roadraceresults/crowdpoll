@@ -38,8 +38,6 @@ describe("layout() headingLine2", () => {
     expect(text.startsWith('CrowdPoll\n\nHeading:\n"Title"\n\nBody\n\n')).toBe(true);
   });
 
-  // TWEAK191/TWEAK193: the saved messages carry the brand header and the phone layout since; the rest is as before.
-  // LOGIN-VERIFICATION-CODE: the log in and create-account emails changed on purpose (E1, E2) and left the fixture.
   it("leaves every other message exactly as it was before the change", () => {
     const now = {
       emailChangeVerification: emailChangeVerificationMessage(url),
@@ -53,9 +51,7 @@ describe("layout() headingLine2", () => {
   });
 });
 
-// TWEAK193: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("layout() on a phone", () => {
-  // TWEAK195: no padding at the card's sides.
   it("lets the card take the whole width, square, with no padding at its sides", () => {
     const { html } = layout({ origin: "https://crowdpoll.vote", preheader: "p", heading: "H", paragraphs: ["B"] });
     expect(html).toContain(
@@ -67,7 +63,6 @@ describe("layout() on a phone", () => {
   });
 });
 
-// TWEAK191: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("layout() header brand", () => {
   it("shows the site header's brand, hosted, at 234 × 40 on white over the site's green, with its alt text", () => {
     const { html } = layout({ origin: "https://crowdpoll.vote", preheader: "p", heading: "H", paragraphs: ["B"] });
@@ -115,7 +110,6 @@ describe("layout() messageBox", () => {
 
 // LOGIN-VERIFICATION-CODE: contracts/email.md E1–E3.
 describe("the log in and create-account emails carry a code (E1–E3)", () => {
-  // TWEAK02: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Generated in lower case, shown in upper.
   const CODE = "k7m9";
   const SHOWN = "K7M9";
   const login = loginLinkMessage(url, CODE);

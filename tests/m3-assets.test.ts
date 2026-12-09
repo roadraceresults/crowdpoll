@@ -124,7 +124,6 @@ const PAGES: Record<string, PageAssets> = {
     scripts: ["app.js", "pageTabBar.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "notesEditor.js", "deviceEvidence.js", "sharePoll.js", "discardDialog.js", "cardDialog.js", "adminCard.js", "adminList.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
     layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "tabs-modal-m3.css", "discard-dialog-m3.css", "admin-card-m3.css", "admin-search-m3.css", "single-column-m3.css", "tab-bar-scroll-arrows-m3.css", "snackbar-m3.css", "card-dialog-m3.css", "footer-m3.css", "phone-m3.css", "phone-admin-m3.css"]
   },
-  // TWEAK200: the regular users' copy of admin.html, with its own copies of its scripts and sheets.
   "manage.html": {
     sheets: ["styles.css", "tabs.css", "pollCard.css", "manage.css", "site.css"],
     scripts: ["app.js", "pageTabBar.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "notesEditor.js", "deviceEvidence.js", "sharePoll.js", "discardDialog.js", "cardDialog.js", "manageCard.js", "manageList.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
@@ -238,7 +237,6 @@ describe("Material 3 page assets", () => {
       expect(tokens).toContain(declaration);
     }
     expect(tokens).not.toMatch(/--page-glow-\d-color:#/);
-    // TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The glows live in one token, which .page-decor paints.
     expect(tokens.match(/:root \.page-decor\{([^}]*)\}/)![1]).toContain("background:var(--page-decor-background);");
     const decor = tokens.match(/--page-decor-background:([^;]*);/)![1];
     for (const glow of [1, 2, 3, 4]) {
@@ -357,7 +355,6 @@ describe("Material 3 page assets", () => {
     expect(read("phone-m3.css")).toMatch(/\.search-tab-form \.search-icon-btn,\s*\.search-tab-form \.header-search-clear\{ width:48px; height:48px; \}/);
   });
 
-  // TWEAK169: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   it("makes the phone's Search tab field half the page wide, 30px high, centred and 8px under the Tab Bar", () => {
     const phone = read("phone-m3.css");
     const field = /\n\s*\.search-tab-form\{([^}]*)\}/.exec(phone)![1]!;
@@ -366,12 +363,10 @@ describe("Material 3 page assets", () => {
     expect(field).toContain("height:30px;");
     expect(field).toContain("margin-top:calc(var(--fixed-chrome-height-tabs, 0px) + var(--tab-bar-bevel-height) + 8px - var(--fixed-chrome-height, 0px) - 18px);");
     expect(field).not.toContain("margin:");
-    // TWEAK172: a maximized card follows the field 12px under it, so the field keeps its own bottom margin.
     expect(phone).not.toContain("~ .all-markets .search-tab-form");
     expect(read("header-fixed-m3.css")).toContain(".container{ padding-top:calc(18px + var(--fixed-chrome-height,0px)); }");
   });
 
-  // TWEAK170: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   it("sets every Search field in the labels font: the header's, the Search tab's and the admin page's", () => {
     const tab = /\.search-tab-form input\{([^}]*)\}/.exec(read("single-column-m3.css"))![1]!;
     expect(tab).toMatch(/font:inherit;[^}]*font-family:var\(--crowdpoll-branding-labels-font\);/);
@@ -442,7 +437,6 @@ describe("Material 3 page assets", () => {
     }
   });
 
-  // TWEAK245: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   it("draws the Settings Summary's Copy poll link in the summary's own font, in the sharing sentence's line (TWEAK245)", () => {
     for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
       const css = read(sheet);
@@ -548,7 +542,6 @@ describe("Material 3 page assets", () => {
     expect(header).toContain("#cookie-banner, .header-search input, .btn-header-ghost, .btn-header-primary, .search-kbd{ " + labels + " }");
     const card = flatSheet("pollCard-m3.css");
     expect(card).toContain(".card-face .vote-label{ " + pollLabels);
-    // TWEAK138: a bar's label and percentage take their family from the bar tokens, which name the poll-labels font.
     expect(card).toContain(".card-face .result-label{ font-family:var(--crowdpoll-bar-label-font);");
     expect(card).toContain(".card-face .result-pct{ font-family:var(--crowdpoll-bar-pct-font);");
     expect(card).toContain(".card-face .vote-label{ " + title + " color:var(--md-sys-color-on-surface); }");
@@ -625,7 +618,6 @@ describe("Material 3 page assets", () => {
     expect(phone).toContain("--crowdpoll-notes-size:16px;");
     expect(phone).toContain("--crowdpoll-notes-large-size:18px;");
     const card = read("pollCard-m3.css");
-    // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Voting Notes panel's body replaces the maximized notes panel.
     for (const rule of [card.match(/\.card-face \.poll-notes\{[^}]*\}/)![0], card.match(/\.poll-notes-float \.poll-notes-float-body\{[^}]*\}/)![0]]) {
       expect(rule).toContain("font-family:var(--crowdpoll-notes-font);");
       expect(rule).toContain("letter-spacing:var(--crowdpoll-notes-tracking);");
@@ -637,20 +629,16 @@ describe("Material 3 page assets", () => {
     expect(tokens).toMatch(/--crowdpoll-notes-poll-grid-line-height:[\d.]+;/);
     expect(tokens).toMatch(/--crowdpoll-notes-maximized-line-height:[\d.]+;/);
     expect(card.match(/\.card-face \.poll-notes\{[^}]*\}/)![0]).toContain("--notes-line:calc(var(--crowdpoll-notes-poll-grid-line-height) * 1em);");
-    // TWEAK22: the maximized card keeps its own notes box (TWEAK118 hid it for the .maximized-notes panel).
     expect(card).not.toContain(".maximized-card-viewport .poll-notes{ display:none; }");
     expect(card).not.toContain(".maximized-card-viewport .card-face .poll-notes{ --notes-line");
     expect(card.match(/\.poll-notes-float \.poll-notes-float-body\{[^}]*\}/)![0]).toContain("line-height:calc(var(--crowdpoll-notes-maximized-line-height) * 1em);");
-    // TWEAK71: the Voting Instruction has its own two tokens, following the notes' by default.
     expect(tokens).toContain("--crowdpoll-voting-instruction-poll-grid-line-height:var(--crowdpoll-notes-poll-grid-line-height);");
-    // TWEAK117: set apart on the maximized card, with no factor hidden in the rules.
     expect(tokens).toContain("--crowdpoll-voting-instruction-maximized-line-height:1.5;");
     const lineHeights = card.match(/line-height\)\s*\*\s*[\d.]+em/g) ?? [];
     expect(lineHeights.length).toBeGreaterThan(0);
     for (const use of lineHeights) expect(use, use).toMatch(/\* 1em$/);
     expect(card.match(/\.card-face \.voting-instruction\{[^}]*\}/)![0]).toContain("--notes-line:calc(var(--crowdpoll-voting-instruction-poll-grid-line-height) * 1em);");
     expect(card).toContain(".maximized-card-viewport .card-face .voting-instruction{ --notes-line:calc(var(--crowdpoll-voting-instruction-maximized-line-height) * 1em); }");
-    // TWEAK81/TWEAK82: the Voting Instruction is set in the labels' face, on the card and in the maximized panel alike.
     expect(tokens).toContain("--crowdpoll-voting-instruction-font:var(--crowdpoll-branding-labels-font);");
     for (const rule of [card.match(/\.card-face \.voting-instruction\{[^}]*\}/)![0], card.match(/\.maximized-instruction\{[^}]*\}/)![0]]) {
       expect(rule).toContain("font-family:var(--crowdpoll-voting-instruction-font);");
@@ -769,7 +757,6 @@ describe("Material 3 page assets", () => {
     expect(css).toContain(".maximize-hint{ display:none; }");
     const hover = css.slice(css.indexOf("@media (hover:hover){"));
     expect(hover).toContain(".card-flip:not(.maximized-card-flip) .card-face:hover .maximize-btn{ color:var(--crowdpoll-color-control); animation:maximize-pulse 1.8s ease-out infinite; }");
-    // TWEAK233: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Left of the button, centred, no arrow.
     expect(hover).toContain(".card-flip:not(.maximized-card-flip) .card-face:hover .maximize-hint{ display:block; position:absolute; top:calc(var(--title-icon-size) / 2); translate:0 -50%; right:calc(var(--title-icon-size) + 4px);");
     expect(css).not.toContain(".maximize-hint::after");
     expect(hover).toContain(".card-flip:not(.maximized-card-flip) .card-face .maximize-btn:hover + .maximize-hint{ display:none; }");
@@ -792,7 +779,6 @@ describe("Material 3 page assets", () => {
   it("keeps Maximize beside the card title's first line, and sets Share and Follow at the end of the subtitle's line", () => {
     const css = read("pollCard-m3.css").replace(/\s+/g, " ");
     expect(css).toContain(".card-face .poll-title-row{ --title-icon-size:32px; display:block; position:relative; }");
-    // TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The pencil sits with them.
     expect(css).toContain(".card-face .poll-title-row .bookmark-btn, .card-face .poll-title-row .share-btn, .card-face .poll-title-row .edit-poll-link, .card-face .poll-title-row .maximize-btn{ position:absolute; top:0;");
     expect(css).toContain(".card-face .poll-title-row .maximize-btn{ right:0; }");
     // Share and Follow hang below the title row, centred on the subtitle's line, Follow outermost.
@@ -817,7 +803,6 @@ describe("Material 3 page assets", () => {
     expect(js).toContain("const RESULTS_FONT_MAX = 16;");
   });
 
-  // TWEAK138: the bar text's font, weight, spacing and size scale are tokens, set for Light and again for Dark.
   it("draws a bar's label and percentage from their own tokens, set in both schemes", () => {
     const tokens = read("m3-tokens.css").replace(/\/\*[\s\S]*?\*\//g, "");
     const dark = tokens.slice(tokens.indexOf(':root[data-theme="dark"]{')).split("}")[0]!;
@@ -1004,7 +989,6 @@ describe("the Tab Bar menu's icon row and lines", () => {
   it("draws the Refresh icon in the light control colours and the lines in --line", () => {
     const css = read("single-column-m3.css");
     expect(css).toContain(".tab-menu-actions{ display:flex; justify-content:flex-start;");
-    // TWEAK161: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
     expect(css).toContain('.tab-menu-action[data-action="close"]{ margin-left:auto; }');
     const header = read("header-tab-bar-m3.css");
     expect(header).toContain(".avatar-menu-actions{ display:flex; justify-content:flex-end;");
@@ -1027,7 +1011,6 @@ describe("the read more buttons' letter spacing", () => {
   });
 });
 
-// TWEAK165: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
 describe("a grid card's height above phones", () => {
   it("is 400px, while phones and the maximized card keep no minimum", () => {
     expect(read("pollCard.css")).toMatch(/\.card-flip\{[^}]*min-height:400px;/);
@@ -1038,7 +1021,6 @@ describe("a grid card's height above phones", () => {
   });
 });
 
-// TWEAK21: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 describe("every Close X (TWEAK21)", () => {
   const RING = "box-sizing:border-box; border:1px solid var(--crowdpoll-green-100-percent);";
   const read = (sheet: string) => readFileSync(path.join(publicDir, sheet), "utf8");
@@ -1067,7 +1049,6 @@ describe("every Close X (TWEAK21)", () => {
   });
 });
 
-// TWEAK29: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 describe("the poll state buttons styled like Invite (TWEAK29)", () => {
   it("draws Start voting, End voting, Hide and Un-Hide in tan-light with black text, after the outlined rules", () => {
     for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
@@ -1084,7 +1065,6 @@ describe("the poll state buttons styled like Invite (TWEAK29)", () => {
   });
 });
 
-// TWEAK40: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 describe("the editors' Done bar in the phone card dialog (TWEAK40)", () => {
   it("sticks to the dialog's top, not a header height below it", () => {
     const dialog = readFileSync(path.join(publicDir, "card-dialog-m3.css"), "utf8");
@@ -1097,7 +1077,6 @@ describe("the editors' Done bar in the phone card dialog (TWEAK40)", () => {
   });
 });
 
-// TWEAK41: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 describe("the Choices editor's second Done row (TWEAK41)", () => {
   it("is hidden off a phone and a flex row on one", () => {
     for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
@@ -1111,7 +1090,6 @@ describe("the Choices editor's second Done row (TWEAK41)", () => {
   });
 });
 
-// TWEAK43: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 describe("the Choices editor's second Done row, tinted (TWEAK43)", () => {
   it("takes the top bar's background and text colour on a phone", () => {
     for (const [phone, card] of [["phone-admin-m3.css", "admin-card-m3.css"], ["phone-manage-m3.css", "manage-card-m3.css"]]) {
@@ -1126,7 +1104,6 @@ describe("the Choices editor's second Done row, tinted (TWEAK43)", () => {
   });
 });
 
-// TWEAK44: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 describe("the poll list's title and subtitle (TWEAK44)", () => {
   it("take the card subtitle's font, weight and tracking, after the list's own weights", () => {
     for (const sheet of ["admin-search-m3.css", "manage-search-m3.css"]) {
@@ -1141,7 +1118,6 @@ describe("the poll list's title and subtitle (TWEAK44)", () => {
   });
 });
 
-// TWEAK45: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 describe("the poll list's title and subtitle sizes (TWEAK45)", () => {
   it("sizes the title label-large at 400 and the subtitle body-small at 300, on every device", () => {
     for (const sheet of ["admin-search-m3.css", "manage-search-m3.css"]) {
@@ -1161,8 +1137,6 @@ describe("the poll list's title and subtitle sizes (TWEAK45)", () => {
   });
 });
 
-// TWEAK47: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
-// TWEAK52: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Voting Notes in the same rules.
 describe("the three message fields wider than a phone, and their line on every device (TWEAK47-TWEAK50, TWEAK52)", () => {
   for (const card of ["admin-card-m3.css", "manage-card-m3.css"]) {
     it(`${card} sets it in the phone's type with a line above it, off phones only`, () => {
@@ -1174,14 +1148,11 @@ describe("the three message fields wider than a phone, and their line on every d
       expect(at).toBeGreaterThan(-1);
       const block = css.slice(at);
       expect(block).toContain("@media not all and (max-width: 640px){");
-      // TWEAK50: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Both message fields.
       expect(block).toContain(".poll-admin-card :is(.m3-field--link-preview, .m3-field--email-message, .m3-field--poll-notes) :is(.wizard-notes-preview, .notes-editor-text){");
       expect(block).toContain(".poll-admin-card :is(.m3-field--link-preview, .m3-field--email-message, .m3-field--poll-notes) .wizard-notes-preview{\n    min-height:24px;\n    padding-block:8px;\n  }");
       expect(block).toContain("font-family:var(--crowdpoll-branding-labels-font);");
-      // TWEAK48: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The size and line set by hand on /admin, on both pages.
       expect(block).toContain("font-size:max(14px, var(--md-sys-typescale-body-small-size));");
       expect(block).toContain("line-height:16px;");
-      // TWEAK49: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The line above is outside the media query, so phones draw it too.
       const media = block.slice(block.indexOf("@media"), block.indexOf("\n}\n", block.indexOf("@media")) + 3);
       expect(media).not.toContain("box-shadow");
       expect(block).toContain(".poll-admin-card :is(.m3-field--link-preview, .m3-field--email-message, .m3-field--poll-notes) .wizard-notes-preview{ box-shadow:inset 0 1px 0 var(--md-sys-color-on-surface); }");
@@ -1189,8 +1160,6 @@ describe("the three message fields wider than a phone, and their line on every d
   }
 });
 
-// TWEAK51: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
-// TWEAK53: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. /manage's text area is now the rich field, so TWEAK51's rules for it are gone.
 describe("/manage's Link Preview Message is the rich field, with no text-area rules (TWEAK51, TWEAK53)", () => {
   it("keeps no TWEAK51 rule in manage-card-m3.css", () => {
     const css = readFileSync(path.resolve("src/public/manage-card-m3.css"), "utf8");

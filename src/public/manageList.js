@@ -1,5 +1,3 @@
-// TWEAK200: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. manage.html's copy of adminList.js (Manage Your Polls for regular users);
-// changed apart from it.
 /**
  * admin.html logic: the view tabs (Newest, Awaiting Approval, Rejected, Search —
  * FIX010), the list of the view on screen as rows, each opening its poll's card,
@@ -137,8 +135,6 @@
     else reportOnCard(poll, "Could not re-attempt screening for this poll.");
   }
 
-  // TWEAK208: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The deletion is confirmed in the
-  // application's own dialog (discardDialog.js), as the page's other confirmations are, not the browser's.
   function askToDeletePoll(poll) {
     return window.DiscardDialog.ask({
       headline: "Delete this poll?",
@@ -146,15 +142,13 @@
       text: "This poll will be deleted. This cannot be undone.",
       actions: [
         { label: "Cancel", value: false, className: "modal-keep" },
-        { label: "Delete this poll", value: true, className: "modal-discard" } // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+        { label: "Delete this poll", value: true, className: "modal-discard" }
       ],
       escapeValue: false,
       backdropValue: false
     });
   }
 
-  // TWEAK332: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Why a poll cannot be deleted, and what to do first;
-  // the server's rule is canDelete (INITIALIZED, REJECTED, ARCHIVED).
   function whyNoDelete(poll) {
     const title = (poll.title || "").trim() || "(untitled)";
     const endThenHide = 'First, you must "End voting" and then "Hide poll".';
@@ -171,7 +165,7 @@
 
   function explainNoDelete(poll) {
     return window.DiscardDialog.ask({
-      headline: "This poll can not be deleted", // TWEAK20: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+      headline: "This poll can not be deleted",
       text: whyNoDelete(poll),
       actions: [{ label: "OK", value: false, className: "modal-keep" }],
       escapeValue: false,
@@ -181,7 +175,7 @@
 
   async function actDelete(poll) {
     selectItem();
-    if (!poll.canDelete) { // TWEAK332
+    if (!poll.canDelete) {
       await explainNoDelete(poll);
       return;
     }
@@ -196,17 +190,14 @@
     window.AdminCard.snackbar("Poll deleted.");
   }
 
-  // TWEAK209: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Archiving is confirmed in the same
-  // dialog as deleting (TWEAK208), not the browser's.
   function askToArchivePoll(poll) {
     return window.DiscardDialog.ask({
-      // TWEAK255: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       headline: "Hide this poll?",
       subtitle: (poll.title || "").trim() || "(untitled)",
-      text: "Confirm that you want to hide this poll.", // TWEAK18: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+      text: "Confirm that you want to hide this poll.",
       actions: [
         { label: "Cancel", value: false, className: "modal-keep" },
-        { label: "Hide poll", value: true, className: "modal-discard" } // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+        { label: "Hide poll", value: true, className: "modal-discard" }
       ],
       escapeValue: false,
       backdropValue: false
@@ -221,7 +212,7 @@
 
   // `closeCard`: the phone dialog showing the poll closes once the change is made (the actions menu's archive).
   async function changeState(poll, target, button, { closeCard = false } = {}) {
-    if (target === "ARCHIVED" && button && !(await askToArchivePoll(poll))) return; // TWEAK209
+    if (target === "ARCHIVED" && button && !(await askToArchivePoll(poll))) return;
     if (button) button.disabled = true;
     const res = await fetch("/api/admin/polls/" + encodeURIComponent(poll.pid), {
       method: "PATCH",
@@ -280,8 +271,8 @@
     onArchive: actArchive,
     onState: (poll, target, button) => changeState(poll, target, button),
     onMenuToggle: toggleMenu,
-    onClose: (poll) => closeFromCard(poll.pid), // TWEAK01: See specs/20261207-140613-POLL-CARD-MODAL for details.
-    onStepChange: rowToTop // TWEAK295: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    onClose: (poll) => closeFromCard(poll.pid),
+    onStepChange: rowToTop
   };
 
   // Save, Go Live and Cancel end here. On a phone the dialog closes, and the poll's row is brought into view and
@@ -338,14 +329,13 @@
   const resultRows = new Map();
   let openPid = null;
   const RESULT_HEADING = ["title", "subtitle"];
-  const RESULT_FACTS = ["state", "visibility", "creator", "voters"]; // TWEAK307: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  const RESULT_FACTS = ["state", "visibility", "creator", "voters"];
 
   function resultTitle(poll) {
     return (poll.title || "").trim() || "(untitled)";
   }
 
   function resultVisibility(poll) {
-    // TWEAK273: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     if (poll.pollVisibility !== "Private Poll") return "Everyone on CrowdPoll";
     return poll.pollSharingMode === "Invitation Only" ? "Invitation only" : "Shared link";
   }
@@ -355,7 +345,6 @@
     return new Date(poll.createdAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
   }
 
-  // TWEAK306: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Only the user's own polls are listed.
   function resultCreator(poll) {
     const created = resultCreated(poll);
     return created && "Created on " + created;
@@ -435,7 +424,7 @@
       title: resultTitle(result.poll),
       subtitle: (result.poll.subtitle || "").trim(),
       visibility: resultVisibility(result.poll),
-      state: window.AdminCard.rowStateWords(result.poll), // TWEAK253, TWEAK270: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. TWEAK17: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+      state: window.AdminCard.rowStateWords(result.poll),
       creator: resultCreator(result.poll),
       voters: resultVoters(result.poll)
     };
@@ -590,8 +579,6 @@
     else showInPanel(result, controller);
   }
 
-  // TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The fixed head's height, which the rows'
-  // scroll margin adds to the site's bars so a row scrolled to the top shows below it.
   function followHeadHeight() {
     const head = document.getElementById("adminHead");
     if (!head || typeof ResizeObserver !== "function") return;
@@ -600,8 +587,6 @@
     publish();
   }
 
-  // TWEAK295: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The editing poll's row back at the top, under the
-  // page's head (its scroll margin), as when its editing started.
   function rowToTop(pid) {
     if (window.CardDialog && window.CardDialog.isOpen()) return; // the row is behind the dialog
     const result = resultRows.get(pid);
@@ -625,8 +610,6 @@
     if (result && result.button.isConnected) result.button.focus();
   }
 
-  // TWEAK262: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Blank room after the list, just enough for
-  // the page to scroll to y, so a row near the list's end still reaches the top and stays there when it closes.
   let listRoom = null;
   function makeRoomFor(y) {
     const list = document.getElementById("pollList");
@@ -656,8 +639,6 @@
     if (dialogShows(pid)) return;
     const row = resultRows.get(pid).button;
     makeRoomFor(window.scrollY + row.getBoundingClientRect().top - (parseFloat(getComputedStyle(row).scrollMarginTop) || 0));
-    // TWEAK242: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A row opened by a click or tap always moves to
-    // the top, just under the Tab Bar (its scroll-margin-top), or as far as the page scrolls, so its card shows.
     row.scrollIntoView({ block: "start" });
   }
 
@@ -743,8 +724,6 @@
     asks nothing until a search has been submitted.
   */
   const TAB_KEY = "admin:tab";
-  // TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A card's Edit link opens this page on its
-  // poll (`?PID=<pid>`, with `&edit=1` to start editing it); the list then always includes that poll.
   const linkParams = new URLSearchParams(window.location.search);
   const linkedPid = linkParams.get("PID") || null;
   const linkedEdit = linkedPid !== null && linkParams.get("edit") === "1";
@@ -814,7 +793,7 @@
     toggle.parentElement.hidden = !inSearch;
     form.toggleAttribute("data-collapsed", searchCollapsed);
     toggle.setAttribute("aria-expanded", String(!searchCollapsed));
-    toggle.firstElementChild.textContent = searchCollapsed ? "Expand search" : "Collapse search"; // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    toggle.firstElementChild.textContent = searchCollapsed ? "Expand search" : "Collapse search";
   }
 
   function setSearchCollapsed(collapsed) {
@@ -893,7 +872,6 @@
     const { polls, truncated } = await res.json();
     // FIX009/FIX010: every view is capped; it says so, and says when it is empty.
     showSearchNotice(noticeFor(view, polls.length, truncated));
-    // SC-012 scale measurement: how many polls each refresh brings down.
     console.log(`[adminList] /admin received ${polls.length} polls`);
 
     const container = document.getElementById("pollList");
@@ -980,9 +958,6 @@
     activeTab = "newest";
   }
 
-  // TWEAK179: the linked poll opened and scrolled to; with `&edit=1`, its editing started as a click on its summary
-  // starts it (a refusal shows the server's reason on the card). The address drops `edit`, so a reload does not start
-  // a second edit.
   function openLinkedPoll() {
     if (linkedEdit) {
       const url = new URL(window.location.href);

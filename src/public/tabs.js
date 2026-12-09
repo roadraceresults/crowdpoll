@@ -300,7 +300,6 @@
     const opts = Object.assign(
       {
         isSignedIn: isSignedIn,
-        // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A card's Voting Notes panel asks here for the whole notes.
         loadNotesHtml: (pid) => fetch(isSignedIn() ? "/api/me/polls/" + encodeURIComponent(pid) : "/api/polls/" + encodeURIComponent(pid) + "/card")
           .then((res) => (res.ok ? res.json() : null))
           .then((body) => (body && body.poll && body.poll.notesHtml) || ""),
@@ -397,7 +396,6 @@
         if (!template) return null;
         maximizedEl = template.content.firstElementChild.cloneNode(true);
         maximizedEl.querySelectorAll(".extras-tab").forEach((tab) => {
-          // Poll Results and Vote show the card itself (TWEAK131); the others a section of their own.
           const content = maximizedEl.querySelector(".maximized-" + tab.dataset.extra);
           if (content) {
             content.id = "maximized-" + tab.dataset.extra + "-" + cardOpts.tab;
@@ -405,11 +403,8 @@
           }
           tab.addEventListener("click", () => showExtra(tab.dataset.extra));
         });
-        // TWEAK139: Share and Follow beside the back arrow press the card's own buttons.
         maximizedEl.querySelector(".maximized-share")?.addEventListener("click", () => pressInCard(".share-btn"));
         maximizedEl.querySelector(".maximized-follow")?.addEventListener("click", () => pressInCard(".bookmark-btn"));
-        // TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The card's own link leaves, once a
-        // changed ballot is settled.
         maximizedEl.querySelector(".maximized-edit")?.addEventListener("click", (event) => {
           if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
           event.preventDefault();
@@ -425,8 +420,6 @@
       return maximizedEl;
     }
 
-    /* TWEAK139: the row on the back arrow's line holds copies of the card's Share and Follow, kept in step with the
-       card's own (shown or not, pressed or not, their names), which they press. */
     let actionsWatcher = null;
     function pressInCard(selector) {
       const card = maximizedPid !== null ? mounted.get(maximizedPid) : null;
@@ -462,8 +455,6 @@
       });
     }
 
-    /* TWEAK139: while maximized, the Poll Tab Menu sits in the head of the face shown (the ballot's on Vote), so the
-       poll's title stays above every tab; closing the view puts it back in the view, after the Share and Follow row. */
     function placeMenu(card) {
       const menu = maximizedEl.querySelector(".extras-tabs");
       if (!menu) return;
@@ -476,8 +467,6 @@
       if (actions && menu.previousElementSibling !== actions) actions.after(menu);
     }
 
-    /* TWEAK140: in the phone layout the sections (Voting Trend, Who Voted) show in the card's body, under its
-       head, as the bars do on Poll Results; outside it, and once the view closes, the column is back beside the card. */
     function placeSections(card) {
       const right = maximizedEl.querySelector(".maximized-space-right");
       if (!right) return;
@@ -490,8 +479,6 @@
       if (rule && rule.nextElementSibling !== right) rule.after(right);
     }
 
-    /* The maximized view's panels, in their order: Voting Instructions, Who voted, the line graph.
-       TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The notes panel (and the phone's Articles tab) is gone: the notes open in the card's own panel. */
     const PANEL_ORDER = [".maximized-instruction", ".maximized-voters", ".maximized-graph"];
     let panelsFrame = 0;
     let panelWatcher = null;
@@ -558,8 +545,6 @@
       if (how.fromCard) setMaximizedStep(pid, stepHeld);
       else if (stepHeld && !how.viaHistory) dropMaximizedStep();
       if (!how.fromCard && !how.viaHistory && !document.body.dataset.pollPage) history.replaceState(history.state, "", addressWithPoll(pid));
-      // TWEAK131: the Poll Tab Menu opens on Vote when a bar opened the view, and on Poll Results otherwise
-      // (Maximize, More choices); TWEAK22 took away the Articles tab the notes line opened.
       extraShown = how.open || (how.face === "vote" ? "vote" : "results");
       returnScrollY = window.scrollY;
       maximizedPid = pid;
@@ -589,9 +574,6 @@
       return window.PollCard.isPhoneLayout() && extraShown !== extra;
     }
 
-    /* TWEAK131: the Poll Tab Menu. Poll Results and Vote are the card's two faces, the others a section shown alone
-       in the card's place. The tab shown is the one asked for while it can be used, else Poll Results; Vote can be
-       used while the viewer may open the ballot (or has it open). */
     function syncExtras(pid, detail) {
       if (pid !== maximizedPid || !detail) return;
       const card = mounted.get(pid);
@@ -639,7 +621,6 @@
       }
     }
 
-    /* The active tab follows the card's face: a bar, Cast this vote or the ballot's back arrow turn it (TWEAK131). */
     function followFace(pid, face) {
       if (pid !== maximizedPid || !maximizedEl) return;
       const card = mounted.get(pid);
@@ -992,7 +973,6 @@
     return true;
   }
 
-  // ---- The logged-in overlay for polls a tab holds (FR-019) ----
 
   /*
     One fetcher per tab that lists polls without their overlay (TRENDING, Search).
@@ -1402,7 +1382,6 @@
       btn.setAttribute("aria-selected", selected ? "true" : "false");
       btn.tabIndex = selected ? 0 : -1;
     });
-    // TWEAK151: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
     barItems(bar).forEach((item) => {
       const selected = item.classList.contains("tab-group-btn") ? Boolean(item.parentElement.querySelector('.tab[data-tab="' + name + '"]')) : item.dataset.tab === name;
       if (item.classList.contains("tab-group-btn")) item.classList.toggle("is-active", selected);
@@ -1498,7 +1477,6 @@
     const bar = tabBar();
     if (!bar) return;
     const homeBtn = bar.querySelector('.tab[data-tab="home"]');
-    // TWEAK71: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Home shows for a guest too; choosing it opens Trending as a grid (select).
     if (homeBtn) homeBtn.hidden = false;
     PERSONAL_TABS.forEach((name) => {
       const btn = bar.querySelector('.tab[data-tab="' + name + '"]');

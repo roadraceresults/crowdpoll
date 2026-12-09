@@ -27,7 +27,6 @@ const PAGES: [string, string[]][] = [
 
 describe("the site footer (C1)", () => {
   for (const [file, scripts] of PAGES) {
-    // TWEAK75: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A Contact Us link in place of the addresses.
     it(`appears once on ${file} with the legal links and Contact Us, and no addresses`, async () => {
       page = await openPage(ctx, file, { scripts });
       const footers = page.document.querySelectorAll("footer.site-footer");
@@ -62,7 +61,6 @@ describe("the footer's Delete Account link", () => {
     page = await openPage(ctx, "index.html", { scripts: ["app.js"] });
     const dots = Array.from(page.document.querySelectorAll(".site-footer .site-footer-dot"));
     expect(dots.map((dot) => dot.textContent)).toEqual(["·", "·", "·", "·"]);
-    // TWEAK75: the addresses line is gone; the one paragraph left is the copyright.
     expect(Array.from(page.document.querySelectorAll(".site-footer p")).map((p) => p.textContent)).toEqual([`© ${new Date().getFullYear()} CrowdPoll™`]);
   });
 });

@@ -84,7 +84,6 @@ function pending(cookie?: string, app: TestContext = ctx) {
   return cookie ? req.set("Cookie", cookie) : req;
 }
 
-// TWEAK02: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 const otherCode = (code: string) => code.slice(0, 3) + (code.endsWith("A") ? "B" : "A");
 
 describe("POST /api/auth/verify-code — an existing account (US1)", () => {

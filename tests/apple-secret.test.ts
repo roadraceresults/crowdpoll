@@ -1,7 +1,3 @@
-/**
- * Apple's client secret (research R5, FR-005): an ES256 JWT CrowdPoll signs itself, re-signed every 30 days
- * into the options object the Apple provider reads at each code exchange.
- */
 import { createVerify, generateKeyPairSync } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {

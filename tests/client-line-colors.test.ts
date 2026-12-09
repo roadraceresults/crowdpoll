@@ -104,7 +104,6 @@ describe("line colours on the graph's surface (C1)", () => {
     const darkTwinOf = (page.window as unknown as { PollCard: { darkTwinOf: (hex: string) => string } }).PollCard.darkTwinOf;
     for (const hex of colors) {
       expect(barColorsOf(hex).light.fill.toUpperCase(), hex).toBe(lineColorOn(hex, LIGHT).toUpperCase());
-      // TWEAK28: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. In Dark the bar is Light's (DARK_BARS_AS_LIGHT); the Dark line stays its Dark twin's shade.
       expect(barColorsOf(hex).dark.fill.toUpperCase(), hex).toBe(lineColorOn(hex, LIGHT).toUpperCase());
       expect(lineColorOn(darkTwinOf(hex), DARK), hex).toMatch(/^#[0-9A-Fa-f]{6}$/);
     }
@@ -115,7 +114,6 @@ describe("line colours on the graph's surface (C1)", () => {
   });
 });
 
-// TWEAK26, TWEAK27: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Two trial switches; TWEAK27's replaced TWEAK26's.
 describe("the bar colour trials (TWEAK26, TWEAK27)", () => {
   it("draws Dark's bars as Light's while DARK_BARS_AS_LIGHT is true, and never both trials at once", () => {
     const source = readFileSync(path.resolve("src/public/pollCard.js"), "utf8");
@@ -127,7 +125,6 @@ describe("the bar colour trials (TWEAK26, TWEAK27)", () => {
     const lightAsDark = switchOf("LIGHT_BARS_AS_DARK");
     const darkAsLight = switchOf("DARK_BARS_AS_LIGHT");
     expect(lightAsDark && darkAsLight).toBe(false);
-    // TWEAK28: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. DARK_BARS_AS_LIGHT is kept on.
     expect(darkAsLight).toBe(true);
     if (!lightAsDark && !darkAsLight) return;
     type Drawn = { fill: string; track: string; inkOnTrack: string; inkOnFill: string; selectedFill: string };

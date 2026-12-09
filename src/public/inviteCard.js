@@ -104,7 +104,7 @@
             }
             busy = false;
             button.removeAttribute("aria-busy");
-            status.textContent = "Log in with that provider failed. Please try again."; // TWEAK216: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+            status.textContent = "Log in with that provider failed. Please try again.";
             status.className = "card-shell-status error";
           });
       });

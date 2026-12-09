@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { OUTPUT_FILE, buildVotingInstructions, loadVotingInstructionLines } from "../devScripts/generateVotingInstructions.js";
-// TWEAK42: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The instructions write "Choice" and "Choices".
 
 describe("npm run voting-instructions", () => {
   const text = buildVotingInstructions(loadVotingInstructionLines());

@@ -1,7 +1,3 @@
-/**
- * 011-SIMPLIFY-POLL-STATES — the eight-state model.
- * US1: a new poll starts INITIALIZED, is not public, and offers only edit+delete.
- */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import request from "supertest";
 import { startTestContext, type TestContext } from "./helpers/setup.js";
@@ -134,7 +130,6 @@ describe("Archiving and deletion (011 US9, T088/T089/T090)", () => {
     }
   });
 
-  // TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. FR-050's terminal archive now has one way out: back to CLOSED.
   it("T088: a hidden poll can only be shown again, to CLOSED, its end date unchanged (FR-050, TWEAK19)", async () => {
     const endAt = new Date(Date.now() - 3600_000);
     const poll = makePoll({ pollState: "ARCHIVED", endAt });
@@ -251,9 +246,6 @@ describe("Archiving and deletion (011 US9, T088/T089/T090)", () => {
     expect((await reload(source._id))!.pollState).toBe("ARCHIVED");
   });
 
-  // 012 FR-059: the invited list is saved with the poll rather than through a route
-  // of its own, so this refusal now comes from publish's own state gate. The rule is
-  // unchanged: a poll that is locked, being screened, or archived cannot be changed.
   it("T097: the invited list is refused while locked, screening or archived", async () => {
     for (const pollState of ["EDITING", "AWAITING APPROVAL", "ARCHIVED"] as const) {
       await polls(ctx).deleteMany({});
@@ -296,7 +288,6 @@ describe("Banning is moderation, not editing (011)", () => {
     return poll;
   }
 
-  /** Bans by saving the poll with the address on its banned list (012 FR-059). */
   async function banViaPublish(pollId: string, email: string) {
     return request(ctx.app)
       .post(`/api/admin/polls/${pollId}/publish`)
@@ -312,7 +303,6 @@ describe("Banning is moderation, not editing (011)", () => {
     const after = (await polls(ctx).findOne({ _id: poll._id }))!;
     expect(after.currentVotes).toHaveLength(0);
     expect(after.bannedVoterList).toContain("bad@x.com");
-    // FR-055: deleted outright, with no marker left behind...
     expect(JSON.stringify(after.currentVotes)).not.toContain("removed");
     // ...and the audit trail survives, so the poll stays on the update surface.
     expect(await voteHistory(ctx).countDocuments({ pid: poll._id })).toBe(1);
@@ -345,15 +335,6 @@ describe("Banning is moderation, not editing (011)", () => {
   });
 });
 
-/**
- * 012 US3 (FR-024..FR-029): one-click Open / Close / Archive from the poll list.
- *
- * The interesting part is not the transition itself but the *schedule* it writes.
- * The date sweep re-derives state from startAt/endAt every tick and writes the
- * result, so a manual state that contradicts the schedule is reverted within one
- * interval. Each transition therefore writes the schedule into a shape the sweep
- * then agrees with — which is why no override flag exists anywhere in the model.
- */
 describe("Manual state transitions (012 US3)", () => {
   let ctx: TestContext;
   let cookie: string;
@@ -372,7 +353,6 @@ describe("Manual state transitions (012 US3)", () => {
   const patch = (pid: string, pollState: string) =>
     request(ctx.app).patch(`/api/admin/polls/${pid}`).set("Cookie", cookie).send({ pollState });
 
-  // ── T036: from-state guards ────────────────────────────────────────────────
   it("T036 offers OPEN only from WAITING TO OPEN and CLOSED (FR-024)", async () => {
     for (const from of ["WAITING TO OPEN", "CLOSED"] as const) {
       const poll = makePoll({ pollState: from });
@@ -392,7 +372,6 @@ describe("Manual state transitions (012 US3)", () => {
       await polls(ctx).insertOne(poll);
       expect((await patch(poll._id, "CLOSED")).status, from).toBe(200);
     }
-    // ARCHIVED to CLOSED is Un-Hide (TWEAK19), tested under T088.
     for (const from of ["INITIALIZED", "EDITING", "AWAITING APPROVAL", "REJECTED", "CLOSED"] as const) {
       const poll = makePoll({ pollState: from });
       await polls(ctx).insertOne(poll);
@@ -412,7 +391,6 @@ describe("Manual state transitions (012 US3)", () => {
     expect(after?.endAt?.getTime()).toBe(endAt.getTime());
   });
 
-  // ── T037: the schedule each transition writes ──────────────────────────────
   it("T037 OPEN clears startAt always, and endAt only when it is already past (FR-025)", async () => {
     const pastEnd = makePoll({
       pollState: "CLOSED",

@@ -1,25 +1,17 @@
-/**
- * Verification codes (research R2–R7, data-model.md): one four-character code per emailed request, stored in the
- * `verification` table beside the link it came with, keyed by the requesting browser's binding. The code itself is
- * never stored, logged or put in a URL; the row holds a keyed MAC of it.
- */
 import { createHmac, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import type { Db } from "../db/client.js";
 
 const PREFIX = "login-code:";
 
-/** Wrong tries that use a code up (FR-011). */
 export const MAX_CODE_TRIES = 5;
 
 export type LoginCodeKind = "login" | "create";
 
 export interface LoginCodeInput {
-  /** `hashToken(signin_binding)`: the browser the code belongs to (FR-014). */
   bindingHash: string;
   code: string;
   email: string;
   kind: LoginCodeKind;
-  /** Identifier of the link row from the same email; the code lives only while it does (R4). */
   linkId: string;
   stay: boolean;
   pid: string | null;
@@ -39,13 +31,11 @@ export interface LoginCode {
   tab: string | null;
 }
 
-/* TWEAK02: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. */
 /** The characters a code is drawn from: a–z and 2–9 without 0, o, 1, l and i, which read alike (31). */
 export const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 export const CODE_LENGTH = 4;
 const CODE_PATTERN = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
 
-/** Four random characters of the alphabet (FR-009). */
 export function generateLoginCode(): string {
   let code = "";
   for (let i = 0; i < CODE_LENGTH; i++) code += CODE_ALPHABET[randomInt(0, CODE_ALPHABET.length)];
@@ -57,7 +47,6 @@ export function normalizeLoginCode(raw: unknown): string {
   return typeof raw === "string" ? raw.replace(/[\s-]/g, "").toLowerCase() : "";
 }
 
-/** HMAC-SHA256 with the auth secret over the binding and the code (R6). */
 export function loginCodeMac(secret: string, bindingHash: string, code: string): string {
   return createHmac("sha256", secret).update(`${bindingHash}:${code}`).digest("hex");
 }
@@ -66,7 +55,6 @@ function identifierOf(bindingHash: string): string {
   return PREFIX + bindingHash;
 }
 
-/* The value must start `{"loginCode":`, never `{"email":`, or supersedeLoginLinks would delete it (R3). */
 function likeEmail(email: string): string {
   return `{"loginCode":${JSON.stringify(email).replace(/[\\%_]/g, "\\$&")}%`;
 }
@@ -147,7 +135,6 @@ export function codeMatches(secret: string, row: LoginCode, code: string): boole
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
-/** Counts a wrong try under a row lock; the fifth deletes the row (FR-011). Returns the tries so far. */
 export async function recordWrongTry(db: Db, bindingHash: string): Promise<number> {
   return db.transaction().execute(async (trx) => {
     const row = await trx

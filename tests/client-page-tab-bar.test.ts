@@ -10,7 +10,6 @@ import { afterEach, describe, expect, it } from "vitest";
 const publicDir = path.resolve("src/public");
 const read = (name: string) => readFileSync(path.join(publicDir, name), "utf8");
 
-// TWEAK151: the tabs in the Tab Bar's order, Your Polls' and Popular's inside their dropdowns.
 const TAB_ORDER = ["home", "your-votes", "your-polls", "shared-with-you", "watching", "live", "trending", "newest", "search"];
 const PERSONAL = ["your-polls", "shared-with-you", "your-votes", "watching", "live"];
 
@@ -120,7 +119,6 @@ describe("the Tab Bar on the pages without tabs", () => {
     }
   });
 
-  // TWEAK71: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   it("shows a guest Home, to Trending, and sends the personal tabs to /login", async () => {
     const doc = await open({ liveResultsEnabled: true });
     expect(tab(doc, "home").hidden).toBe(false);

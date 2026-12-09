@@ -206,7 +206,6 @@ describe("POST /api/admin/polls/:pid/save", () => {
     expect((await polls(ctx).findOne({ _id: poll._id }))!.pollState).toBe("INITIALIZED");
   });
 
-  // TWEAK204: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   it("keeps a new poll with no title unpublished, saving its edits", async () => {
     const poll = await draft({ title: "" });
     const res = await request(ctx.app).post(`/api/admin/polls/${poll._id}/publish`).set("Cookie", cookie)
@@ -279,8 +278,6 @@ describe("the starter-choices hold", () => {
     expect((await polls(ctx).findOne({ _id: poll._id }))!.pollState).toBe("AWAITING APPROVAL");
   });
 
-  // EDITING-POLL-AVAILABLE US1: the save of an ever-voted poll never pauses it —
-  // the text change waits as the pending update while the poll stays OPEN.
   it("parks a voted poll's text change as pending instead of re-entering AWAITING APPROVAL", async () => {
     const poll = makePoll({ pollState: "OPEN" });
     await polls(ctx).insertOne(poll);

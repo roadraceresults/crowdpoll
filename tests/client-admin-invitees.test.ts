@@ -1,6 +1,3 @@
-/**
- * The admin card's Invitees panel in a browser (C2–C5, C8).
- */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { forgeSession, startTestContext, type TestContext } from "./helpers/setup.js";
 import { makePoll, polls, voteHistory } from "./helpers/poll-fixtures.js";
@@ -320,7 +317,7 @@ describe("the time zone on every write", () => {
     await openRow(p, "Open one");
     await invite(p, "ann@example.com");
     const closeBtn = Array.from(p.document.querySelectorAll<HTMLButtonElement>(".admin-state-btn")).find(
-      (b) => b.textContent === "End voting" && !b.disabled // TWEAK274
+      (b) => b.textContent === "End voting" && !b.disabled
     )!;
     closeBtn.click();
     await p.settle();

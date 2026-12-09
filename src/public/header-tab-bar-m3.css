@@ -235,14 +235,9 @@
   color:var(--header-link);
 }
 .header-nav-icon{ width:24px; height:24px; flex:0 0 auto; margin-right:8px; }
-/* TWEAK58: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The CreatePoll mark, half the wordmark's 36.5px (site.css). */
-.header-nav-wordmark{ display:block; flex:0 0 auto; width:auto; height:21.9px; } /* TWEAK76: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. 1.2 times TWEAK58's 18.25px. */
-/* TWEAK68: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The tab bar's Create Poll link is for phones of 480px or less only (phone-m3.css). */
+.header-nav-wordmark{ display:block; flex:0 0 auto; width:auto; height:21.9px; }
 .tab-create-poll{ display:none; }
-/* TWEAK63: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A --crowdpoll-red underline 2px below the mark, so it reads as a link; below its own height,
-   on every screen. */
 .header-nav-wordmark{ box-sizing:content-box; padding-bottom:4px; background:linear-gradient(var(--crowdpoll-red) 0 0) left bottom / 88.35% 2px no-repeat; }
-/* TWEAK64: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Under the words only, not the TM: Poll ends at 1125.2 of the mark's 1273.6 units (88.35%). */
 .header-nav-link.is-inert{
   opacity:1;
   color:color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
@@ -333,8 +328,6 @@
 .avatar-menu-divider{ height:1px; margin:4px 16px; background:var(--line); }
 .avatar-menu a:hover,
 .avatar-menu button:hover{ background:none; }
-/* TWEAK161: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A row of icons above the items, as in the
-   All tabs menu: for now Close, at its right. */
 .avatar-menu-actions{ display:flex; justify-content:flex-end; gap:8px; padding:4px 12px 8px; }
 .avatar-menu .avatar-menu-close{ display:inline-flex; align-items:center; justify-content:center; gap:0; width:30px; height:30px; min-height:0; padding:0; border:0; border-radius:50%; background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control); cursor:pointer; }
 .avatar-menu .avatar-menu-close svg{ width:18px; height:18px; }
@@ -342,10 +335,9 @@
 /* ---------- 8. Logo and wordmark: dark scheme inks; the wordmark has no ground ---------- */
 .brand svg [fill="#EC0606" i]{ fill:var(--crowdpoll-red); }
 .brand svg [fill="#006120" i]{ fill:var(--crowdpoll-green); }
-/* TWEAK58: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The CreatePoll mark in the wordmark's inks. */
 .header-nav-wordmark [fill="#EC0606" i]{ fill:var(--crowdpoll-red); }
 .header-nav-wordmark [fill="#006120" i]{ fill:var(--crowdpoll-green); }
-:root[data-theme="dark"] .header-nav-wordmark [fill="#000000" i]{ fill:var(--md-sys-color-on-surface); } /* TWEAK59: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Its TM, as the wordmark's. */
+:root[data-theme="dark"] .header-nav-wordmark [fill="#000000" i]{ fill:var(--md-sys-color-on-surface); }
 :root[data-theme="dark"] .brand svg [fill="#000000" i]{ fill:var(--md-sys-color-on-surface); }
 :root[data-theme="dark"] .brand svg [stroke="#000000" i]{ stroke:var(--md-sys-color-on-surface); }
 :root[data-theme="dark"] .brand-logo [fill="#FFFFFF" i]{ fill:transparent; }
@@ -540,7 +532,6 @@
   outline-offset:-3px;
 }
 
-/* ---------- 11. Menus opening and closing: TWEAK154/TWEAK156/TWEAK157/TWEAK158: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details ---------- */
 /* The hamburger (avatar) menu and the All tabs (kebab) menu swipe down as the Tab Bar's dropdowns do, and back up;
    each takes its own times from m3-tokens.css, and while it closes (.is-closing) the script waits before hiding it. */
 .avatar-menu:not([hidden]),
@@ -576,6 +567,5 @@
   .tab-menu.is-closing:not(.tab-group-menu):not([hidden]){ animation-name:m3-menu-fade-out; }
 }
 
-/* TWEAK21: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Every Close X has a green ring: the avatar menu's and the notice's. */
 .avatar-menu .avatar-menu-close,
 .tab-notice-close{ box-sizing:border-box; border:1px solid var(--crowdpoll-green-100-percent); }

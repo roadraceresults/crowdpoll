@@ -316,10 +316,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
 
   // ---- Admin routes (requireAdmin, contracts/api-endpoints.md "Admin") ----
 
-  /**
-   * A roster longer than the ceiling is replaced by an empty array rather than
-   * truncated. See specs/014-poll-edit-card/contracts/api-endpoints.md.
-   */
   function withinDisplayLimit<T>(list: T[]): T[] {
     return list.length > config.maxPrivatePollVoters ? [] : list;
   }
@@ -343,10 +339,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
     return { ...detail, choices: withAdderNames(detail.choices, await adderNames(db, [detail.choices])) };
   }
 
-  // 011 T020 (US1): begin an editing or updating session. The server decides the
-  // mode from the vote history — the client does not ask for one — and re-checks
-  // every eligibility condition here rather than trusting the page's own check
-  // (FR-019). A refusal makes no change to the poll.
   router.post(
     "/api/admin/polls/:pid/edit-session",
     requireOwnPoll,
@@ -372,9 +364,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
         return;
       }
 
-      // FR-017/FR-018: take the lock in one atomic write, filtered on the state
-      // we decided from. If another tab claimed it in between, the filter misses
-      // and we refuse rather than overwrite their session.
       const now = new Date();
       const claimed = await updatePoll(
         store,
@@ -405,9 +394,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
     })
   );
 
-  // 011 T061 (US5): the editing page signals it is still present. Filtered on
-  // both the identifier and the state, so a client whose lock was recovered
-  // learns it no longer holds one instead of silently refreshing someone else's.
   router.post(
     "/api/admin/polls/:pid/edit-session/heartbeat",
     requireOwnPoll,
@@ -427,9 +413,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
     })
   );
 
-  // 011 T062 (US5): end a session cleanly, restoring the stashed state. Only the
-  // holder may release it (FR-023) — the identifier is part of the filter, so a
-  // stale client cannot clear a lock another admin has since taken.
   router.delete(
     "/api/admin/polls/:pid/edit-session",
     requireOwnPoll,
@@ -502,13 +485,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
     })
   );
 
-  /**
-   * 011: both the choices save and the publish arrive from an open editing
-   * session, so the poll is EDITING by the time they get here. Eligibility must
-   * therefore be judged against the state the session stashed — and only for the
-   * client that actually holds the lock, so a stale tab cannot write over a
-   * session someone else now owns (FR-023).
-   */
 
   function resolveEditContext(poll: Poll, clientGuid: string, hasEverVoted: boolean) {
     const holdsLock =
@@ -524,9 +500,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
     return { mode: decision.mode, holdsLock };
   }
 
-  // 011 T092 (US9, FR-053): destroy a poll outright. Offered only for the three
-  // states that can never have a live vote behind them — a poll that has been
-  // voted on and is not archived can never be deleted (SC-012).
   router.delete(
     "/api/admin/polls/:pid",
     requireOwnPoll,
@@ -550,9 +523,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
   );
 
 
-  // 011 T081 (US7, FR-040): the admin's escape hatch. Offered only once the
-  // budget is exhausted — the sweep retries on its own until then, so a button
-  // before that point would just race it.
   router.post(
     "/api/admin/polls/:pid/rescreen",
     requireAdmin,
@@ -582,9 +552,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
     })
   );
 
-  // 011 T036/T037 (US3): publish. Saves the submitted fields and requests
-  // approval, then returns — the outcome arrives later from the approval sweep
-  // (FR-026). A poll still holding its starter choices is held back instead.
   router.post(
     "/api/admin/polls/:pid/publish",
     requireOwnPoll,
@@ -595,8 +562,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
         res.status(404).json({ error: "Not found" });
         return;
       }
-      // One update is reviewed at a time: a further save would have nothing
-      // truthful to answer about the first one's fate (FR-005).
       if (poll.pendingUpdate) {
         res.status(409).json({
           error: "Changes are already being reviewed. Try again shortly.",
@@ -616,18 +581,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
       delete body.clientGuid;
       const baseChoiceIds = body.baseChoiceIds;
       delete body.baseChoiceIds;
-      // FR-009 (011): the reduced surface may change only these four. 012 folds the
-      // choice list into this same call, so `labels` joins the disallowed set here
-      // rather than being refused by a route of its own (FR-014).
-      // 012 FR-059/FR-064: the participant lists and the voter count limit join the
-      // four fields the update surface may change.
-      //
-      // Moderating a poll that already has votes is the main reason the participant
-      // section exists. The voter limit is admitted on a related but distinct
-      // argument: unlike choice mode, vote mutability and visibility, it changes the
-      // poll's *capacity* rather than the meaning of any vote already cast — raising
-      // it invalidates nothing — and a poll filling up is exactly when an
-      // administrator needs to raise it.
       const UPDATE_FIELDS = [
         "title", "subtitle", "notes", "invitationMessage", "linkPreviewMessage", "startAt", "endAt",
         "invitedVoterList", "bannedVoterList", "voterCountLimit", "colors", "lineGraphEnabled",
@@ -647,10 +600,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
         }
       }
 
-      // 012 T049 (FR-011/FR-013): the choice list is validated and applied in the
-      // same pass as everything else, and lands in the same $set. Two routes meant a
-      // rejected publish could leave choices already persisted — a partial save the
-      // administrator had no way to see. One write makes that unreachable.
       const { labels, colors } =
         body.labels !== undefined
           ? withChoicesAddedSince(poll, body.labels, body.colors, baseChoiceIds)
@@ -659,8 +608,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
       delete body.colors;
 
       let $set: Partial<Poll>;
-      // An ever-voted poll's choices change by id, so votes stay attached to the
-      // labels that survive; the merged list waits in pending_update (R3).
       let mergedChoices: Choice[] | null = null;
       try {
         $set = validatePollFields(poll, body, hasEverVoted, new Date(), config);
@@ -681,9 +628,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
         throw err;
       }
 
-      // FR-024/FR-025: a poll that has not been published yet is held back, not
-      // published, while it still has its starter choices; any edits still save.
-      // A published poll has been screened already, so it is sent for review as usual.
       const effectiveState = decision.holdsLock
         ? (poll.pollStateBeforeEditUpdate ?? "INITIALIZED")
         : poll.pollState;
@@ -696,8 +640,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
         });
         return;
       }
-      // TWEAK204: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A new poll has no title until one is given:
-      // its edits save, and it stays unpublished.
       if (effectiveState === "INITIALIZED" && (merged.title.trim() === "" || DEFAULT_TITLE_RE.test(merged.title))) {
         await updatePoll(store, poll._id, { ...$set, pollState: "INITIALIZED", ...CLEAR_SESSION });
         res.json({
@@ -863,8 +805,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
     wrap(async (req, res) => {
       const poll = createDefaultPoll();
       const caller = await callerEmail(sessions, req);
-      // TWEAK207: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A regular user's (not an
-      // administrator's) new poll starts as "Anyone you send the link to": Private, Anyone With The Link.
       if (!caller || !isAdminEmail(caller.email, config)) poll.pollVisibility = "Private Poll";
       await insertPoll(store, poll, caller ? { id: caller.id, name: caller.userName, email: caller.email } : undefined);
       res.status(201).json({ pid: poll._id });
@@ -878,8 +818,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
       const caller = await callerEmail(sessions, req);
       const ownerFilter = caller && !isAdminEmail(caller.email, config) ? caller.id : undefined;
       const { rows, truncated } = await listAdminRows(db, config.maxPollsAdminSearchResults, ownerFilter);
-      // TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A card's Edit link names its poll
-      // (`?pid=`); one older than the newest is added at the end, if the caller may see it here.
       const pid = typeof req.query.pid === "string" ? req.query.pid : "";
       if (pid && !rows.some((row) => row.id === pid)) {
         const named = await adminRowById(db, pid, ownerFilter);
@@ -952,7 +890,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
         ? accepted.get(p.id) ?? 0
         : 0,
       bannedVoterCount: p.banned_count,
-      // 012 FR-030: every action rule comes from one shared predicate.
       ...capabilitiesFor(forRules, hasEverBeenVotedOn, config.maxAcceptabilityScreeningAttempts)
     };
   }
@@ -1039,7 +976,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
     })
   );
 
-  // Never touches pollState, the edit session or the review (FR-014).
   router.post(
     "/api/admin/polls/:pid/invitees",
     requireOwnPoll,
@@ -1105,9 +1041,6 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
     })
   );
 
-  // 005-admin-page-improvements FR-001–004, research.md R1: unique duplicate
-  // titles ("<title> Copy", then "<title> Copy 1", ...), checked against
-  // every poll state, with a bounded post-insert race guard.
   const duplicateTitlePattern = (baseTitle: string) =>
     new RegExp(`^${baseTitle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} Copy( \\d+)?$`);
 

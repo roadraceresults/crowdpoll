@@ -73,7 +73,6 @@ async function openShared(cookie: string, tab = "shared-with-you", beforeScripts
 
 const card = (p: BrowserPage) => p.document.querySelector(`.tab-panel[data-panel="${shownTab}"] .card-viewport`) as HTMLElement;
 const flipped = (p: BrowserPage) => card(p).querySelector(".card-flip")!.classList.contains("is-flipped");
-// TWEAK116: an Add your own choice button at the left of the bars' foot row opens a floating panel with the field.
 type Face = "front" | "back";
 const addButton = (p: BrowserPage, face: Face = "back") => card(p).querySelector(`.card-${face} .add-own-btn`) as HTMLButtonElement | null;
 const panel = (p: BrowserPage) => card(p).querySelector(".add-own-float") as HTMLElement | null;
@@ -135,7 +134,6 @@ describe("Add your own choice on the voting face (TWEAK116)", () => {
     await page.settle();
     expect(card(page).classList.contains("maximized-card-viewport")).toBe(true);
     expect(addButton(page)).toBe(button);
-    // TWEAK126: maximized, alone in a row of its own above the first ballot row.
     const top = card(page).querySelector(".voting-list")!.firstElementChild!;
     expect(top.matches("li.more-item.is-top-row")).toBe(true);
     expect(top.firstElementChild).toBe(button);
@@ -215,7 +213,6 @@ describe("Add your own choice on the voting face (TWEAK116)", () => {
     expect(opened.getAttribute("role")).toBe("dialog");
     expect(opened.getAttribute("aria-label")).toBe("Add your own choice");
     expect(opened.querySelector(".add-own-intro")!.textContent).toBe("This poll allows you to add your own choice.");
-    // TWEAK123: the field, then the intro under it, then Cancel and Save.
     expect(Array.from(opened.children).map((child) => child.className)).toEqual(["add-own-field", "add-own-intro", "add-own-actions"]);
     const label = opened.querySelector("label.add-own-label") as HTMLLabelElement;
     expect(label.textContent).toBe("New Poll Choice");
@@ -539,8 +536,6 @@ describe("filling the poll from the panel", () => {
 
 describe("Add your own choice on the results face (TWEAK116)", () => {
   const bars = (p: BrowserPage) => Array.from(card(p).querySelectorAll(".results-list > .result-row")) as HTMLElement[];
-  // TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. On the grid the buttons head the
-  // card foot's columns, Add your own choice the left one.
   const footStart = (p: BrowserPage) => card(p).querySelector(".card-front .card-foot-start") as HTMLElement;
   const footEnd = (p: BrowserPage) => card(p).querySelector(".card-front .card-foot-end") as HTMLElement;
   // A button in the foot leaves the bar area 24px less (its 32px and 4px, less the 12px the foot gives back).
@@ -568,7 +563,6 @@ describe("Add your own choice on the results face (TWEAK116)", () => {
     (card(page).querySelector(".card-front .maximize-btn") as HTMLButtonElement).click();
     await page.settle();
     expect(addButton(page, "front")).toBe(button);
-    // TWEAK126: maximized, alone in a row of its own above the first bar; restored, back in the foot.
     const list = card(page).querySelector(".results-list")!;
     expect(list.firstElementChild!.matches("li.more-item.is-top-row")).toBe(true);
     expect(list.firstElementChild!.firstElementChild).toBe(button);
@@ -672,12 +666,9 @@ describe("the add-your-own sheet (TWEAK116)", () => {
     expect(sheet).toMatch(/\.add-own-input\{[^}]*box-shadow:inset 0 -1px 0 var\(--md-sys-color-on-surface\);/);
     expect(sheet).toMatch(/\.add-own-save\{[^}]*background:var\(--crowdpoll-color-control\);/);
     expect(sheet).not.toMatch(/font-size:\s*\d/);
-    // TWEAK121: room on the left, and the label in the title face and the text colour.
-    // The developer's 20px above phones; TWEAK128: 32px on phones, where the panel spans the screen.
     expect(sheet).toContain(".card-viewport > .add-own-float{ padding-left:20px; }");
     const phoneSheet = readFileSync("src/public/phone-card-m3.css", "utf8");
     expect(phoneSheet).toContain(".card-viewport > .add-own-float{ padding-left:32px; }");
-    // TWEAK123: the intro 4px under the field's line, 16px above the buttons.
     expect(sheet).toMatch(/\.add-own-field\{[^}]*margin:0 0 4px;/);
     expect(sheet).toMatch(/\.add-own-intro\{[^}]*margin:0 0 16px;/);
     expect(sheet).toMatch(/\.add-own-label\{[^}]*font-family:var\(--crowdpoll-branding-title-font\);[^}]*color:var\(--md-sys-color-on-surface\);/);

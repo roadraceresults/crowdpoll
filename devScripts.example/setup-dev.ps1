@@ -1,11 +1,3 @@
-# First-time developer setup (FR-005a, 002-smtp-env-config).
-# Copies the checked-in launch-asset templates to their git-ignored locations
-# and writes ONE freshly generated ENV_BETTER_AUTH_SECRET (48 chars) into both,
-# so sessions stay valid whether the server was started from the script or the
-# IDE debugger. Re-running without -Force never overwrites existing copies
-# (preserving your secret and SES development key).
-#
-# Usage:  ./devScripts.example/setup-dev.ps1 [-Force]
 
 param([switch]$Force)
 

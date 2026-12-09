@@ -1,12 +1,7 @@
-/**
- * The Voting Instruction: its three lines, rule by rule, and the block on both faces
- * (specs/20261129-003702-VOTING-FACE-INSTRUCTIONS/data-model.md, contracts/ui.md V8 to V12).
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { detail, mountCard, type Detail, type MountedCard } from "./helpers/mounted-card.js";
-// TWEAK42: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The instructions write "Choice" and "Choices".
 
 let view: MountedCard | null = null;
 
@@ -158,7 +153,6 @@ describe("how to vote", () => {
         .toBe('You voted: "Choice 1". This poll does not allow a vote to be changed.');
     });
     it(`a changeable vote already cast, with ${verb}`, async () => {
-      // TWEAK79/TWEAK84: with every bar shown, a single-choice poll's bar is the new selection; a multiple-choice bar joins the vote.
       expect((await linesOf(detail(3, { myChoiceIds: ["c1"] }), viewer, "front"))[0])
         .toBe(`You voted: "Choice 1". To change this, select a Choice below, followed by "Cast this vote". You may change your vote any number of times until voting ends.`);
       expect((await linesOf(detail(3, { ...MULTI, myChoiceIds: ["c1"] }), viewer, "front"))[0])
@@ -212,7 +206,6 @@ describe("the Voting Instruction on the card", () => {
     view = await mountCard(detail(3, { myChoiceIds: ["c1"] }));
     expect(front(view).hidden).toBe(false);
     expect(back(view).hidden).toBe(false);
-    // TWEAK79: every bar is shown, so the bar clicked is the new selection.
     expect(front(view).querySelector(".voting-instruction-line")!.textContent).toBe('You voted: "Choice 1". To change this, select a Choice below, followed by "Cast this vote". You may change your vote any number of times until voting ends.');
   });
 
@@ -227,7 +220,6 @@ describe("the Voting Instruction on the card", () => {
   it("bolds the Cast button's name, Private Poll, the vote of may vote in and view, but never inside a choice's label (TWEAK92)", async () => {
     const boldIn = (block: HTMLElement) => Array.from(block.querySelectorAll(".voting-instruction-line strong.voting-instruction-bold")).map((el) => el.textContent);
     view = await mountCard(detail(3));
-    // TWEAK99: what to pick is bold as well, in any case.
     expect(boldIn(front(view))).toEqual(["Select one of the 3 Choices", "Cast this vote", "Public Poll", "vote", "view"]);
     expect(front(view).querySelector(".voting-instruction-line")!.textContent).toBe('Select one of the 3 Choices below. Then click "Cast this vote".');
     view.home.close();
@@ -259,7 +251,6 @@ describe("the Voting Instruction on the card", () => {
       .toEqual(["Tap a bar", "select one or more of the 3 Choices", "Cast this vote", "Public Poll", "vote", "view"]);
     expect(bold({ ...base, choiceMode: "Multiple-Choice Poll", myChoiceIds: ["a"] }, mouse, "front"))
       .toEqual(["You voted", "click a bar", "Cast this vote", "Public Poll", "vote", "view"]);
-    // TWEAK261: the invited viewer's sentence ends "may view this poll or vote.", its "vote" bold as well.
     expect(bold({ ...base, pollVisibility: "Private Poll", pollSharingMode: "Invitation Only" }, mouse, "front"))
       .toEqual(["Select one of the 3 Choices", "Cast this vote", "Private Poll", "view", "vote"]);
     const labelled = Array.from(runs({ ...base, myChoiceIds: ["a"] }, mouse, "front")).flat();
@@ -380,7 +371,6 @@ describe("the Voting Instruction on the card", () => {
     expect(more.textContent).toBe("read more...");
     expect(text.classList.contains("is-clipped")).toBe(true);
     await view.click(more);
-    // TWEAK115: above phones too, the box keeps its lines and read more opens the floating panel.
     expect(front(view).classList.contains("is-expanded")).toBe(false);
     expect(text.classList.contains("is-clipped")).toBe(true);
     expect(more.textContent).toBe("read more...");
@@ -406,11 +396,9 @@ describe("the Voting Instruction on the card", () => {
     expect(box).toContain("border-radius:var(--md-sys-shape-corner-small)");
     expect(box).toContain("color:var(--md-sys-color-on-surface)");
     expect(css).not.toMatch(/.voting-instruction-line{[^}]*display:block/);
-    // TWEAK94 as Option B (TWEAK96): on the front, the notes and the Voting Instruction have 8px less left padding, on every device.
     expect(css).toContain(".card-front :is(.poll-notes, .voting-instruction){ padding-left:6px; }");
     const phoneCss = readFileSync(path.resolve("src/public/phone-card-m3.css"), "utf8");
     expect(phoneCss).toContain("  .card-flip:not(.maximized-card-flip) .card-front .poll-notes:not([hidden]),\n  .card-front .voting-instruction:not([hidden]){ padding-left:8px; }");
-    // TWEAK130: the Voting Instruction's text 6px clear of the box's right edge, on phones and above.
     expect(readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8")).toContain(".card-face .voting-instruction:not([hidden]){ padding-right:6px; }");
     expect(readFileSync(path.resolve("src/public/phone-card-m3.css"), "utf8")).toContain(".card-face .voting-instruction:not([hidden]){ padding:6px 6px 6px 16px; }");
     expect(css + phoneCss).not.toContain("margin-left:-8px");

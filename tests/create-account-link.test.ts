@@ -1,7 +1,3 @@
-/**
- * TWEAK04 — the create-account email sent to an address with no account is a
- * one-time link: it creates the account and logs in, with no second email.
- */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { randomUUID } from "node:crypto";
