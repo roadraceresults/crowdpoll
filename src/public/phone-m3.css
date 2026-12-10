@@ -65,7 +65,7 @@
     line-height:calc(var(--md-sys-typescale-label-small-size) * 0.9);
   }
   .header-nav-icon{ width:22px; height:22px; margin-right:4px; }
-  .header-nav-wordmark{ height:15.6px; } /* TWEAK76: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. 1.2 times TWEAK58's 13px. */ /* TWEAK58: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Half the phone wordmark's 26px. */
+  .header-nav-wordmark{ height:15.6px; }
   .header-actions .btn-header-ghost::after,
   .header-actions .btn-header-primary::after,
   .tab-bar-wrap .tab-refresh--icon::after,
@@ -143,8 +143,6 @@
   .tab-bar-wrap .tab-menu-btn svg{ width:24px; height:24px; }
   .tab-bar-wrap .tab-menu-btn::before{ left:4px; width:32px; height:32px; margin-top:-16px; }
   .tab-bar-wrap .maximized-back-bar{ left:16px; top:100%; padding:0; }
-  /* TWEAK172: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The 36px arrow centred on the icon row's
-     line: the 30px Search field's middle, the field's top 8px under the Tab Bar's bevel. */
   .tab-bar-wrap .maximized-back-bar .maximized-back{ position:relative; top:calc(var(--tab-bar-bevel-height) + 8px + 15px - 18px); }
   .tab-bar-wrap:has(> #maximizedBack:not([hidden])) .tab-refresh--icon{ left:auto; right:72px; }
   .tab-menu{ top:100%; right:16px; min-width:280px; }
@@ -154,15 +152,11 @@
   .avatar-menu .avatar-menu-close{ width:36px; height:36px; min-height:0; }
   .avatar-menu .avatar-menu-close svg{ width:22px; height:22px; }
   .back-arrow-bar{ padding-inline:16px; }
-  /* TWEAK276, TWEAK277: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. 30px on every page, its arrow
-     18px; the ::after halo still reaches 8px past it, a 46px touch area. */
   .back-arrow{ width:30px; height:30px; overflow:visible; }
   .back-arrow svg{ width:18px; height:18px; }
   .tab-notice,
   .tab-empty{ font-size:var(--md-sys-typescale-body-medium-size); line-height:var(--md-sys-typescale-body-medium-line-height); }
   .tab-notice-close{ width:48px; height:48px; }
-  /* TWEAK169: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Half the page wide (the panel and the
-     container's 14px each side), 30px high, centred, 8px under the Tab Bar's bevel. A maximized card follows it 12px under it (TWEAK172). */
   .search-tab-form{ width:calc((100% + 28px) / 2); max-width:none; height:30px; margin-top:calc(var(--fixed-chrome-height-tabs, 0px) + var(--tab-bar-bevel-height) + 8px - var(--fixed-chrome-height, 0px) - 18px); padding:0 8px; }
   .search-tab-form input{ align-self:stretch; font-size:var(--md-sys-typescale-body-large-size); }
   .search-tab-form .search-icon-btn,
@@ -260,22 +254,15 @@
   .legal-table td{ padding:6px; }
 }
 
-/* TWEAK59: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Every pixel for the header on a phone of 480px or less: the brand 2px further left, its icon and
-   wordmark 2px closer, the Create Poll icon 2px closer to the CreatePoll mark, and the mark at 95% of its width
-   (13px tall: 13 x 1273.6 / 269 = 61.55px, so 58.47px). */
 @media (max-width: 480px){
   .brand{ margin-left:-2px; gap:3px; }
   .header-nav-icon{ margin-right:2px; }
-  /* TWEAK67: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The main tab bar: half its 16px left padding, and each item 2px narrower on each side (10px to 8px). */
   .tab-bar-wrap{ padding-left:8px; }
   #tabBar :is(.tab, .tab-group-btn, .tab-more){ padding-left:8px; padding-right:8px; }
-  /* TWEAK68: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Create Poll moves from the header to the end of the home page's tab bar: its icon the tabs' 20px,
-     the mark as in the header. Pages without a tab bar keep it in the header. */
   .has-tab-bar .site-header .header-nav{ display:none; }
   #tabBar .tab-create-poll{ display:inline-flex; flex:0 0 auto; align-items:center; gap:6px; min-height:50px; padding:0 8px; color:var(--header-link); text-decoration:none; }
   #tabBar .tab-create-poll .tab-icon{ width:20px; height:20px; }
-  /* TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Home shows its icon alone (the word stays for screen readers), and every item's icon sits 2px closer to its words (6px to 4px). */
   #tabBar .tab[data-tab="home"] .tab-label{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   #tabBar :is(.tab, .tab-group-btn, .tab-more, .tab-create-poll){ gap:4px; }
-  .header-nav-wordmark{ width:84.19px; height:18.72px; } /* TWEAK76: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. 1.2 times TWEAK62's 70.16px by 15.6px. */ /* TWEAK62: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. TWEAK61's 10% undone; 20% larger, keeping TWEAK59's 95% width: 58.47px x 1.2 by 13px x 1.2. */
+  .header-nav-wordmark{ width:84.19px; height:18.72px; }
 }

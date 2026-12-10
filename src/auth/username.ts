@@ -1,9 +1,3 @@
-/**
- * userName defaulting & uniqueness (FR-011/012, research R7).
- * Default = email local-part truncated to 200 chars; on collision append
- * 2, 3, … (base truncated so base+suffix ≤ 200), checked against the
- * case-insensitive unique index the first migration creates on lower("userName").
- */
 import type { Db } from "../db/client.js";
 
 export const USERNAME_MAX = 200;

@@ -475,7 +475,6 @@ describe("source maps", () => {
   });
 });
 
-// TWEAK184: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("a page edited while the server runs (TWEAK184)", () => {
   it("is read again once its file changes, and kept while it does not", async () => {
     const { mkdtempSync, writeFileSync, utimesSync, rmSync } = await import("node:fs");

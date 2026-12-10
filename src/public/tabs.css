@@ -55,10 +55,6 @@
 
   .layout{ display:block; }
 
-  /* Site header, brand, nav, search box, header actions, and the header
-     buttons/avatar all moved to site.css (005-admin-page-improvements
-     research.md R3) — site.css is now the canonical header stylesheet,
-     loaded on every page, not just the ones that also load this sheet. */
 
   /* ---------- Tab bar ---------- */
   .tab-bar-wrap{
@@ -132,7 +128,6 @@
 
   .tab-icon{ width:16px; height:16px; flex:0 0 auto; }
 
-  /* TWEAK151: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details */
   .tab-bar .tab-group{ display:flex; flex-shrink:0; }
   #tabBar .tab-group > .tab{ display:none; }
   .tab-bar .tab-group-btn{
@@ -153,7 +148,6 @@
   }
   .tab-bar .tab-group-btn.is-active{ background:var(--amber-tint); color:var(--crowdpoll-green-100-percent); }
   .tab-group-label{ display:inline-flex; align-items:center; gap:2px; }
-  /* TWEAK154/TWEAK157: the chevron turns in its dropdown's opening and closing times (m3-tokens.css). */
   .tab-chevron{ width:16px; height:16px; flex:0 0 auto; transition:transform var(--crowdpoll-tab-bar-menu-close-duration, 150ms) cubic-bezier(0.3, 0, 0.8, 0.15); }
   .tab-group-btn[aria-expanded="true"] .tab-chevron{ transform:rotate(180deg); transition:transform var(--crowdpoll-tab-bar-menu-open-duration, 800ms) cubic-bezier(0.05, 0.7, 0.1, 1); }
   @media (prefers-reduced-motion: reduce){
@@ -260,9 +254,6 @@
   .vote-bar{ display:none; }
 
   /* ---------- Responsive rules ---------- */
-  /* Header-related responsive rules (site-header, header-actions, btn-header-*,
-     avatar-icon, brand-*, header-nav-link, header-search) moved to site.css
-     alongside the selectors they adjust (research.md R3). */
 
   @media (max-width:640px){
     .container{ padding:20px 14px 40px; }

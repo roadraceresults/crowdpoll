@@ -1,7 +1,3 @@
-/**
- * US3 — userName editing with case-insensitive uniqueness, verified email
- * change with old-address notice (FR-011, FR-013–FR-013d; spec Story 3).
- */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { AGREED,
@@ -242,19 +238,10 @@ describe("GET /api/me/email-change/verify (FR-013a/d)", () => {
   });
 });
 
-/**
- * 012 US7 (FR-049..FR-053): the Poll Administration menu entry.
- *
- * `isAdmin` is a *rendering hint*, never an authorization decision. It exists so the
- * header can decide whether to draw a menu item; every admin route keeps its own
- * server-side gate, which is what makes forging the flag in devtools harmless.
- */
 describe("GET /api/me exposes isAdmin (012 US7)", () => {
   let adminCtx: TestContext;
 
   beforeAll(async () => {
-    // Deliberately odd casing and padding: config normalises the allow-list, and the
-    // predicate must normalise the incoming address the same way (FR-050).
     adminCtx = await startTestContext({ ENV_ADMINS: "  Boss@Example.COM , second@example.com " });
   });
   afterAll(async () => {

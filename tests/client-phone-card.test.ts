@@ -1,7 +1,3 @@
-/**
- * The poll card in the phone layout (contracts/poll-card.md C2 to C4), on a card mounted by hand:
- * `matchMedia("(max-width: 640px)")` is stubbed, and no server is involved.
- */
 import { afterEach, describe, expect, it } from "vitest";
 import { openStubbedHome, type StubbedHome } from "./helpers/single-column-page.js";
 
@@ -113,14 +109,12 @@ describe("the compact card in the phone layout", () => {
     expect(view.moreRow()).toBeNull();
   });
 
-  // TWEAK163: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
   it("shows six bars of a twelve-choice single-choice poll, then Show all 12 choices, with no share", async () => {
     const detail = poll(12);
     const view = await mount(detail);
     expect(view.resultLabels()).toEqual(["Choice 1", "Choice 2", "Choice 3", "Choice 4", "Choice 5", "Choice 6"]);
     expect(view.moreRow()!.textContent).toBe("Show all 12 choices");
     expect(view.moreRow()!.tagName).toBe("BUTTON");
-    // TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
     expect(view.moreRow()!.parentElement).toBe(view.el.querySelector(".card-front .card-foot-end"));
     expect(view.el.querySelector(".results-list > .more-item")).toBeNull();
   });
@@ -193,7 +187,6 @@ describe("the compact card in the phone layout", () => {
     expect(view.maximizeCalls).toEqual([["pid-1", { choices: "voted" }]]);
   });
 
-  // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   it("opens the Voting Notes panel over the card from the notes line, not the maximized view", async () => {
     const view = await mount(poll(12, { notesPreviewHtml: "<p>Some notes</p>" }));
     await view.click(".card-front .poll-notes-text");
@@ -201,7 +194,7 @@ describe("the compact card in the phone layout", () => {
     const panel = view.el.querySelector<HTMLElement>(".poll-notes-float")!;
     expect(panel.hidden).toBe(false);
     expect(panel.getAttribute("aria-label")).toBe("Voting Notes");
-    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Read Me:"); // TWEAK33: "(?) Read Me:".
+    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Read Me:");
     expect(panel.querySelector(".poll-notes-float-body")!.textContent).toBe("Some notes");
     await view.click(".poll-notes-float .voting-instruction-float-close");
     expect(panel.hidden).toBe(true);
@@ -471,7 +464,6 @@ describe("the maximized card in the phone layout", () => {
       return focus.call(this, options);
     };
     try {
-      // TWEAK142: the view opens with every bar; scrolled down the long list, the card's top is far above the window.
       cardTop.top = -900;
       await view.click(".results-list .show-all-row");
       expect(view.showAllRow()!.textContent).toMatch(/^Show all 37 choices/);
@@ -493,7 +485,6 @@ describe("the maximized card in the phone layout", () => {
     });
     const view = await mount(detail);
     view.card.setMaximized(true);
-    // TWEAK142: the view opens with every bar.
     expect(view.resultRows()).toHaveLength(12);
     await view.click(".results-list .show-all-row");
     expect(view.resultLabels()).toEqual(["Choice 1", "Choice 2", "Choice 3"]);
@@ -509,7 +500,6 @@ describe("the maximized card in the phone layout", () => {
     });
     const view = await mount(detail);
     view.card.setMaximized(true);
-    // TWEAK142: the view opens with every bar.
     expect(view.resultRows()).toHaveLength(37);
     await view.click(".results-list .show-all-row");
     expect(view.resultLabels()).toEqual(["Choice 1", "Choice 2", "Choice 3", "Choice 4"]);

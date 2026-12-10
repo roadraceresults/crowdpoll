@@ -1,7 +1,3 @@
-/**
- * A bar on the results face opens the ballot on its choice; there is no Cast Your Vote button
- * (specs/20261129-003702-VOTING-FACE-INSTRUCTIONS/contracts/ui.md V1 to V7).
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";

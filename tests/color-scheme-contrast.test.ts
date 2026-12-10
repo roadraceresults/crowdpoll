@@ -1,8 +1,3 @@
-/**
- * Site Settings FR-011a: the M3 colour roles meet WCAG 2.2 AA contrast in both schemes, so every page built
- * from them does too. Reads the top-level `:root` blocks of m3-tokens.css, with `:root:not([data-theme="dark"])` for
- * Light and `:root[data-theme="dark"]` for Dark, and follows each role's var() chain to its colour.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";

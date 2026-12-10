@@ -120,6 +120,8 @@
         "requirements/20261207-140613-poll-card-modal/requirements.md": "987fce3a9c83f3d5db1e84705591e686044f4bf2f51f790efccd8568c9ea8b5e",
         "requirements/20261207-140613-poll-card-modal/requirements-report.md": "8ba127513ba4ead28b2a2818d61186009610cf3111fd0e9c051f1d79a9b6d69f",
         "requirements/20261209-121846-streamline-voting/requirements.md": "21ea2ccee54939d7c2816f76711031dc2accdad31199310d72555a3ed3c44273",
-        "requirements/20261209-121846-streamline-voting/requirements-report.md": "b9b2ca0a7c43db5bcd1362a91c153e05d8a15ed046b45e3fcbef884905998caf"
+        "requirements/20261209-121846-streamline-voting/requirements-report.md": "b9b2ca0a7c43db5bcd1362a91c153e05d8a15ed046b45e3fcbef884905998caf",
+        "requirements/20261209-120539-remove-tracking-comments/requirements.md": "66efd83f702e58d5be385e06e613e337b50d145dd57ff90c030e79305f8835a3",
+        "requirements/20261209-120539-remove-tracking-comments/requirements-report.md": "3e547c147b4315df25791144017b19270a8c13eea0db833e6d1c37f8fe301317"
     }
 }

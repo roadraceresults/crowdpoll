@@ -1,9 +1,3 @@
-/**
- * TWEAK87: on a maximized card the foot was one run of text, its parts separated by bullets; TWEAK186: it now has the
- * grid's two columns, as below.
- * TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. On the grid it is two columns: Add your own
- * choice, the count with Your poll and not yet voted under it; Show all, then the descriptors one a line.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -156,7 +150,6 @@ describe("the grid card's foot in two columns (TWEAK168)", () => {
   });
 });
 
-// TWEAK178: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("the reasons a poll is listed (TWEAK178)", () => {
   const because = (card: Card) => card.element.querySelector<HTMLElement>(".card-front .card-foot .poll-listed-because")!;
 
@@ -185,7 +178,6 @@ describe("the reasons a poll is listed (TWEAK178)", () => {
   });
 });
 
-// TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("editing your own poll from its card (TWEAK179)", () => {
   const editHref = (pid: string) => "/admin?PID=" + encodeURIComponent(pid) + "&edit=1";
   function maySignIn(card: Card, may: boolean) {
@@ -241,11 +233,10 @@ describe("editing your own poll from its card (TWEAK179)", () => {
 
   it("draws the pencil from the page's sprite, and places it a step inside Share and Follow", () => {
     const index = readFileSync(path.resolve("src/public/index.html"), "utf8");
-    // TWEAK182: no mask; the pencil is a hole of one even-odd path.
     expect(index).toContain('<symbol id="edit-poll-pencil" viewBox="0 0 24 24">\n    <path fill="currentColor" fill-rule="evenodd" d="M12 0a12 12 0 1 0 0 24a12 12 0 1 0 0-24zM6 18l.8-3.4 7.3-7.3 2.6 2.6-7.3 7.3zM15.2 6.2l1.3-1.3 2.6 2.6-1.3 1.3z"/>');
     expect(index).not.toContain("edit-poll-cutout");
     expect(readFileSync(path.resolve("src/public/pageTabBar.js"), "utf8")).toContain('d="M6 18l.8-3.4 7.3-7.3 2.6 2.6-7.3 7.3zM15.2 6.2l1.3-1.3 2.6 2.6-1.3 1.3z"');
-    expect(index).toMatch(/<div class="maximized-actions">\s*<!--[^>]*-->\s*<a class="maximized-edit"/);
+    expect(index).toMatch(/<div class="maximized-actions">\s*(?:<!--[^>]*-->\s*)?<a class="maximized-edit"/);
     const m3 = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8");
     expect(m3).toContain(".card-face .poll-title-row:is(.has-share, .has-bookmark) .edit-poll-link{ right:calc(var(--title-icon-size) - 4px); }");
     expect(m3).toContain(".card-face .poll-title-row.has-share.has-bookmark .edit-poll-link{ right:calc(2 * (var(--title-icon-size) - 4px)); }");
@@ -259,12 +250,10 @@ describe("editing your own poll from its card (TWEAK179)", () => {
   });
 });
 
-// TWEAK180: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("the eye as Following this poll's bullet (TWEAK180)", () => {
   const because = (card: Card) => card.element.querySelector<HTMLElement>(".card-front .card-foot .poll-listed-because")!;
 
   it("marks the item whose eye stands in for its bullet, and its part when it leads it", async () => {
-    // TWEAK181: since then You have been invited has its icon for a bullet too; Trending has none and is not shown.
     const card = await mountCard(false, { listedBecause: ["invited", "bookmarked"] });
     const items = Array.from(because(card).querySelectorAll(".card-foot-item"));
     expect(items.map((item) => item.classList.contains("has-icon-bullet"))).toEqual([true, true]);
@@ -277,12 +266,10 @@ describe("the eye as Following this poll's bullet (TWEAK180)", () => {
 
   it("draws no bullet before that item, on the grid or maximized, nor before its part", () => {
     const css = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8").replace(/\r\n/g, "\n");
-    // TWEAK186: the maximized foot has the grid's columns, so the item's own rule serves both.
     expect(css).toContain(".card-flip .card-face .card-foot :is(.card-foot-start, .card-foot-end) .card-foot-item.has-icon-bullet::before{ content:none; }");
   });
 });
 
-// TWEAK181/TWEAK182: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("icons for bullets before the reasons (TWEAK181, TWEAK182)", () => {
   const items = (card: Card, part: string) => Array.from(card.element.querySelectorAll(`.card-front .card-foot .${part} .card-foot-item`));
 
@@ -311,7 +298,6 @@ describe("icons for bullets before the reasons (TWEAK181, TWEAK182)", () => {
   });
 });
 
-// TWEAK183: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("Your poll on the Your Polls tab (TWEAK183)", () => {
   it("is in the pollCard.js footer on Your Polls too, which lists no other reason", () => {
     const js = readFileSync(path.resolve("src/public/pollCard.js"), "utf8");
@@ -320,21 +306,18 @@ describe("Your poll on the Your Polls tab (TWEAK183)", () => {
   });
 });
 
-// TWEAK185: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("Your poll at the right of the first column (TWEAK185)", () => {
   it("sizes the grid's first column to its widest line and puts Your poll at its right end", () => {
     const css = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8").replace(/\r\n/g, "\n");
-    // TWEAK186: maximized too.
     expect(css).toContain(`.card-flip .card-face .card-foot-start{ justify-self:start; align-items:stretch; }
 .card-flip .card-face .card-foot-start > .add-own-btn{ align-self:flex-start; }
 .card-flip .card-face .card-foot:not(.is-initialized) .poll-totals:not(:empty){ display:flex; flex-wrap:wrap; }
 .card-flip .card-face .card-foot .poll-totals > .card-foot-item + .card-foot-item{ margin-left:auto; }`);
     // After the Initialized rule, so an Initialized foot still hides the count.
-    expect(css.indexOf(".card-face .card-foot.is-initialized .card-foot-end{ display:none; }")).toBeLessThan(css.indexOf("TWEAK185:"));
+    expect(css.indexOf(".card-face .card-foot.is-initialized .card-foot-end{ display:none; }")).toBeLessThan(css.indexOf(".card-flip .card-face .card-foot-start{ justify-self:start;"));
   });
 });
 
-// TWEAK187: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("the envelope before You have been invited (TWEAK187)", () => {
   it("is just an envelope, without Share's mark", () => {
     const index = readFileSync(path.resolve("src/public/index.html"), "utf8").replace(/\r\n/g, "\n");
@@ -344,7 +327,6 @@ describe("the envelope before You have been invited (TWEAK187)", () => {
   });
 });
 
-// TWEAK188: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("You were sent the link opens Share (TWEAK188)", () => {
   const linked = (card: Card) => card.element.querySelector<HTMLElement>(".card-front .poll-listed-because .card-foot-item")!;
 
@@ -376,7 +358,6 @@ describe("You were sent the link opens Share (TWEAK188)", () => {
   });
 });
 
-// TWEAK189: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("only Link underlined in You were sent the Link (TWEAK189)", () => {
   it("underlines Link alone while it opens Share, and keeps the capital in plain words", async () => {
     const card = await mountCard(false, { listedBecause: ["linked"] });
@@ -390,7 +371,6 @@ describe("only Link underlined in You were sent the Link (TWEAK189)", () => {
   });
 });
 
-// TWEAK190: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("the pencils level with their neighbours, and no bullet before Your poll's (TWEAK190)", () => {
   it("gives the title row's pencil the margin Share and Follow have", () => {
     const css = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8").replace(/\r\n/g, "\n");
@@ -407,17 +387,14 @@ describe("the pencils level with their neighbours, and no bullet before Your pol
   });
 });
 
-// TWEAK217: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("Your poll at the right of the first column without Add your own choice (TWEAK217)", () => {
   it("stretches the first column over its track when the foot has no Add your own choice button", () => {
     const css = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8").replace(/\r\n/g, "\n");
     expect(css).toContain(".card-flip .card-face .card-foot:not(.has-add-own) .card-foot-start{ justify-self:stretch; }");
-    // After TWEAK185's justify-self:start, which it overrides.
     expect(css.indexOf(".card-flip .card-face .card-foot:not(.has-add-own) .card-foot-start{ justify-self:stretch; }")).toBeGreaterThan(css.indexOf(".card-flip .card-face .card-foot-start{ justify-self:start;"));
   });
 });
 
-// TWEAK236: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("an Initialized poll's Voting Instructions (TWEAK236)", () => {
   async function mountOwn(overrides: object = {}) {
     home = await openStubbedHome({ scripts: ["discardDialog.js", "pollCard.js"], phone: false, phoneLayout: false });
@@ -445,7 +422,6 @@ describe("an Initialized poll's Voting Instructions (TWEAK236)", () => {
     expect(card.element.querySelector<HTMLElement>(".card-front .voting-instruction")!.hidden).toBe(false);
     const lines = Array.from(card.element.querySelectorAll<HTMLElement>(".voting-instruction-float:not([hidden]) .voting-instruction-line"));
     expect(lines[0]!.textContent).toBe('Your Poll can not receive votes. It needs to "Go Live". Click here to finish setting up your poll.');
-    // TWEAK237: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     expect(Array.from(lines[0]!.querySelectorAll(".voting-instruction-link-words")).map((el) => el.textContent)).toEqual(["Click here"]);
     expect(lines[1]!.querySelector(".voting-instruction-link-words")).toBeNull();
     expect(lines[0]!.classList.contains("is-unpublished")).toBe(true);

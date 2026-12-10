@@ -1,7 +1,3 @@
-/**
- * Cast is enabled by a change from the recorded vote, and leaving a changed ballot asks first
- * (specs/20261129-003702-VOTING-FACE-INSTRUCTIONS/contracts/ui.md V13 to V17).
- */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -106,12 +102,10 @@ describe("leaving a changed ballot from the card", () => {
     await view.click(".back-btn");
     const dialog = view.dialog()!;
     expect(dialog.getAttribute("aria-modal")).toBe("true");
-    // TWEAK166: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
     const headline = dialog.querySelector(".modal-headline")!;
     expect(headline.textContent).toBe("Discard your vote?");
     expect(headline.querySelector(".modal-headline-icon[aria-hidden='true'] svg")).not.toBeNull();
     expect(headline.firstElementChild!.classList.contains("modal-headline-icon")).toBe(true);
-    // TWEAK167: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
     const css = readFileSync(path.resolve("src/public/discard-dialog-m3.css"), "utf8");
     expect(css).toContain(".modal-headline-icon svg circle{ fill:var(--crowdpoll-color-control); }");
     expect(css).toContain(".modal-headline-icon svg g{ stroke:var(--crowdpoll-color-on-control); }");
@@ -353,7 +347,6 @@ describe("leaving a changed maximized ballot from the page", () => {
   });
 });
 
-// TWEAK201: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("leaving the page by a link with a changed ballot (TWEAK201)", () => {
   function leavingLink(): HTMLAnchorElement {
     const doc = view!.home.document;

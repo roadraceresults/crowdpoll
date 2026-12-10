@@ -62,9 +62,6 @@ describe("A poll's whole life (011 quickstart Part 2)", () => {
 
   it("A4: with real choices it reaches AWAITING APPROVAL, still not public", async () => {
     await admin("post", `/api/admin/polls/${pid}/edit-session`).send({ clientGuid: "tab-2" });
-    // 012 US4: one save covers the whole poll. This used to be two calls — the choice
-    // list to its own route, then everything else to publish — which is precisely the
-    // partial-save window the consolidation removes.
     const published = await admin("post", `/api/admin/polls/${pid}/publish`).send({
       clientGuid: "tab-2",
       title: "Best biscuit?",
@@ -172,7 +169,6 @@ describe("A poll's whole life (011 quickstart Part 2)", () => {
     expect(await publicList()).not.toContain(pid);
     expect((await polls(ctx).findOne({ _id: pid }))!.currentVotes).toHaveLength(1);
 
-    // TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
     const shown = await admin("patch", `/api/admin/polls/${pid}`).send({ pollState: "CLOSED" });
     expect(shown.status).toBe(200);
     expect(await state()).toBe("CLOSED");

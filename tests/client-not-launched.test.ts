@@ -57,7 +57,6 @@ describe("the not-launched notice in oauth mode", () => {
   });
 });
 
-// TWEAK221: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("the not-launched refusal of an emailed link (TWEAK221)", () => {
   let invitedOnly: TestContext;
   beforeAll(async () => {

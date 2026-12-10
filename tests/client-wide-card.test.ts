@@ -7,7 +7,6 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { openStubbedHome, type StubbedHome } from "./helpers/single-column-page.js";
-// TWEAK42: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The instructions write "Choice" and "Choices".
 
 interface Choice {
   id: string;
@@ -62,7 +61,6 @@ interface Heights {
 
 /** A bar area 259 px tall holds ten ballot rows at 25 px, 1 px apart. */
 const TEN_BARS = 259;
-/** TWEAK153: a results area 316 px tall holds ten bars at the bar tokens, 28 px, 4 px apart. */
 const TEN_TOKEN_BARS = 10 * 28 + 9 * 4;
 
 let home: StubbedHome | null = null;
@@ -131,8 +129,6 @@ async function mount(detail: Detail, options: { heights?: Heights; signedIn?: bo
   const el = card.element;
   const heights = options.heights;
   if (heights) {
-    // TWEAK168: a button in the card's foot (32px and its 4px) leaves the bar area 24px less than the 12px the foot
-    // gives back when its first line is the button's.
     const resultsWrap = el.querySelector(".results-scroll-wrap")!;
     const foot = el.querySelector(".card-front .card-foot")!;
     Object.defineProperty(resultsWrap, "clientHeight", { configurable: true, get: () => heights.results - (foot.matches(".has-show-all, .has-add-own") ? 24 : 0) });
@@ -215,12 +211,10 @@ describe("the wide card", () => {
     expect(view.el.querySelector(".card-front .card-foot")!.classList.contains("has-show-all")).toBe(false);
   });
 
-  // TWEAK163: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
   for (const count of [11, 37]) {
     it(`shows nine bars of a ${count}-choice poll, then Show all ${count} choices`, async () => {
       const view = await mount(poll(count), { heights: fits });
       expect(view.resultLabels()).toEqual(Array.from({ length: 9 }, (_, i) => `Choice ${i + 1}`));
-      // TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
       expect(view.el.querySelector(".card-front .card-foot-end")!.firstElementChild).toBe(view.moreRow());
       expect(view.el.querySelector(".results-list > .more-item")).toBeNull();
       expect(view.moreRow()!.textContent).toBe(`Show all ${count} choices`);
@@ -241,7 +235,6 @@ describe("the wide card", () => {
     expect(view.moreRow()!.parentElement!.classList.contains("card-foot-end")).toBe(true);
     expect(view.el.querySelector(".card-front .card-foot")!.classList.contains("has-show-all")).toBe(true);
     expect(view.el.querySelector(".results-scroll-wrap")!.classList.contains("has-more-row")).toBe(false);
-    // TWEAK121: sized by the sheet, as Add your own choice is, not by the bars.
     expect(view.moreRow()!.style.fontSize).toBe("");
     expect(bar.classList.contains("is-phone")).toBe(false);
   });
@@ -272,7 +265,6 @@ describe("the wide card", () => {
     expect(row.getAttribute("tabindex")).toBeNull();
   });
 
-  // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   it("opens the Voting Notes panel from read more", async () => {
     const view = await mount(poll(37, { notesPreviewHtml: "<p>Some notes</p>" }), { heights: fits });
     await view.click(".card-front .poll-notes-more");
@@ -280,7 +272,7 @@ describe("the wide card", () => {
     const panel = view.el.querySelector<HTMLElement>(".poll-notes-float")!;
     expect(panel.hidden).toBe(false);
     expect(panel.getAttribute("aria-label")).toBe("Voting Notes");
-    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Read Me:"); // TWEAK33: "(?) Read Me:".
+    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Read Me:");
     expect(panel.querySelector(".poll-notes-float-body")!.textContent).toBe("Some notes");
   });
 
@@ -291,7 +283,7 @@ describe("the wide card", () => {
     const panel = view.el.querySelector<HTMLElement>(".poll-notes-float")!;
     expect(panel.hidden).toBe(false);
     expect(panel.getAttribute("aria-label")).toBe("Voting Notes");
-    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Read Me:"); // TWEAK33: "(?) Read Me:".
+    expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Read Me:");
     expect(panel.querySelector(".poll-notes-float-body")!.textContent).toBe("Some notes");
   });
 
@@ -327,7 +319,6 @@ describe("the wide card", () => {
     expect(view.moreRow()).toBeNull();
     heights.results = 129;
     view.card.render();
-    // (129 + 12 - 36 + 4) / (28 + 4): three bars above the More choices row (TWEAK153).
     expect(view.resultRows()).toHaveLength(3);
     expect(view.moreRow()).not.toBeNull();
   });
@@ -339,7 +330,6 @@ describe("the wide card", () => {
     expect(view.resultRows()).toHaveLength(9);
     heights.results = 129;
     observers.forEach((fire) => fire());
-    // (129 + 12 - 36 + 4) / (28 + 4): three bars above the More choices row (TWEAK153).
     expect(view.resultRows()).toHaveLength(3);
     expect(view.moreRow()).not.toBeNull();
   });
@@ -348,7 +338,6 @@ describe("the wide card", () => {
     it(`shows the row alone in a bar area ${height} px tall`, async () => {
       const view = await mount(poll(12), { heights: { results: height, voting: TEN_BARS } });
       expect(view.resultRows()).toHaveLength(0);
-      // TWEAK168: More choices is in the card's foot, so the bar area holds no row at all.
       expect(view.el.querySelector(".results-list")!.children).toHaveLength(0);
       expect(view.moreRow()).not.toBeNull();
     });

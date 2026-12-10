@@ -132,7 +132,6 @@ describe("the Search tab's own field", () => {
     expect(home.field.value).toBe("");
     expect(home.clearButton.hidden).toBe(true);
     expect(home.calls.map((call) => call.name)).toContain("select");
-    // TWEAK160: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
     const emptyCalls = home.calls.filter((call) => call.name === "emptyState");
     expect(emptyCalls.length).toBeGreaterThan(0);
     expect(emptyCalls.every((call) => call.args[1] === "")).toBe(true);

@@ -85,7 +85,6 @@
   color:color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
   cursor:not-allowed;
 }
-/* TWEAK161: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details */
 .tab-menu-actions{ display:flex; justify-content:flex-start; gap:8px; padding:4px 12px 8px; }
 .tab-menu-action[data-action="close"]{ margin-left:auto; }
 .tab-menu-action{ display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; padding:0; border:0; border-radius:50%; background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control); cursor:pointer; }
@@ -93,13 +92,11 @@
 .tab-menu-action:hover{ background:color-mix(in srgb, var(--crowdpoll-color-on-light-control) 8%, var(--crowdpoll-color-light-control)); }
 .tab-menu-action:focus-visible{ outline:2px solid var(--crowdpoll-color-on-light-control); outline-offset:2px; }
 .tab-menu-action[aria-disabled="true"]{ opacity:0.38; cursor:not-allowed; }
-/* TWEAK21: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Every Close X has a green ring: the tab menu's. */
 .tab-menu-action[data-action="close"]{ box-sizing:border-box; border:1px solid var(--crowdpoll-green-100-percent); }
 .tab-menu-divider{ height:1px; margin:4px 16px; background:var(--line); }
-/* TWEAK151: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details */
 .tab-menu-group-title{
   padding:8px 16px 2px;
-  font-family:var(--crowdpoll-branding-title-font); /* TWEAK72: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Your Polls and Popular in the title font, as the items under them. */
+  font-family:var(--crowdpoll-branding-title-font);
   font-weight:600;
   font-size:calc(var(--md-sys-typescale-title-small-size) * var(--tab-label-scale, 1.0));
   color:var(--md-sys-color-on-surface);
@@ -112,8 +109,6 @@
 .tab-menu.tab-group-menu{
   right:auto;
   min-width:260px;
-  /* TWEAK154/TWEAK156/TWEAK157/TWEAK158: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-     The dropdown swipes down: whole and opaque, uncovered from its top edge (its shadow included), and swipes back up. */
   clip-path:inset(-4px -16px 100% -16px);
   transition:clip-path var(--crowdpoll-tab-bar-menu-close-duration, 150ms) cubic-bezier(0.3, 0, 0.8, 0.15), opacity var(--crowdpoll-tab-bar-menu-close-duration, 150ms) cubic-bezier(0.3, 0, 0.8, 0.15);
 }
@@ -149,7 +144,6 @@
   outline:none;
   background:transparent;
   font:inherit;
-  /* TWEAK170: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Every Search field's face. */
   font-family:var(--crowdpoll-branding-labels-font);
   color:var(--md-sys-color-on-surface);
 }

@@ -58,12 +58,9 @@
     ensureGrid().render(state);
     await window.Tabs.select(TAB);
     window.Tabs.showSearchTerms("");
-    // TWEAK160: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
     window.Tabs.emptyState(TAB, "");
   }
 
-  /* Enter is a search-kind request; the tab's Refresh re-runs the query as a
-     refresh-kind one (FR-025), each spending a token of its own kind. */
   async function run(url, query, kind) {
     lastQuery = query;
     await window.Tabs.dynamicRequest(

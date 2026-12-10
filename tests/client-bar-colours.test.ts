@@ -333,7 +333,6 @@ describe("bar colours and text on every card", () => {
       for (const text of textsOf(row)) expect(text.style.color).toBe("");
       for (const copy of Array.from(row.querySelectorAll(".result-ink-on-fill > *")) as HTMLElement[]) expect(copy.style.color).toBe("");
       const darkFill = barProperty(row, "--bar-fill-dark");
-      // TWEAK28: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Dark's fill is Light's.
       expect(darkFill).toBe(barProperty(row, "--bar-fill"));
       expect(contrast(barProperty(row, "--bar-ink-on-fill-dark"), darkFill)).toBeGreaterThanOrEqual(4.5);
       const darkTrack = barProperty(row, "--bar-track-dark");
@@ -343,8 +342,6 @@ describe("bar colours and text on every card", () => {
     }
   });
 
-  // TWEAK136: the palette's mediumvioletred, cornflowerblue (was dodgerblue), gray and peru are listed with white, which reaches 4.5:1 on
-  // each; unlisted, peru #AB6621 and mediumvioletred #C74389 took black (it contrasts a little more).
   it("draws white text on the Light palette's mediumvioletred, cornflowerblue, gray and peru", async () => {
     const labels = ["Violet", "Dodger", "Gray", "Peru"];
     const colors = ["#C74389", "#0579C7", "#757575", "#AB6621"];
@@ -359,8 +356,6 @@ describe("bar colours and text on every card", () => {
     }
   });
 
-  // TWEAK135: No is #EC0606 in both schemes; each scheme reads its own override list, so Light keeps white text.
-  // TWEAK28: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Dark now draws No as Light does, white text included.
   it("draws No's text white in Light and in Dark", async () => {
     await seed("Agree text", ["Yes", "No"], [2, 1], "poll-agree-text");
     page = await openPage(ctx, "index.html");

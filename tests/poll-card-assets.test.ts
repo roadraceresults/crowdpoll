@@ -1,18 +1,3 @@
-/**
- * Shipped client assets: the markup and rules that presentation work depends
- * on, guarded automatically because they are the specific edits a future
- * change is most likely to undo.
- *
- * Named for 008-POLL-CARD-BACK-SIDE VM-002 (contracts/ui-contracts.md C5),
- * which is where it started -- that fix is a presentation change, so its
- * geometry is verified manually via quickstart.md. It has since grown to cover
- * any served asset whose content is load-bearing: 013 adds the session
- * transport identifiers in app.js and the stylesheet migration.
- *
- * Assets come from express.static (src/server.ts), so they are fetched over
- * HTTP here rather than read off disk, which also proves they are actually
- * being served.
- */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { readFileSync } from "node:fs";
@@ -29,11 +14,6 @@ afterAll(async () => {
   await ctx.stop();
 });
 
-/**
- * 013 FR-012/FR-016: the cross-window transport is two identifiers — a channel
- * name and a fallback key. Renaming either silently stops windows from hearing
- * one another, with nothing else failing, so they are pinned here.
- */
 describe("app.js session transport (013 FR-012/FR-016)", () => {
   it("serves the auth-state channel name and the fallback key", async () => {
     const res = await request(ctx.app).get("/app.js");
@@ -51,12 +31,6 @@ describe("app.js session transport (013 FR-012/FR-016)", () => {
   });
 });
 
-/**
- * 013 D2 / research R3: the three card pages stop loading styles.css and take
- * index.html's stylesheet set. Nothing element-level moves into site.css --
- * site.css:339 records that failing once already, when a `button` rule crushed
- * the card's .icon-btn svg -- so the promoted rules are scoped to the shell.
- */
 describe("013 stylesheet migration (D2, research R3)", () => {
   it("site.css carries the promoted .error rule", async () => {
     const res = await request(ctx.app).get("/site.css");
@@ -109,7 +83,6 @@ describe("site.css poll card rules (008 FR-001/FR-002)", () => {
     expect(res.text).toContain(".poll-listed-because[hidden]{ display:none; }");
     const m3 = await request(ctx.app).get("/pollCard-m3.css");
     expect(m3.text).toMatch(/\.card-face \.poll-vote-notice,\s*\.card-face \.poll-listed-because\{ color:var\(--md-sys-color-outline\); \}/);
-    // TWEAK87, TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Only the foot's bullets stand upright.
     expect(m3.text.replace(/[^{}]*::before\{[^}]*\}/g, "")).not.toMatch(/font-style:normal/);
     for (const sheet of [res.text, m3.text]) {
       expect(sheet).not.toContain("poll-anonymous");
@@ -130,7 +103,6 @@ describe("site.css poll card rules (008 FR-001/FR-002)", () => {
 });
 
 describe("pollCard.js card template (008 FR-004)", () => {
-  // TWEAK70: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The voting face has no foot.
   it("renders the participation count on the front only", async () => {
     const res = await request(ctx.app).get("/pollCard.js");
     expect(res.status).toBe(200);
@@ -238,10 +210,6 @@ describe("pollCard.js choice colours", () => {
 
   it("matches whole words only, with no g flag on either rule", async () => {
     const res = await request(ctx.app).get("/pollCard.js");
-    // The letters-only boundary (start or a non-letter before, no letter after) keeps "correct" inside "Incorrect"
-    // from matching, while still matching "Agree2"/"yes_please"/"No1" (FR-004,
-    // amended 2026-08-19 -- see research.md R3; no lookbehind, which iOS before 16.4 cannot parse). The g flag would retain
-    // lastIndex across .test() calls and make results order-dependent.
     expect(res.text).toContain("/(?:^|[^a-z])(?:yes|true|correct|agree|yay|approve|approved|approval|support|favor|favour|accept|yeah|yep|aye)(?![a-z])/i");
     expect(res.text).toContain("/(?:^|[^a-z])(?:no|false|incorrect|disagree|nay|disapprove|disapproved|disapproval|oppose|against|reject|nah)(?![a-z])/i");
   });
@@ -338,23 +306,10 @@ describe("pollCard.js choice colours", () => {
 describe("site.css fill boundary (009 FR-012)", () => {
   it("draws a trailing edge on the result fill", async () => {
     const res = await request(ctx.app).get("/site.css");
-    // FR-012: #43F781 reaches only 1.06:1 against the track (#DDE1D6), so the
-    // fill/track boundary -- which is what conveys the percentage -- would rely
-    // on hue alone, exactly the cue red-green colour deficiency removes. The
-    // edge restores it at >= 3.91:1 independently of fill colour.
     expect(res.text).toContain("inset -2px 0 0 rgba(0,0,0,0.55)");
   });
 });
 
-/**
- * 012 T064 (US5, FR-039): the poll list's icons are hand-authored inline SVG,
- * defined once per page as <symbol> and referenced per row with <use>. No icon
- * library is a dependency of this project — Font Awesome is named in the source
- * requirements only as a visual reference.
- *
- * A <use> whose target id is missing renders *nothing at all*, silently, so the
- * two halves have to be checked against each other rather than separately.
- */
 describe("Admin list icons are self-hosted SVG symbols (012 FR-039)", () => {
   // No pen: the Settings Summary's links open the editor.
   const SYMBOLS = ["icon-copy", "icon-link", "icon-trash"];
@@ -386,11 +341,6 @@ describe("Admin list icons are self-hosted SVG symbols (012 FR-039)", () => {
 
   it("gives every icon control a tooltip naming its action and its poll", async () => {
     const script = await request(ctx.app).get("/adminCard.js");
-    // 014 FR-046: the name identifies the action AND which poll it acts on, so a
-    // control reached out of visual context is unambiguous. The icon and the menu
-    // item build their label from the same expression, so the two affordances
-    // cannot describe the same action differently.
-    // TWEAK203: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     for (const label of ["Duplicate This Poll: ", "Copy Link To This Poll: ", "Delete This Poll: "]) {
       expect(script.text, label).toContain(`"${label}"`);
     }
@@ -399,14 +349,7 @@ describe("Admin list icons are self-hosted SVG symbols (012 FR-039)", () => {
   });
 });
 
-// Save and Publish availability is decided in one place (012 FR-012): retired.
-// The admin card's editing face was replaced by the wizard; see client-admin-wizard.test.ts.
 
-/**
- * 012 US9 (FR-057/FR-058) — the card half of the banned-voter defect. Guarded against
- * the served asset because none of it is reachable from a server-side test: the API
- * was already correct, and the failure was entirely in what the card did with it.
- */
 describe("The card withdraws voting from a blocked viewer (012 FR-057/FR-058)", () => {
   const js = readFileSync("src/public/pollCard.js", "utf8");
 
@@ -446,15 +389,6 @@ describe("The card withdraws voting from a blocked viewer (012 FR-057/FR-058)", 
   });
 });
 
-/**
- * 012 US10 (FR-059/FR-060) — participant changes are buffered like every other field.
- *
- * They used to write immediately through three routes of their own, so a ban took
- * effect the instant it was clicked: voters saw their vote vanish before the
- * administrator saved anything, Save and Publish stayed disabled because nothing was
- * pending, and Cancel could not undo it. Two save models on one page — the same defect
- * R1 fixed for the choice list.
- */
 describe("Participant edits are deferred to Save and Publish (012 FR-059)", () => {
   const js = readFileSync("src/public/adminCard.js", "utf8");
 
@@ -469,11 +403,7 @@ describe("Participant edits are deferred to Save and Publish (012 FR-059)", () =
   // the wizard replaced; the lists are not edited on the admin page for now.
 });
 
-// Clearing the voter count limit sends null, not an empty string (012 FR-061): retired.
-// The admin card's editing face was replaced by the wizard; see client-admin-wizard.test.ts.
 
-// Voter count limit field presentation (012 FR-006): retired.
-// The admin card's editing face was replaced by the wizard; see client-admin-wizard.test.ts.
 
 // Editing form spacing (012): retired.
 // The admin card's editing face was replaced by the wizard; see client-admin-wizard.test.ts.
@@ -549,11 +479,6 @@ describe("Admin buttons that drop the global fill also set their own colour (012
   });
 });
 
-/**
- * 012 FR-066: the ceiling is configurable, so the page must be told it. A client that
- * assumed 500 would accept values the server then refused, and would label the field
- * with a number that was no longer true.
- */
 describe("The editing page reads the voter ceiling from configuration (012 FR-066)", () => {
   const js = readFileSync("src/public/adminCard.js", "utf8");
 
@@ -573,19 +498,6 @@ describe("The editing page reads the voter ceiling from configuration (012 FR-06
   });
 });
 
-/**
- * 014 FR-038/FR-039/FR-040: the three settings are stored exactly as displayed, so a
- * rename has to reach every client that compares against one. Two sites fail silently
- * rather than loudly and are the reason this guard exists:
- *
- *  - pollCard.js decides single-versus-multiple selection by comparing choiceMode. A
- *    missed rename makes a single-choice poll behave as multiple-choice, with no error.
- *  - the admin card renders each value verbatim; a stale spelling would simply display
- *    the wrong words.
- *
- * Asserting against the exported constants rather than repeated literals means the next
- * rename is caught here instead of in production.
- */
 describe("Renamed poll settings reach every client (014 FR-038/FR-039/FR-040)", () => {
   const OLD_SPELLINGS = [
     "SINGLE-CHOICE-POLL", "MULTIPLE-CHOICE-POLL",
@@ -619,11 +531,6 @@ describe("Renamed poll settings reach every client (014 FR-038/FR-039/FR-040)", 
   // plain language, and the wizard stores the values verbatim (client-admin-wizard.test.ts).
 });
 
-/**
- * 014 research R5: a card in Edit mode is exempt from the periodic refresh. Skipping
- * its row is not enough — replaceChildren() on the list detaches every card, and a
- * detached card blurs the field being typed in, so focus was lost on every tick.
- */
 describe("The periodic refresh never detaches the card being edited (014 R5)", () => {
   const listJs = readFileSync("src/public/adminList.js", "utf8");
   const loadList = listJs.slice(listJs.indexOf("async function loadList"), listJs.indexOf("async function loadRuntimeConfig"));
@@ -642,18 +549,12 @@ describe("The periodic refresh never detaches the card being edited (014 R5)", (
   });
 });
 
-/**
- * 014 FR-037: the create control is unavailable while a card is being edited. Setting
- * `disabled` alone is not enough — nothing styles a disabled .btn-primary outside the
- * card shell, so the button looked exactly as live as before.
- */
 describe("A disabled create control looks disabled (014 FR-037)", () => {
   it("styles .admin-create-btn:disabled in admin.css", () => {
     const css = readFileSync("src/public/admin.css", "utf8");
     expect(css).toMatch(/\.admin-create-btn:disabled\s*{[^}]*opacity/);
   });
 
-  // TWEAK246: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   it("draws Create New Poll like Save and Publish, black on the light tan, fully rounded, on both pages", () => {
     for (const sheet of ["src/public/admin-card-m3.css", "src/public/manage-card-m3.css"]) {
       const css = readFileSync(sheet, "utf8");
@@ -668,26 +569,20 @@ describe("A disabled create control looks disabled (014 FR-037)", () => {
     }
     for (const sheet of ["src/public/phone-admin-m3.css", "src/public/phone-manage-m3.css"]) {
       const css = readFileSync(sheet, "utf8");
-      // TWEAK247: the administrators' toolbar loses its spare 16px on a phone, so its margin keeps 13px above the button.
-      // TWEAK54: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The same toolbar on both pages (TWEAK278).
       expect(css, sheet).toContain(".admin-toolbar{ gap:16px; min-height:30px; margin-top:4px; margin-bottom:0; }");
       expect(/\.admin-toolbar \.admin-create-btn\{([^}]*)\}/.exec(css)![1], sheet).toContain("border-radius:var(--md-sys-shape-corner-full);");
     }
   });
 
-  // TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   it("sets the Voting Notes in the Title's font, at its size wider than a phone, on both pages (TWEAK279)", () => {
     for (const sheet of ["src/public/admin-card-m3.css", "src/public/manage-card-m3.css"]) {
       const css = readFileSync(sheet, "utf8");
       expect(css, sheet).toMatch(/\.poll-admin-card \.m3-field--poll-notes :is\(\.wizard-notes-preview, \.notes-editor-text\)\{\s*font-family:var\(--crowdpoll-branding-labels-font\);/);
-      // TWEAK52: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. No size of its own: it takes the Custom Email Message's.
       expect(css, sheet).not.toContain("font-size:17px; line-height:1.4; }");
-      // TWEAK48: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The typed fields at 18px, set by hand on /admin, on /manage too.
       expect(css, sheet).toMatch(/font-weight:400;\s*font-size:18px;\s*line-height:1\.4;\s*font-family:var\(--crowdpoll-branding-labels-font\);/);
     }
   });
 
-  // TWEAK275: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   it("leaves 10px below the /manage toolbar, as above it, wider than a phone (TWEAK275)", () => {
     const css = readFileSync("src/public/manage-card-m3.css", "utf8");
     const wide = css.indexOf("@media not all and (max-width: 640px){");
@@ -695,7 +590,6 @@ describe("A disabled create control looks disabled (014 FR-037)", () => {
     expect(wide).toBeGreaterThan(-1);
     expect(rule).toBeGreaterThan(wide);
     expect(css.slice(wide, rule)).not.toContain("\n}");
-    // TWEAK54: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. /admin has the same rule (copied by hand).
     expect(readFileSync("src/public/admin-card-m3.css", "utf8")).toContain(".admin-head > .admin-toolbar:last-child{ margin-bottom:10px; }");
   });
 
@@ -761,7 +655,6 @@ describe("the card without a scrolling list", () => {
     for (const gone of ["arrow-row", "computeBarLayout", "initScrollArrows", "initDragScroll", "attachArrowBehavior", "updateArrowRows", "scrolling:"]) {
       expect(js).not.toContain(gone);
     }
-    // TWEAK116: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Only the floating panels are dragged.
     expect(js.match(/classList\.(add|remove)\('is-dragging'\)/g)).toHaveLength(2);
     expect(js).toContain("function wireFloatDrag(panel, ignore, topOf, place)");
     const css = (await request(ctx.app).get("/pollCard.css")).text;
@@ -782,17 +675,14 @@ describe("the card without a scrolling list", () => {
     const blocks = m3.split("@media not all and (max-width: 640px){");
     expect(blocks).toHaveLength(2);
     const block = blocks[1]!.slice(0, blocks[1]!.indexOf("\n}\n"));
-    // TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The grid foot's layout is on every device.
     const gridFoot = ".card-flip:not(.maximized-card-flip) .card-face .card-foot :is(.add-own-btn, .more-row){ flex:0 0 auto; margin-bottom:4px; }";
     expect(m3).toContain(gridFoot);
     expect(m3.replace(block, "").replace(gridFoot, "")).not.toMatch(/more-row|show-all-row|more-item/);
     for (const part of [
       ".card-face .more-row,\n  .card-face .show-all-row,\n  .card-face .add-own-btn{",
-      // TWEAK110: filled in the control green.
       "border:0;",
       "background:var(--crowdpoll-color-control);",
       "color:var(--crowdpoll-color-on-control);",
-      // TWEAK125: the inner ring at rest; TWEAK124: focus thickens it, inside the pill where the bar area cannot clip it.
       "outline:2px solid var(--crowdpoll-color-on-control);",
       "outline-offset:-5px;",
       "outline:3px solid var(--crowdpoll-color-on-control);",
@@ -802,20 +692,16 @@ describe("the card without a scrolling list", () => {
       ".card-face .more-row:focus-visible::before,",
       ".card-face .more-row:active::before,",
       ".card-face :is(.results-list, .voting-list) > .more-item{ flex:0 0 auto; }",
-      // TWEAK108: shaped as Log In, as wide as its label, at the row's right.
       ".card-face .more-item{ display:flex; align-items:center; justify-content:flex-end; }",
       "width:auto;",
       "height:min(32px, 100%);",
       "padding:0 24px;",
       "border-radius:var(--md-sys-shape-corner-full);",
-      // TWEAK126: on a maximized card Add your own choice sits above the first bar, at the right.
       ".card-face .more-item.is-top-row > .add-own-btn{ margin-right:0; }",
-      // TWEAK168: in the grid's foot the buttons are 32px tall.
       ".card-flip:not(.maximized-card-flip) .card-face .card-foot :is(.add-own-btn, .more-row){ height:var(--foot-button-height); }"
     ]) {
       expect(block).toContain(part);
     }
-    // TWEAK121: one size for More choices, Show all and Add your own choice.
     expect(block).toContain("font-size:var(--md-sys-typescale-label-large-size);");
     expect(block).not.toContain("is-compact");
   });
@@ -836,7 +722,6 @@ describe("the card without a scrolling list", () => {
     const phone = (await request(ctx.app).get("/phone-card-m3.css")).text;
     expect(phone).toContain("box-shadow:inset 0 0 0 3px var(--crowdpoll-color-control), inset 0 0 0 5px var(--crowdpoll-color-on-control);");
     expect(phone).toContain(".card-face .add-own-btn:focus-visible::before{ box-shadow:inset 0 0 0 2px var(--crowdpoll-color-control), inset 0 0 0 5px var(--crowdpoll-color-on-control); }");
-    // TWEAK175: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Add your own choice has no ring at rest.
     expect(flat(m3)).toContain(".card-face .add-own-btn{ outline:none; }");
     expect(flat(m3).indexOf(".card-face .add-own-btn{ outline:none; }")).toBeGreaterThan(flat(m3).indexOf("outline:2px solid var(--crowdpoll-color-on-control); outline-offset:-5px;"));
     expect(flat(phone)).toContain(".card-face .add-own-btn::before{ box-shadow:none; }");
@@ -912,14 +797,11 @@ describe("Dark read more and the floating panel's border (TWEAK114)", () => {
   });
 
   it("borders the floating Voting Instructions in Dark with the text colour", () => {
-    // TWEAK115: the panel's rules moved to the every-device sheet.
     const css = readFileSync("src/public/pollCard-m3.css", "utf8");
-    // TWEAK116: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The add-your-own panel shares it.
     expect(css).toContain(':root[data-theme="dark"] :is(.voting-instruction-float, .add-own-float){ border:1px solid var(--md-sys-color-on-surface); }');
   });
 });
 
-// TWEAK247: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("the administrators' view tabs (TWEAK247)", () => {
   it("sit closer to Create New Poll, with less space under their labels, on every screen", () => {
     const card = readFileSync("src/public/admin-card-m3.css", "utf8");
@@ -927,12 +809,10 @@ describe("the administrators' view tabs (TWEAK247)", () => {
     expect(card).toContain(".admin-tab-bar .tab{ height:40px; }");
     const phone = readFileSync("src/public/phone-admin-m3.css", "utf8");
     expect(/\.admin-tab-bar \.tab\{([^}]*)\}/.exec(phone)![1]).toContain("min-height:48px;");
-    // TWEAK54: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. /manage has the same rules (copied by hand).
     expect(readFileSync("src/public/manage-card-m3.css", "utf8")).toContain(".admin-tab-bar .tab{ height:40px; }");
   });
 });
 
-// TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("the Poll management head (TWEAK248)", () => {
   for (const [page, card, search, list] of [
     ["admin.html", "admin-card-m3.css", "admin-search-m3.css", "adminList.js"],
@@ -949,7 +829,6 @@ describe("the Poll management head (TWEAK248)", () => {
       const rule = /\.admin-head\{([^}]*)\}/.exec(css)![1]!;
       expect(rule).toContain("position:sticky;");
       expect(rule).toContain("top:var(--fixed-chrome-height, 0px);");
-      // TWEAK250: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The background is painted the window's width.
       const backdrop = /\.admin-head::before\{([^}]*)\}/.exec(css)![1]!;
       expect(rule).not.toContain("background:");
       expect(backdrop).toContain("width:100vw;");
@@ -959,7 +838,6 @@ describe("the Poll management head (TWEAK248)", () => {
       expect(backdrop).toContain("background-attachment:fixed;");
       expect(rule).toContain("margin-top:calc(-1 * var(--admin-head-gap));");
       expect(rule).toContain("padding-top:var(--admin-head-gap);");
-      // TWEAK251: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No space under the last row; the Tab Bar's bevel at the foot.
       expect(css).toContain(".admin-head{ padding-bottom:var(--tab-bar-bevel-height); }");
       expect(css).toContain(".admin-head > :last-child{ margin-bottom:0; }");
       const bevel = /\.admin-head::after\{([^}]*)\}/.exec(css)![1]!;
@@ -973,7 +851,6 @@ describe("the Poll management head (TWEAK248)", () => {
       const js = readFileSync(`src/public/${list}`, "utf8");
       expect(js).toContain('setProperty("--admin-head-height", head.offsetHeight + "px")');
       expect(js).toMatch(/paintTabs\(\);\s*followHeadHeight\(\);/);
-      // TWEAK249: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No scroll box between the head and the window.
       const pageSheet = readFileSync(`src/public/${page.replace(".html", ".css")}`, "utf8");
       expect(pageSheet).toContain(".page { overflow-x: clip; }");
       expect(pageSheet).not.toMatch(/\.page \{ overflow(-x|-y)?: (auto|scroll|hidden); \}/);

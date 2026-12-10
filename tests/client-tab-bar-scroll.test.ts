@@ -164,7 +164,6 @@ describe("the all-tabs menu", () => {
     expect(byId(home, "tabMenu").hidden).toBe(false);
   });
 
-  // TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A guest's Your Polls items are not greyed in the menus.
   it("copies a guest's greyed tabs ungreyed and hands a choice to the real tab, which alone scrolls into view", async () => {
     const home = await open();
     byId(home, "tab-your-polls").setAttribute("aria-disabled", "true");
@@ -191,7 +190,6 @@ describe("the all-tabs menu", () => {
     const home = await open();
     byId(home, "tabMenuBtn").click();
     const items = Array.from(home.document.querySelectorAll<HTMLElement>("#tabMenu .tab-menu-item"));
-    // Trending, after the four tabs under Your Polls (TWEAK151).
     expect(home.document.activeElement).toBe(items[4]);
     items[4].dispatchEvent(new home.window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
     expect(home.document.activeElement).toBe(items[5]);
@@ -199,7 +197,6 @@ describe("the all-tabs menu", () => {
     const refresh = home.document.querySelector<HTMLElement>("#tabMenu .tab-menu-action")!;
     items[5].dispatchEvent(new home.window.KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true }));
     expect(home.document.activeElement).toBe(refresh);
-    // TWEAK161: then Close, at the row's right.
     const close = home.document.querySelector<HTMLElement>('#tabMenu .tab-menu-action[data-action="close"]')!;
     refresh.dispatchEvent(new home.window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
     expect(home.document.activeElement).toBe(close);
@@ -246,7 +243,6 @@ describe("the all-tabs menu", () => {
     expect(refresh.getAttribute("role")).toBe("menuitem");
     expect(refresh.getAttribute("aria-label")).toBe("Refresh");
     expect(refresh.querySelector("svg")).not.toBeNull();
-    // TWEAK161: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
     const buttons = Array.from(menu.querySelectorAll<HTMLElement>(".tab-menu-actions .tab-menu-action")).map((b) => b.dataset.action);
     expect(buttons).toEqual(["refresh", "close"]);
     const close = menu.querySelector<HTMLElement>('.tab-menu-action[data-action="close"]')!;
@@ -366,7 +362,6 @@ describe("the More item", () => {
   });
 });
 
-// TWEAK151: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
 describe("the Tab Bar's dropdowns", () => {
   const group = (home: StubbedHome, name: string) => home.document.querySelector(`#tabBar .tab-group[data-group="${name}"]`) as HTMLElement;
   const groupButton = (home: StubbedHome, name: string) => byId(home, `tabGroup-${name}`);
@@ -396,7 +391,6 @@ describe("the Tab Bar's dropdowns", () => {
     expect(groupButton(home, "yours").classList.contains("is-active")).toBe(false);
   });
 
-  // TWEAK159: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
   it("opens a group's dropdown on a click, not while a mouse is over it, and closes it on another click", async () => {
     const home = await open();
     group(home, "popular").dispatchEvent(pointerEvent(home.window, "pointerenter"));
@@ -502,7 +496,6 @@ describe("the Tab Bar's dropdowns", () => {
     }
   });
 
-  // TWEAK158: a swipe down, uncovering the opaque dropdown from its top edge, and back up; a fade with reduced motion.
   it("swipes the dropdown down and up and turns the chevron in the Tab Bar menu times, only fading it with reduced motion", () => {
     const css = readFileSync(path.resolve("src/public/single-column-m3.css"), "utf8");
     const closed = /\.tab-menu\.tab-group-menu\{[^}]*\}/.exec(css)![0];
@@ -525,7 +518,6 @@ describe("the Tab Bar's dropdowns", () => {
     expect(css).toContain(".avatar-menu:not([hidden]){ animation-duration:var(--crowdpoll-hamburger-menu-open-duration, 800ms); }");
     expect(css).toMatch(/\.avatar-menu\.is-closing:not\(\[hidden\]\),\s*\.tab-menu\.is-closing:not\(\.tab-group-menu\):not\(\[hidden\]\)\{[^}]*animation:m3-menu-close var\(--crowdpoll-kebab-menu-close-duration, 0ms\)[^;]*forwards;/);
     expect(css).toContain(".avatar-menu.is-closing:not([hidden]){ animation-duration:var(--crowdpoll-hamburger-menu-close-duration, 0ms); }");
-    // TWEAK158: swipes, not fades.
     expect(css).toMatch(/@keyframes m3-menu-open\{\s*from\{ clip-path:inset\(-4px -16px 100% -16px\); \}\s*to\{ clip-path:inset\(-4px -16px -16px -16px\); \}/);
     expect(css).toMatch(/@keyframes m3-menu-close\{\s*from\{ clip-path:inset\(-4px -16px -16px -16px\); \}\s*to\{ clip-path:inset\(-4px -16px 100% -16px\); \}/);
     expect(css).toMatch(/prefers-reduced-motion: reduce\)\{\s*\.avatar-menu:not\(\[hidden\]\),\s*\.tab-menu:not\(\.tab-group-menu\):not\(\[hidden\]\)\{ animation-name:m3-menu-fade-in; \}\s*\.avatar-menu\.is-closing:not\(\[hidden\]\),\s*\.tab-menu\.is-closing:not\(\.tab-group-menu\):not\(\[hidden\]\)\{ animation-name:m3-menu-fade-out; \}/);

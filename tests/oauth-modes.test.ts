@@ -1,7 +1,3 @@
-/**
- * The three login modes (research R2, R3; contracts/api.md A1, A4): `native` keeps the provider routes
- * absent, `oauth` keeps the email routes absent, and `both` serves each from its own handler.
- */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { AGREED, extractLinkPath, followSignInLink, startTestContext, type TestContext } from "./helpers/setup.js";

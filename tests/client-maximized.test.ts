@@ -8,7 +8,6 @@ import { newestSweep, trendingSweep } from "../src/polls/sweeps.js";
 import type { Poll } from "../src/polls/store.js";
 import { countVote } from "../src/polls/counters.js";
 import { addBookmark } from "../src/polls/bookmarks.js";
-// TWEAK42: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The instructions write "Choice" and "Choices".
 
 let ctx: TestContext;
 let page: BrowserPage | null = null;
@@ -136,16 +135,13 @@ describe("maximizing and restoring", () => {
       expect(card.classList.contains("maximized-card-viewport")).toBe(true);
       expect(card.querySelector(".card-flip")!.classList.contains("maximized-card-flip")).toBe(true);
       expect(view.querySelector(".maximized-card-close, .maximized-card-close-row")).toBeNull();
-      // TWEAK139: the Share and Follow row first; the Poll Tab Menu in the card's head while maximized.
       expect(view.firstElementChild!.classList.contains("maximized-actions")).toBe(true);
       expect(view.firstElementChild!.nextElementSibling).toBe(card);
       expect(view.querySelector(".extras-tabs")!.parentElement).toBe(card.querySelector(".card-front .poll-title-wrap"));
       const side = view.querySelector(".maximized-space-right")!;
-      expect(side.querySelector(".maximized-notes")).toBeNull(); // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. No notes panel.
+      expect(side.querySelector(".maximized-notes")).toBeNull();
       expect(side.querySelector(".maximized-graph")!.childElementCount).toBe(0);
       const tabs = Array.from(view.querySelectorAll<HTMLElement>(".extras-tab"));
-      // TWEAK131: Poll Results is always there; Vote while the viewer may vote; the rest while the poll has them.
-      // TWEAK22: no Articles tab.
       expect(tabs.map((tab) => tab.dataset.extra)).toEqual(["results", "vote", "graph", "voters"]);
       expect(tabs[0]!.getAttribute("aria-disabled")).toBeNull();
       expect(tabs.slice(2).map((tab) => tab.getAttribute("aria-disabled"))).toEqual(["true", "true"]);
@@ -261,7 +257,6 @@ describe("maximizing and restoring", () => {
     const other = cardByTitle(page, "Delta");
     expect(other.querySelectorAll(".results-list > .result-row").length).toBe(12);
     await clickIn(page, cardByTitle(page, "Opened").querySelector(".maximize-btn"));
-    // TWEAK168: Show all in the card's foot leaves the bar area 24px less.
     const otherFoot = other.querySelector(".card-front .card-foot")!;
     Object.defineProperty(other.querySelector(".results-scroll-wrap")!, "clientHeight", { configurable: true, get: () => 259 - (otherFoot.matches(".has-show-all, .has-add-own") ? 24 : 0) });
     await clickIn(page, maximizedGrid(page, "trending")!.querySelector(".maximize-btn"));
@@ -377,8 +372,6 @@ describe("a poll whose bar casts the vote has no ballot to turn to in the maximi
 describe("every choice at once", () => {
   const heights = (rows: NodeListOf<Element>) => Array.from(rows).map((row) => parseFloat((row as HTMLElement).style.height));
 
-  // TWEAK153: the results bars take --crowdpoll-bar-height and --crowdpoll-bar-spacing (28px, 4px), as on the grid;
-  // the voting side keeps its own sizing.
   for (const [choices, expected] of [
     [2, 50],
     [7, 50 - (5 / 48) * 25]
@@ -424,7 +417,6 @@ describe("every choice at once", () => {
     const card = cardByTitle(page, "Big text");
     await clickIn(page, card.querySelector(".maximize-btn"));
 
-    // TWEAK138: a result bar carries its size as --bar-font-size, which the bar tokens' size scale multiplies in CSS.
     const barSizes = Array.from(card.querySelectorAll(".result-row")).map((el) => (el as HTMLElement).style.getPropertyValue("--bar-font-size"));
     const voteSizes = Array.from(card.querySelectorAll(".vote-row > .vote-label")).map((el) => (el as HTMLElement).style.fontSize);
     expect(barSizes).toHaveLength(2);
@@ -690,7 +682,6 @@ describe("the maximized card stays in step", () => {
     expect(button.querySelector(".minimize-icon")!.hasAttribute("hidden")).toBe(true);
   });
 
-  // TWEAK231: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   it("draws Show Poll Details as query_stats, filled, and Back to Polls as a left arrow beside a grid (TWEAK232)", async () => {
     await seedPoll("Arrows", 2);
     await sweeps();
@@ -704,7 +695,6 @@ describe("the maximized card stays in step", () => {
       expect(show.getAttribute("fill")).toBe("currentColor");
       expect(show.querySelectorAll("path").length).toBe(1);
       expect(show.querySelector("path")!.getAttribute("d")!.startsWith("M19.88 18.47")).toBe(true);
-      // TWEAK232: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       const back = button.querySelector(".minimize-icon")!;
       expect(back.getAttribute("viewBox")).toBe("0 0 24 24");
       expect(back.getAttribute("fill")).toBe("none");
@@ -742,7 +732,6 @@ describe("the maximized card stays in step", () => {
     expect(page.document.documentElement.classList.contains("maximize-hint-dismissed")).toBe(false);
   });
 
-  // TWEAK233: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   it("puts the Show Poll Details hint left of its button, centred on it, where its tooltip opens, with no arrow", () => {
     const css = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8");
     const rule = css.slice(css.indexOf(".card-flip:not(.maximized-card-flip) .card-face:hover .maximize-hint{")).split("}")[0]!;
@@ -975,7 +964,6 @@ describe("a long maximized ballot repeats its actions under the title", () => {
     await seedPoll(title, choices, overrides);
     await sweeps();
     const { cookie } = await forgeSession(ctx, `${title.toLowerCase().replace(/\W+/g, "-")}@example.com`);
-    // A short window, so the bottom Cast row is out of sight (TWEAK72); jsdom lays nothing out.
     page = await open(cookie, DEFAULT_SCRIPTS, (window) => {
       window.innerHeight = 0;
       beforeScripts?.(window);
@@ -1015,7 +1003,6 @@ describe("a long maximized ballot repeats its actions under the title", () => {
     expect(css).toMatch(/\.card-face \.poll-notes\{[^}]*position:relative;\s*margin:0 0 6px;/);
     expect(css).toMatch(/\.card-face \.voting-instruction\{[^}]*position:relative;\s*margin:0 0 6px;/);
     expect(css).toContain(".card-front .bar-scroll-wrap{ margin-bottom:8px; }");
-    // TWEAK70: the voting face's gap above the Cast row is half its old 16px (12px on phones).
     expect(css).toContain(".card-back .bar-scroll-wrap{ margin-bottom:8px; }");
     expect(readFileSync(path.join(process.cwd(), "src/public/phone-card-m3.css"), "utf8")).toContain(".card-back .bar-scroll-wrap{ margin-bottom:6px; }");
     expect(css).toContain(".card-viewport:not(.card-shell-viewport) .card-face{ padding-left:20px; padding-right:20px; padding-bottom:12px; }");
@@ -1370,7 +1357,6 @@ describe("the Voting Instructions panel of the maximized card", () => {
     expect(lines.join(" ")).not.toContain("below");
     // Lines break only after a sentence's period, so every line is a whole sentence ("this poll" stays whole).
     for (const line of lines) expect(line).toMatch(/\.$/);
-    // TWEAK92: the Cast button's name is bold here as in the card's box.
     const bold = Array.from(instructionPanel(page!).querySelectorAll(".maximized-instruction-line strong.voting-instruction-bold")).map((el) => el.textContent);
     expect(bold).toContain("Cast this vote");
     // The card's own box gives way to the panel, on both faces.
@@ -1440,7 +1426,6 @@ describe("panels that move under the maximized card", () => {
   }
 
   it("moves a panel with a quarter or less of the card beside it, and every panel after it, under the card in order", async () => {
-    // TWEAK22: the notes panel is gone; Who voted and the graph are the panels that move.
     await maximizedWith("Moves under", 500, {
       "maximized-instruction": [0, 100],
       "maximized-voters": [400, 200],

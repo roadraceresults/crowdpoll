@@ -1,12 +1,7 @@
-/**
- * The Voting Instruction: its three lines, rule by rule, and the block on both faces
- * (specs/20261129-003702-VOTING-FACE-INSTRUCTIONS/data-model.md, contracts/ui.md V8 to V12).
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { detail, mountCard, type Detail, type MountedCard } from "./helpers/mounted-card.js";
-// TWEAK42: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The instructions write "Choice" and "Choices".
 
 let view: MountedCard | null = null;
 
@@ -646,11 +641,9 @@ describe("the Voting Instruction on the card", () => {
     expect(box).toContain("border-radius:var(--md-sys-shape-corner-small)");
     expect(box).toContain("color:var(--md-sys-color-on-surface)");
     expect(css).not.toMatch(/.voting-instruction-line{[^}]*display:block/);
-    // TWEAK94 as Option B (TWEAK96): on the front, the notes and the Voting Instruction have 8px less left padding, on every device.
     expect(css).toContain(".card-front :is(.poll-notes, .voting-instruction){ padding-left:6px; }");
     const phoneCss = readFileSync(path.resolve("src/public/phone-card-m3.css"), "utf8");
     expect(phoneCss).toContain("  .card-flip:not(.maximized-card-flip) .card-front .poll-notes:not([hidden]),\n  .card-front .voting-instruction:not([hidden]){ padding-left:8px; }");
-    // TWEAK130: the Voting Instruction's text 6px clear of the box's right edge, on phones and above.
     expect(readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8")).toContain(".card-face .voting-instruction:not([hidden]){ padding-right:6px; }");
     expect(readFileSync(path.resolve("src/public/phone-card-m3.css"), "utf8")).toContain(".card-face .voting-instruction:not([hidden]){ padding:6px 6px 6px 16px; }");
     expect(css + phoneCss).not.toContain("margin-left:-8px");

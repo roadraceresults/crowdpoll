@@ -1,8 +1,3 @@
-/**
- * ENV_* environment configuration (FR-021).
- * Parses and validates all runtime settings, failing fast with a friendly
- * error naming the offending variable (FR-022).
- */
 import { EMAIL_PATTERN, emailKeyOf } from "./auth/emailKey.js";
 
 export type SigninMethod = "native" | "oauth" | "both";
@@ -19,7 +14,6 @@ export interface AppleSignin {
   privateKey: string;
 }
 
-/** The enabled login providers, keyed in display order (research R4). */
 export interface OAuthProviders {
   google?: OAuthClient;
   apple?: AppleSignin;
@@ -188,12 +182,6 @@ export interface RefreshFloors {
   vote: number;
 }
 
-/**
- * FIX008: how many requests of one kind a user may make back to back before the
- * floor applies — a token bucket of this size, refilled one token per floor
- * interval. Live Results and votes are always 1 (FR-035 wants votes strictly one
- * per interval; Live Results is timer-driven).
- */
 export type RefreshBursts = RefreshFloors;
 
 export interface HumanCheckConfig {
@@ -337,7 +325,6 @@ export function loadConfig(env: Env = process.env): AppConfig {
     );
   }
 
-  // FR-010 (002-smtp-env-config): mandatory in every environment — no fallback.
   const betterAuthSecret = env.ENV_BETTER_AUTH_SECRET;
   if (!betterAuthSecret || betterAuthSecret.length < 32) {
     throw new ConfigError(
@@ -473,7 +460,6 @@ export function loadConfig(env: Env = process.env): AppConfig {
     oauthProviders,
     publicOrigin,
     betterAuthSecret,
-    // 011 new settings — see specs/011-SIMPLIFY-POLL-STATES/data-model.md
     screeningCallTimeoutMs: read.int("ENV_SCREENING_CALL_TIMEOUT", 10_000),
     pollApprovalSweepIntervalMs: read.int("ENV_POLL_APPROVAL_SWEEP_INTERVAL", 5_000),
     pollDateCheckSweepIntervalMs: read.int("ENV_POLL_DATE_CHECK_SWEEP_INTERVAL", 60_000),

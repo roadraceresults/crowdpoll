@@ -279,7 +279,6 @@ describe("COLOR-CONTRAST.md: result colours", () => {
     expect(readFileSync(path.resolve("src/public/lineGraph.js"), "utf8")).toContain("window.PollCard.darkTwinOf(stored)");
   });
 
-  // TWEAK28: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Dark draws every bar as Light does (DARK_BARS_AS_LIGHT).
   it("draws every result colour's bar in Dark exactly as in Light", () => {
     expect(pollCardScript).toMatch(/const DARK_BARS_AS_LIGHT = true;/);
     for (const hex of resultColors) {
@@ -307,7 +306,6 @@ describe("COLOR-CONTRAST.md: result colours", () => {
 
   for (const scheme of SCHEMES) {
     for (const hex of resultColors) {
-      // TWEAK28: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. In Dark the bar is Light's, so its fill is held to 3:1 from the Light card only.
       it(`${scheme}: ${hex} draws a fill ≥ 3 (Light), a track ≥ ${TRACK_CONTRAST[scheme]}, ink ≥ 7 on the track and ≥ 4.5 on the fill`, () => {
         const card = resolve("--paper-raised", scheme);
         const { fill, track, inkOnTrack, inkOnFill } = barColorsOf(hex)[scheme];
@@ -611,7 +609,6 @@ describe("CrowdPoll green shades", () => {
     const lightRole = (role: string) => resolve(`--md-sys-color-${role}`, "light");
     expect(resolve("--crowdpoll-color-alternate-control", "light")).toBe(brandColors.CROWDPOLL_TAN_LIGHT);
     expect(resolve("--crowdpoll-color-on-alternate-control", "light")).toBe("#000000");
-    // TWEAK106: the medium and dark tan controls, the same in both schemes.
     for (const scheme of ["light", "dark"] as const) {
       expect(resolve("--crowdpoll-color-alternate-control-medium", scheme)).toBe(brandColors.CROWDPOLL_TAN_MEDIUM);
       expect(resolve("--crowdpoll-color-on-alternate-control-medium", scheme)).toBe("#000000");
@@ -631,7 +628,6 @@ describe("CrowdPoll green shades", () => {
     }
     expect(darkRole("--crowdpoll-color-alternate-control")).toBe(brandColors.CROWDPOLL_TAN_LIGHT);
     expect(darkRole("--crowdpoll-color-on-alternate-control")).toBe("#000000");
-    // TWEAK113: a result bar's edge is black in Dark and not set in Light.
     expect(darkRole("--result-edge")).toBe("#000000");
     expect(() => resolve("--result-edge", "light")).toThrow();
     expect(darkRole("--md-sys-color-outline-variant")).toBe(brandColors.CROWDPOLL_GREEN_90_PERCENT);

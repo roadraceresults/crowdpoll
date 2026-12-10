@@ -68,10 +68,6 @@
     return text;
   }
 
-  // TWEAK227: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The fixed header and Tab Bar
-  // (fixedChrome.js's --fixed-chrome-height) cover the top of the page, so for a control below them their bottom is
-  // the top edge: a card's tooltip that would go under them opens below its control instead. A control inside them
-  // keeps the window's edge.
   function topEdge(box) {
     const chrome = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fixed-chrome-height')) || 0;
     return box.top >= chrome ? chrome + EDGE_PX : EDGE_PX;
@@ -84,8 +80,6 @@
     const width = tip.offsetWidth;
     const height = tip.offsetHeight;
     const edge = topEdge(box);
-    // TWEAK233: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Show Poll Details (and Back to Polls) sits
-    // to the left of its button, centred on it, where the first-use hint sits too (pollCard-m3.css).
     if (anchor.classList.contains('maximize-btn') && box.left - GAP_PX - width >= EDGE_PX) {
       tip.style.left = (box.left - GAP_PX - width) + 'px';
       tip.style.top = Math.max(edge, Math.min(box.top + box.height / 2 - height / 2, viewHeight - EDGE_PX - height)) + 'px';
@@ -111,8 +105,6 @@
     anchor = el;
     tip.textContent = text;
     tip.hidden = false;
-    // TWEAK234: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. While a tooltip shows, the first-use
-    // Show Poll Details hint (pollCard-m3.css) hides, so only one label is ever on screen.
     document.documentElement.classList.add('m3-tooltip-open');
     place();
     return true;

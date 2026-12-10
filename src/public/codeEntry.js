@@ -1,14 +1,6 @@
-/**
- * LOGIN-VERIFICATION-CODE — the code entry and the Create Account step (contracts/ui.md C1–C6, C11, C12), shared by
- * the Log in card and the Create Account page.
- *
- * One real input lies over four presentational boxes that mirror its characters, so paste, autofill and screen
- * readers see a single field (research R12).
- */
 (function () {
   "use strict";
 
-  // TWEAK02: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   var LENGTH = 4;
   var NOT_IN_CODE = /[^ABCDEFGHJKMNPQRSTUVWXYZ2-9]/g;
   var HELP = "Type or Paste the verification code from the email here.";
@@ -22,7 +14,6 @@
     return n;
   }
 
-  /* C1–C6. */
   function create(options) {
     var onComplete = (options && options.onComplete) || function () {};
     var id = "code-entry-" + ++serial;
@@ -191,7 +182,7 @@
     var group = el("div", "card-shell-action code-entry-step-action");
     var button = el("button", "btn-primary btn-vote");
     button.type = "button";
-    button.textContent = "Create account"; // TWEAK296: sentence case, as the Create Account card's button
+    button.textContent = "Create account";
     var status = el("p", "card-shell-status");
     status.setAttribute("role", "status");
     group.append(button, status);

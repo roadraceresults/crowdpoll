@@ -1,5 +1,3 @@
-/* TWEAK200: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. manage.html's copy of admin-card-m3.css (Manage Your Polls for regular users);
-   changed apart from it. */
 /*
   Admin cards: the Material 3 layer, loaded last on admin.html. admin.css holds
   only the cards' layout; how they look is here, on the --md-sys-* roles: the
@@ -22,7 +20,7 @@
    <button> as a filled accent control with a brightness filter on hover;
    every control below sets its own colours, and the filter goes. */
 .poll-admin-card{
-  font-family:var(--crowdpoll-branding-title-font); /* TWEAK291: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. As on /admin. */
+  font-family:var(--crowdpoll-branding-title-font);
   font-size:var(--md-sys-typescale-body-medium-size);
   line-height:var(--md-sys-typescale-body-medium-line-height);
   letter-spacing:var(--md-sys-typescale-body-medium-tracking);
@@ -33,7 +31,6 @@
   font-family:var(--crowdpoll-branding-labels-font);
   filter:none;
 }
-/* TWEAK72: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The card's menu items (Duplicate This Poll, Copy Poll Link, Delete This Poll, …) in the title font, as the Tab Bar menu's are. */
 .actions-menu :is(a, button){ font-family:var(--crowdpoll-branding-title-font); }
 
 /* The status line: supporting text in a tonal container. */
@@ -58,13 +55,11 @@
   line-height:var(--md-sys-typescale-title-small-line-height);
   letter-spacing:var(--md-sys-typescale-title-small-tracking);
 }
-/* TWEAK203: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. */
 .poll-admin-card .card-publish-step{
   font-size:var(--md-sys-typescale-body-medium-size);
   line-height:var(--md-sys-typescale-body-medium-line-height);
   letter-spacing:var(--md-sys-typescale-body-medium-tracking);
 }
-/* TWEAK07: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The step link drawn as the Summary's links. */
 .poll-admin-card .card-publish-step-link{
   color:var(--md-sys-color-on-surface);
   text-decoration:underline;
@@ -74,8 +69,6 @@
 }
 .poll-admin-card .card-publish-step-link:hover,
 .poll-admin-card .card-publish-step-link:focus-visible{ color:var(--crowdpoll-color-control); }
-/* TWEAK211: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The next step and the summary's sentences in the labels font.
-   TWEAK46: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Voting Notes line too, like the sharing paragraph. */
 .poll-admin-card .card-publish-step-text,
 .poll-admin-card .wizard-summary-text{ font-family:var(--crowdpoll-branding-labels-font); }
 .poll-admin-card .card-state-detail{
@@ -101,8 +94,6 @@
 .poll-admin-card .actions-menu-trigger:hover,
 .poll-admin-card .actions-menu-trigger[aria-expanded="true"]{ background:transparent; border-color:transparent; }
 
-/* TWEAK320: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. As on a phone (TWEAK284), the panels reach the card's
-   sides, without its 18px side padding (`.poll-admin-card{ padding:16px 18px }` in manage.css / admin.css). */
 .poll-admin-card .card-readonly{ margin-inline:-18px; }
 .poll-admin-card .card-panel{
   border:1px solid var(--md-sys-color-outline-variant);
@@ -248,7 +239,6 @@
   padding-top:8px;
   border-top:1px solid var(--md-sys-color-outline-variant);
 }
-/* TWEAK214: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The notes on one line, ending in an ellipsis. */
 .poll-admin-card .wizard-summary-notes{
   overflow:hidden;
   white-space:nowrap;
@@ -347,7 +337,7 @@
 .poll-admin-card .wizard-panel{
   border:1px solid var(--md-sys-color-outline-variant);
   border-radius:var(--md-sys-shape-corner-medium);
-  margin-inline:-18px; /* TWEAK320: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. As on a phone (TWEAK285), the Step panel reaches the card's sides. */
+  margin-inline:-18px;
 }
 .poll-admin-card .wizard-panel-heading{
   font-size:var(--md-sys-typescale-title-medium-size);
@@ -412,8 +402,6 @@
 }
 .poll-admin-card .wizard-info svg{ width:20px; height:20px; }
 .poll-admin-card .wizard-info::after{ content:""; position:absolute; inset:-12px 0; }
-/* TWEAK353: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Every help icon sits one icon width
-   (24px) further right, away from the option's text, so a click meant for the option does not open the help. */
 .poll-admin-card .wizard-info{ margin-inline-start:24px; }
 .poll-admin-card :is(.wizard-question, .wizard-tz) .wizard-info{ margin-left:28px; }
 
@@ -596,8 +584,6 @@
   cursor:pointer;
 }
 .poll-admin-card .m3-radio-item:hover{ background:transparent; }
-/* TWEAK349: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Step 1's answers are bordered sections with rounded corners and no rule between them;
-   "Users can see who voted for what" is indented inside the chosen private section, without its own rule. */
 .poll-admin-card .wizard-who-section{
   display:flex;
   flex-direction:column;
@@ -607,8 +593,6 @@
   padding:4px;
 }
 .poll-admin-card .m3-radio-list:has(> .wizard-who-section){ gap:12px; }
-/* TWEAK12: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Each question of Steps 3, 5 and 6 and its answers in one
-   bordered box, drawn as Step 1's sections; on Step 3 the yes/no group's top rule becomes the box's border. */
 .poll-admin-card .wizard-option-group,
 .poll-admin-card .m3-yesno.wizard-option-group{
   display:flex;
@@ -618,7 +602,6 @@
   border-radius:var(--md-sys-shape-corner-medium);
   padding:8px;
 }
-/* TWEAK14: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Boxes 12px apart, as Step 1's, on every device. */
 .poll-admin-card .wizard-step-body:has(> .wizard-option-group){ row-gap:12px; }
 .poll-admin-card .wizard-option-group > .wizard-question{ margin:0; }
 .poll-admin-card .wizard-who-section > .m3-yesno--voters{
@@ -626,13 +609,9 @@
   margin-inline-start:40px;
   padding-bottom:4px;
 }
-/* TWEAK350: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The anonymity setting is compact: its name
-   and two rows close together, each row 32px tall, so the section is little taller than its field. */
 .poll-admin-card .wizard-who-section > .m3-yesno--voters{ gap:0; padding-top:0; }
 .poll-admin-card .wizard-who-section > .m3-yesno--voters .m3-radio-list{ gap:0; }
 .poll-admin-card .wizard-who-section > .m3-yesno--voters .m3-radio-item{ min-height:32px; padding-top:2px; padding-bottom:2px; align-items:center; }
-/* TWEAK351: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Link Preview Message and
-   Custom Email Message fields are indented under their answer's label, as the anonymity setting is. */
 .poll-admin-card .wizard-who-section > .m3-field--link-preview,
 .poll-admin-card .wizard-who-section > .m3-field--email-message{ margin-inline-start:40px; }
 .poll-admin-card .m3-radio-label{
@@ -785,28 +764,22 @@
   font-weight:400;
   font-size:18px;
   line-height:1.4;
-  font-family:var(--crowdpoll-branding-labels-font);   /* 16px+, so phones do not zoom in; TWEAK48: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. 18px, as on /admin */
+  font-family:var(--crowdpoll-branding-labels-font);
   color:var(--md-sys-color-on-surface);
 }
 .poll-admin-card .m3-field-input::placeholder{
   color:var(--md-sys-color-on-surface-variant);
   opacity:1;
 }
-/* TWEAK314: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The typed title and subtitle, as on a phone. */
 .poll-admin-card textarea[id^="pollTitle-"],
-.poll-admin-card textarea[id^="pollSubtitle-"]{ letter-spacing:-0.7px; } /* TWEAK319: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Back after TWEAK318 */
-/* TWEAK316: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The labels' size on every device (after TWEAK315);
-   under 16px on a phone, so iOS zooms in on focus, by the developer's choice. */
+.poll-admin-card textarea[id^="pollSubtitle-"]{ letter-spacing:-0.7px; }
 .poll-admin-card textarea[id^="pollTitle-"],
-.poll-admin-card textarea[id^="pollSubtitle-"]{ font-size:calc(var(--md-sys-typescale-label-small-size) * 1.25); } /* TWEAK318: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Carlito at the Oswald label's apparent size */
-/* TWEAK321: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Title and Subtitle beside their labels, on the
-   underline, and on to the Step panel's right border (its 14px padding; 16px on a phone). */
+.poll-admin-card textarea[id^="pollSubtitle-"]{ font-size:calc(var(--md-sys-typescale-label-small-size) * 1.25); }
 .poll-admin-card .m3-field--inline .m3-field-box{ flex-direction:row; align-items:baseline; gap:8px; margin-right:-14px; }
 .poll-admin-card .m3-field--inline .m3-field-label{ flex:none; }
 .poll-admin-card .m3-field--inline .m3-field-input{ flex:1; min-width:0; }
-/* TWEAK323: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Step 2 (the step with the inline fields) at the phone's 12px between fields, from 24px. */
-.poll-admin-card .wizard-fields:has(> .m3-field--inline){ gap:6px; } /* TWEAK324: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Half of TWEAK323's 12px. */
-.poll-admin-card .m3-field--inline .m3-chip-row{ flex:1; min-width:0; } /* TWEAK324: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Keywords chips beside their label. */
+.poll-admin-card .wizard-fields:has(> .m3-field--inline){ gap:6px; }
+.poll-admin-card .m3-field--inline .m3-chip-row{ flex:1; min-width:0; }
 .poll-admin-card .m3-field-below{
   font-size:var(--md-sys-typescale-body-small-size);
   line-height:calc(var(--md-sys-typescale-body-small-line-height) * .8);
@@ -828,7 +801,6 @@
   line-height:var(--md-sys-typescale-body-large-line-height);
   color:var(--md-sys-color-on-surface);
 }
-/* TWEAK280: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A message or notes field starts one line tall. */
 .poll-admin-card .wizard-notes-preview{ min-height:var(--md-sys-typescale-body-large-line-height); }
 .poll-admin-card .wizard-notes-text{
   display:-webkit-box;
@@ -841,8 +813,6 @@
 .poll-admin-card .m3-field--notes .wizard-notes-preview,
 .poll-admin-card .wizard-choices-preview{ cursor:pointer; }
 .poll-admin-card :is(.wizard-notes-preview, .wizard-choices-preview)[aria-disabled="true"]{ cursor:default; }
-/* TWEAK299, TWEAK300: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The choices separated by commas, on as many
-   lines as they need; the placeholder in italics. TWEAK15: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. No line above the preview (it is in a box). */
 .poll-admin-card .wizard-choices-preview{
   display:flex;
   align-items:center;
@@ -856,7 +826,6 @@
 .poll-admin-card .wizard-choices-lines > div{ display:inline; }
 .poll-admin-card .wizard-choices-lines > div:not(:last-child)::after{ content:", "; }
 .poll-admin-card .wizard-choices-lines.is-placeholder{ color:var(--md-sys-color-on-surface-variant); font-style:italic; }
-/* TWEAK210: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The preview box itself is the control that opens the editor; no "... edit" link. */
 .poll-admin-card :is(.wizard-notes-preview, .wizard-choices-preview):focus-visible{ outline:2px solid var(--crowdpoll-color-control); outline-offset:2px; }
 
 .poll-admin-card .notes-editor{
@@ -874,21 +843,21 @@
   align-items:center;
   justify-content:space-between;
   gap:8px;
-  padding:2px 4px 2px 12px; /* TWEAK210: half the top and bottom padding */
+  padding:2px 4px 2px 12px;
   border-radius:var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-small) 0 0;
   background:var(--crowdpoll-color-light-control);
   color:var(--crowdpoll-color-on-light-control);
 }
 .poll-admin-card .notes-editor-heading{
   margin:0;
-  font-family:var(--crowdpoll-branding-labels-font); /* TWEAK210 */
+  font-family:var(--crowdpoll-branding-labels-font);
   font-size:var(--md-sys-typescale-title-small-size);
   font-weight:var(--md-sys-typescale-title-small-weight);
   line-height:var(--md-sys-typescale-title-small-line-height);
   color:var(--md-sys-color-on-surface);
 }
 .poll-admin-card .notes-editor-actions{ display:flex; gap:4px; }
-.poll-admin-card .m3-field--choices .notes-editor-actions{ margin-left:auto; } /* TWEAK308: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Done stays at the right */
+.poll-admin-card .m3-field--choices .notes-editor-actions{ margin-left:auto; }
 .poll-admin-card .notes-editor-actions button,
 .poll-admin-card .notes-editor-mark{
   min-width:48px;
@@ -911,7 +880,7 @@
 .poll-admin-card .notes-editor-toolbar{
   display:flex;
   gap:4px;
-  padding:2px 8px; /* TWEAK210: half the top and bottom padding */
+  padding:2px 8px;
   border-bottom:1px solid var(--md-sys-color-outline-variant);
 }
 .poll-admin-card .notes-editor-mark{ color:var(--md-sys-color-on-surface-variant); }
@@ -923,7 +892,7 @@
   color:var(--crowdpoll-color-on-alternate-control);
 }
 .poll-admin-card .notes-editor-text{
-  min-height:var(--md-sys-typescale-body-large-line-height); /* TWEAK210, TWEAK280: one line to start, growing as the user types */
+  min-height:var(--md-sys-typescale-body-large-line-height);
   max-height:calc(100dvh - var(--fixed-chrome-height,0px) - 120px);
   overflow-y:auto;
   padding:8px 12px;
@@ -964,8 +933,7 @@
   line-height:var(--md-sys-typescale-label-large-line-height);
   letter-spacing:var(--md-sys-typescale-label-large-tracking);
 }
-/* TWEAK324: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The chips in the labels font, at the Keywords label's size. */
-.poll-admin-card .m3-chip{ font-family:var(--crowdpoll-branding-labels-font); font-size:calc(var(--md-sys-typescale-label-small-size) * 1.25); } /* TWEAK327: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Carlito at the Oswald label's apparent size, as TWEAK318 */
+.poll-admin-card .m3-chip{ font-family:var(--crowdpoll-branding-labels-font); font-size:calc(var(--md-sys-typescale-label-small-size) * 1.25); }
 .poll-admin-card .m3-chip-text{
   overflow:hidden;
   text-overflow:ellipsis;
@@ -1035,14 +1003,6 @@
   background:var(--crowdpoll-color-alternate-control);
   color:var(--crowdpoll-color-on-alternate-control);
 }
-/* The Settings Summary's Copy poll link (TWEAK03, TWEAK04): a 20px Label Medium
-   pill on a line of its own under the sharing sentence, at the right, outlined like
-   the Open, Close and Archive buttons. */
-/* TWEAK239: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. In the line, right after the sharing sentence. */
-/* TWEAK245: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. On every screen, in the sharing sentence's line, in the
-   summary text's own font (family, size and weight), a few pixels taller than it. */
-/* TWEAK17: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The card's Go Live, after "Last step: Click "Go Live":" on the same
-   line, drawn as the Copy poll link: its colours, outline, padding, type and height. */
 .poll-admin-card .card-publish-step:has(> .card-publish-btn){ flex-wrap:nowrap; }
 .poll-admin-card .card-publish-btn,
 .poll-admin-card .wizard-summary-copy-link{
@@ -1065,7 +1025,6 @@
 .poll-admin-card :is(.m3-filled-btn, .btn-header-primary):hover{ background:var(--crowdpoll-tan-light); }
 .poll-admin-card .m3-tonal-btn:hover{ background:var(--crowdpoll-color-alternate-control); }
 .poll-admin-card .btn-header-ghost:hover{ background:transparent; }
-/* An editing footer's Cancel is the medium tan and its Save (Save changes) the light tan, both with black text (TWEAK106). */
 .poll-admin-card .wizard-cancel,
 .poll-admin-card .wizard-cancel:hover{
   border:0;
@@ -1078,8 +1037,6 @@
   background:var(--crowdpoll-color-alternate-control);
   color:var(--crowdpoll-color-on-alternate-control);
 }
-/* TWEAK01: See specs/20261207-140613-POLL-CARD-MODAL for details. The read-only face's Close is styled as Save, and its X as
-   the site menu's close (header-tab-bar-m3.css). */
 .poll-admin-card .card-close-btn,
 .poll-admin-card .card-close-btn:hover{
   border:0;
@@ -1089,13 +1046,8 @@
 .poll-admin-card .card-readonly-footer{ display:flex; justify-content:flex-end; margin-top:12px; }
 .poll-admin-card .card-close{ display:inline-flex; align-items:center; justify-content:center; flex:none; width:30px; height:30px; min-height:0; padding:0; border:0; border-radius:50%; background:var(--crowdpoll-color-light-control); color:var(--crowdpoll-color-on-light-control); cursor:pointer; }
 .poll-admin-card .card-close svg{ width:18px; height:18px; }
-/* TWEAK21: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Every Close X has a green ring. */
 .poll-admin-card .card-close{ box-sizing:border-box; border:1px solid var(--crowdpoll-green-100-percent); }
 /* Create New Poll is a filled button, white on green 100 % in both schemes. */
-/* TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The toolbar and the view tabs stay under the site's
-   fixed bars while the poll list scrolls. The head starts at the bars' foot and carries the page's top
-   space as its own padding, so nothing moves before the list scrolls; it repaints the page background,
-   fixed to the window, so the rows pass out of sight beneath it. */
 .admin-head{
   --admin-head-gap:32px;
   position:sticky;
@@ -1105,8 +1057,6 @@
   margin-top:calc(-1 * var(--admin-head-gap));
   padding-top:var(--admin-head-gap);
 }
-/* TWEAK250: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The head's background spans the window's width,
-   past the page's side padding, as the Tab Bar's does; .page clips what passes the window. */
 .admin-head::before{
   content:'';
   position:absolute;
@@ -1119,8 +1069,6 @@
   background-attachment:fixed;
   pointer-events:none;
 }
-/* TWEAK251: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The head ends at its last row, and its foot
-   carries the Tab Bar's bevel across the window's width. */
 .admin-head{ padding-bottom:var(--tab-bar-bevel-height); }
 .admin-head > :last-child{ margin-bottom:0; }
 .admin-head::after{
@@ -1136,16 +1084,9 @@
 }
 @media not all and (max-width: 640px){
   body.has-tab-bar .admin-head{ --admin-head-gap:calc(14px + var(--tab-bar-bevel-height)); }
-  /* TWEAK275: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. With the view tabs removed the toolbar is the
-     head's last row: the same 10px below the back arrow and Create New Poll as above them. */
   .admin-head > .admin-toolbar:last-child{ margin-bottom:10px; }
 }
-/* TWEAK246: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Create New Poll like the editor's other large
-   buttons (Save, Publish): fully rounded, 40px, Label Large, black on the light tan; and half the space above it
-   (the page's 20px top padding under the Tab Bar becomes 10px). */
 .admin-toolbar{ margin-top:-10px; }
-/* TWEAK247: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The administrators' view tabs closer to Create New Poll
-   (14px between them becomes 4px) and 40px tall instead of 48px, so less space under each label. */
 .admin-toolbar{ margin-bottom:4px; }
 .admin-tab-bar .tab{ height:40px; }
 .admin-toolbar .admin-create-btn{
@@ -1550,17 +1491,11 @@
   color:var(--md-sys-color-on-surface);
 }
 
-/* TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The poll's Voting Notes, shown and being edited, in the
-   Title's font; wider than a phone at its size too (on a phone the phone sheet gives both the same size). */
 .poll-admin-card .m3-field--poll-notes :is(.wizard-notes-preview, .notes-editor-text){
   font-family:var(--crowdpoll-branding-labels-font);
   font-weight:400;
 }
-/* TWEAK279's 17px wider than a phone and TWEAK324's 1.2 line-height removed by TWEAK52: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
-   The Voting Notes take the Custom Email Message's size and lines (the TWEAK47 to TWEAK52 rules at the end of this sheet). */
 
-/* TWEAK282: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Link Preview Message's and Custom Email Message's help under the label on every device,
-   at the size, letter spacing and line height of the help below a field; the counter alone stays at the right below. */
 .poll-admin-card .m3-field--support-above .m3-field-box > .m3-field-support{
   margin:0 0 4px;
   font-family:var(--crowdpoll-branding-labels-font);
@@ -1572,7 +1507,6 @@
 }
 .poll-admin-card .m3-field--support-above .m3-field-below{ justify-content:flex-end; }
 
-/* TWEAK287: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The step heading centred between "<< Prev" and "Next >>" on every device. */
 .poll-admin-card .wizard-panel-top{
   display:grid;
   grid-template-columns:1fr auto 1fr;
@@ -1583,17 +1517,12 @@
 .poll-admin-card .wizard-panel-top .wizard-prev{ justify-self:start; }
 .poll-admin-card .wizard-panel-top .wizard-next{ justify-self:end; }
 
-/* TWEAK326: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Off a phone, the card's text buttons (editing and not)
-   at 70% of their height: 40px to 28px, the Open/Close/Hide buttons 32px to 22.4px.
-   Not the Summary's in-line Copy poll link, nor Create new poll (outside the card). */
 @media not all and (max-width: 640px){
   .poll-admin-card :is(.m3-filled-btn, .m3-tonal-btn, .btn-header-primary, .btn-header-ghost):not(.wizard-summary-copy-link, .card-publish-btn){ height:calc(40px * 0.7); }
   .poll-admin-card :is(.admin-state-btn, .admin-rescreen-btn){ height:calc(32px * 0.7); }
   .poll-admin-card :is(.notes-editor-actions button, .notes-editor-mark, .invitees-invite-btn, .invitee-confirm button){ min-height:calc(40px * 0.7); }
 }
 
-/* TWEAK329: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Yes / No radios that replaced the switches: the
-   setting's name over the two radio rows, with the rule above it the switch row had. */
 .poll-admin-card .m3-yesno{
   display:flex;
   flex-direction:column;
@@ -1601,8 +1530,6 @@
   padding-top:8px;
   border-top:1px solid var(--md-sys-color-outline-variant);
 }
-/* TWEAK352: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A Yes / No row is as tall as its
-   text and padding, with the same space below its text as above (no 48px minimum leaving a gap under one line). */
 .poll-admin-card .m3-yesno .m3-radio-item{ min-height:0; }
 .poll-admin-card .m3-yesno-label{
   font-size:var(--md-sys-typescale-body-medium-size);
@@ -1612,21 +1539,15 @@
   color:var(--md-sys-color-on-surface);
 }
 
-/* TWEAK330: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The wizard's "<< Prev" and "Next >>"
-   are the control green with its on-control text, hovered or not; a blocked Next keeps the disabled look. */
 .poll-admin-card :is(.wizard-prev, .wizard-next):not(:disabled, [aria-disabled="true"]),
 .poll-admin-card :is(.wizard-prev, .wizard-next):not(:disabled, [aria-disabled="true"]):hover{
   background:var(--crowdpoll-color-control);
   color:var(--crowdpoll-color-on-control);
 }
 
-/* TWEAK334: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The help icon is a "?" in a filled
-   control-green disc, the mark in the on-control colour. */
 .poll-admin-card .wizard-info .wizard-info-disc{ fill:var(--crowdpoll-color-control); }
 .poll-admin-card .wizard-info .wizard-info-mark{ fill:var(--crowdpoll-color-on-control); }
 
-/* TWEAK337: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Choices help's example lists:
-   side by side (wrapping), each in a rounded outlined box. */
 .modal--info .modal-text .modal-info-examples{
   display:flex;
   flex-wrap:wrap;
@@ -1647,35 +1568,20 @@
   letter-spacing:var(--md-sys-typescale-label-medium-tracking);
 }
 
-/* TWEAK341: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The selected radio's row keeps the
-   highlight a click gives it (the focus state layer), on every step, so the shaded row always shows the choice. */
 .poll-admin-card .m3-radio-item:has(> .m3-radio:checked)::before{ opacity:var(--md-sys-state-focus-state-layer-opacity); }
 
-/* TWEAK342: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Every help dialog on the page's
-   paper (--paper: the page's own background, light and dark); its text is unchanged. */
 .modal.modal--info{ background:var(--paper); }
 
-/* TWEAK345: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A keyword chip's label centred
-   vertically: its line box is trimmed to the letters (capital top to baseline), so the chip's align-items:center
-   centres what is seen, not the labels font's extra room below the letters; line-height:1 where text-box is not supported. */
 .poll-admin-card .m3-chip-text{ line-height:1; text-box:trim-both cap alphabetic; }
 
-/* TWEAK29: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Start voting, End voting, Hide poll and Un-Hide/Show Poll drawn
-   like the Invite button: CrowdPoll tan-light, black text, no border; disabled at 38% like Invite. Every device and
-   both schemes (the tan and its black text are the same in both). Each keeps its own height. */
 .poll-admin-card .admin-state-btn,
 .poll-admin-card .admin-state-btn:hover:not(:disabled),
 .poll-admin-card .admin-state-btn:is(:disabled, [aria-disabled="true"]){ border:0; background:var(--crowdpoll-tan-light); color:#000000; }
 .poll-admin-card .admin-state-btn:is(:disabled, [aria-disabled="true"]){ opacity:0.38; cursor:default; }
 
-/* TWEAK41: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Choices editor's second Done row, under its help line: phones only. */
 .poll-admin-card .choices-done-row{ display:none; }
 
-/* TWEAK47: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Wider than a phone, the Link Preview Message
-   in the labels font, 8px above and below, with a line above it like the field's line below.
-   TWEAK48: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. At 14px+ (Body Small) on 16px lines, as set by hand on /admin and copied here. */
 @media not all and (max-width: 640px){
-  /* TWEAK50: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Custom Email Message exactly as the Link Preview Message. */
   .poll-admin-card :is(.m3-field--link-preview, .m3-field--email-message, .m3-field--poll-notes) :is(.wizard-notes-preview, .notes-editor-text){
     font-family:var(--crowdpoll-branding-labels-font);
     font-size:max(14px, var(--md-sys-typescale-body-small-size));
@@ -1686,7 +1592,4 @@
     padding-block:8px;
   }
 }
-/* TWEAK49: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The line above the Link Preview Message on every device, phones included.
-   TWEAK50: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Custom Email Message's too.
-   TWEAK52: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. And the Voting Notes': the three message fields alike on every device. */
 .poll-admin-card :is(.m3-field--link-preview, .m3-field--email-message, .m3-field--poll-notes) .wizard-notes-preview{ box-shadow:inset 0 1px 0 var(--md-sys-color-on-surface); }

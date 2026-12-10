@@ -28,7 +28,6 @@
     { name: "search", label: "Search", icon: '<svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#8093a7"/><g color="#e8edf2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(12 12) scale(0.6) translate(-12.5 -12.5)"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></g></svg>' }
   ];
 
-  // TWEAK151: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
   const CHEVRON = '<svg class="tab-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const LAYOUT = [
     "home",
@@ -48,7 +47,6 @@
 
   function tabLink(name) {
     const tab = TABS.find((entry) => entry.name === name);
-    // TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Home's word in its own span, as on the home page, so a small phone can show the icon alone.
     const label = tab.name === "home" ? '<span class="tab-label">' + tab.label + "</span>" : tab.label;
     return '<a class="tab" href="' + tabHref(tab.name) + '" data-tab="' + tab.name + '">' + tab.icon + label + "</a>";
   }
@@ -86,7 +84,6 @@
   function applyState() {
     bar.querySelectorAll(".tab").forEach((tab) => {
       const name = tab.dataset.tab;
-      // TWEAK71: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Home shows for a guest too, and opens the home page on Trending.
       if (name === "home") tab.href = signedIn ? tabHref("home") : tabHref("trending");
       if (name === "live") tab.hidden = !liveResultsOn;
       if (PERSONAL_TABS.indexOf(name) === -1 || name === "home") return;

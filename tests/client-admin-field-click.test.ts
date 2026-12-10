@@ -1,7 +1,3 @@
-/**
- * POLL-ADMIN-IMPROVEMENTS TWEAK06: a click anywhere in a rich-text field's preview opens its editor, and a click
- * anywhere in the "Poll starts on" / "Poll ends on" rows opens that row's date and time picker.
- */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { forgeSession, startTestContext, type TestContext } from "./helpers/setup.js";
 import { makePoll, polls, voteHistory } from "./helpers/poll-fixtures.js";
@@ -80,7 +76,6 @@ describe("a rich-text field's preview", () => {
     });
   }
 
-  // TWEAK210: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. No "... edit": Enter or Space on the box.
   it("opens the editor once from Enter on the box", async () => {
     const p = await step(2, { pollState: "INITIALIZED" });
     const field = fieldOf(p, "pollNotes-");

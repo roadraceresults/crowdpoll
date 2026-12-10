@@ -10,12 +10,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 const ADMIN = "admin-choices-field@example.com";
-// TWEAK329: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The switch's On and Off lines are now its Yes and No radios.
-// TWEAK333: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Results order (No) and Natural order (Yes).
-// TWEAK338: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The developer's wording on /admin (this suite's page).
-// TWEAK339: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The label without its colon, the description under it.
 const OFF = "Results order";
-const ON = "Order entered above"; // TWEAK30: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+const ON = "Order entered above";
 const OFF_SUPPORT = "choices are displayed to the user with most votes at the top";
 const ON_SUPPORT = "choices are displayed to the user in the order you entered them above";
 let ctx: TestContext;
@@ -90,11 +86,10 @@ async function stepThree(overrides: Partial<Poll>, voted = false): Promise<Brows
   return p;
 }
 
-// TWEAK329: the display order is a Yes / No radio pair; its "Yes" radio stands for the old switch being on.
 const orderSwitch = (p: BrowserPage) => {
   const group = wizardCard(p).querySelector<HTMLElement>(".m3-yesno--entered-order");
   if (!group) return null;
-  expect(group.querySelector(".m3-yesno-label")!.textContent).toBe("What order are the Choices displayed on the Poll Card?"); // TWEAK333, TWEAK340
+  expect(group.querySelector(".m3-yesno-label")!.textContent).toBe("What order are the Choices displayed on the Poll Card?");
   return group.querySelector<HTMLInputElement>('input[value="yes"]');
 };
 /** The line of the checked radio in the input's Yes / No group. */
@@ -106,14 +101,13 @@ describe("U8: the display-order switch", () => {
     const p = await stepThree({ pollState: "INITIALIZED" });
     const input = orderSwitch(p)!;
     expect(input).not.toBeNull();
-    expect(input.type).toBe("radio"); // TWEAK329
+    expect(input.type).toBe("radio");
     expect(input.checked).toBe(false);
     const row = input.closest(".m3-yesno")!;
-    expect(row.previousElementSibling!.classList.contains("m3-field--choices")).toBe(true); // TWEAK300: no Paste choices
+    expect(row.previousElementSibling!.classList.contains("m3-field--choices")).toBe(true);
     expect(checkedLine(input)).toBe(OFF);
-    // TWEAK333: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Results order is listed first.
     expect(Array.from(row.querySelectorAll(".m3-radio-label")).map((l) => l.textContent)).toEqual([OFF, ON]);
-    expect(Array.from(row.querySelectorAll(".m3-radio-support")).map((l) => l.textContent)).toEqual([OFF_SUPPORT, ON_SUPPORT]); // TWEAK339
+    expect(Array.from(row.querySelectorAll(".m3-radio-support")).map((l) => l.textContent)).toEqual([OFF_SUPPORT, ON_SUPPORT]);
   });
 
   it("is on for a poll set to its entered order, with the On line", async () => {
@@ -157,7 +151,6 @@ describe("U8: the display-order switch", () => {
 
 const labels = (count: number) => Array.from({ length: count }, (_, i) => ({ id: `c${i + 1}`, label: `Option ${i + 1}`, position: i }));
 const preview = (p: BrowserPage) => wizardCard(p).querySelector<HTMLElement>(".wizard-choices-preview");
-// TWEAK210: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The preview box itself opens the list.
 const editLink = (p: BrowserPage) => preview(p)!;
 const pressEnter = (p: BrowserPage, target: HTMLElement) =>
   target.dispatchEvent(new p.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
@@ -184,20 +177,18 @@ async function typeChoices(p: BrowserPage, text: string) {
 }
 
 describe("U13: the Choices field", () => {
-  // TWEAK299: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   it("opens as a one-line preview of every choice, the preview being the button, with no ... edit and no textarea, and the line-per-choice help under it", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", choices: labels(7) });
     expect(box(p)).toBeNull();
     expect(previewLines(p)).toEqual(labels(7).map((c) => c.label));
-    // TWEAK32: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The help line shows only once the editor is open.
     expect(choicesField(p).querySelector(".m3-field-support")!.textContent).toBe("");
     // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The preview is read before the list opens and takes its place.
     expect(preview(p)!.querySelector(".wizard-notes-edit")).toBeNull();
     expect(editLink(p).getAttribute("role")).toBe("button");
     expect(editLink(p).getAttribute("aria-label")).toBe("Edit choices");
     await openList(p);
-    expect(choicesField(p).querySelector(".m3-field-support")!.textContent).toBe("Enter each Choice on a new line."); // TWEAK16
-    expect(Array.from(wizardCard(p).querySelectorAll("button")).some((b) => b.textContent === "Paste choices")).toBe(false); // TWEAK300
+    expect(choicesField(p).querySelector(".m3-field-support")!.textContent).toBe("Enter each Choice on a new line.");
+    expect(Array.from(wizardCard(p).querySelectorAll("button")).some((b) => b.textContent === "Paste choices")).toBe(false);
     expect(wizardCard(p).textContent).not.toContain("Adds choices copied from another app");
     expect(choicesField(p).querySelector(".m3-field-counter")!.textContent).toMatch(/^7 \/ \d+ choices$/);
   });
@@ -218,7 +209,7 @@ describe("U13: the Choices field", () => {
       expect(box(p)!.value).toBe(labels(7).map((c) => c.label).join("\n"));
       expect(p.document.activeElement).toBe(box(p));
       expect(Array.from(wizardCard(p).querySelectorAll(".notes-editor-bar button")).map((b) => b.textContent)).toEqual(["Done"]);
-      expect(wizardCard(p).querySelector(".m3-field--choices .notes-editor-heading")).toBeNull(); // TWEAK308
+      expect(wizardCard(p).querySelector(".m3-field--choices .notes-editor-heading")).toBeNull();
       expect(wizardCard(p).querySelector(".m3-field--choices .notes-editor-bar")!.textContent).toBe("Done");
     });
   }
@@ -234,7 +225,6 @@ describe("U13: the Choices field", () => {
     expect(previewLines(p)).toEqual(["Option 1", "Option 2", "Option 3"]);
   });
 
-  // TWEAK41: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   it("puts a second Done row under the help line, which closes the list as the top Done does", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
     await openList(p);
@@ -270,7 +260,6 @@ describe("U13: the Choices field", () => {
     expect(choicesField(p).textContent).toContain("“Red” is already a choice.");
   });
 
-  // TWEAK299: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The list's bar has Done only.
   it("closes the unchanged list on Done without asking", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
     await openList(p);
@@ -337,7 +326,6 @@ describe("U13: the Choices field", () => {
 });
 
 describe("U9 and U10: Voters may add choices on step 3, and the summary", () => {
-  // TWEAK329: Yes / No radio pairs, named by their radios' name.
   const addSwitch = (p: BrowserPage) => wizardCard(p).querySelector<HTMLInputElement>('.m3-yesno--add-choices input[value="yes"]');
   const switchIds = (p: BrowserPage) =>
     Array.from(wizardCard(p).querySelectorAll<HTMLElement>(".wizard-step-body .m3-yesno")).map((g) => g.querySelector("input")!.name.replace(/-.*/, ""));
@@ -345,14 +333,14 @@ describe("U9 and U10: Voters may add choices on step 3, and the summary", () => 
   it("ends a private poll's step 3 with the order switch then the add-choices switch; step 5 has none", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", pollVisibility: "Private Poll" });
     expect(switchIds(p)).toEqual(["enteredOrder", "addChoices"]);
-    expect(checkedLine(addSwitch(p)!)).toBe("No"); // TWEAK343: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    expect(checkedLine(addSwitch(p)!)).toBe("No");
     expect(Array.from(addSwitch(p)!.closest(".m3-yesno")!.querySelectorAll(".m3-radio-support")).map((s) => s.textContent))
       .toEqual(["voters can add a choice until voting ends.", "only you set the choices."]);
     addSwitch(p)!.focus();
     addSwitch(p)!.click();
     await p.settle();
     expect(p.document.activeElement).toBe(addSwitch(p));
-    expect(checkedLine(addSwitch(p)!)).toBe("Yes"); // TWEAK343
+    expect(checkedLine(addSwitch(p)!)).toBe("Yes");
     while (stepHeading(p) !== "Step 5 · How to vote") {
       wizardCard(p).querySelector<HTMLButtonElement>(".wizard-next")!.click();
       await p.settle(50);
@@ -379,7 +367,7 @@ describe("U9 and U10: Voters may add choices on step 3, and the summary", () => 
     await p.settle(100);
     const card = p.document.querySelector<HTMLElement>("#pollList .poll-admin-card")!;
     const add = card.querySelector(".card-readonly .wizard-summary-add-choices")!;
-    expect(add.textContent).toBe("Voters may add choices."); // TWEAK298
+    expect(add.textContent).toBe("Voters may add choices.");
     expect(add.previousElementSibling!.classList.contains("wizard-summary-choices")).toBe(true);
     const order = card.querySelector(".card-readonly .wizard-summary-entered-order")!;
     expect(order.textContent).toBe("Choices are shown in the order entered.");
@@ -394,7 +382,7 @@ describe("U9 and U10: Voters may add choices on step 3, and the summary", () => 
     const p = await open();
     await p.settle(100);
     const card = p.document.querySelector<HTMLElement>("#pollList .poll-admin-card")!;
-    expect(card.querySelector(".wizard-summary-add-choices")).toBeNull(); // TWEAK298: nothing said when voters may not add choices
+    expect(card.querySelector(".wizard-summary-add-choices")).toBeNull();
     expect(card.querySelector(".wizard-summary-entered-order")).toBeNull();
   });
 });

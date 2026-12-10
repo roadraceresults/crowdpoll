@@ -29,6 +29,7 @@ devScripts/*
 !devScripts/deploy-app.ts
 !devScripts/fcaptcha-dev.ts
 !devScripts/generateVotingInstructions.ts
+!devScripts/remove-tracking-comments.ts
 !devScripts/VOTING-INSTRUCTIONS.md
 !devScripts/COLOR-CONTRAST.md
 !devScripts/CROWDPOLL-BRANDMARKS-INSTRUCTIONS.md

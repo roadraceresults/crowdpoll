@@ -96,7 +96,6 @@ async function mount(poll: Detail, layout: Layout, scripts: string[] = ["discard
   });
   const el = card.element;
   if (layout.heights) {
-    // TWEAK168: a button in the card's foot leaves the results area 24px less (its 32px and 4px, less the foot's 12px).
     const foot = el.querySelector(".card-front .card-foot")!;
     Object.defineProperty(el.querySelector(".results-scroll-wrap")!, "clientHeight", { configurable: true, get: () => layout.heights! - (foot.matches(".has-show-all, .has-add-own") ? 24 : 0) });
     Object.defineProperty(el.querySelector(".voting-scroll-wrap")!, "clientHeight", { configurable: true, get: () => layout.heights! });
@@ -198,7 +197,6 @@ describe("a poll too long to draw whole", () => {
         return;
       }
 
-      // TWEAK142: the phone's maximized view opens with every choice; Show fewer choices brings the ranking's few.
       expect(offLast).toEqual(["show-all-row", "Show fewer choices"]);
       off.lastRow()!.click();
       await off.settle();

@@ -1,10 +1,3 @@
-/**
- * Email delivery (research R3): nodemailer over Mailtrap SMTP in development and
- * Amazon SES in production (ENV_EMAIL_TRANSPORT), with a transport injection
- * point so tests can capture messages instead of sending them. Four message
- * types: login link, create-account invitation, email-change verification,
- * old-address change notice (FR-002/013a/013d), and a poll invitation.
- */
 import nodemailer, { type Transporter } from "nodemailer";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import type { AppConfig } from "../config.js";
@@ -55,7 +48,6 @@ export function initMailer(config: AppConfig): void {
   transporter = createTransportFor(config);
 }
 
-/** Test injection point (research R9): replace the transport entirely. */
 export function setTransport(t: Transporter): void {
   transporter = t;
 }
@@ -109,7 +101,6 @@ export async function sendEmailChangeVerification(to: string, url: string): Prom
   await send("email-change-verification", to, subject, text, html);
 }
 
-/** Informational only — must contain no action links (FR-013d). */
 export async function sendAccountDeleted(origin: string, to: string): Promise<void> {
   const { subject, text, html } = accountDeletedMessage(logoOrigin ?? origin);
   await send("account-deleted", to, subject, text, html);

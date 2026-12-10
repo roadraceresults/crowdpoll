@@ -1,8 +1,3 @@
-/**
- * US5 — ENV_SIGNIN_METHOD switch (FR-018–FR-020): oauth mode disables every
- * native email flow and stops exposing email addresses; native mode keeps
- * OAuth surfaces absent. Config-only — no code changes (SC-005).
- */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { AGREED, startTestContext, forgeSession, type TestContext } from "./helpers/setup.js";

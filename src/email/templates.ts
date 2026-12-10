@@ -6,13 +6,11 @@ export { escapeHtml };
 const PRIMARY = CROWDPOLL_GREEN_100_PERCENT;
 const RULE = CROWDPOLL_GREEN_20_PERCENT;
 const ON_PRIMARY = "#FFFFFF";
-// TWEAK191: the site header's paper in the light scheme (`--header-paper`).
 const HEADER_PAPER = "#FFFFFF";
 const PHONE_STYLE =
   "<style>@media only screen and (max-width:600px){.cp-page{padding:0 !important;}.cp-card{border-radius:0 !important;}.cp-pad{padding-left:0 !important;padding-right:0 !important;}}</style>";
 const TEXT = "#1A1C19";
 const MUTED = "#5C6058";
-// The code's own stack: characters of one width, so the four read as a block, in upper case (research R13, TWEAK02).
 const CODE_FONT = "'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace";
 const CODE_COPY_LINE = "Copy this code into the CrowdPoll.vote log in page.";
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
@@ -85,17 +83,12 @@ ${headingLine2}`, ...(code === undefined ? [] : [code.toUpperCase(), CODE_COPY_L
 
   const html =
     `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(heading)}</title>` +
-    // TWEAK193: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. On a phone the card takes the whole width
-    // (no page margin, square corners); mail apps that drop <style> keep the desktop layout. TWEAK195: and no padding at
-    // its sides, the mail app's own margin being enough.
     PHONE_STYLE +
     `</head>` +
     `<body style="margin:0;padding:0;background:#F4F5F0;">` +
     `<span style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(preheader)}</span>` +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F5F0;"><tr><td class="cp-page" align="center" style="padding:24px 12px;">` +
     `<table class="cp-card" role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:12px;overflow:hidden;">` +
-    // TWEAK191: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The site header's brand, its logo and
-    // CrowdPoll™.vote wordmark in their own colours, one picture on the header's white, over a band of the site's green.
     `<tr><td class="cp-pad" style="background:${HEADER_PAPER};padding:16px 24px;border-bottom:3px solid ${PRIMARY};">` +
     `<img src="${escapeHtml(origin)}/email-brand.png" width="234" height="40" alt="CrowdPoll.vote" style="display:block;border:0;">` +
     `</td></tr>` +

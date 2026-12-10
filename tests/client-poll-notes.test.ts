@@ -95,7 +95,6 @@ describe("notes on the poll card", () => {
     expect(box.compareDocumentPosition(choices) & p.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(box.hidden).toBe(false);
     expect(box.querySelector(".poll-notes-body")!.innerHTML).toBe("<strong>Bring</strong> a plate");
-    // TWEAK34: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. "(?) Read Me:" leads the notes, before their body, on the same line.
     const prefix = box.querySelector(".poll-notes-text > .poll-notes-prefix")!;
     expect(prefix.querySelector(".voting-instruction-icon")).not.toBeNull();
     expect(prefix.querySelector(".poll-notes-label")!.textContent).toBe("Read Me:");
@@ -128,7 +127,6 @@ describe("notes on the poll card", () => {
     expect(notes(viewport).hidden).toBe(true);
   });
 
-  // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Read more opens the Voting Notes panel, not the maximized view.
   it("shows Show more when there is more, or when the two lines overflow, and it opens the Voting Notes panel", async () => {
     const p = await openCardPage();
     const asked: string[] = [];
@@ -137,7 +135,6 @@ describe("notes on the poll card", () => {
     expect(more(viewport).hidden).toBe(true);
     card.applyPoll(detail({ notesPreviewHtml: "Long…", hasMoreNotes: true }));
     expect(more(viewport).hidden).toBe(false);
-    // The last line is cut by a quarter (TWEAK129) so read more sits beside it.
     expect(viewport.querySelector(".poll-notes-text")!.classList.contains("is-clipped")).toBe(true);
     more(viewport).click();
     expect(asked).toEqual([]);
@@ -169,7 +166,7 @@ describe("notes on the poll card", () => {
     const rule = (selector: string) => sheet.slice(sheet.indexOf(selector + "{")).split("}")[0]!;
     expect(rule(".card-face .poll-notes-text")).toContain("-webkit-line-clamp:2;");
     expect(rule(".card-face .poll-notes-text")).toContain("line-clamp:2;");
-    expect(rule(".card-face .poll-notes-body")).toContain("display:inline;"); // TWEAK34: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+    expect(rule(".card-face .poll-notes-body")).toContain("display:inline;");
     expect(rule(".card-face .poll-notes-frame")).toContain("display:flex;");
     expect(rule(".card-face .poll-notes-text.is-clipped::before")).toContain("float:right;");
     expect(rule(".card-face .poll-notes-text.is-clipped .poll-notes-cut")).toContain("width:max(25%, 92px);");
@@ -179,7 +176,6 @@ describe("notes on the poll card", () => {
     expect(rule(".card-face .poll-notes")).toContain("padding:5px 0 5px 14px;");
     // Equal space above and below the text, in the same height as before (4px + 6px).
     expect(rule(".card-face .voting-instruction")).toContain("padding:5px 0 5px 14px;");
-    // TWEAK127: read more at the box's right edge, its label 8px in, as the Voting Instruction's is.
     expect(rule(".card-face .poll-notes-more")).toMatch(/position:absolute;\s*(\/\*[^*]*\*\/\s*)?right:0;\s*bottom:2px;/);
     expect(rule(".card-face .poll-notes-more")).toContain("padding:0 8px;");
     expect(rule(".card-face .voting-instruction-more")).toMatch(/position:absolute;\s*(\/\*[^*]*\*\/\s*)?right:0;\s*bottom:2px;/);
@@ -192,10 +188,8 @@ describe("notes on the poll card", () => {
     expect(phone).not.toContain(".poll-notes-cut{ display:none; }");
     // The phone sheet needs no clamp of its own: the shared rule is already two lines.
     expect(phone).not.toContain(".card-face .poll-notes-text{");
-    // TWEAK83: on a phone, both boxes' read more / read less sit 4px above the box's bottom.
     expect(phone).toContain(".card-face .poll-notes-more{ right:0; bottom:4px; }");
     expect(phone.match(/\.card-face \.voting-instruction-more\{[^}]*\}/)![0]).toContain("bottom:4px;");
-    // TWEAK127: both phone read mores at the box's right edge, with 8px of hover pill each side.
     expect(phone.match(/\.card-face \.voting-instruction-more\{[^}]*\}/)![0]).toContain("padding:0 8px;");
     expect(phone.match(/\.card-face \.voting-instruction-more\{[^}]*\}/)![0]).toContain("right:0;");
     expect(phone.match(/\.card-face \.poll-notes-more\{[^}]*\}/)![0]).toContain("padding:0 8px;");
@@ -259,8 +253,6 @@ describe("the Voting Notes panel, on the grid and maximized (TWEAK22)", () => {
 
   const cardFetches = (p: BrowserPage, pid: string) => p.requests.filter((r) => r.url === `/api/polls/${pid}/card`).length;
 
-  // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The notes have no panel or tab of their own in the maximized view;
-  // read more opens the card's Voting Notes panel, which reads the whole notes from the card endpoint.
   const panelOf = (p: BrowserPage, title: string) => cardOf(p, title).querySelector<HTMLElement>(".poll-notes-float");
 
   it("opens the whole notes in the card's Voting Notes panel from read more, with one fetch, and does not maximize", async () => {
@@ -272,10 +264,8 @@ describe("the Voting Notes panel, on the grid and maximized (TWEAK22)", () => {
     const panel = panelOf(p, "Noted")!;
     expect(panel.hidden).toBe(false);
     expect(cardFetches(p, poll._id)).toBe(1);
-    // TWEAK33: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The prefix is the (?) icon and "Read Me:".
     expect(panel.querySelector(".poll-notes-float-label")!.textContent).toBe("Read Me:");
     expect(panel.querySelector(".poll-notes-float-label")!.previousElementSibling!.classList.contains("voting-instruction-icon")).toBe(true);
-    // TWEAK36: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The notes follow "Read Me: " on its line.
     expect(panel.querySelector(".poll-notes-float-label")!.nextSibling!.textContent).toBe(" ");
     const sheet = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8");
     const body = sheet.slice(sheet.indexOf(".poll-notes-float .poll-notes-float-body{")).split("}")[0]!;
@@ -287,7 +277,6 @@ describe("the Voting Notes panel, on the grid and maximized (TWEAK22)", () => {
     expect(panel.hidden).toBe(true);
   });
 
-  // TWEAK35: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   it("closes the Voting Notes panel on a press outside it, not on one inside it", async () => {
     await seed("Pressed", { notes: long });
     const p = await open();
@@ -302,7 +291,6 @@ describe("the Voting Notes panel, on the grid and maximized (TWEAK22)", () => {
     expect(panel.hidden).toBe(true);
   });
 
-  // TWEAK37: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   it("drops the click that closed the panel, so what lies under it acts only on the next press", async () => {
     await seed("Dropped", { notes: long });
     const p = await open();

@@ -17,8 +17,6 @@
     return node;
   }
 
-  // TWEAK166: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. `icon` is a constant SVG string drawn
-  // before the headline; `subtitle` is plain text shown under it.
   function ask({ headline, icon, subtitle, text, actions, escapeValue, backdropValue }) {
     if (pendingAnswer) return pendingAnswer;
     pendingAnswer = new Promise((resolve) => {

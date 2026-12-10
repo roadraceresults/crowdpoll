@@ -334,7 +334,6 @@ export async function resendInvitation(
   return outcome;
 }
 
-/** Accepted = shown the poll, written once (R3). */
 export async function markAccepted(db: Db, pid: string | string[], email: string, now: Date = new Date()): Promise<void> {
   const pids = Array.isArray(pid) ? pid : [pid];
   if (pids.length === 0) return;
@@ -347,7 +346,6 @@ export async function markAccepted(db: Db, pid: string | string[], email: string
     .execute();
 }
 
-/** Every invitation whose email key matches the account takes the account's address (research R2). */
 export async function adoptInvitations({ db, cache }: { db: Db; cache?: Cache }, accountEmail: string): Promise<number> {
   const account = accountEmail.trim().toLowerCase();
   const matches = await db

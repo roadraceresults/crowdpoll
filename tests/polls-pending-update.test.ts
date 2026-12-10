@@ -1,8 +1,3 @@
-/**
- * EDITING-POLL-AVAILABLE US2 — the choice merge on an ever-voted poll and the
- * approved deletion's apply: votes rewritten, tally rebuilt, counters reconciled,
- * the emptied voter free to vote again.
- */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import request from "supertest";
 import { startTestContext, forgeSession, type TestContext } from "./helpers/setup.js";

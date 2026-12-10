@@ -1,6 +1,3 @@
-/* Material 3 layer for the verification code entry on the login pages (LOGIN-VERIFICATION-CODE, contracts/ui.md C19).
-   Four outlined boxes in a row (TWEAK02), with the one real input laid over them, transparent: the boxes show its characters.
-   https://m3.material.io/components/text-fields/specs */
 
 .code-entry{
   display:flex;
@@ -79,7 +76,6 @@
   color:var(--md-sys-color-on-surface-variant);
 }
 
-/* TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The help text wraps within the four boxes. */
 .code-entry .code-entry-help{ margin:0; max-width:calc(4 * 44px + 3 * 8px); }
 
 .code-entry .code-entry-error{
@@ -93,5 +89,5 @@
   .code-entry .code-entry-boxes{ gap:6px; }
   .code-entry .code-entry-box{ width:40px; height:48px; }
   .card-shell-body .code-entry .code-entry-field input.code-entry-input{ width:calc(4 * 40px + 3 * 6px); }
-  .code-entry .code-entry-help{ max-width:calc(4 * 40px + 3 * 6px); } /* TWEAK05 */
+  .code-entry .code-entry-help{ max-width:calc(4 * 40px + 3 * 6px); }
 }

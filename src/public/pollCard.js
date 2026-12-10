@@ -1,21 +1,3 @@
-/*
-  POLL CARD — multi-instance component script.
-  Adapted from designDocs/pollUserInterface/poll-card.js (research.md
-  R7): all layout, sizing, color, and flip mechanics are kept
-  verbatim from the reference component; only its demo data layer
-  (seeded random sample polls, DOMContentLoaded auto-init of static
-  markup) is replaced with live data — cards are mounted
-  programmatically via window.PollCard.mount (see tabs.js), are fed
-  their data by the tab that owns them through applyPoll, and submit
-  via POST /api/polls/:pid/vote. A card never fetches on its own.
-
-  SHARED POLL DATA
-  Both faces of a card render from the same sorted dataset — Results-
-  mode bars and Vote-mode bars must show choices in the same order
-  (highest percentage first), so each card keeps one canonical, cached
-  dataset (in its initPollCard closure) rather than each face
-  generating its own.
-*/
 
 // Each name is the nearest CSS named colour: https://developer.mozilla.org/en-US/docs/Web/CSS/named-color
 // The order is chosen so neighbouring bars do not clash. The creator's palette (src/polls/barPalette.ts) is this
@@ -68,10 +50,6 @@ const SEMANTIC_AFFIRMATIVE_COLOR_DARK = '#00872C';
 const SEMANTIC_NEGATIVE_COLOR_DARK = '#EC0606';
 
 
-// The text on a bar's fill, chosen by eye on a monitor and a phone: a stored color listed here takes its
-// text color when that still reaches 4.5:1 on the fill as drawn; any other takes white or black, whichever
-// contrasts more. One list per scheme (TWEAK135): No #EC0606 is the same hex in both, white in Light, black in
-// Dark. Rules: devScripts/COLOR-CONTRAST.md
 const TEXT_ON_FILL_OVERRIDES = new Map(Object.entries({
   '#006120': '#FFFFFF',
   '#EC0606': '#FFFFFF',
@@ -176,51 +154,10 @@ function expandPalette(base, count){
 
 const RESULTS_COLOR_PALETTE = expandPalette(RESULTS_PALETTE_ENTRIES.map(e => e.hex), DEFAULT_PALETTE_SIZE);
 
-/*
-  SEMANTIC CHOICE COLORS (009-POLL-CHOICE-COLORS)
-  Choices that read as "yes" or "no" get a fixed color instead of a
-  palette entry, so a viewer can read the shape of an agree/disagree
-  poll without reading the labels. A neutral middle answer ("Neither
-  agree nor disagree", "No opinion") is tested first and gets no
-  semantic color, so it takes a palette entry like any other label.
-  Affirmative is tested next, so a label matching both the affirmative
-  and negative lists ("Yes and no") comes out affirmative.
-
-  Two kinds of match:
-    - word rules  -- the word appears as a WHOLE word anywhere in the
-      label. The boundary is letters-only: only a letter on either side
-      counts as "still part of the word", so a space, hyphen, digit, or
-      underscore all delimit it. Plain \b can't express this (\b treats
-      digits and underscore as word characters), so the boundary is
-      built from lookaround instead of \b -- that is what keeps
-      "correct" inside "Incorrect" from matching, while still letting
-      "Agree2"/"yes_please" match (FR-004, amended 009 mid-flight: the
-      original decision treated digits/underscore as word characters
-      like \b does, which kept those two out; the boundary was
-      widened to letters-only after testing showed the narrower one
-      unintuitive).
-    - exact rules -- the whole trimmed label is that token. These are
-      short enough ("y", "n") that word-matching them would fire on any
-      label containing a stray "N", so they must stay whole-label only.
-
-  The words of a neutral phrase ("no opinion") are separated by one or
-  more spaces, and "don't" takes a straight or curly apostrophe.
-
-  These regexes MUST NOT carry the `g` flag: a global regex retains
-  lastIndex between .test() calls, so a module-scope one would return
-  alternating true/false for identical labels and produce colors that
-  depend on how many bars were checked before them.
-*/
 
 let maximizeHintDismissed = false;
-// TWEAK86: the close function of the one floating Voting Instructions panel open on the page, if any.
 let openFloatClose = null;
 
-// TWEAK35: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A press anywhere outside the open floating panel (Voting Instructions,
-// Voting Notes, Add your own choice) closes it, as its X does. Seen in the capture phase, before any handler
-// stops it; a press inside a panel (its text, X or drag) is left to the panel.
-// TWEAK37: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. That press only closes the panel: it goes no further, and the click
-// it ends in is dropped, so what lies under it (a bar, a link, a button) acts only on the next press.
 let dropNextClick = false;
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', (event) => {
   dropNextClick = false;
@@ -366,7 +303,6 @@ function computeMaxBarsAtFloor(availableHeight){
   return Math.floor((availableHeight + RESULTS_GAP_MIN) / (RESULTS_MIN_BAR_HEIGHT + RESULTS_GAP_MIN));
 }
 
-// TWEAK112: above phones, a foot row in a bar list (on a maximized card, TWEAK126) is a 32px button 4px from the bars.
 const MORE_ROW_HEIGHT = 32;
 const MORE_ROW_GAP = 4;
 
@@ -376,7 +312,6 @@ function measuredBarLayout(count, wrap, reserve){
 }
 
 const PHONE_LAYOUT_QUERY = '(max-width: 640px)';
-// TWEAK153: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 const BAR_HEIGHT_TOKEN = '--crowdpoll-bar-height';
 const BAR_SPACING_TOKEN = '--crowdpoll-bar-spacing';
 const BAR_HEIGHT_FALLBACK = 28;
@@ -397,8 +332,6 @@ const CARD_TOP_GAP = 16;
 const MAXIMIZED_LIMITS = { lead: 10, allUpTo: 12, abovePct: 2, allAbovePct: 0 };
 // A maximized card lists every choice of a poll this small, with no Show all row.
 const SMALL_POLL_CHOICES = 5;
-// TWEAK142: a maximized phone card opens with every bar, as if Show all had been pressed, however it was opened;
-// Show fewer choices and Show all work as before. false brings back the ten (or the voted choices from More choices).
 const MAXIMIZED_OPENS_ALL_CHOICES = true;
 
 function isPhoneLayout(){
@@ -464,8 +397,6 @@ function fittingChoices(sorted, ownIds, places){
   return { shown, hiddenCount: hidden.length, hiddenShare: hidden.reduce((sum, choice) => sum + choice.pct, 0) };
 }
 
-// TWEAK162: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Sizes only the maximized ballot above
-// phones; every results bar takes the bar tokens (TWEAK153).
 function maximizedBarLayout(count, bounds){
   const { minChoices, maxChoices } = bounds;
   if (maxChoices <= minChoices){
@@ -702,17 +633,7 @@ function darkBarColorsFor(stored){
 const BAR_COLORS = new Map();
 const BAR_COLORS_DARK = new Map();
 
-// TWEAK26: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A TRIAL: true draws Light's bars exactly as Dark's (fill, track,
-// text on each and the selected row's fill, from the Dark palette), on the Light card. Every bar's own text keeps its
-// contrast (7:1 on the track, 12.8:1 or more on the fill), but a light fill stands only 1.2-1.6:1 from the white card,
-// below the Light rules of devScripts/COLOR-CONTRAST.md, so the Light bar tests fail while it is true.
-// false restores the Light rules. The line graph and the creator's colour picker are not affected.
 const LIGHT_BARS_AS_DARK = false;
-// TWEAK27, TWEAK28: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Kept (no longer a trial): Dark draws every bar exactly as
-// Light does (the Light palette and the Light rules: fill, pale track, deep text on the track, white or black on the
-// fill, the selected row's fill), on the Dark card. The text in a bar keeps 7:1 on the track and 4.5:1 on the fill, and
-// the pale track stands about 3:1 from the card; the fill is not held to 3:1 from the Dark card (devScripts/COLOR-CONTRAST.md).
-// The line graph still draws Dark lines from the Dark palette. false brings back Dark's own bars.
 const DARK_BARS_AS_LIGHT = true;
 
 function barColorsOf(hex){
@@ -790,8 +711,6 @@ function renderPollResults(wrap, list, allData, layoutFor, paletteOffset, palett
   const data = view ? view.shown : allData;
   const lastRow = view ? view.lastRow : null;
   const count = data.length;
-  // TWEAK116: the foot row holds Add your own choice at its left and More choices at its right, either or both;
-  // TWEAK126: on a maximized card Add your own choice has a row of its own above the first bar instead.
   const topRow = Boolean(addOwn) && Boolean(addOwnTop);
   const footRow = Boolean(lastRow || (addOwn && !topRow));
   const drawnRows = count + (footRow ? 1 : 0) + (topRow ? 1 : 0);
@@ -919,7 +838,6 @@ function renderPollResults(wrap, list, allData, layoutFor, paletteOffset, palett
     const row = document.createElement('li');
     row.className = 'result-row' + (compact ? ' is-compact' : '') + (phone ? ' is-phone' : '');
     row.style.height = barHeight + 'px';
-    // TWEAK138: the bar's text size, scaled in CSS by --crowdpoll-bar-label-size-scale / --crowdpoll-bar-pct-size-scale.
     if (!phone) row.style.setProperty('--bar-font-size', fontSize + 'px');
     row.title = item.label + ' — ' + item.pct + '%';
     row.dataset.choiceId = item.id;
@@ -954,7 +872,6 @@ function renderPollResults(wrap, list, allData, layoutFor, paletteOffset, palett
       item.appendChild(button);
     }
     if (!phone){
-      // TWEAK112: as tall as its button, 4px under the last bar whatever the gap between bars.
       item.style.height = MORE_ROW_HEIGHT + 'px';
       item.style.marginTop = (MORE_ROW_GAP - gap) + 'px';
     }
@@ -978,8 +895,6 @@ function renderPollResults(wrap, list, allData, layoutFor, paletteOffset, palett
   });
 }
 
-/* TWEAK126: on a maximized card, Add your own choice sits in a row of its own above the first bar, at its right; above
-   phones the row is as tall as its button and 4px above the first bar, whatever the gap between bars. */
 function addOwnTopRow(addOwn, compact, phone, gap){
   const item = document.createElement('li');
   item.className = 'more-item is-top-row' + (compact ? ' is-compact' : '');
@@ -991,8 +906,6 @@ function addOwnTopRow(addOwn, compact, phone, gap){
   return item;
 }
 
-/* Every child of a bar list. The Add your own choice button outlives the redraws (TWEAK116): it is moved into the new
-   foot row, keeping its focus. */
 function barRowsOf(list){
   return Array.from(list.children);
 }
@@ -1032,14 +945,6 @@ function scaleRadioSize(barHeight){
 const BALLOT_WIDTH_LABELS = { single: 'Cast this vote', multiple: 'Cast these votes', removal: 'Remove these votes' };
 const LABEL_FONT_FLOOR = 9;
 
-// TWEAK109: writes a foot part as one span per item; the stylesheet draws the bullet between items, as between parts.
-// TWEAK178: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. An item may be { text, icon }: the icon
-// (a symbol id of the page's sprite, e.g. the Follow button's eye) goes before its text, hidden from screen readers.
-// TWEAK179: with `href` too, the item is a link, its text underlined (`.card-foot-link-text`).
-// TWEAK180: with `iconIsBullet`, its icon stands in for the bullet before it (`.has-icon-bullet`); the part says so
-// when that item is its first (`.starts-with-icon-bullet`), since a maximized card draws a part's bullet on the part.
-// TWEAK188: with `action: 'share'`, the item is a button that looks like the links (`.card-foot-share`); the card
-// opens Share for it, as the header's Share button does.
 function setFootItems(el, items){
   const first = items[0];
   el.classList.toggle('starts-with-icon-bullet', typeof first === 'object' && first !== null && first.iconIsBullet === true);
@@ -1068,7 +973,6 @@ function setFootItems(el, items){
     }
     const at = link && typeof item.linkWord === 'string' ? text.indexOf(item.linkWord) : -1;
     if (at !== -1){
-      // TWEAK189: only the link word is underlined; the words around it are plain.
       const words = document.createElement('span');
       words.className = 'card-foot-link-text';
       words.textContent = item.linkWord;
@@ -1089,8 +993,6 @@ function setFootItems(el, items){
   }));
 }
 
-// TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Poll Administration opened on a poll,
-// editing it; offered on the cards of the viewer's own polls when the account may use Poll Administration.
 function editPollHref(pid){
   return '/admin?' + new URLSearchParams({ PID: pid, edit: '1' }).toString();
 }
@@ -1136,7 +1038,6 @@ function votingDate(iso){
 function votingDatesLine(poll){
   const start = poll.startAt ? votingDate(poll.startAt) : '';
   const end = poll.endAt ? votingDate(poll.endAt) : '';
-  // TWEAK253, TWEAK274: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Start and end, not open and close.
   if (poll.pollState === 'CLOSED') return 'Voting has ended.';
   if (poll.pollState === 'WAITING TO OPEN'){
     // Without a start date there is no start to name ("Voting starts ." otherwise).
@@ -1198,9 +1099,6 @@ function instructionCloseButton(className){
   return close;
 }
 
-// A sentence's text as text nodes, with its bold words in strong elements; never innerHTML.
-// TWEAK237: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The unpublished line's "Click here" (or "Tap here") in
-// an underlined span, to read as a link.
 const UNPUBLISHED_LINK_WORDS = /((?:Click|Tap) here)(?= to finish setting up your poll)/;
 function instructionTextNodes(text){
   return instructionTextRuns(text).flatMap((run) => {
@@ -1229,10 +1127,6 @@ function votingInstructionRuns(poll, viewer, face, place){
       typeof part === 'string' ? instructionTextRuns(part) : [{ text: part.label, choice: true }]));
 }
 
-// TWEAK236: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. An Initialized poll's creator reads first that it is
-// not published, and that the line leads to its configuration (the pencil's page).
-// TWEAK237: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Reworded; its "Click here" is underlined.
-// TWEAK253: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 const UNPUBLISHED_LINE = /^(?:Your Poll can not receive votes|It needs to "Go Live"|(?:Click|Tap) here to finish setting up your poll)/;
 function unpublishedSentence(viewer){
   return 'Your Poll can not receive votes. It needs to "Go Live". ' + (viewer && viewer.touchOnly ? 'Tap' : 'Click') +
@@ -1294,7 +1188,6 @@ function votingHowLine(poll, viewer, face, place){
     const tail = multiple ? ' You may select more than one Choice. ' + change : '';
     if (!voted) return select + '.' + cast + tail;
     const remove = poll.voteMutability === 'Dynamic-Vote Poll' ? ' Or ' + verb + ' "Remove this vote" if you are removing your selection.' : '';
-    // TWEAK85: a single-choice vote is replaced by another choice; a multiple-choice vote may keep its own.
     const pick = multiple ? ' one or more of the ' + n + ' Choices' : ' one of the other Choices';
     return ['You voted'].concat(votedForParts(poll, ': '), '. To change your vote, ' + verb + pick + ', followed by "Cast this vote".' + remove + tail);
   }
@@ -1398,7 +1291,6 @@ function createAddOwnButton(){
   return button;
 }
 
-// TWEAK116: the add-your-own panel, floating over the card as the Voting Instructions panel does.
 function createAddOwnPanel(maxLength){
   const n = ++addOwnRowsBuilt;
   const panel = document.createElement('div');
@@ -1445,7 +1337,6 @@ function createAddOwnPanel(maxLength){
   save.textContent = 'Save';
   save.disabled = true;
   actions.append(cancel, save);
-  // The intro sits under the field (the developer's order), close under its line (TWEAK123).
   panel.append(field, intro, actions);
   return { panel, input, counter, support, cancel, save };
 }
@@ -1464,8 +1355,6 @@ function renderVotingOptions(wrap, list, data, layoutFor, addOwn, colorOf, addOw
   const compact = barHeight < RESULTS_COMPACT_THRESHOLD;
 
   const phone = Boolean(layout.phone);
-  // TWEAK116: Add your own choice sits alone at the left of the ballot's foot row; the rows go in before it.
-  // TWEAK126: on a maximized card it sits above the first row instead, at the right, and the rows follow it.
   let anchor = null;
   if (addOwn && addOwnTop){
     list.appendChild(addOwnTopRow(addOwn, compact, phone, gap));
@@ -1611,9 +1500,6 @@ function initPollCard(viewport, opts){
   const instructionFront = viewport.querySelector('.card-front .voting-instruction');
   const instructionBack = viewport.querySelector('.card-back .voting-instruction');
 
-  // TWEAK87: on a maximized card the foot is one run of text, its parts (count, not yet voted, You voted, vote notice,
-  // why listed) separated by bullets; on the grid it is two columns (TWEAK168).
-  // Every shown, non-empty part after the first carries .is-foot-follower, whose ::before draws the bullet.
   const footParts = Array.from(viewport.querySelectorAll('.card-front .card-foot :is(.poll-totals, .poll-not-yet-voted, .poll-voted, .poll-vote-notice, .poll-listed-because)'));
   function markFootFollowers(){
     let first = true;
@@ -1635,9 +1521,6 @@ function initPollCard(viewport, opts){
   // percentage descending, selections carried on the items).
   let poll = null;
   let data = null;
-  /* 012 FR-045: the voter's in-progress selection, held independently of the flip
-     state so it survives a flip the system forced (W1/W3) and is restored when the
-     poll reopens (W5). null means "nothing pending — use the recorded vote". */
   let pendingSelection = null;
   let layoutFor = measuredBarLayout;
   const palette = expandPalette(RESULTS_PALETTE_ENTRIES.map(e => e.hex), opts.choiceBounds && opts.choiceBounds.maxChoices);
@@ -1650,7 +1533,6 @@ function initPollCard(viewport, opts){
   // Set while a ballot that a grid bar opened maximized is shown: casting it returns to the grid.
   let castReturnsToGrid = false;
 
-  // TWEAK153: the results bars take the bar tokens at every width; the ballot keeps layoutFor.
   function resultsLayoutFor(){
     const votable = mayOpenBallot();
     return isPhoneLayout() ? phoneBarLayout(votable) : tokenBarLayout(votable);
@@ -1664,7 +1546,6 @@ function initPollCard(viewport, opts){
     return essentialChoices(data, (poll && poll.myChoiceIds) || [], isMaximized ? MAXIMIZED_LIMITS : COMPACT_LIMITS);
   }
 
-  // `reserve`: the height kept for the foot row (TWEAK116).
   function capacity(wrap, reserve){
     return wrap.clientHeight === 0 ? Infinity : computeMaxBarsAtFloor(wrap.clientHeight - (reserve || 0));
   }
@@ -1686,8 +1567,6 @@ function initPollCard(viewport, opts){
     return data.filter((choice) => choice.pct >= 1 || ownIds.indexOf(choice.id) !== -1);
   }
 
-  // TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The bars take the height the foot
-  // leaves them; Show all goes into the foot before they are counted again, since the foot may grow with it.
   function fitting(){
     const all = { shown: data, hiddenCount: 0, hiddenShare: 0 };
     const refocus = Boolean(footShowAll) && document.activeElement === footShowAll;
@@ -1708,7 +1587,6 @@ function initPollCard(viewport, opts){
     const { shown, hiddenCount, hiddenShare } = isMaximized || isPhoneLayout() ? essential() : fitting();
     const share = poll.choiceMode === 'Single-Choice Poll' ? ' · ' + hiddenShare + '%' : '';
     if (!isMaximized){
-      // TWEAK163: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
       return { shown, lastRow: hiddenCount === 0 ? null : showAllRow() };
     }
     // Maximized outside the phone layout, the front lists every choice, as the voting face does.
@@ -1735,8 +1613,6 @@ function initPollCard(viewport, opts){
     return choices.slice().sort((a, b) => a.position - b.position);
   }
 
-  // TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. On the grid both foot buttons are in
-  // the card's foot, so the bar list ends at its last bar; a maximized card keeps them in its bar list.
   function resultsView(){
     setFootAddOwn(!isMaximized && showsAddOwnRow() && !footInitialized());
     if (isMaximized) setFootShowAll(null);
@@ -1746,9 +1622,6 @@ function initPollCard(viewport, opts){
     return { shown: inDisplayOrder(view.shown), lastRow: null };
   }
 
-  // ---- The grid's foot buttons (TWEAK168) ----
-  // Add your own choice heads the foot's left column, Show all its right one; each is moved only when it is not
-  // already in place, so it keeps its focus.
   const footStart = footFront?.querySelector('.card-foot-start');
   const footEnd = footFront?.querySelector('.card-foot-end');
   let footShowAll = null;
@@ -1789,7 +1662,6 @@ function initPollCard(viewport, opts){
     footFront.classList.toggle('has-show-all', Boolean(footEnd) && Boolean(footShowAll) && footShowAll.parentNode === footEnd);
     const initialized = footInitialized();
     footFront.classList.toggle('is-initialized', initialized);
-    // TWEAK236: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Voting Instructions say it instead.
     if (initializedMessageFront){
       initializedMessageFront.hidden = true;
       initializedMessageFront.textContent = '';
@@ -1840,8 +1712,6 @@ function initPollCard(viewport, opts){
   const topRow = viewport.querySelector('.actions--top');
   const topSubmitBtn = viewport.querySelector('.top-submit-btn');
 
-  // TWEAK72: whether the bottom Cast row is in the window once the card's top sits under the fixed chrome, as
-  // opening the ballot places it, leaving out the top row's own height. Independent of the current scroll.
   function bottomRowFitsWindow(){
     const bottomRow = submitBtn.closest('.actions');
     if (!bottomRow) return true;
@@ -1878,7 +1748,6 @@ function initPollCard(viewport, opts){
     syncLeavePrompt();
   }
 
-  /** 012 FR-058: a refused vote must say why, on the face the voter is looking at. */
   function showVoteError(message){
     if (!voteErrorBack) return;
     voteErrorBack.textContent = message;
@@ -1906,9 +1775,6 @@ function initPollCard(viewport, opts){
     decideNotesMore();
   }
 
-  // While read more shows, the notes' last line is cut to three quarters of its width (TWEAK129) (is-clipped: the .poll-notes-cut float),
-  // and read more sits in the other half; notes longer than the lines shown end in an ellipsis there. Whether
-  // they are longer is measured without that cut.
   function decideNotesMore(){
     if (!notesBox || notesBox.hidden) return;
     notesText.classList.remove('is-clipped');
@@ -1943,26 +1809,12 @@ function initPollCard(viewport, opts){
       poll.voteMutability === 'Dynamic-Vote Poll' ? BALLOT_WIDTH_LABELS.removal : ''
     ];
     if (submitBtn) submitBtn.querySelectorAll('.btn-vote-sizer').forEach((el, i) => { el.textContent = widths[i] || ''; });
-    // FR-022: totals alongside the results (app addition; see site.css).
-    // 008 FR-004/FR-005: written to both faces' copies from one composition
-    // in one call, so they can never show different values.
-    // FIX022/TWEAK02/TWEAK03: the count is of participants who voted. Only a
-    // multiple-choice poll says "voters", where the votes cast can differ; on a
-    // single-choice poll the two counts are the same, so it reads "votes".
     const noun = poll.choiceMode === 'Multiple-Choice Poll' ? ' voter' : ' vote';
     // On the personal tabs, why this poll is listed. Your Polls says nothing: every poll in it was created by the
     // viewer.
     const reasons = opts.tab === 'your-polls' || !Array.isArray(poll.listedBecause) ? [] : poll.listedBecause;
-    // TWEAK109: every item of the foot is its own span, so the same large bullet stands between all of them.
-    // TWEAK168: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Your poll follows the count;
-    // not yet voted has a line of its own under it.
     const totals = [poll.totalVoted + noun + (poll.totalVoted === 1 ? '' : 's')];
-    // TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Your poll is a link to edit it, after
-    // the pencil, when the account may use Poll Administration.
-    // TWEAK183: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Your Polls, which says no other
-    // reason, still says Your poll (and so offers its link), on the grid and maximized.
     if (reasons.indexOf('created') !== -1 || opts.tab === 'your-polls'){
-      // TWEAK190: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The pencil is its bullet.
       totals.push(mayEditThisPoll() ? { text: 'Your poll', icon: 'edit-poll-pencil', href: editPollHref(opts.pid), iconIsBullet: true } : 'Your poll');
     }
     viewport.querySelectorAll('.poll-totals').forEach((el) => { setFootItems(el, totals); });
@@ -1971,20 +1823,14 @@ function initPollCard(viewport, opts){
       setFootItems(el, notYet);
       el.hidden = notYet.length === 0;
     });
-    // TWEAK109: a private poll no longer says "Private" here.
     const votedEl = viewport.querySelector('.poll-voted');
     if (votedEl){
-      // TWEAK182: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The Vote tab's ballot is its bullet.
       setFootItems(votedEl, reasons.indexOf('voted') !== -1 ? [{ text: 'You voted', icon: 'foot-ballot', iconIsBullet: true }] : []);
       showVotedLine();
     }
     const because = viewport.querySelector('.poll-listed-because');
     if (because){
-      // TWEAK178: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. New wording, the Follow button's eye
-      // before Following this poll, and no Trending (a trending poll's foot has no reason).
       const words = {
-        // TWEAK181/TWEAK182: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. An envelope with Share's
-        // mark, and Share's own icon, are their bullets.
         invited: { text: 'You have been invited', icon: 'foot-invited', iconIsBullet: true },
         // TWEAK189: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. "Link" capitalized; only it is
         // underlined when the item opens Share (`linkWord`).
@@ -1994,8 +1840,6 @@ function initPollCard(viewport, opts){
         // TWEAK202: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
         bookmarked: { text: 'Following this poll', icon: 'watching-eye-on', iconIsBullet: true }
       };
-      // TWEAK188: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. You were sent the link opens Share,
-      // when the header offers it.
       if (SHAREABLE_STATES.indexOf(poll.pollState) !== -1) words.linked = Object.assign({}, words.linked, { action: 'share' });
       const parts = reasons.map((r) => words[r]).filter(Boolean);
       setFootItems(because, parts);
@@ -2003,23 +1847,10 @@ function initPollCard(viewport, opts){
     }
   }
 
-  // 007-closed-state FR-003: date-only, no time -- compact for the space
-  // this message occupies (research.md R4).
   function formatClosedDate(isoString){
     return new Date(isoString).toLocaleDateString();
   }
 
-  // 007-closed-state: swaps the Live Results link/Vote button (front) and
-  // the choice bars/Submit vote button (back) for a closed message once a
-  // poll closes (FR-001/002/004/005/006, contracts/ui-contracts.md).
-  // .back-btn is never touched here, so it stays usable (FR-007).
-  /*
-    012 US6 (FR-042/FR-042a/FR-043): while a poll is being edited the card shows its
-    FRONT face carrying one message, in place of both the Vote and Live Results
-    controls. It takes precedence over the closed-poll message: a closed poll can
-    still be opened for editing, and "try again shortly" is the actionable truth in
-    that moment — the closed message returns when editing ends.
-  */
   var EDITING_MESSAGE =
     'This poll is momentarily unavailable for voting. Please try again shortly.';
 
@@ -2027,12 +1858,6 @@ function initPollCard(viewport, opts){
     return !!poll && poll.pollState === 'EDITING';
   }
 
-  /*
-    012 FR-057: this viewer may not vote in this poll — banned, not invited, or the
-    poll is full. The server has always refused these (004 FR-028); what it never did
-    was tell the card, so the card offered a Vote button, then a Submit button, then
-    swallowed the refusal. Say it once, up front, on the front face.
-  */
   function viewerBlockedReason(){
     if (viewerMayNotVote()) return 'You do not have permission to vote.';
     return poll && poll.canVote === false ? (poll.voteBlockedReason || '') : '';
@@ -2079,14 +1904,14 @@ function initPollCard(viewport, opts){
     if (liveLink && !removeMode) liveLink.hidden = closed;
     if (closedMessageFront){
       closedMessageFront.hidden = !closed;
-      closedMessageFront.textContent = closed ? 'Voting ended ' + dateText : '';   // TWEAK274
+      closedMessageFront.textContent = closed ? 'Voting ended ' + dateText : '';
     }
 
     if (votingWrap) votingWrap.hidden = closed;
     if (submitBtn) submitBtn.hidden = closed;
     if (closedMessageBack){
       closedMessageBack.hidden = !closed;
-      closedMessageBack.textContent = closed ? 'Voting ended ' + dateText : '';   // TWEAK274
+      closedMessageBack.textContent = closed ? 'Voting ended ' + dateText : '';
     }
     // A viewer who may not vote is told so whatever the poll's state; the editing
     // message still outranks everything, so it is applied last.
@@ -2100,7 +1925,6 @@ function initPollCard(viewport, opts){
     vote, no Live Results and no Watch, on any tab.
   */
   var STATE_TITLES = {
-    // TWEAK253: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     'INITIALIZED': 'Waiting to "Go Live"',
     'EDITING': 'Setting up',
     'AWAITING APPROVAL': 'Being approved',
@@ -2113,7 +1937,6 @@ function initPollCard(viewport, opts){
     const state = poll ? poll.pollState : '';
     const title = STATE_TITLES[state];
     if (stateMessageFront){
-      // TWEAK168: Initialized is said in the foot instead (syncFoot).
       const shown = Boolean(title) && opts.tab === 'your-polls' && state !== 'INITIALIZED';
       const reason = shown && state === 'REJECTED' && poll.rejectionReason ? ' — ' + poll.rejectionReason : '';
       stateMessageFront.hidden = !shown;
@@ -2148,8 +1971,6 @@ function initPollCard(viewport, opts){
     syncEditLinks();
   }
 
-  // TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The pencil before Share, on the viewer's
-  // own poll; .has-edit tells the stylesheet, as .has-share does.
   function mayEditThisPoll(){
     return Boolean(poll) && !poll.notPublished && poll.ownPoll === true && mayEditPolls();
   }
@@ -2185,9 +2006,6 @@ function initPollCard(viewport, opts){
     return mayAddChoice() && poll.choices.length < maxChoices && !isEditing() && !poll.notPublished;
   }
 
-  // ---- Add your own choice (TWEAK116) ----
-  // A button per face, kept across redraws, and one panel per card, floating over it as the Voting Instructions panel
-  // does: its bottom on the bottom of the last bar of the face shown, dragged up and down within the card.
   const addOwnButtons = { results: null, vote: null };
   let addOwnPanel = null;
 
@@ -2331,7 +2149,6 @@ function initPollCard(viewport, opts){
     addOwnPanel.panel.hidden = false;
     viewport.classList.add('has-instruction-float');
     addOwnPanel.update();
-    // TWEAK126: on a maximized card the button is above the first bar, so the panel opens just under it.
     const topRow = addOwnButton(face).closest('.is-top-row');
     if (topRow) placeAddOwnFloat(topRow.getBoundingClientRect().bottom - viewport.getBoundingClientRect().top + MORE_ROW_GAP);
     else placeAddOwnFloat(lastBarBottom(face) - addOwnPanel.panel.offsetHeight);
@@ -2451,7 +2268,6 @@ function initPollCard(viewport, opts){
 
   // The maximized view's right column, in the wide layout: its first panel holds the Voting Instruction in place of the card's box.
   let instructionPanel = null;
-  // The floating Voting Instructions panel on a phone (TWEAK86, below): its element, text, place and the lines of each face.
   let floatPanel = null;
   let floatText = null;
   let floatTop = 0;
@@ -2496,8 +2312,6 @@ function initPollCard(viewport, opts){
     }
   }
 
-  // TWEAK236: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A line marked is-unpublished goes where the
-  // pencil goes, through the pencil itself so a ballot left unsaved still asks first.
   function openEditPage(){
     const link = editLinks[0];
     if (link && !link.hidden) link.click();
@@ -2552,7 +2366,6 @@ function initPollCard(viewport, opts){
   // The panel follows the face shown; when the card turns, the floating panel's bottom moves to the new face's box,
   // measured again once the turn has ended.
   let floatFlipped = cardFlip.classList.contains('is-flipped');
-  // TWEAK147: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   const INSTRUCTION_FLOAT_RAISE = 4;
   function alignInstructionFloat(){
     if (!floatPanel || floatPanel.hidden) return;
@@ -2565,12 +2378,11 @@ function initPollCard(viewport, opts){
       const flipped = cardFlip.classList.contains('is-flipped');
       if (flipped !== floatFlipped){
         floatFlipped = flipped;
-        // TWEAK116: the add-your-own panel belongs to the face it was opened from.
         closeAddOwnFloat();
         // Back on its front, the card closes the panel; turned to its voting face, the panel moves to that face's box.
         if (flipped) alignInstructionFloat();
         else closeInstructionFloat();
-        if (flipped) closeNotesFloat(); // TWEAK22: the notes are the front's
+        if (flipped) closeNotesFloat();
       }
     }).observe(cardFlip, { attributes: true, attributeFilter: ['class'] });
   }
@@ -2609,8 +2421,6 @@ function initPollCard(viewport, opts){
         openInstructionFloat();
         return;
       }
-      // Maximized above phones, the opened box closes with an X, as the grid's floating panel does, not with read less
-      // (TWEAK101, on every device since TWEAK115; a phone's opens the floating panel since TWEAK141).
       block.classList.add('is-expanded', 'is-closable');
       if (!close){
         close = instructionCloseButton('voting-instruction-close');
@@ -2629,12 +2439,6 @@ function initPollCard(viewport, opts){
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => decideInstructionMore(block)).observe(text);
   });
 
-  // ---- Floating Voting Instructions (TWEAK86; above phones too since TWEAK115) ----
-  // Read more opens the whole Voting Instruction in a panel floating over the card: on a phone as wide as the viewport,
-  // above phones as wide as the card,
-  // opening just under the title's first line, dragged up and down but never past the card's top or bottom. It sits in
-  // the card's viewport, outside the flip, so it scrolls with the card and does not turn with it; its text follows the
-  // face shown. Its X, maximizing, the card leaving, or another card's panel closes it.
 
   function buildInstructionFloat(){
     floatPanel = document.createElement('div');
@@ -2651,9 +2455,6 @@ function initPollCard(viewport, opts){
       closeInstructionFloat();
     });
     floatPanel.append(floatText, close);
-    // Taps and drags on the panel are the panel's own: they neither lift nor open the card.
-    // TWEAK236: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. An unpublished poll's panel is all one link,
-    // except its X; a drag is not a click.
     let pressedAt = null;
     floatPanel.addEventListener('pointerdown', (event) => { pressedAt = { x: event.clientX, y: event.clientY }; });
     floatPanel.addEventListener('click', (event) => {
@@ -2668,8 +2469,6 @@ function initPollCard(viewport, opts){
     viewport.appendChild(floatPanel);
   }
 
-  // A floating panel is dragged up and down by any pointer, except on the parts that `ignore` names (TWEAK116: shared
-  // by the Voting Instructions and the add-your-own panels).
   function wireFloatDrag(panel, ignore, topOf, place){
     let drag = null;
     panel.addEventListener('pointerdown', (event) => {
@@ -2726,14 +2525,11 @@ function initPollCard(viewport, opts){
     placeInstructionFloat(floatTop);
   }
 
-  // On a phone edge to edge across the viewport, above phones across the card (TWEAK115); `top` (from the card's top)
-  // kept between the card's top and bottom.
   function placeInstructionFloat(top){
     if (!floatPanel || floatPanel.hidden) return;
     floatTop = placeFloatPanel(floatPanel, top);
   }
 
-  // Places a floating panel and answers its top, kept within the card (TWEAK116: shared by both panels).
   function placeFloatPanel(panel, top){
     if (isPhoneLayout()){
       const left = viewport.getBoundingClientRect().left;
@@ -2758,8 +2554,6 @@ function initPollCard(viewport, opts){
     return box.getBoundingClientRect().bottom - viewport.getBoundingClientRect().top;
   }
 
-  // TWEAK236: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. An unpublished poll's panel opens with its top at
-  // the header's bottom, and stays open beside other cards' panels, since each such card has its own.
   function headerBottom(){
     const header = viewport.querySelector('.card-front .poll-title-wrap');
     return header ? header.getBoundingClientRect().bottom - viewport.getBoundingClientRect().top : 0;
@@ -2834,19 +2628,9 @@ function initPollCard(viewport, opts){
   window.addEventListener('resize', () => {
     if (addOwnFloatOpen()) placeAddOwnFloat(addOwnPanel.top);
     if (!floatPanel || floatPanel.hidden) return;
-    // TWEAK115: the panel stays open across the phone boundary; it is placed again for the layout it is now in.
     placeInstructionFloat(floatTop);
   });
 
-  /*
-    A card is fed from data rather than fetching its own: the tab that owns it
-    hands it a fresh PollDetail whenever something it holds changed.
-
-    FR-045: the in-progress selection is held in `pendingSelection`, independent of
-    the flip state. The old rule kept a selection only *while the card was flipped*,
-    which used the flip as a proxy for "the voter is mid-vote" — a proxy 012 breaks
-    by introducing a flip the voter did not ask for.
-  */
   function applyPoll(next){
     poll = pendingVotes > 0 && poll && !next.notPublished ? Object.assign({}, next, { myChoiceIds: recordedChoiceIds() }) : next;
     viewport.classList.toggle('is-placeholder', Boolean(next.notPublished));
@@ -2855,7 +2639,7 @@ function initPollCard(viewport, opts){
       viewport.querySelectorAll('.poll-title').forEach((el) => { el.textContent = line; });
       viewport.querySelectorAll('.poll-subtitle').forEach((el) => { el.textContent = ''; });
       setNotes('');
-      closeNotesFloat(); // TWEAK22
+      closeNotesFloat();
       syncShare();
       return;
     }
@@ -2947,8 +2731,6 @@ function initPollCard(viewport, opts){
     else opts.onMaximize(opts.pid);
   }
 
-  // TWEAK22: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Voting Notes open in a floating panel over the card, as the
-  // Voting Instructions do, on the grid and maximized, on every device; Poll Details has no notes section of its own.
   let notesFloat = null;
   let notesFloatText = null;
   let notesFloatTop = 0;
@@ -2979,15 +2761,13 @@ function initPollCard(viewport, opts){
   }
   // The notes' HTML (notesPreviewHtml, then notesHtml) is the server's sanitized rendering (src/polls/notes.ts).
   function fillNotesFloat(html){
-    // TWEAK33: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The prefix is "(?) Read Me:", drawn as the instructions'
-    // "(?) Voting Instructions:": the same (?) icon, then the bold label.
     const prefix = [];
     const icon = instructionFront && instructionFront.querySelector('.voting-instruction-icon');
     if (icon) prefix.push(icon.cloneNode(true));
     const label = document.createElement('strong');
     label.className = 'poll-notes-float-label';
     label.textContent = 'Read Me:';
-    prefix.push(label, document.createTextNode(' ')); // TWEAK36: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The notes run on after it.
+    prefix.push(label, document.createTextNode(' '));
     const body = document.createElement('div');
     body.className = 'poll-notes-float-body';
     body.innerHTML = html;
@@ -3029,11 +2809,11 @@ function initPollCard(viewport, opts){
   });
   notesMore?.addEventListener('click', (event) => {
     event.stopPropagation();
-    openNotesFloat(); // TWEAK22
+    openNotesFloat();
   });
   notesBox?.addEventListener('click', (event) => {
     event.stopPropagation();
-    openNotesFloat(); // TWEAK22
+    openNotesFloat();
   });
 
   function scrollToCardTop(){
@@ -3095,7 +2875,7 @@ function initPollCard(viewport, opts){
 
   function setMaximized(on, how){
     if (on) closeInstructionFloat();
-    closeNotesFloat(); // TWEAK22
+    closeNotesFloat();
     clearAddOwnRows();
     if (!on) castReturnsToGrid = false;
     isMaximized = on;
@@ -3103,13 +2883,10 @@ function initPollCard(viewport, opts){
     layoutFor = on ? (count) => maximizedBarLayout(count, opts.choiceBounds) : measuredBarLayout;
     viewport.classList.toggle('maximized-card-viewport', on);
     cardFlip.classList.toggle('maximized-card-flip', on);
-    // TWEAK230: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The words only; the code keeps maximize.
     const name = on ? 'Back to Polls' : 'Show Poll Details';
     viewport.querySelectorAll('.maximize-btn').forEach((maximizeBtn) => {
       maximizeBtn.setAttribute('aria-label', name);
       maximizeBtn.title = on ? 'Back to Polls' : 'Show Poll Details';
-      // TWEAK231: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Show Poll Details is query_stats; Back to Polls is grid_view.
-      // TWEAK232: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Back to Polls: a left arrow beside a smaller grid.
       maximizeBtn.querySelector('.maximize-icon').toggleAttribute('hidden', on);
       maximizeBtn.querySelector('.minimize-icon').toggleAttribute('hidden', !on);
     });
@@ -3371,8 +3148,6 @@ function initPollCard(viewport, opts){
     else if (isMaximized) scrollToCardTop();
   });
 
-  // TWEAK131: the Poll Tab Menu's Poll Results tab turns the ballot back to the results, staying maximized, once any
-  // unsaved choice is settled; resolves false when the viewer keeps the ballot.
   async function showResultsFace(){
     if (!cardFlip.classList.contains('is-flipped')) return true;
     if (!(await confirmLeave())) return false;
@@ -3384,7 +3159,6 @@ function initPollCard(viewport, opts){
     return true;
   }
 
-  // TWEAK131: the Vote tab can be used while a logged-in viewer may open the ballot.
   function mayVote(){
     return Boolean(poll) && mayOpenBallot() && !(opts.isSignedIn && !opts.isSignedIn());
   }
@@ -3490,10 +3264,6 @@ function initPollCard(viewport, opts){
     if (votedEl) votedEl.hidden = !votedEl.textContent || !!(voteNoticeFront && !voteNoticeFront.hidden);
   }
 
-  // Clicking anywhere on a row toggles that choice's selection. A
-  // Single-Choice Poll keeps at most one selection — picking a new
-  // choice deselects the previous one (FR-024); a Multiple-Choice Poll
-  // toggles any number independently (FR-025).
   votingList?.addEventListener('click', (event) => {
     const row = event.target.closest('.vote-row');
     if (!row || !data) return;
@@ -3518,10 +3288,7 @@ function initPollCard(viewport, opts){
   }
 
   /* The owning tab tears the card down when a poll leaves its listing. */
-  // TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The edit links leave the page: a changed
-  // ballot is settled first (the leave dialog), as the card's other ways of leaving do; and they act on no card.
   viewport.addEventListener('click', (event) => {
-    // TWEAK188: You were sent the link opens Share, as the header's Share button does, and leaves nothing.
     const footShare = event.target.closest && event.target.closest('.card-foot-share');
     if (footShare){
       event.stopPropagation();
@@ -3542,7 +3309,6 @@ function initPollCard(viewport, opts){
     });
   });
 
-  // TWEAK179: the session can arrive after the card: the edit links follow it.
   const stopSessionWatch = window.Session && typeof window.Session.subscribe === 'function'
     ? window.Session.subscribe(() => { if (poll && !poll.notPublished){ syncEditLinks(); setText(); } })
     : null;
@@ -3550,7 +3316,7 @@ function initPollCard(viewport, opts){
   function unmount(){
     if (stopSessionWatch) stopSessionWatch();
     closeInstructionFloat();
-    closeNotesFloat(); // TWEAK22
+    closeNotesFloat();
     closeAddOwnFloat();
     if (window.SharePoll && window.SharePoll.dismiss) window.SharePoll.dismiss(viewport);
     viewport.remove();
@@ -3606,9 +3372,6 @@ function syncLeavePrompt(){
   else window.removeEventListener('beforeunload', preventUnload);
 }
 
-// TWEAK201: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Leaving the page with a changed ballot asks
-// with the card's discard dialog (every wording of it), not the browser's "Leave site?": resolves true when the page may
-// be left. The browser's prompt stays only for what no click reaches (closing the tab, typing an address, a reload).
 function confirmPageLeave(){
   const unsaved = pollCardInstances.find((one) => one.hasUnsavedChoices());
   if (!unsaved) return Promise.resolve(true);
@@ -3619,9 +3382,6 @@ function confirmPageLeave(){
 }
 window.PollCardLeave = { confirm: confirmPageLeave };
 
-// A link that leaves the page (the header's and the menus' Manage Your Polls, Create Poll, FAQ and the like): in the
-// bubble phase, so a link its own handler keeps in the page (a tab, Home on the home page) has prevented its default
-// and is let be; the card's own links settle the ballot themselves (TWEAK179) and stop their click.
 document.addEventListener('click', (event) => {
   if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const link = event.target && event.target.closest && event.target.closest('a[href]');
@@ -3639,23 +3399,6 @@ function renderCard(){
   pollCardInstances.forEach(instance => instance.render());
 }
 
-/*
-  LIVE MOUNTING
-  The reference page auto-initializes static demo markup on
-  DOMContentLoaded; the app instead mounts cards programmatically
-  (tabs.js), one per poll, injecting the reference grid page's card
-  markup verbatim — with a few app deltas: the "Live Results" link adds
-  the poll to the Live Results tab; a Bookmark icon button (a tag with a
-  star) sits at the right of the title row (FIX03, FIX05), joined on the
-  Live Results tab by an X that removes the poll (FIX025); a .poll-totals
-  line under the action row (FIX022) carries FR-022's
-  totals; and two
-  hidden .poll-closed-message elements (007-closed-state) stand in for
-  the Live Results link/Vote button (front) and the choice bars/Submit
-  vote button (back) once a poll closes (contracts/ui-contracts.md).
-*/
-// The avatar menu's FAQ question mark, before the Voting Instructions label.
-// TWEAK34: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The card's notes open with the same icon and "Read Me:" (as the Voting Notes panel, TWEAK33).
 const VOTING_INSTRUCTION_ICON = '<svg class="voting-instruction-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="currentColor"/><path d="M24.5 25.5a7.5 7.5 0 1 1 11 6.6c-2.2 1.2-3.5 2.9-3.5 5.4v1.5" fill="none" stroke="var(--paper)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="46.5" r="3.2" fill="var(--paper)"/></svg>';
 // TWEAK15, TWEAK16: See specs/20261209-121846-STREAMLINE-VOTING for details. The Voting Instructions button's face: a
 // ballot box (the lower 28.4 of the 43 units) with a question in a speech bubble above its right, tilted up to the

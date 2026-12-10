@@ -1,12 +1,3 @@
-/**
- * HTML page routes: /, /login, /create-account, /profile (contract "Pages"),
- * plus /admin (contracts/page-routes.md,
- * 004-realtime-poll-voting). The /profile page is guarded — guests are
- * redirected to log in (FR-014). The /login page is guarded the other way
- * — a logged-in user is redirected home instead of ever seeing the login
- * form (FR-008/FR-009). The /admin page is open to administrators and poll
- * creators.
- */
 import { Router, type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,14 +35,6 @@ export function createPagesRouter({ sessions, config, db, cache }: PageDeps): Ro
   const assets = createAssetServing(publicDir, config);
   const page = (name: string, status = 200, cacheControl?: string) => assets.sendPage(name, status, cacheControl);
   const publicPage = (name: string, canonicalPath: string) => assets.sendPage(name, 200, undefined, canonicalPath);
-  /**
-   * 013 FR-042: the page routes answer a refusal with a page. The API router
-   * builds its own instance from the same factory and keeps JSON (FR-045) —
-   * the shape is a parameter here precisely so that stays true.
-   *
-   * 403 is kept: the request is still refused, and a 200 would report a
-   * successful load to caches, crawlers and monitoring.
-   */
   const requireCreator = createRequireAdmin({
     sessions,
     config,
@@ -157,7 +140,6 @@ export function createPagesRouter({ sessions, config, db, cache }: PageDeps): Ro
   router.get(
     "/create-account",
     wrap(async (req, res) => {
-      // Accounts come from the provider in oauth mode (FR-019).
       if (!config.nativeSignin) {
         res.status(404).send("Not found");
         return;
@@ -171,18 +153,6 @@ export function createPagesRouter({ sessions, config, db, cache }: PageDeps): Ro
     })
   );
 
-  /**
-   * 013 FR-002/FR-003 (contracts/page-routes.md): an email-change verification
-   * link requires no session, consumes its token, and redirects here. When the
-   * link opens in a browser that holds no session — the ordinary outcome for a
-   * mail client's in-app browser — this guard used to redirect it to /login, so
-   * the change succeeded and the confirmation was discarded.
-   *
-   * The relaxation is narrow, and the match is exact: a guard that accepted
-   * `changed` with any value would turn one condition into an open door. The
-   * relaxed branch discloses nothing — it sends a static file, /api/me still
-   * answers 401 to that window, and the page renders only the result state.
-   */
   function carriesVerificationResult(req: Request): boolean {
     return req.query.changed === "1" || req.query.error === "invalid-link";
   }
@@ -228,7 +198,6 @@ export function createPagesRouter({ sessions, config, db, cache }: PageDeps): Ro
     })
   );
 
-  // Apple checks the domain with this file; static serving skips dot-folders (research R10).
   router.get("/.well-known/apple-developer-domain-association.txt", (_req, res) => {
     const file = path.join(publicDir, ".well-known", "apple-developer-domain-association.txt");
     res.sendFile(file, { dotfiles: "allow" }, (err) => {
@@ -241,10 +210,6 @@ export function createPagesRouter({ sessions, config, db, cache }: PageDeps): Ro
   router.get("/faq", publicPage("faq.html", "/faq"));
   router.get("/contact", publicPage("contact.html", "/contact"));
 
-  // TWEAK200: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Manage Your Polls has two pages: an
-  // administrator's, /admin, and a regular user's (a poll creator who is not an administrator), /manage. Either one,
-  // opened by the other kind of user, sends them to their own with the same query (a card's /admin?PID=…&edit=1
-  // included).
   const forAdministrators = (administrators: boolean, serve: RequestHandler, other: string): RequestHandler => (req, res, next) => {
     sessions
       .getSession(req)

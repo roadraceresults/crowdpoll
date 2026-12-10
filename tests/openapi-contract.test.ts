@@ -104,13 +104,6 @@ describe("openapi.json tracks the poll routes", () => {
   });
 });
 
-/**
- * 012 T085 (FR-054): this feature's guards, following the per-feature pattern 011
- * established. The generic route-coverage test above cannot catch a *schema* that
- * drifts — a removed field lingering in the published contract, or a new one never
- * documented — and openapi.json generates the docs and client SDKs, so drift there
- * ships to consumers.
- */
 describe("openapi.json describes the 012 model, not the retired one", () => {
   const json = JSON.stringify(spec);
 
@@ -152,7 +145,7 @@ describe("openapi.json describes the 012 model, not the retired one", () => {
       (spec.components.schemas.AdminPollSummary as { properties: Record<string, unknown> }).properties
     );
     for (const cap of [
-      "canEdit", "canUpdate", "canOpen", "canClose", "canArchive", "canUnhide", "canDelete", "canRescreen", "canCopyLink" // TWEAK19
+      "canEdit", "canUpdate", "canOpen", "canClose", "canArchive", "canUnhide", "canDelete", "canRescreen", "canCopyLink"
     ]) {
       expect(props, cap).toContain(cap);
     }

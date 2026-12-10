@@ -1,6 +1,3 @@
-// Adds votes by fictitious users ("User 1" … "User <n>") to one existing poll, for trying the Who Voted tab.
-// Usage: npm run addVotes -- <filename>   (reads pollData/<filename>.json; see USAGE below)
-// TWEAK145: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -47,7 +44,6 @@ export interface VoteData {
   userCount: number;
   days: number;
   choices: { label: string; ratio: number }[];
-  /** TWEAK146: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details. */
   ignored: string[];
 }
 

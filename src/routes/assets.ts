@@ -17,9 +17,6 @@ export function createAssetServing(publicDir: string, config: Pick<AppConfig, "s
   const manifestPath = path.join(publicDir, "asset-manifest.json");
   const manifest: Record<string, string> = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : {};
   const cdn = config.spaces ? `${config.spaces.cdnUrl.replace(/\/$/, "")}/assets` : "/assets";
-  // TWEAK184: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A page is kept with its file's
-  // modification time and read again once the file changes, so an edited page (`npm run dev` restarts only for
-  // TypeScript) is served without a restart.
   const pages = new Map<string, { html: string; etag: string; mtimeMs: number }>();
 
   function assetUrl(reference: string): string {

@@ -1,11 +1,3 @@
-/**
- * 013-UI-UX-revisions — the Login card (US4).
- *
- * Mounts the card shell and wires the one action. Replaces the inline script
- * login.html carried: an inline <script> runs during parsing, before any
- * deferred script, so it could not see window.CardShell or the shared session
- * snapshot (research R2).
- */
 (function () {
   "use strict";
 
@@ -21,7 +13,6 @@
   var NOT_LAUNCHED_MESSAGE =
     "CrowdPoll has not launched yet. For now, accounts are open to invited testers only.";
 
-  /* Wording and start route of each provider button (contracts/ui-contracts.md C1). */
   var PROVIDERS = {
     google: { label: "Sign in with Google" },
     apple: { label: "Sign in with Apple" },
@@ -29,15 +20,14 @@
     amazon: { label: "Login with Amazon" }
   };
 
-  /* What a provider login that came back to /login?error=<code> says (C2). */
   var PROVIDER_ERRORS = {
     "not-launched": NOT_LAUNCHED_MESSAGE,
-    access_denied: "Log in was cancelled.", // TWEAK216
+    access_denied: "Log in was cancelled.",
     account_not_linked: "An account already uses this email address. Log in the way you usually do.",
     email_not_found: "CrowdPoll needs your email address to sign you in; try another way.",
     email_is_missing: "CrowdPoll needs your email address to sign you in; try another way."
   };
-  var PROVIDER_FAILED = "Log in with that provider failed. Please try again."; // TWEAK216: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+  var PROVIDER_FAILED = "Log in with that provider failed. Please try again.";
 
   var MS_PER_DAY = 86400000;
   var MS_PER_HOUR = 3600000;
@@ -53,7 +43,7 @@
   }
 
   /* LOGIN-VERIFICATION-CODE C7, C8: the action's label, restored from this one constant when the code entry goes. */
-  var SEND_LABEL = "Send log in email"; // TWEAK296: sentence case
+  var SEND_LABEL = "Send log in email";
   var SEND_AGAIN_LABEL = "Send again";
   var CODE_SENT = "Check your inbox for your code.";
 
@@ -110,7 +100,6 @@
     var mode = config.signinMethod;
     var oauth = mode === "oauth";
 
-    // TWEAK215: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     var card = window.CardShell.mount(main, {
       title: "Log in",
       signin: true,
@@ -123,11 +112,6 @@
       closeHref: "/"
     });
 
-    /* FR-037: the card offers only what the configured login method
-       supports. Preserving the switch is correctness, not oauth design work —
-       a card that offered a control the system refuses would be broken in a
-       supported configuration. No layout is designed for oauth mode; it gets
-       what the shell gives it. */
     window.CardShell.addSharedPollLine(card);
     var stayChoice = stayBox(config);
     if (mode === "oauth" || mode === "both") {
@@ -142,8 +126,7 @@
         kept = null;
         return;
       }
-      // card.body.prependChild(el("div", "oauth-divider")).textContent = "OR"; // TWEAK215
-      card.body.appendChild(el("div", "oauth-divider")).textContent = "OR"; // TWEAK215
+      card.body.appendChild(el("div", "oauth-divider")).textContent = "OR";
     }
     renderNative(card, stayChoice, mode !== "both");
   }
@@ -157,8 +140,6 @@
     return img;
   }
 
-  /* Starts a provider login: the start route answers with the provider's
-     address, and the browser goes there (research R9). */
   function startSignin(provider, stay) {
     var query = window.CardShell.sharedLinkQuery();
     var callbackURL = (query ? "/?" + query + "&" : "/?") + "signedIn=1";
@@ -286,27 +267,18 @@
     /* One way in: an address with no account is emailed a link that creates it,
        so the card tells newcomers so instead of leading to Create Account. */
     var newHint = el("p", "card-shell-hint login-new-hint");
-    // TWEAK215: its question on a line of its own; the provider buttons are named only when there are some.
     newHint.append(document.createTextNode("New to CrowdPoll.vote?"), document.createElement("br"));
     if (emailOnly) {
       newHint.append(document.createTextNode("Enter your email address and we will send you an email to create your account."));
     } else {
-      // TWEAK219: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. "or enter …" on a line of its own.
-      // TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
-      // TWEAK06: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
       newHint.append(document.createTextNode("To Create an Account, use one of the provider buttons above."), document.createElement("br"),
         document.createTextNode("OR enter your email address and we will send you an email to create your account."));
     }
 
-    // TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The action sits directly under the field,
-    // above the hint; after a send the code entry joins it here, beside Send again.
     var sendSlot = el("div", "login-send");
 
     form.append(label, input, sendSlot, newHint);
 
-    // TWEAK221: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The address's refusal ("invited
-    // testers only") shows under the Email address field's line, not under the button; it is placed only while shown,
-    // and goes when the address is edited or sent again.
     var fieldError = el("p", "card-shell-status error login-field-error");
     fieldError.setAttribute("role", "alert");
     function showFieldError(message) {
@@ -322,15 +294,12 @@
     var homepage = window.CardShell.hiddenField(form);
     card.body.appendChild(form);
 
-    /* LOGIN-VERIFICATION-CODE: the code entry, shown after a send (C8) and gone when the address is edited (C10). */
     var entry = null;
 
     function showEntry() {
       if (!entry) entry = window.CodeEntry.create({ onComplete: checkCode });
       else entry.clear();
       entry.hideError();
-      // TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. In the slot under the Email address
-      // input (after the TWEAK221 field error when it shows), before Send again.
       sendSlot.insertBefore(entry.element, sendSlot.firstChild);
       sendSlot.classList.add("has-code");
       newHint.hidden = true;
@@ -342,7 +311,7 @@
       if (!entry) return;
       entry.destroy();
       entry = null;
-      sendSlot.classList.remove("has-code"); // TWEAK05
+      sendSlot.classList.remove("has-code");
       newHint.hidden = false;
       action.button.textContent = SEND_LABEL;
       action.status.textContent = "";
@@ -410,8 +379,8 @@
     }
 
     var action;
-    action = card.addAction(SEND_LABEL, function (status) { // TWEAK215; TWEAK05: into the slot under the field
-      hideFieldError(); // TWEAK221
+    action = card.addAction(SEND_LABEL, function (status) {
+      hideFieldError();
       return fetch("/api/auth/request-login-link", {
         method: "POST",
         headers: Object.assign({ "Content-Type": "application/json" }, checkHeaders()),
@@ -421,10 +390,6 @@
           return res.json().then(function (body) { return { res: res, body: body }; });
         })
         .then(function (r) {
-          /* FR-032: the card stays and confirms. Navigating home on success
-             would discard the only place this instruction can appear — the
-             same defect R7 and R8 exist to fix elsewhere. C8: it shows the
-             code entry and stays usable, as Send again (C9). */
           if (r.res.ok) {
             status.textContent = CODE_SENT;
             status.className = "card-shell-status";
@@ -436,7 +401,7 @@
             gated();
             return;
           }
-          if (r.body.code === NOT_LAUNCHED_ERROR) { // TWEAK221: under the field
+          if (r.body.code === NOT_LAUNCHED_ERROR) {
             status.textContent = "";
             status.className = "card-shell-status";
             showFieldError(r.body.error || NOT_LAUNCHED_MESSAGE);
@@ -503,10 +468,6 @@
       }
     });
 
-    /* FR-034: a notice arriving with the page rather than from an action goes
-       to the status line of the action it concerns, or the first where it
-       concerns none. /login?error=invalid-link concerns no action, and this
-       card has only one status line. */
     var params = new URLSearchParams(location.search);
     if (params.get("error") === "invalid-link") {
       action.status.textContent =

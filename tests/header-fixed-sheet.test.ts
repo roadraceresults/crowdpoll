@@ -13,7 +13,6 @@ describe("the header-fixed sheet", () => {
     expect(flat(sheet)).toContain(".tab-bar-wrap{ top:var(--fixed-chrome-height-header,0px);");
   });
 
-  // TWEAK152: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
   it("lifts the Tab Bar above the maximized card's Share and Follow, the back arrow and the header while its menu or a dropdown is open", () => {
     expect(sheet).toContain(".tab-bar-wrap:has(> .tab-menu:not([hidden])){ z-index:42; }");
     const lifted = (css: string) => [...css.matchAll(/z-index:(\d+)/g)].map((m) => Number(m[1]));

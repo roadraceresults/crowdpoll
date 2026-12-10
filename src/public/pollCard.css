@@ -53,21 +53,6 @@ html,body{
   margin:0 auto;
 }
 
-/* ---------- Card flip ----------
-   .card-flip is the element that actually rotates. Its two children
-   (.card-front / .card-back) are placed in the same grid cell — grid
-   stretches them both to fill that cell and sizes the cell to the
-   taller of the two, so front and back are always identical in size
-   and the layout never shifts when the card flips (important once
-   these cards sit in a responsive flowing grid). Each face hides its
-   reverse side via backface-visibility, so only one is ever legible.
-
-   min-height:400px (TWEAK165; 450px before it, 500px from FIX022, 420px before that) + a minmax(min-content,1fr) row
-   is the height counterpart to the viewport's max-width:420px: 400px is
-   the resting size at comfortable viewport widths, the row stretches to
-   fill that minimum when content is shorter, and it's free to grow taller
-   if content (e.g. wrapped text at narrow widths) needs more room —
-   mirroring how the width is free to shrink below 420px. */
 .card-flip{
   position:relative;
   z-index:1;

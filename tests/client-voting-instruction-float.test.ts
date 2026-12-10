@@ -316,7 +316,6 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
     expect(phoneSheet).not.toContain("voting-instruction-float");
     const phone = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8").replace(/\r\n/g, "\n");
     expect(phone).toContain(".card-face .voting-instruction-text.is-clipped .voting-instruction-cut{");
-    // The rule it shares with the add-your-own panel (TWEAK116); TWEAK129: 4px more room on its right.
     const panel = phone.slice(phone.indexOf(".voting-instruction-float,\n.add-own-float{")).split("}")[0]!;
     expect(phone).toContain(".card-viewport > .voting-instruction-float{ padding-right:18px; }");
     expect(panel).toContain("position:absolute;");
@@ -330,10 +329,9 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
   it("keeps the card's box shown under the open panel (TWEAK98), and lays the panel's text out around its X", () => {
     const phone = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8").replace(/\r\n/g, "\n");
     expect(phone).not.toContain("visibility:hidden");
-    // The rule it shares with the add-your-own panel (TWEAK116); TWEAK129: 4px more room on its right.
     const panel = phone.slice(phone.indexOf(".voting-instruction-float,\n.add-own-float{")).split("}")[0]!;
     expect(phone).toContain(".card-viewport > .voting-instruction-float{ padding-right:18px; }");
-    expect(panel).toContain("padding:12px 14px;"); // TWEAK129: shared with the add-your-own panel
+    expect(panel).toContain("padding:12px 14px;");
     const close = phone.slice(phone.indexOf(".voting-instruction-float-close{")).split("}")[0]!;
     expect(close).toContain("top:6px;");
     expect(close).toContain("right:6px;");

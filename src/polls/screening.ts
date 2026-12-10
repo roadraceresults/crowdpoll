@@ -1,12 +1,3 @@
-/**
- * Acceptability Screening (011-SIMPLIFY-POLL-STATES, research R1).
- *
- * Screening is defined behind one interface so the mechanics around the call —
- * the claim, the attempt budget, the timeout and the crashed-process recovery —
- * can be built and tested without committing to an external service. The default
- * implementation is local: it makes no network call, so private drafts never
- * leave the system and the test suite has no outbound dependency.
- */
 
 /** Empty string = acceptable. Non-empty = the human-readable reason for rejection. */
 export type ScreeningVerdict = string;
@@ -48,11 +39,6 @@ export const localScreener: Screener = async ({ title, subtitle, notes, invitati
   return `Acceptability Screening rejected this poll for unacceptable language (${unique.length} term${unique.length === 1 ? "" : "s"}). Please revise the title, subtitle, notes${invitationMessage ? ", custom email message" : ""}${linkPreviewMessage ? ", link preview message" : ""} and choices.`;
 };
 
-/**
- * Runs a screener under a hard time bound (FR-035). A call that neither resolves
- * nor rejects in time is abandoned so the claim it holds can be released and
- * retried; timeout and throw are treated identically by the caller.
- */
 export class ScreeningTimeoutError extends Error {}
 
 export async function screenWithTimeout(

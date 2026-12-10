@@ -24,7 +24,6 @@ const item = (menu: HTMLElement) => menu.querySelector("a.avatar-menu-create-pol
 describe("the avatar menu's Create Poll item", () => {
   it("comes after Search, before Poll Administration, and opens poll administration for an administrator", async () => {
     const { menu } = await menuFor(ADMINISTRATOR);
-    // TWEAK244: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     expect(labels(menu!)).toEqual(["Home", "Search", "Create Poll", "Poll Administration", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
     expect(item(menu!).getAttribute("href")).toBe("/admin");
     expect(item(menu!).hasAttribute("aria-disabled")).toBe(false);
@@ -33,7 +32,6 @@ describe("the avatar menu's Create Poll item", () => {
 
   it("is enabled for a user with both the Create Poll and View Polls permissions", async () => {
     const { menu } = await menuFor(CREATOR);
-    // TWEAK200: a regular user's Manage Your Polls page.
     expect(item(menu!).getAttribute("href")).toBe("/manage");
     expect(item(menu!).hasAttribute("aria-disabled")).toBe(false);
   });
@@ -43,7 +41,7 @@ describe("the avatar menu's Create Poll item", () => {
     const link = item(menu!);
     expect(labels(menu!)).toEqual(["Home", "Search", "Create Poll", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
     expect(link.getAttribute("aria-disabled")).toBe("true");
-    expect(link.getAttribute("href")).toBe("/manage"); // TWEAK200
+    expect(link.getAttribute("href")).toBe("/manage");
     expect(link.title).toBe("You need permission to create polls");
     const reason = link.querySelector(".avatar-menu-create-poll-reason") as HTMLElement;
     expect(reason.textContent).toBe("Needs permission to create polls");
@@ -74,14 +72,12 @@ describe("the header's Create Poll link icon", () => {
       expect(link.firstElementChild!.matches("svg.header-nav-icon[aria-hidden='true']")).toBe(true);
       expect(link.firstElementChild!.querySelector("circle")).not.toBeNull();
       expect(link.firstElementChild!.querySelector("path")!.getAttribute("d")).toBe("M32 18v28M18 32h28");
-      // TWEAK58: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The words are the CreatePoll mark, named by its title.
       expect(link.textContent).toBe("Create Poll");
       const mark = link.querySelector("svg.header-nav-wordmark")!;
       expect(mark.getAttribute("role")).toBe("img");
       expect(mark.getAttribute("aria-label")).toBe("Create Poll");
       expect(mark.querySelectorAll('path[fill="#006120"]').length).toBe(1);
       expect(mark.querySelectorAll('path[fill="#EC0606"]').length).toBe(1);
-      // TWEAK59: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Its TM, and the width a phone can narrow.
       expect(mark.querySelectorAll('path[fill="#000000"]').length).toBe(1);
       expect(mark.getAttribute("preserveAspectRatio")).toBe("none");
       expect(link.lastElementChild).toBe(mark);
@@ -101,7 +97,6 @@ describe("the avatar menu's icons", () => {
       expect(link.lastElementChild!.matches("span.avatar-menu-label")).toBe(true);
     }
     expect(item(menu!).querySelector(".avatar-menu-icon path")!.getAttribute("d")).toBe("M32 18v28M18 32h28");
-    // TWEAK120: Edit Profile's glyph takes the menu's colours, as the others do, in both schemes.
     expect(links[4]!.querySelector('.avatar-menu-icon circle[fill="currentColor"]')).not.toBeNull();
     expect(links[4]!.querySelectorAll('.avatar-menu-icon [fill="var(--paper)"]')).toHaveLength(2);
     expect(menu!.querySelector('.avatar-menu-icon [fill="#8093a7"], .avatar-menu-icon [fill="#e8edf2"]')).toBeNull();
@@ -134,7 +129,6 @@ describe("the header menu's groups and new items", () => {
     expect(rows(menu!)).toEqual(["[X]", "----", "Home", "Search", "----", "Create Poll", "----", "FAQ", "Contact Us", "----", "Log in"]);
   });
 
-  // TWEAK161: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
   it("starts with a row of icons holding Close at its right, which closes the menu and returns to its button", async () => {
     const { home, menu } = await menuFor(ADMINISTRATOR);
     const row = menu!.firstElementChild as HTMLElement;
@@ -220,7 +214,6 @@ describe("the header menu closing", () => {
   });
 });
 
-// TWEAK244: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("the menu item for managing polls (TWEAK244)", () => {
   it("reads Poll Administration for an administrator and Manage Your Polls for a regular creator", async () => {
     const admin = await menuFor(ADMINISTRATOR);
@@ -233,7 +226,6 @@ describe("the menu item for managing polls (TWEAK244)", () => {
   });
 });
 
-// TWEAK68: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 describe("the tab bar's Create Poll link", () => {
   it("follows Search, with the plus icon and the CreatePoll mark, for a creator and an administrator", async () => {
     for (const user of [CREATOR, ADMINISTRATOR]) {
@@ -252,7 +244,6 @@ describe("the tab bar's Create Poll link", () => {
   });
 });
 
-// TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 describe("the CreatePoll mark in the menus", () => {
   it("draws the hamburger menu's Create Poll as the mark, for a guest, a member and a creator", async () => {
     for (const user of [null, PLAIN_MEMBER, CREATOR]) {

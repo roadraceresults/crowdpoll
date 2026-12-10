@@ -10,7 +10,6 @@
 }
 
 #site-header{ top:0; z-index:41; background:var(--header-paper); border-image:linear-gradient(var(--header-paper) 0 0) fill 0 / 0 / 0 100vw; }
-/* TWEAK152: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details */
 .tab-bar-wrap:has(> .tab-menu:not([hidden])){ z-index:42; }
 #site-header::before{
   content:'';

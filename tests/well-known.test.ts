@@ -1,7 +1,3 @@
-/**
- * Apple's domain-association file (research R10, contracts/api.md A5): served as text to anyone, never
- * gated, and 404 while it has not been committed.
- */
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

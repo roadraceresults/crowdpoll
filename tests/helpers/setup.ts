@@ -82,7 +82,6 @@ export async function startTestContext(
   const config = loadConfig({
     ENV_PORT: "8080",
     ENV_DATABASE_URL: database.url,
-    // FR-010: the secret is mandatory everywhere; the harness supplies its own.
     ENV_BETTER_AUTH_SECRET: "vitest-harness-secret-0123456789-0123456789",
     ENV_PUBLIC_ORIGIN: "http://localhost:8080",
     ENV_PARTICIPANTS_VIEWPORT_SIZE: "10",

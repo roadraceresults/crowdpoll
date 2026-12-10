@@ -7,7 +7,6 @@
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <title>CrowdPoll Manage Your Polls</title>
   <meta name="robots" content="noindex">
-  <!-- TWEAK200: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The regular users' copy of admin.html (Manage Your Polls), with its own scripts and sheets. -->
   <script src="/colorScheme.js"></script>
   <script src="/viewportWidth.js"></script>
   <link rel="stylesheet" href="/fonts/fonts.css">
@@ -37,9 +36,6 @@
   <link rel="stylesheet" href="/phone-manage-m3.css">
 </head>
 <body>
-  <!-- 012 T059 (research R11): the row icons, defined once and referenced per row with
-       <use>. Font Awesome is named in the requirements only as a visual reference — it is
-       not a dependency of this project, and three glyphs do not justify making it one. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -69,8 +65,6 @@
           <!-- FIX010: the page is a set of views — Newest, Awaiting Approval, Rejected,
                Search — each with its own list; Create New Poll sits outside them and
                opens the new poll on Newest. -->
-          <!-- TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The toolbar and the view tabs stay
-               under the site's fixed bars while the poll list scrolls. -->
           <div class="admin-head" id="adminHead">
           <div class="admin-toolbar">
             <a href="/" class="admin-back-link back-arrow" aria-label="Back to the home page">
@@ -79,7 +73,7 @@
                 <path d="M12 19l-7-7 7-7"/>
               </svg>
             </a>
-            <button class="btn-primary admin-create-btn" type="button" id="createPollBtn">Create new poll</button><!-- TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Sentence case. -->
+            <button class="btn-primary admin-create-btn" type="button" id="createPollBtn">Create new poll</button>
           </div>
 
           <nav class="tab-bar admin-tab-bar" id="adminTabBar" aria-label="Admin views">

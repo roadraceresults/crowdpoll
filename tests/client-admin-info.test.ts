@@ -32,8 +32,6 @@ beforeEach(async () => {
 
 const PRIVATE = { pollVisibility: "Private Poll", pollSharingMode: "Anyone With The Link" } as const;
 
-// TWEAK347: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Every help as lines, one paragraph each,
-// in the wording now in the cards (some of it edited by the developer since the tests were written).
 const WHO_HELP: Record<string, string[]> = {
   "Anyone you send the link to": [
     "Only people you send the link to will be able to vote in and view your poll.",
@@ -68,13 +66,12 @@ const ORDER_BLOCKS = [
   ["", "This order makes it clear which choices have the most votes by the order, as well as by the size of the bar. "],
   ["", "This is the default order."],
   ["", "Here are some examples of Results Order: "],
-  ["modal-info-heading", "Order entered in Choices"], // TWEAK30: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  ["modal-info-heading", "Order entered in Choices"],
   ["", "The choices are displayed in the order you entered them."],
   ["", "This order makes sense when the Choices have a logical order, such as consecutive dates, or a sequence of numbers."],
   ["", "The size of the bar and the percentage label indicates which choices have the most votes."],
   ["", "Here are some examples of Order entered in Choices: "]
 ];
-// TWEAK337: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The example lists, after each "Here are some examples".
 const ORDER_EXAMPLES = [
   [["Netflix", "Amazon Prime Video", "Disney+", "Paramount+", "HBO Max", "Apple TV+"],
    ["U.S. Football", "Basketball", "Hockey", "Football/Soccer", "Rugby", "Golf", "Tennis"]],
@@ -88,7 +85,7 @@ const ADD_CHOICES_HELP = [
   "This is only available for Private polls."
 ];
 const HOW_LABELS = ["One choice", "One or more choices", "Yes, as often as they like until voting ends", "No, their first vote is final"];
-const HOW_HELP: Record<string, string[]> = { // TWEAK348: "select", never "pick".
+const HOW_HELP: Record<string, string[]> = {
   "How many choices may each voter select?": [
     "One choice: each voter may select exactly one of the choices.",
     "One or more choices: each voter may select one or more of the choices."
@@ -171,10 +168,8 @@ describe("U11: the icons", () => {
   });
 
   const TABLE: [number, string[]][] = [
-    // TWEAK349: the voters setting sits in the chosen answer's own section, under "Anyone you send the link to".
     [1, ["Anyone you send the link to", "Users can see who voted for what", "Only people you invite", "Everyone on CrowdPoll"]],
-    [2, ["Voting Notes"]], // TWEAK279
-    // TWEAK343: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. One icon after each radio's label, none on the headings.
+    [2, ["Voting Notes"]],
     [3, ["Results order", "Order entered above", "Voters may add choices: Yes", "Voters may add choices: No"]],
     [5, ["One choice", "One or more choices", "Yes, as often as they like until voting ends", "No, their first vote is final"]],
     [6, ["When does voting start?", "When does voting end?", "Time zone"]]
@@ -188,7 +183,6 @@ describe("U11: the icons", () => {
       for (const button of icons(p)) {
         expect(button.closest("label"), button.getAttribute("aria-label")!).toBeNull();
         expect(button.type).toBe("button");
-        // TWEAK334: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A filled "?" titled Help.
         expect(button.title).toBe("Help");
         expect(button.querySelector("svg circle.wizard-info-disc")).not.toBeNull();
         expect(button.querySelector("svg path.wizard-info-mark")).not.toBeNull();
@@ -239,7 +233,6 @@ describe("U11: the icons", () => {
 });
 
 describe("U12: the dialog", () => {
-  // TWEAK347: a heading, then one paragraph per line.
   const whoBlocks = (entries: [string, string[]][]) =>
     entries.flatMap(([title, lines]) => [["modal-info-heading", title], ...lines.map((text) => ["", text])]);
 
@@ -278,29 +271,28 @@ describe("U12: the dialog", () => {
     const p = await step(2, PRIVATE);
     await press(p, "Voting Notes");
     expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("Voting Notes");
-    expect(blocks(p)).toEqual(NOTES_HELP.map((text) => ["", text])); // TWEAK347
+    expect(blocks(p)).toEqual(NOTES_HELP.map((text) => ["", text]));
   });
 
   it("gives every Choices icon one dialog, the add-choices entry included on a private poll", async () => {
     const p = await step(3, PRIVATE);
-    for (const label of ["Results order", "Order entered above", "Voters may add choices: Yes", "Voters may add choices: No"]) { // TWEAK343
+    for (const label of ["Results order", "Order entered above", "Voters may add choices: Yes", "Voters may add choices: No"]) {
       await press(p, label);
       expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("Choices");
-      expect(blocks(p)).toEqual([...orderBlocks, ["modal-info-heading", "Voters may add choices"], ...ADD_CHOICES_HELP.map((t) => ["", t])]); // TWEAK337
+      expect(blocks(p)).toEqual([...orderBlocks, ["modal-info-heading", "Voters may add choices"], ...ADD_CHOICES_HELP.map((t) => ["", t])]);
       await escape(p);
     }
   });
 
   it("leaves the add-choices entry out of a public poll's Choices dialog", async () => {
     const p = await step(3);
-    await press(p, "Results order"); // TWEAK343
-    expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("What order are the Choices displayed on the Poll Card?"); // TWEAK333, TWEAK340
+    await press(p, "Results order");
+    expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("What order are the Choices displayed on the Poll Card?");
     expect(blocks(p)).toEqual(orderBlocks);
-    // TWEAK337: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     const rows = Array.from(dialogs(p)[0]!.querySelectorAll<HTMLElement>(".modal-text > .modal-info-examples"));
     expect(rows.map((row) => Array.from(row.querySelectorAll("ul.modal-info-example"))
       .map((ul) => Array.from(ul.querySelectorAll("li")).map((li) => li.textContent)))).toEqual(ORDER_EXAMPLES);
-    expect(rows[0]!.previousElementSibling!.textContent).toBe("Here are some examples of Results Order: "); // TWEAK347
+    expect(rows[0]!.previousElementSibling!.textContent).toBe("Here are some examples of Results Order: ");
     expect(rows[1]!.previousElementSibling!.textContent).toBe("Here are some examples of Order entered in Choices: ");
   });
 
@@ -330,7 +322,7 @@ describe("U12: the dialog", () => {
     for (const label of ["When does voting start?", "When does voting end?", "Time zone"]) {
       await press(p, label);
       expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("When to vote");
-      expect(blocks(p)).toEqual(whoBlocks(WHEN_HELP)); // TWEAK347
+      expect(blocks(p)).toEqual(whoBlocks(WHEN_HELP));
       p.document.dispatchEvent(new p.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       await p.settle();
     }
@@ -382,7 +374,7 @@ describe("U12: the dialog", () => {
 
 describe("U14: wording", () => {
   const COLORS_HELP = "Optional. Leave a choice on Automatic and an appropriate color is automatically assigned.";
-  const LINE_GRAPH_ON = "Yes: the line graph is shown on the Poll Details view."; // TWEAK329; TWEAK08: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  const LINE_GRAPH_ON = "Yes: the line graph is shown on the Poll Details view.";
 
   it("says how Automatic colors are assigned when the colors are set by hand", async () => {
     const p = await step(4, { choices: [{ id: "c1", label: "Red", position: 0, color: "#ec0606" }] });
@@ -391,7 +383,6 @@ describe("U14: wording", () => {
 
   it("says where the line graph is drawn, to an administrator with the line graph on", async () => {
     const p = await step(4, { lineGraphEnabled: true });
-    // TWEAK329: the switch is a Yes / No radio pair; the checked radio's line says it.
     const group = wizardCard(p).querySelector<HTMLElement>(".m3-yesno--line-graph")!;
     expect(group.querySelector(".m3-yesno-label")!.textContent).toBe("Show the line graph");
     expect(group.querySelector("input:checked")!.closest(".m3-radio-item")!.querySelector(".m3-radio-label")!.textContent).toBe(LINE_GRAPH_ON);
@@ -409,7 +400,6 @@ describe("U14: wording", () => {
   });
 });
 
-// TWEAK09: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The developer's heading style, on both cards' sheets.
 describe("the info dialog's headings (TWEAK09)", () => {
   it("are Title Medium at weight 900 in on-surface on the admin and the manage card", () => {
     for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {

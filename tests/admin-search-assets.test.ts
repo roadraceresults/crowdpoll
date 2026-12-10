@@ -233,7 +233,6 @@ describe("the result rows' style", () => {
     expect(row).toContain("min-height:64px");
     expect(row).toContain("border-radius:inherit");
     expect(row).toContain("font-size:var(--md-sys-typescale-body-medium-size)");
-    // TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Below the fixed head too.
     expect(row).toContain("scroll-margin-top:calc(var(--fixed-chrome-height, 0px) + var(--admin-head-height, 0px) + 8px)");
     expect(rule(".admin-result-main{")).toContain("flex-direction:column");
   });
@@ -381,7 +380,6 @@ describe("the wizard's info icons, dialog and Choices preview (POLL-ADMIN-IMPROV
   });
 });
 
-// TWEAK311: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("the Poll State dropdown's options (TWEAK311)", () => {
   it("sets the listed states one size below the field, body-medium under body-large, on /admin and /manage", () => {
     for (const sheet of ["admin-search-m3.css", "manage-search-m3.css"]) {

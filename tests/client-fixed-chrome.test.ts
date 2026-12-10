@@ -60,7 +60,6 @@ describe("measuring the fixed chrome", () => {
     });
     expect(property(page, "--fixed-chrome-height-header")).toBe("56px");
     expect(property(page, "--fixed-chrome-height")).toBe("104px");
-    // TWEAK133: the Tab Bar's bottom edge, without any room kept under it.
     expect(property(page, "--fixed-chrome-height-tabs")).toBe("104px");
   });
 });

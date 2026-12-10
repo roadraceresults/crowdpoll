@@ -1,7 +1,3 @@
-/**
- * GET /api/me/polls/:pid/voters — who may read it, what it lists, what it never
- * carries, and its own floor bucket (specs/20261110-123524-WHO-VOTED-REPORT/contracts/api.md A1).
- */
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";

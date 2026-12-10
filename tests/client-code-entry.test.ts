@@ -1,6 +1,3 @@
-/**
- * LOGIN-VERIFICATION-CODE: the shared code entry (contracts/ui.md C1–C6), on its own in jsdom.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { JSDOM } from "jsdom";
@@ -48,7 +45,6 @@ describe("the code entry (C1–C6)", () => {
     expect(children[0]!.querySelectorAll(".code-entry-box")).toHaveLength(4);
     expect(children[0]!.querySelector(".code-entry-boxes")!.getAttribute("aria-hidden")).toBe("true");
     expect(children[0]!.contains(input)).toBe(true);
-    // TWEAK04: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
     expect(children[1]!.textContent).toBe("Type or Paste the verification code from the email here.");
     expect(children[2]!.getAttribute("role")).toBe("alert");
     expect(children[2]!.textContent).toBe("");
@@ -57,7 +53,6 @@ describe("the code entry (C1–C6)", () => {
   it("gives the input the attributes that let phones offer the code (C2)", () => {
     const { entry, input } = mount();
     expect(input.type).toBe("text");
-    // TWEAK02: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
     expect(input.getAttribute("inputmode")).toBe("text");
     expect(input.getAttribute("autocomplete")).toBe("one-time-code");
     expect(input.getAttribute("autocapitalize")).toBe("characters");
@@ -88,7 +83,7 @@ describe("the code entry (C1–C6)", () => {
   it("marks the box at the caret while the input has focus (C3)", () => {
     const { entry, type } = mount();
     entry.focus();
-    type("A2"); // TWEAK02: "1" is not in the code alphabet
+    type("A2");
     const current = [...entry.element.querySelectorAll(".code-entry-box")].map((b) => b.classList.contains("is-current"));
     expect(current).toEqual([false, false, true, false]);
   });

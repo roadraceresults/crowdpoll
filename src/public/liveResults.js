@@ -14,9 +14,6 @@
 
   window.M3Ripple?.add(".live-idle-actions .tab-refresh");
   const state = window.DeltaClient.createTabState();
-  // FIX011: the Live Results delta is served from the cache alone and carries no
-  // per-visitor state; the overlay (voted, bookmarked) comes from the tab that
-  // handed the poll over when it can, and from /api/me/polls otherwise (FR-019).
   const overlay = window.Tabs.createOverlayFetcher(state, () => grid);
   let grid = null;
   let panel = null;

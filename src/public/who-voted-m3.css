@@ -124,9 +124,6 @@
 .who-voted-table .who-voted-group{ font-weight:var(--md-sys-typescale-title-small-weight); }
 .who-voted-date{ white-space:nowrap; }
 
-/* TWEAK143: the phone's list (https://m3.material.io/components/lists): one group per voter or choice, a subheader
-   (title-small) with the date or the voter count at its end, then its lines (body-medium), a divider between groups.
-   Names and choices take the full width and wrap between words. */
 .who-voted-list,
 .who-voted-list-items{
   list-style:none;

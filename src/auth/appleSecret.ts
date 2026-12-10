@@ -1,7 +1,3 @@
-/**
- * Apple's client secret is a JWT that CrowdPoll signs itself with its Sign in with Apple key (research R5).
- * Apple accepts one for at most six months, so it is signed at start-up and again every 30 days.
- */
 import { createSign } from "node:crypto";
 import type { AppleSignin } from "../config.js";
 

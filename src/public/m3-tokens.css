@@ -133,7 +133,6 @@
   --tab-text:var(--crowdpoll-green-100-percent);                          /* Tab Bar: other tabs */
   --tab-active-text:var(--header-paper-raised);                      /* Tab Bar: the open tab */
   --tab-indicator:var(--header-paper-raised);                        /* Tab Bar: the open tab's underline */
-  /* TWEAK131: the Poll Tab Menu of a maximized card in the phone layout, set at the main tab bar's colours. */
   --crowdpoll-poll-tab-background:var(--tab-bar-background);
   --crowdpoll-poll-tab-text:var(--tab-text);
   --crowdpoll-poll-tab-icon:var(--tab-text);
@@ -217,7 +216,7 @@
   --track:#313631;
   --choice-unselected:#313631;
   --choice-edge:var(--md-sys-color-outline);
-  --result-edge:#000000;                                              /* Dark only: a result bar's 1px edge (TWEAK113) */
+  --result-edge:#000000;
   --muted:var(--md-sys-color-on-surface-variant);
   --shadow:none;
   --card-lift-edge:#B5D3FF;
@@ -248,7 +247,6 @@
   --tab-text:var(--crowdpoll-green-50-percent);                           /* Tab Bar: other tabs */
   --tab-active-text:#ffffff;                      /* Tab Bar: the open tab */
   --tab-indicator:#ffffff;                        /* Tab Bar: the open tab's underline */
-  /* TWEAK131: the Poll Tab Menu of a maximized card in the phone layout, set at the main tab bar's colours. */
   --crowdpoll-poll-tab-background:var(--tab-bar-background);
   --crowdpoll-poll-tab-text:var(--tab-text);
   --crowdpoll-poll-tab-icon:var(--tab-text);
@@ -316,8 +314,6 @@
 
 
 
-/* TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The glows as one token, which the Poll management head
-   repaints (fixed to the window) behind its toolbar and tabs. */
 :root{
   --page-decor-background:
     radial-gradient(var(--page-glow-1-size) at var(--page-glow-1-at), color-mix(in srgb, var(--page-glow-1-color) var(--page-glow-1-strength), transparent), transparent 100%),
@@ -368,13 +364,8 @@
      on the poll grid, and on the maximized card. */
   --crowdpoll-notes-poll-grid-line-height:1.5;
   --crowdpoll-notes-maximized-line-height:1.5;
-  /* The Voting Instruction's own line spacing, the same two places; it follows the notes until set apart. On the
-     maximized card it is set apart: 1.5 (TWEAK117, the 2 × 0.75 the rules used to apply). Every rule multiplies these
-     tokens by 1em, and nothing else, so a token is the line spacing it shows. */
   --crowdpoll-voting-instruction-poll-grid-line-height:var(--crowdpoll-notes-poll-grid-line-height);
   --crowdpoll-voting-instruction-maximized-line-height:1.5;
-  /* TWEAK81/TWEAK82: the Voting Instruction's face, on every card, panel and device: the labels' face (Carlito, 400 and
-     700 only), untracked, for readability when small. */
   --crowdpoll-voting-instruction-font:var(--crowdpoll-branding-labels-font);
   --crowdpoll-voting-instruction-weight:400;
   --crowdpoll-voting-instruction-tracking:0em;
@@ -424,9 +415,6 @@
   --md-sys-typescale-label-large-weight:500;
   --md-sys-typescale-label-large-tracking:0.1px;
 
-  /* TWEAK138: a result bar's text: the choice's label and its percentage, each with its own font, weight, letter
-     spacing and size scale (x the bar's size: 16px above phones, from the bar's height, and Label Large x 1.25 on a
-     phone, maximized or not). The Light and Dark blocks set their own, which win over these. */
   --crowdpoll-bar-label-font:var(--crowdpoll-branding-poll-labels-font);
   --crowdpoll-bar-label-weight:var(--md-sys-typescale-label-large-weight);
   --crowdpoll-bar-label-tracking:var(--md-sys-typescale-label-large-tracking);
@@ -501,9 +489,6 @@
   --crowdpoll-bar-height:28px;
   --crowdpoll-bar-spacing:4px;
 
-  /* TWEAK157: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. How long each menu takes to open and
-     to close (ms or s); 0ms closes it at once. Hamburger: the header's menu; kebab: the All tabs menu; Tab Bar: the
-     Your Polls and Popular dropdowns, whose chevron turns in the same times. */
   --crowdpoll-hamburger-menu-open-duration:800ms;
   --crowdpoll-hamburger-menu-close-duration:0ms;
   --crowdpoll-kebab-menu-open-duration:800ms;

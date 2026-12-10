@@ -1,9 +1,3 @@
-/* A poll card shown over the page below the site header, on phones (cardDialog.js).
-   Pattern: https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/
-   Scrim: https://m3.material.io/components/dialogs/specs (the scrim of tabs-modal-m3.css).
-   The header (z-index 41) stays above both and stays usable; the Tab Bar comes earlier in the page, so the
-   scrim covers it at the same z-index. Both are placed in .page, the header's own stacking context, so these
-   z-indexes compare with the header's (TWEAK73: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.). */
 .card-dialog-scrim{
   position:fixed;
   top:var(--fixed-chrome-height-header);
@@ -14,10 +8,6 @@
   background:color-mix(in srgb, var(--md-sys-color-scrim) 32%, transparent);
 }
 
-/* Its height is the tallest the card has been since it opened, so it grows with a taller step and never shrinks,
-   up to the bottom of the screen; past that the card scrolls inside it. Before the first measure the height is
-   auto, capped the same way. A pull down at its top passes on to the browser, so pull-to-refresh still works
-   (TWEAK03: See specs/20261207-140613-POLL-CARD-MODAL for details). */
 .card-dialog{
   position:fixed;
   top:var(--fixed-chrome-height-header);
@@ -43,13 +33,8 @@
   background:var(--paper-raised);
 }
 
-/* TWEAK40: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Choices and Voting Notes editors' Done bar sticks to the top of
-   the dialog, which scrolls the card itself; the page's header offset (--fixed-chrome-height) would hold it part way
-   down the list, over the text. */
 .card-dialog .poll-admin-card .notes-editor-bar{ top:0; }
 
 html.card-dialog-open{ overflow:hidden; }
 
-/* TWEAK73: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. With the dialog in .page, Back to top, which is on <body> and so
-   above all of .page, stays out of sight while it is open, as it was when the dialog came after it on <body>. */
 html.card-dialog-open .back-to-top-fab{ visibility:hidden; }

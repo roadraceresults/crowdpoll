@@ -61,7 +61,6 @@ async function rawRow(bindingHash: string) {
 }
 
 describe("login codes (data-model.md)", () => {
-  // TWEAK02: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   it("generates four characters of a-z and 2-9 without 0, o, 1, l and i (TWEAK02)", () => {
     expect(CODE_ALPHABET).toHaveLength(31);
     expect(CODE_ALPHABET).not.toMatch(/[01ilo]/);

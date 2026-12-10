@@ -83,7 +83,6 @@ describe("the tab bar's icons", () => {
     expect(button).toContain('stroke="currentColor"');
   });
 
-  // TWEAK151: the avatar's shapes are the Your Polls group button's icon; its Polls You Created tab has a pencil.
   it("the Your Polls icon is the default avatar's shapes, and the avatar file says so", () => {
     const match = index.match(/<button class="tab-group-btn[^"]*" type="button" id="tabGroup-yours"[^>]*>[\s\S]*?<\/button>/);
     expect(match, "the Your Polls group button").not.toBeNull();

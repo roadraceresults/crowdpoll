@@ -1,12 +1,3 @@
-/**
- * 002-smtp-env-config — configuration contract (FR-002/003/007/008/010):
- * mandatory ≥32-char ENV_BETTER_AUTH_SECRET in every environment, legacy names
- * dead, SMTP settings parsed with fail-fast validation, degraded-email mode
- * warns instead of crashing.
- *
- * 011-SIMPLIFY-POLL-STATES renamed every setting to the ENV_ prefix as a hard
- * cutover (research R6) and added six poll-lifecycle settings.
- */
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadConfig, ConfigError } from "../src/config.js";
@@ -314,12 +305,6 @@ describe("Email rate limit configuration (012)", () => {
   });
 });
 
-/**
- * 012 FR-066: the private-poll voter ceiling is configurable. It is one number
- * serving as both the limit a blank field means and the largest value enterable —
- * the requirements make them the same — so a test deployment can fill a poll in a
- * handful of votes instead of five hundred.
- */
 describe("Private voter limit configuration (012)", () => {
   it("defaults to 100", () => {
     expect(loadConfig(baseEnv()).maxPrivatePollVoters).toBe(100);

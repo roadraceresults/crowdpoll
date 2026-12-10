@@ -1,11 +1,3 @@
-/**
- * Site Settings — the Site Settings page (contracts C3, C4).
- *
- * One setting, the color scheme. A choice is applied at once, in the same task
- * as the radio's change event, and then saved to the account; there is no
- * Save button. Saves are serialized: one in flight, at most one queued, and
- * the pending choice wins over any session snapshot that arrives meanwhile.
- */
 (function () {
   "use strict";
 
@@ -13,8 +5,6 @@
 
   var main = document.getElementById("card-root");
   var ui = null;
-  /* What the account holds, as far as this page knows: the last successful
-     save, or the last session snapshot, whichever came later (C4 step 4). */
   var lastSaved = "light";
   var inFlight = false;
   var queued = null;
@@ -77,7 +67,6 @@
     return { radios: radios, message: message };
   }
 
-  /* C4 step 1: applied before anything is awaited (SC-002). */
   function choose(scheme) {
     window.ColorScheme.setSaving(true);
     window.ColorScheme.apply(scheme);

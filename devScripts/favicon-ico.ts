@@ -1,15 +1,3 @@
-/**
- * Renders src/public/favicon.svg at 16, 32 and 48 px with a headless Chromium-based
- * browser and writes them, as PNG images, into src/public/favicon.ico; also writes a 168 px
- * src/public/email-logo.png for the email layout, rendered from src/public/og-logo.svg (the brand logo with its
- * speech bubble) at 56 px and 3x on a transparent background, refused when its size is wrong or its background is
- * not transparent, and the 1200 × 630 src/public/og-image.png the link previews carry, the same logo centred on white.
- * TWEAK191: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Also writes src/public/email-brand.png, the
- * site header's brand (its logo and its CrowdPoll™.vote wordmark, taken from app.js's header markup) at 234 × 40 px and
- * 3x on a transparent background, for the emails' header.
- * Rerun whenever favicon.svg, og-logo.svg or the header's brand changes; not part of `npm run build`.
- * Usage: npx tsx devScripts/favicon-ico.ts   (FAVICON_BROWSER overrides the Edge path)
- */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -82,7 +70,6 @@ export function headerSvg(appJs: string, name: string): string {
   return appJs.slice(start, end + "</svg>".length);
 }
 
-/** TWEAK191: the site header's brand, its logo and wordmark as the header lays them out, screenshotted at 3x. */
 function renderEmailBrand(browser: string, workDir: string): Buffer {
   const appJs = readFileSync(APP_JS_PATH, "utf8");
   const pagePath = path.join(workDir, "email-brand.html");

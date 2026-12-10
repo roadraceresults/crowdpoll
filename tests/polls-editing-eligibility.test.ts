@@ -1,9 +1,3 @@
-/**
- * 011-SIMPLIFY-POLL-STATES — US1/US2 eligibility (FR-006, FR-007, FR-008).
- *
- * The crux is FR-007: a vote that was later deleted, or removed by banning its
- * voter, still counts. Full editing is refused forever after the first vote.
- */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import request from "supertest";
 import { startTestContext, forgeSession, type TestContext } from "./helpers/setup.js";
@@ -45,7 +39,6 @@ describe("editModeFor (011 FR-006/FR-008)", () => {
     }
   });
 
-  // TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   it("tells the owner an ARCHIVED poll is hidden, without the word archived", () => {
     expect((editModeFor({ pollState: "ARCHIVED" }, false) as { message: string }).message).toBe("This poll is hidden.");
   });
@@ -86,7 +79,6 @@ describe("hasEverBeenVotedOn (011 FR-007)", () => {
     });
     expect(await hasEverBeenVotedOn(ctx.db, poll._id)).toBe(true);
 
-    // The admin deletes the vote outright (011 FR-055) — no marker is left behind.
     await polls(ctx).updateOne({ _id: poll._id }, { $set: { currentVotes: [] } });
     const after = await polls(ctx).findOne({ _id: poll._id });
     expect(after!.currentVotes).toHaveLength(0);
@@ -175,8 +167,6 @@ describe("POST /api/admin/polls/:pid/edit-session (011 T020)", () => {
     }
   });
 
-  // EDITING-POLL-AVAILABLE US2 reversed 012's freeze: a voted poll's choices change
-  // by id through the merge, parked as the poll's pending update instead of applying.
   it("routes a choices save on an ever-voted poll into the pending update", async () => {
     const poll = makePoll({ pollState: "OPEN" });
     await polls(ctx).insertOne(poll);
@@ -195,12 +185,6 @@ describe("POST /api/admin/polls/:pid/edit-session (011 T020)", () => {
   });
 });
 
-/*
- * 014 FR-004: /admin/poll and /admin/poll/update are removed. Editing happens on
- * the card, so there is no surface to serve and no redirect between two of them.
- * The eligibility rules those routes consulted are unchanged and are still
- * enforced by POST /api/admin/polls/:pid/edit-session, covered below.
- */
 
 describe("Explicit publish replaces autosave (011 FR-012, FR-013, FR-030)", () => {
   const html = readFileSync("src/public/admin.html", "utf8");
@@ -241,7 +225,6 @@ describe("Editing surfaces prevent an inverted schedule (011 FR-047, T055)", () 
   });
 
   it("blocks publishing and explains why when start is not before end", () => {
-    // TWEAK263: worded for the date changed last.
     expect(js).toContain('if (start && end && start >= end) return wizard.lastDateEdited === "start" ? START_AFTER_END : END_BEFORE_START;');
     expect(js).toContain('const START_AFTER_END = "Start must be before end.";');
     expect(js).toContain('const END_BEFORE_START = "End must be after start.";');
@@ -287,7 +270,6 @@ describe("Client heartbeat and release (011 T064/T065)", () => {
     expect(js).toMatch(/await releaseSession\(\)/);
   });
 
-  // 014 FR-022: the invariant the session rule rests on.
   it("holds no session in read-only form - every voluntary exit releases it", () => {
     const leave = js.slice(js.indexOf("function leaveWizard"), js.indexOf("async function postWizard"));
     const cancel = js.slice(js.indexOf("async function cancelWizard"), js.indexOf("// ── read-only face"));
@@ -336,7 +318,6 @@ describe("Every exit route warns (011 FR-014, FR-016, T067-T070)", () => {
     expect(js).toMatch(/addEventListener\("beforeunload", onBeforeUnload\)/);
   });
 
-  // TWEAK11: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   it("asks with the app's discard dialog for a keyboard reload while an edit is unsaved, on /admin and /manage", () => {
     for (const file of ["adminCard.js", "manageCard.js"]) {
       const src = readFileSync(`src/public/${file}`, "utf8");
@@ -401,10 +382,6 @@ describe("Admin list refreshes in place (011 T085/T086/T087)", () => {
     expect(js).not.toMatch(/location\.reload/);
   });
 
-  // 012 FR-033/FR-036 supersede 011 here. `Waiting` and `Rejection reason` stop being
-  // columns of their own — they are rare enough that a column each was mostly empty
-  // space — and stack into the title block instead. The elapsed-time calculation and
-  // the rejection text are unchanged; only where they render moved.
   it("012 FR-033: Waiting and Rejection reason are no longer columns", () => {
     expect(html).not.toContain("<th>Waiting</th>");
     expect(html).not.toContain("<th>Rejection reason</th>");
@@ -432,9 +409,6 @@ describe("Action menu is rendered from the server's booleans (011 T095/T096)", (
   const js = readFileSync("src/public/adminList.js", "utf8");
   const cardJs = readFileSync("src/public/adminCard.js", "utf8");
 
-  // 014 FR-004: the Edit Poll / Update Poll menu item is gone. The Settings Summary's
-  // links open the editor in its place (there is no pen), gated by the same pair of
-  // booleans that used to gate the item.
   it("opens the editor from the Settings Summary, gated by the same booleans", () => {
     expect(cardJs).toMatch(/function canOpenEditor\(\) \{\s*return \(current\.canEdit \|\| current\.canUpdate\)/);
     expect(cardJs).not.toContain("icon-pen");
@@ -445,14 +419,13 @@ describe("Action menu is rendered from the server's booleans (011 T095/T096)", (
   it("gates archive and re-screen on their own booleans, and always offers delete (TWEAK332)", () => {
     expect(cardJs).toMatch(/if \(current\.canRescreen\)/);
     expect(cardJs).toMatch(/if \(current\.canArchive\)/);
-    // TWEAK332: Delete is always offered; a poll the server's canDelete refuses explains why instead.
     expect(cardJs).not.toMatch(/if \(current\.canDelete\)/);
     expect(cardJs).toContain('menuItem("Delete This Poll", "Delete This Poll: " + current.title');
   });
 
   it("confirms before deleting and before archiving — both are irreversible", () => {
-    expect(js).toMatch(/headline: "Delete this poll\?"/); // TWEAK208: the application's dialog
-    expect(js).toMatch(/headline: "Hide this poll\?"/); // TWEAK209: the application's dialog; TWEAK04: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+    expect(js).toMatch(/headline: "Delete this poll\?"/);
+    expect(js).toMatch(/headline: "Hide this poll\?"/);
     expect(js).not.toContain("window.confirm(");
   });
 

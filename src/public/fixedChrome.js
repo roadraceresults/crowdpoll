@@ -3,7 +3,6 @@
 
   const HEADER_PROPERTY = "--fixed-chrome-height-header";
   const TOTAL_PROPERTY = "--fixed-chrome-height";
-  // TWEAK133: the tab bar's bottom edge, whatever room it keeps under it (the maximized view's back arrow row).
   const TABS_PROPERTY = "--fixed-chrome-height-tabs";
 
   const header = document.getElementById("site-header");

@@ -97,6 +97,8 @@ npx vitest run -t "name of the test"   # tests matching a name
 - No third-party request from a page: fonts are committed `woff2` files under `src/public/fonts/`.
 - A new cookie or browser storage key needs a Cookie Use row in `privacy.html` (`tests/cookie-use-list.test.ts`).
 - `postman/openapi.json` follows the routes.
+- Tracking comments (tweak, task, finding or spec citations) are removed only by `npm run remove-tracking-comments`, in a
+  commit of its own whose hash joins `.git-blame-ignore-revs` (constitution 1.3.0).
 - Voter names reach the browser only on `GET /api/me/polls/:pid/voters`; card, tab and delta payloads carry no names
   and only the derived `anonymousVotes`, never the raw `voteAnonymity` (`polls-discovery.test.ts`).
 - Poll notes and the custom email message reach HTML only through `src/polls/notes.ts`; in the browser only

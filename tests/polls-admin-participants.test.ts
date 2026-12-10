@@ -90,9 +90,6 @@ describe("Restricted-access polls (US7)", () => {
     expect(vote.status).toBe(200);
   });
 
-  // 012 FR-059: invitations save with the poll. The pre-seeded vote record and the
-  // no-duplicates rule both survive — a repeated address is simply collapsed rather
-  // than rejected, because the list arrives as a whole rather than one address at a time.
   it("an invitation pre-seeds an empty vote record, and duplicates collapse (FR-031/057)", async () => {
     const poll = makePoll({ pollVisibility: "Private Poll", pollSharingMode: "Invitation Only" });
     await polls(ctx).insertOne(poll);
@@ -168,12 +165,6 @@ describe("Participants and bans (US8)", () => {
   });
 });
 
-/**
- * 012 US1 (FR-017..FR-023): the invite and ban defects. Opening a poll's editing
- * page sets `pollState = EDITING`, and the three participant routes used to refuse
- * every request from that same page. These assert the lock-aware behaviour that
- * replaces it.
- */
 describe("Participant changes save with the poll, not on click (012 US1/US10)", () => {
   let ctx: TestContext;
   let adminCookie: string;
@@ -336,11 +327,6 @@ describe("Participant changes save with the poll, not on click (012 US1/US10)", 
 
 });
 
-/**
- * 014 FR-034/FR-035: a roster longer than the display ceiling is withheld rather
- * than truncated, and the counts beside it stay true. The ceiling is the same
- * setting that limits a private poll's voters, so only a public poll can reach it.
- */
 describe("Roster display ceiling (014 FR-034, FR-035, FR-044a)", () => {
   let ctx: TestContext;
   let adminCookie: string;

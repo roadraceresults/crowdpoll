@@ -54,6 +54,22 @@ Decisions that are easy to get wrong:
 One migration (an index), one field on one response, no new route, table, cookie, storage key or setting.
 
 The preceding feature is
+`specs/20261209-120539-REMOVE-TRACKING-COMMENTS/plan.md` (research R1–R14, `data-model.md` — in-memory state of one run,
+no server change; the contract `contracts/cli.md` K1–K4 and the quickstart live alongside it).
+The requirements report is `requirements/20261209-120539-remove-tracking-comments/requirements-report.md`: 14
+findings, all resolved. Built on `main` at `11274d8`; merged into `main` after STREAMLINE-VOTING.
+Decisions that are easy to get wrong:
+- **Comments are found by syntax, never by text search**: the TypeScript parser for `.ts`/`.js`/`.mjs` (trivia gaps
+  between leaf tokens), hand scanners for CSS, HTML, PowerShell, Terraform; strings and test titles never change (R1–R5).
+- **A qualifying comment goes whole**, and adjacent own-line `//`/`#` comments at one indentation are one comment (R6).
+- **Two passes**: any failing file → nothing written; `.ts`/`.js` are written only if their code tokens are unchanged (R9).
+- **Never processed**: `src/public/vendor/`, any `fixtures/` folder, the script and its test (R10).
+- **The sweep is a commit of its own**, its hash in `.git-blame-ignore-revs`; the constitution goes to 1.3.0 first (R11).
+
+No server change: one developer script (`npm run remove-tracking-comments`, `devScripts/remove-tracking-comments.ts`), the
+constitution at 1.3.0, and one sweep commit.
+
+The preceding feature is
 `specs/20261207-140613-POLL-CARD-MODAL/plan.md` (research R1–R16, `data-model.md` — page state only, no server change;
 the contract `contracts/ui.md` C1–C14 and the quickstart live alongside it).
 The requirements report is `requirements/20261207-140613-poll-card-modal/requirements-report.md`: 15 findings, all

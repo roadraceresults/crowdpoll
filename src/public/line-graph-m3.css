@@ -74,7 +74,6 @@
 }
 .line-graph-legend[hidden]{ display:none; }
 
-/* TWEAK148: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details. */
 .line-graph-hint{
   margin:2px 0 0;
   font-family:var(--crowdpoll-branding-labels-font);

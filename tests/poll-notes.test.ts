@@ -19,7 +19,7 @@ const cases: { stored: string; html: string }[] = JSON.parse(readFileSync("tests
 
 describe("notes renderer", () => {
   it("has the limits of the spec", () => {
-    expect(NOTES_MAX).toBe(400); // TWEAK279: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. TWEAK38: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+    expect(NOTES_MAX).toBe(400);
     expect(NOTES_PREVIEW_CHARS).toBe(300);
   });
 
@@ -144,7 +144,7 @@ describe("notes through the admin API", () => {
     expect((await polls(ctx).findOne({ _id: published._id }))!.notes).toBe("++Saturday++");
   });
 
-  it("refuses more than 400 characters and a value that is not text", async () => { // TWEAK38
+  it("refuses more than 400 characters and a value that is not text", async () => {
     const poll = await draft();
     expect((await save(poll._id, { notes: "x".repeat(400) })).status).toBe(200);
     const tooLong = await save(poll._id, { notes: "x".repeat(401) });

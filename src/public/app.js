@@ -1,8 +1,3 @@
-/**
- * Demo-client shared behavior (FR-015–017): fetch /api/me, render the
- * shared site header (005-admin-page-improvements: same markup on every
- * page, research.md R3/R4), toggle member/guest content, and wire logout.
- */
 (function () {
   "use strict";
 
@@ -49,13 +44,6 @@
   const configPromise = fetchConfig();
   window.SiteConfig = configPromise;
 
-  /* ==================================================================
-     013 — the session snapshot (contract C4).
-
-     One snapshot per page: the parsed GET /api/me body, or null for a
-     401. Every part of the page reads it rather than fetching for
-     itself, so the header and the grid's gating cannot disagree.
-     ================================================================== */
 
   /** The page's current view of who is logged in. */
   let snapshot = null;
@@ -64,12 +52,6 @@
   /** At most one refresh outstanding; a second is dropped, not queued. */
   let refreshInFlight = false;
 
-  /**
-   * Compared by value over every field the body carries, not an enumerated
-   * list: enumerating invites the question of whether a given field belongs,
-   * and guarantees the next field added to /api/me is compared only if
-   * someone remembers (research R5).
-   */
   function sameSnapshot(a, b) {
     if (a === null || b === null) return a === b;
     const ka = Object.keys(a).sort();
@@ -93,16 +75,6 @@
     }
   }
 
-  /* ------------------------------------------------------------------
-     Cross-window transport (FR-012, FR-016; research R6).
-
-     On the channel the payload is the snapshot itself, never a "logged in"
-     flag — an email change and a name change alter the body without altering
-     logged-in-ness. The localStorage fallback is the opposite: it carries no
-     session data at all, because localStorage outlives the session and a
-     stored snapshot would put an address on the device and create a value
-     that could be mistaken for a cache. It is write-and-notify only.
-     ------------------------------------------------------------------ */
   const AUTH_CHANNEL = "auth-state";
   const AUTH_FALLBACK_KEY = "authStateChangedAt";
 
@@ -137,11 +109,6 @@
     }
   }
 
-  /**
-   * Adopts a candidate snapshot. An identical one is discarded without a
-   * re-render (FR-013). A page publishes only what it fetched itself, never a
-   * snapshot it received, so one change cannot echo between windows.
-   */
   function adopt(next, share) {
     if (snapshotLoaded && sameSnapshot(next, snapshot)) return false;
     snapshot = next;
@@ -160,10 +127,6 @@
     });
   }
 
-  /**
-   * A network failure holds what is held; a 401 is an answer, not a failure,
-   * and re-renders the page as a guest (FR-017).
-   */
   async function refreshSession() {
     if (refreshInFlight) return false;
     refreshInFlight = true;
@@ -277,7 +240,6 @@
   // A house outline: roof, walls and door, drawn like the Home tab's icon.
   const HOME_GLYPH = `<circle cx="32" cy="32" r="32" fill="currentColor"/><path d="M17.6 29.6 32 17.6l14.4 12M20.8 27.2v17.6h22.4V27.2M28.8 44.8v-9.6h6.4v9.6" fill="none" stroke="var(--paper)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
   const CREATE_POLL_GLYPH = `<circle cx="32" cy="32" r="32" fill="currentColor"/><path d="M32 18v28M18 32h28" fill="none" stroke="var(--paper)" stroke-width="6" stroke-linecap="round"/>`;
-  // TWEAK120: drawn in the menu's colours, as every other item's glyph is (it had fixed greys).
   const PROFILE_GLYPH = `<circle cx="32" cy="32" r="32" fill="currentColor"/><circle cx="32" cy="25" r="11" fill="var(--paper)"/><path d="M32 40c-11 0-19 6.5-19 14.5V64h38v-9.5C51 46.5 43 40 32 40z" fill="var(--paper)"/>`;
   const SETTINGS_GLYPH = `<circle cx="32" cy="32" r="32" fill="currentColor"/><circle cx="32" cy="32" r="18" fill="none" stroke="var(--paper)" stroke-width="8" pathLength="16" stroke-dasharray="1 1"/><circle cx="32" cy="32" r="14" fill="var(--paper)"/><circle cx="32" cy="32" r="6" fill="currentColor"/>`;
   // A checklist: three ticked boxes, each followed by a bar, the middle bar shorter.
@@ -296,15 +258,9 @@
   // An envelope.
   const CONTACT_GLYPH = `<circle cx="32" cy="32" r="32" fill="currentColor"/><rect x="16" y="21" width="32" height="22" rx="3" fill="none" stroke="var(--paper)" stroke-width="4"/><path d="M18 24l14 10 14-10" fill="none" stroke="var(--paper)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
 
-  // TWEAK58: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The link's words drawn as the CreatePoll brand mark, in the wordmark's letters
-  // (specs/20261206-110940-LOGIN-VERIFICATION-CODE/createpoll-brand-mark-sample.svg); its title keeps the name "Create Poll".
-  // TWEAK59: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. With the wordmark's TM after Poll; preserveAspectRatio="none" lets a phone narrow it to 95%.
   const CREATE_POLL_WORDMARK = `<svg class="header-nav-wordmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1273.6 269" preserveAspectRatio="none" role="img" aria-label="Create Poll" focusable="false"><title>Create Poll</title><g transform="translate(-21.6 -740.6)"><path fill="#006120" d="M89.4 1003.7Q61 1003.7 46.5 993.4Q32 983 28.8 964.4Q25.7 945.7 30.6 920.4L48.1 830.2Q53.2 804.3 63.6 785.6Q74 767 92.5 756.8Q111 746.6 139.4 746.6Q167.2 746.6 181 755.7Q194.8 764.8 198.1 781.2Q201.4 797.5 197.3 818.8L193.1 840.4H139L143.9 815.4Q145.3 808 145.9 801.2Q146.4 794.4 143.6 790Q140.8 785.5 131.8 785.5Q123.2 785.5 118.1 790.1Q113 794.8 110.6 801.7Q108.2 808.6 106.7 816.4L83.8 934Q82.2 942.3 82.2 949.2Q82.3 956.2 85.6 960.3Q89 964.5 97 964.5Q105.7 964.5 110.2 960Q114.8 955.6 117.1 948.5Q119.4 941.4 120.9 934L126 907.7H180L175.8 929.3Q171.6 950.6 162 967.4Q152.4 984.3 135 994Q117.5 1003.7 89.4 1003.7ZM162 1000 196.7 821.6H247L241.3 851.2Q252.9 835.8 263.1 827.6Q273.4 819.4 285.7 819.4Q288.2 819.4 290 819.6Q291.8 819.8 293.2 820.4L283.5 870.4Q280.4 868.8 276.5 867.7Q272.5 866.7 267.9 866.7Q259.3 866.7 250.9 871.3Q242.6 875.9 234.9 884L212.3 1000H162ZM317.9 1003.1Q298.5 1003.1 285.9 996.1Q273.3 989.2 268.5 975.8Q263.6 962.4 267.2 943.5L279.6 878.1Q283.3 859 293.2 845.8Q303.1 832.5 318.5 825.5Q333.8 818.6 352.9 818.6Q372.7 818.6 384.5 825.4Q396.3 832.2 400.4 845.4Q404.6 858.7 400.9 878.1L394.1 913.9H322.5L316 948.2Q314.7 955 315.4 959.3Q316.1 963.6 318.6 965.4Q321 967.3 324.7 967.3Q328.4 967.3 331.6 965.6Q334.9 963.9 337.3 960.2Q339.7 956.5 340.9 950L344.5 931.2H390.8L387.5 948.5Q382.3 975.6 364 989.4Q345.7 1003.1 317.9 1003.1ZM326.9 890.5H352.2L355.6 872.6Q357 865.5 356.1 861.5Q355.1 857.5 352.5 855.9Q349.8 854.4 345.8 854.4Q342.1 854.4 339.2 856.2Q336.2 858.1 333.8 862.6Q331.4 867 329.8 875.4ZM412.4 1003.1Q398.8 1003.1 390.8 996.6Q382.7 990.1 380 980.1Q377.3 970.1 379.3 959.6Q382.4 942.9 391.3 931.5Q400.1 920.1 412.3 912.4Q424.6 904.7 438.6 899.3Q452.5 893.9 466 889.6L469.4 871.7Q470.3 867 470 863.5Q469.8 859.9 468 857.9Q466.2 855.9 461.9 855.9Q457.6 855.9 454.9 857.8Q452.3 859.6 450.7 862.9Q449.2 866.1 448.1 870.1L444.4 883.1L397.9 881.2Q405.5 849.1 424 833.9Q442.5 818.6 473.6 818.6Q500.8 818.6 511.4 833.6Q521.9 848.5 517.4 872.3L501.6 955.6Q499.5 966.7 498.4 975Q497.2 983.3 496.8 989.5Q496.4 995.7 496.2 1000H451.2Q451.6 992.9 452 984.6Q452.3 976.2 452 974.7Q446.8 985.8 436.7 994.4Q426.5 1003.1 412.4 1003.1ZM436.7 969.1Q439.8 969.1 442.6 967.9Q445.5 966.7 448.1 964.5Q450.6 962.4 452.6 960.2L461.9 911.5Q455 915.2 449 919Q443 922.9 438.4 927.5Q433.9 932.1 430.8 937.5Q427.8 942.9 426.5 949.7Q424.8 958.7 427.5 963.9Q430.2 969.1 436.7 969.1ZM554.6 1001.9Q534.5 1001.9 524.8 996Q515.1 990.1 513.1 978.9Q511.1 967.6 514.1 951.6L532.5 854.7H515.3L521.5 821.7H538.8L549.1 767.4H600L589.7 821.7H615L608.7 854.7H583.5L566 946.6Q564.5 954.3 568.3 957.7Q572.2 961.1 579 961.1Q583 961.1 586.5 960.7Q589.9 960.2 592.8 959.9L585.3 999.4Q581.1 1000 572.3 1000.9Q563.5 1001.9 554.6 1001.9ZM641.1 1003.1Q621.6 1003.1 609.1 996.1Q596.5 989.2 591.7 975.8Q586.8 962.4 590.4 943.5L602.8 878.1Q606.4 859 616.4 845.8Q626.3 832.5 641.7 825.5Q657 818.6 676.1 818.6Q695.9 818.6 707.7 825.4Q719.5 832.2 723.6 845.4Q727.7 858.7 724.1 878.1L717.3 913.9H645.7L639.2 948.2Q637.9 955 638.6 959.3Q639.3 963.6 641.8 965.4Q644.2 967.3 647.9 967.3Q651.6 967.3 654.8 965.6Q658.1 963.9 660.5 960.2Q662.9 956.5 664.1 950L667.7 931.2H714L710.7 948.5Q705.5 975.6 687.2 989.4Q668.8 1003.1 641.1 1003.1ZM650.1 890.5H675.4L678.8 872.6Q680.2 865.5 679.2 861.5Q678.3 857.5 675.7 855.9Q673 854.4 669 854.4Q665.3 854.4 662.4 856.2Q659.4 858.1 657 862.6Q654.6 867 653 875.4Z"/><path fill="#EC0606" d="M714.4 1000 763 750H847Q869.5 750 882.4 758.5Q895.2 767 899.2 783.2Q903.1 799.4 898.6 822.5Q893 851.5 880.4 866.8Q867.9 882.1 850.4 888Q832.9 893.8 812.5 893.8H790.3L769.7 1000H714.4ZM797.8 855.2H816.3Q826.5 855.2 832.5 851.5Q838.4 847.8 841.6 840.4Q844.7 833 846.9 821.6Q848.8 812 848.8 804.8Q848.8 797.5 844.4 793.2Q840 788.9 828.9 788.9H810.7L797.8 855.2ZM922.9 1003.1Q903.8 1003.1 891 996.6Q878.2 990.1 873.2 977.2Q868.1 964.2 871.9 944.8L885.1 876.9Q888.9 857.4 899 844.4Q909 831.5 924.3 825Q939.6 818.5 958.8 818.5Q977.9 818.5 990.7 825Q1003.5 831.5 1008.7 844.4Q1013.9 857.4 1010.1 876.9L996.9 944.8Q993.1 964.2 982.9 977.2Q972.6 990.1 957.3 996.6Q942 1003.1 922.9 1003.1ZM929.7 969.8Q934.6 969.8 937.9 967.1Q941.2 964.5 943.2 959.7Q945.2 954.9 946.5 948.1L961.1 873.5Q962.4 866.7 962.2 861.9Q962.1 857.1 959.8 854.5Q957.5 851.9 952.6 851.9Q947.7 851.9 944.4 854.5Q941.1 857.1 938.9 861.9Q936.8 866.7 935.4 873.5L920.9 948.1Q919.6 954.9 919.9 959.7Q920.2 964.5 922.5 967.1Q924.7 969.8 929.7 969.8ZM989.9 1000 1038.5 750H1088.5L1039.9 1000H989.9ZM1048.2 1000 1096.8 750H1146.8L1098.2 1000H1048.2Z"/><path fill="#000000" d="M1206.3 750V760.6H1188.5V816H1175.5V760.6H1157.7V750H1206.3ZM1248.8 787.8Q1250.5 791 1251.8 794.3Q1252.5 792.6 1253.2 790.9Q1253.8 789.3 1254.7 787.7L1275 752Q1275.4 751.3 1275.8 750.9Q1276.3 750.4 1276.8 750.3Q1277.3 750.1 1277.9 750Q1278.5 750 1279.4 750H1289.2V816H1277.8V774.7Q1277.8 773.4 1277.8 771.8Q1277.9 770.2 1278.1 768.6L1257.2 805.5Q1255.7 808.3 1252.7 808.3H1250.9Q1247.8 808.3 1246.3 805.5L1225.2 768.4Q1225.4 770.1 1225.5 771.7Q1225.6 773.3 1225.6 774.7V816H1214.1V750H1224Q1224.8 750 1225.4 750Q1226.1 750.1 1226.6 750.3Q1227.1 750.5 1227.5 750.9Q1228 751.3 1228.4 752L1248.8 787.8Z"/></g></svg>`;
   const CREATE_POLL_NAV = `<nav class="header-nav"><a href="/admin" class="header-nav-link"><svg class="header-nav-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${CREATE_POLL_GLYPH}</svg>${CREATE_POLL_WORDMARK}</a></nav>`;
 
-  // TWEAK68: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The same Create Poll link as the last item of the home page's tab bar, after Search;
-  // shown only on a phone of 480px or less, where the header's is hidden (phone-m3.css). Not a .tab, so the tab
-  // scripts pass it by. Rebuilt with the header, for the same users.
   function renderTabBarCreatePoll(me) {
     const tabBar = document.getElementById("tabBar");
     if (!tabBar) return;
@@ -328,8 +284,6 @@
     return label;
   }
 
-  // TWEAK200: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Manage Your Polls is /admin for an
-  // administrator and /manage for a regular user (the server sends either to their own as well).
   function managePath(me) {
     return me && me.isAdmin === true ? "/admin" : "/manage";
   }
@@ -340,13 +294,6 @@
     return me.isAdmin === true || (granted.includes("Create Poll") && granted.includes("View Polls"));
   }
 
-  /**
-   * Renders the shared header (SITE_HEADER_MARKUP) into every page's
-   * `<header id="site-header">` shell, then mounts the session-driven
-   * login/avatar area into the resulting `#header-actions` slot. Replaces
-   * the former renderHeader()/renderHeaderActions() split — one header
-   * implementation instead of two diverging ones (research.md R3/R4).
-   */
   function renderSiteHeader(me) {
     const header = document.getElementById("site-header");
     if (!header) return;
@@ -377,7 +324,6 @@
     menu.setAttribute("role", "menu");
     menu.hidden = true;
 
-    // TWEAK157: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
     let menuHideTimer = 0;
 
     function menuShown() {
@@ -436,7 +382,6 @@
       });
     }
 
-    // TWEAK161: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
     const actions = document.createElement("div");
     actions.className = "avatar-menu-actions";
     const close = document.createElement("button");
@@ -461,7 +406,6 @@
     // A guest's Create Poll leads to Login; a member without the permission sees it greyed, with the reason.
     const createPollLink = menuItem(me ? managePath(me) : "/login", CREATE_POLL_GLYPH, "Create Poll");
     createPollLink.classList.add("avatar-menu-create-poll");
-    // TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The words drawn as the CreatePoll mark, as in the header; its title keeps the name.
     createPollLink.querySelector(".avatar-menu-label").innerHTML = CREATE_POLL_WORDMARK;
     if (me && !canCreatePolls(me)) {
       const reason = document.createElement("span");
@@ -474,12 +418,6 @@
       createPollLink.title = "You need permission to create polls";
       createPollLink.addEventListener("click", (event) => event.preventDefault());
     }
-    // Only for a user who may reach /admin; otherwise absent rather than disabled. `isAdmin` and
-    // `permissions` are rendering hints: /admin enforces access itself.
-    // TWEAK197: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The item's words; the page it opens
-    // is Poll Administration still.
-    // TWEAK244: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. An administrator's item reads Poll Administration,
-    // so Manage Your Polls names only the regular users' page.
     if (canCreatePolls(me)) menuItem(managePath(me), ADMIN_GLYPH, me.isAdmin === true ? "Poll Administration" : "Manage Your Polls");
 
     if (me) {
@@ -495,10 +433,9 @@
     menuLine();
 
     if (me) {
-      const logout = menuItem("#", LOGOUT_GLYPH, "Log out"); // TWEAK216: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      const logout = menuItem("#", LOGOUT_GLYPH, "Log out");
       logout.addEventListener("click", async (event) => {
         event.preventDefault();
-        // TWEAK201: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A changed ballot is settled first.
         if (window.PollCardLeave && !(await window.PollCardLeave.confirm())) return;
         await fetch("/api/auth/logout", { method: "POST" });
         /* Publish as soon as the request succeeds and before navigating, so the other windows drop
@@ -507,7 +444,7 @@
         location.href = "/";
       });
     } else {
-      menuItem("/login", LOGIN_GLYPH, "Log in"); // TWEAK216: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      menuItem("/login", LOGIN_GLYPH, "Log in");
     }
 
     // The click goes on to the document, so other open menus (the Tab Bar's) close too.
@@ -551,7 +488,7 @@
       const login = document.createElement("button");
       login.type = "button";
       login.className = "btn-header-ghost";
-      login.textContent = "Log in"; // TWEAK216: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+      login.textContent = "Log in";
       login.addEventListener("click", () => { location.href = "/login"; });
       slot.replaceChildren(searchTabButton(), login, user);
     }
@@ -575,8 +512,6 @@
     }
   }
 
-  // Cookie banner (FR-010): informational only, acknowledged once per
-  // device via localStorage — never a second cookie.
   function renderCookieBanner() {
     if (localStorage.getItem("cookieBannerAcknowledged") === "1") return;
     const banner = document.createElement("div");
@@ -592,7 +527,7 @@
 
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = "I understand"; // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+    button.textContent = "I understand";
 
     const cookieUse = document.createElement("a");
     cookieUse.href = "/privacy#cookies";
@@ -627,8 +562,6 @@
       span.textContent = "·";
       return span;
     };
-    // TWEAK75: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Contact Us joins the links, after Cookie Use; the line of
-    // email addresses under them is gone, as the Contact Us page lists them.
     nav.append(link("/privacy", "Privacy Policy"), " ", dot(), " ", link("/terms", "Terms of Service"), " ", dot(), " ", link("/privacy#cookies", "Cookie Use"), " ", dot(), " ", link("/contact", "Contact Us"));
     const deleteAccount = document.createElement("span");
     deleteAccount.className = "site-footer-delete-account";
@@ -811,10 +744,6 @@
     adopt(me, true);
     showSignInNotice(me);
 
-    /* FR-010: refresh when the window is seen again — visibilitychange for an
-       ordinary return, pageshow for a back/forward-cache restore, which fires
-       no visibilitychange. FR-011: no timer; these are the only triggers
-       besides load and the page's own PATCH. */
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") refreshSession();
     });
@@ -823,11 +752,6 @@
     });
   }
 
-  /* FR-014: adoption re-renders and does not navigate, with two exceptions.
-     A page declares which it is with data-session-role. profile.html declares
-     neither: profileCard.js owns that decision, because a session-less
-     /profile carrying a verification result is a state that must not be
-     navigated away from. */
   function applyNavigationRule(next) {
     const role = document.body && document.body.getAttribute("data-session-role");
     if (role === "obtains" && next) location.href = "/";

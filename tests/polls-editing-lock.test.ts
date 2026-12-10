@@ -1,9 +1,3 @@
-/**
- * 011-SIMPLIFY-POLL-STATES — the editing lock (US5).
- *
- * Staleness is exercised by writing an old heartbeat and calling one sweep tick.
- * No test sleeps.
- */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import request from "supertest";
 import { startTestContext, forgeSession, type TestContext } from "./helpers/setup.js";
@@ -58,16 +52,6 @@ describe("Editing lock (011 FR-017..FR-023)", () => {
     expect(after.pollEditUpdateHeartbeatTimestamp).toBeInstanceOf(Date);
   });
 
-  /*
-    012 FR-046 supersedes 011 FR-003 for this one case, and it is the conflict the
-    architecture pass raised before the requirements settled it.
-
-    011 withheld every EDITING poll. But 012 needs the card to stay on the grid
-    carrying "This poll is momentarily unavailable…" — a card that simply vanishes
-    mid-edit tells the voter nothing. The line moved from "is it EDITING?" to "had
-    the public already seen it?", which preserves what 011 was actually protecting:
-    a poll nobody has seen still stays unseen.
-  */
   it("012 FR-046: keeps an EDITING poll listed if the public had already seen it", async () => {
     const poll = makePoll({ pollVisibility: "Public Poll", pollState: "OPEN" });
     await polls(ctx).insertOne(poll);
@@ -382,8 +366,6 @@ describe("Writing from inside a session (011 regression guard)", () => {
   });
 
   it("choices submitted inside a session on a voted poll go to review by the merge, not into the poll", async () => {
-    // EDITING-POLL-AVAILABLE US2 reverses 012 T050: the update surface accepts
-    // `labels` and routes them through the by-id merge into pending_update.
     const poll = makePoll({ pollState: "OPEN" });
     await polls(ctx).insertOne(poll);
     await voteHistory(ctx).insertOne({

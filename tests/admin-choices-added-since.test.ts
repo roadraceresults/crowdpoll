@@ -1,7 +1,3 @@
-/**
- * USER-ADD-CHOICES US4: a creator's save names the choices it started from
- * (`baseChoiceIds`), so a choice a voter added meanwhile survives the save.
- */
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import request from "supertest";
 import { startTestContext, forgeSession, type TestContext } from "./helpers/setup.js";
@@ -84,7 +80,6 @@ describe("a never-voted poll (replaceChoices)", () => {
     const res = await post(poll._id, "publish", { labels: ["X", "Y", "W"], colors: [null, null, null], baseChoiceIds: ["x", "y"] });
     expect(res.status).toBe(200);
     const choices = (await reload(poll._id)).choices;
-    // The added choice follows the submitted labels (R10).
     expect(choices.map((c) => c.label)).toEqual(["X", "Y", "W", "Z"]);
     expect(choices.find((c) => c.label === "Z")!.color).toBe("#C74389");
   });

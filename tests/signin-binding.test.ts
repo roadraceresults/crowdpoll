@@ -93,7 +93,7 @@ describe("login links bound to the requesting browser (FR-016–FR-020)", () => 
     const res = await request(ctx.app).get(`/api/auth/link-info?token=${tokenOf(link)}`);
     expect(res.status).toBe(200);
     expect(res.headers["cache-control"]).toBe("no-store");
-    expect(res.body.email).toBe(email[0] + "•••" + email.slice(email.lastIndexOf("@"))); // TWEAK225
+    expect(res.body.email).toBe(email[0] + "•••" + email.slice(email.lastIndexOf("@")));
     expect(res.body.email).not.toBe(email);
     expect(Number.isNaN(Date.parse(res.body.requestedAt))).toBe(false);
     expect((await request(ctx.app).get("/api/auth/link-info?token=nope")).status).toBe(404);
@@ -132,8 +132,6 @@ describe("login links bound to the requesting browser (FR-016–FR-020)", () => 
     expect((await confirm({ token: tokenOf(link) })).status).toBe(200);
   });
 
-  // LOGIN-VERIFICATION-CODE research R11: the create-account email carries a code bound to this browser, and a cookie
-  // set only for registered addresses would reveal registration.
   it("sets the binding cookie for the create-account invitation too, but none for a honeypot hit", async () => {
     const invite = await request(ctx.app)
       .post("/api/auth/request-login-link")

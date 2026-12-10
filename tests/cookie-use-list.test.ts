@@ -59,7 +59,6 @@ describe("the Cookie Use list matches what the site stores (FR-024, R13)", () =>
   });
 });
 
-// TWEAK199: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("the admin:tab row names the menu item (TWEAK199)", () => {
   it("says the tab you were on in the Manage Your Polls section", () => {
     const html = readFileSync("src/public/privacy.html", "utf8");

@@ -91,7 +91,6 @@
     return line;
   }
 
-  // TWEAK161: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
   const CLOSE_GLYPH = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
   function actionButton(action, label, glyph) {
@@ -129,7 +128,6 @@
     item.setAttribute("role", "menuitem");
     item.dataset.tab = tab.dataset.tab;
     item.classList.toggle("is-active", tab.classList.contains("is-active"));
-    // TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A guest's Your Polls items are not greyed: choosing one leads to Login, as its tab does.
     if (tab.title) item.title = tab.title;
     const icon = tab.querySelector(".tab-icon");
     if (icon) item.appendChild(icon.cloneNode(true));
@@ -139,7 +137,6 @@
     return item;
   }
 
-  // TWEAK151: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
   function groupButton(group) {
     return group.querySelector(":scope > .tab-group-btn");
   }
@@ -148,8 +145,6 @@
     return Array.from(group.querySelectorAll(":scope > .tab")).filter((tab) => !tab.hidden);
   }
 
-  // TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Tab Bar's Create Poll link (app.js, for users who may create polls), as the menu's item after Home:
-  // its icon and the CreatePoll mark; a plain link, so choosing it leaves the page.
   function createPollItem() {
     const link = tabBar.querySelector(".tab-create-poll");
     if (!link) return null;
@@ -197,7 +192,6 @@
     return Array.from(menu.querySelectorAll(".tab-menu-action, .tab-menu-item"));
   }
 
-  // TWEAK157: each menu's opening and closing time is a token in m3-tokens.css; a close waits for its fade.
   const KEBAB_CLOSE_TOKEN = "--crowdpoll-kebab-menu-close-duration";
   const TAB_BAR_MENU_CLOSE_TOKEN = "--crowdpoll-tab-bar-menu-close-duration";
   let kebabHideTimer = 0;
@@ -269,7 +263,6 @@
     setMenuOpen(false, false);
   }
 
-  // ---- The Tab Bar's dropdowns (Your Polls, Popular): a click or tap toggles one, as the other menus open (TWEAK159). ----
   let groupMenu = document.getElementById("tabGroupMenu");
   if (!groupMenu) {
     groupMenu = document.createElement("div");

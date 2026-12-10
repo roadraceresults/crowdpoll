@@ -38,7 +38,6 @@
   font-weight:var(--md-sys-typescale-body-large-weight);
   letter-spacing:var(--md-sys-typescale-body-large-tracking);
 }
-/* TWEAK311: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The listed states, one size below the field's. */
 .admin-search .m3-outlined select option{
   font-size:var(--md-sys-typescale-body-medium-size);
   line-height:var(--md-sys-typescale-body-medium-line-height);
@@ -379,7 +378,6 @@
   text-align:left;
   cursor:pointer;
   filter:none;
-  /* TWEAK248: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Below the fixed head too. */
   scroll-margin-top:calc(var(--fixed-chrome-height, 0px) + var(--admin-head-height, 0px) + 8px);
 }
 .admin-result-row::before{
@@ -435,14 +433,12 @@
 }
 .admin-result:is(:nth-child(even), .admin-result--open) :is(.admin-result-row, .admin-result-title){ color:var(--on-admin-row-alternate); }
 .admin-result-subtitle{ font-weight:var(--md-sys-typescale-body-large-weight); }
-/* TWEAK44: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The list's title and subtitle in a poll card's subtitle face. */
 .admin-result-title,
 .admin-result-subtitle{
   font-family:var(--crowdpoll-card-subtitle-font);
   font-weight:var(--crowdpoll-card-subtitle-weight);
   letter-spacing:var(--crowdpoll-card-subtitle-tracking);
 }
-/* TWEAK45: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Sizes and weights on every device (the phone sheets no longer size them). */
 .admin-result-title{
   font-size:var(--md-sys-typescale-label-large-size);
   line-height:var(--md-sys-typescale-label-large-line-height);

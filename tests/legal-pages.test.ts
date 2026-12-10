@@ -189,7 +189,6 @@ describe("the FAQ and Contact Us pages", () => {
     expect(source("faq.html")).toMatch(/<main class="legal-doc">\s*<h1>Frequently Asked Questions<\/h1>\s*<\/main>/);
   });
 
-  // TWEAK70: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   it("lists the three addresses on Contact Us, each a mailto link in the mono font", () => {
     const html = source("contact.html");
     for (const [id, heading, address] of [
@@ -197,7 +196,6 @@ describe("the FAQ and Contact Us pages", () => {
       ["general", "General inquiries", "contact@crowdpoll.vote"],
       ["support", "Support", "support@crowdpoll.vote"]
     ] as const) {
-      // The developer set each address in its heading after TWEAK70.
       expect(html).toContain(`<h2 id="${id}">${heading}: <a class="contact-email" href="mailto:${address}">${address}</a></h2>`);
     }
     expect(source("legal-m3.css")).toContain(".legal-doc .contact-email{ font-family:var(--crowdpoll-branding-mono-font); }");

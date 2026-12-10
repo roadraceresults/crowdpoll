@@ -6,7 +6,6 @@
   const RETRY = 1;
   const RESCHEDULED_RETRY = 2;
   const SVG_NS = "http://www.w3.org/2000/svg";
-  // TWEAK143: in the phone layout (the same query as pollCard.js) the report is an M3 list, grouped under subheaders.
   const PHONE_LAYOUT_QUERY = "(max-width: 640px)";
   const phoneQuery = window.matchMedia ? window.matchMedia(PHONE_LAYOUT_QUERY) : null;
 
@@ -261,8 +260,6 @@
     return time;
   }
 
-  /* TWEAK143: the phone's list. Sort by Voter: each voter is a subheader with the vote's date (one per voter), their
-     choices under it; Sort by Choice: each choice is a subheader with its voter count, its voters under it, each dated. */
   function list(state) {
     const byVoter = state.sort === SORT_BY_VOTER;
     const choices = barOrder(state.detail);

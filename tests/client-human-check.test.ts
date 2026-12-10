@@ -150,7 +150,7 @@ describe("native login with the check on", () => {
     const widgets: FakeWidget[] = [];
     page = await open(ctx, "login.html", "http://localhost/login", SCRIPTS.login, widgets);
     await pass(page, widgets[0]!, "tok-login");
-    expect(title(page)).toBe("Log in"); // TWEAK215
+    expect(title(page)).toBe("Log in");
     expect(page.document.getElementById("login-form")).not.toBeNull();
     expect(page.window.location.href).toBe("http://localhost/login");
     expect(page.navigations).toEqual([]);
@@ -173,7 +173,7 @@ describe("native login with the check on", () => {
     expect(widgets).toHaveLength(2);
 
     await pass(page, widgets[1]!, "tok-again");
-    expect(title(page)).toBe("Log in"); // TWEAK215
+    expect(title(page)).toBe("Log in");
     expect((page.document.getElementById("email") as HTMLInputElement).value).toBe("kept@example.com");
     expect((page.document.getElementById("stay") as HTMLInputElement).checked).toBe(true);
   });
@@ -283,7 +283,7 @@ describe("native login with the check on", () => {
     box.focus();
     box.dispatchEvent(new page.window.KeyboardEvent("keydown", { key: " ", bubbles: true }));
     await page.settle();
-    expect(title(page)).toBe("Log in"); // TWEAK215
+    expect(title(page)).toBe("Log in");
   });
 });
 
@@ -299,7 +299,7 @@ describe("the check off", () => {
   it("draws the login card at once and loads no widget", async () => {
     const widgets: FakeWidget[] = [];
     page = await open(ctx, "login.html", "http://localhost/login", SCRIPTS.login, widgets);
-    expect(title(page)).toBe("Log in"); // TWEAK215
+    expect(title(page)).toBe("Log in");
     expect(widgets).toHaveLength(0);
     expect(page.document.querySelector('script[src*="fcaptcha"]')).toBeNull();
     await requestLink(page, "reader@example.com");
@@ -366,7 +366,7 @@ describe("when the widget cannot be loaded", () => {
     await page.settle(50);
     expect(widgetScript(page)).not.toBeNull();
     expect(asked).toContain(10_000);
-    expect(title(page)).toBe("Log in"); // TWEAK215
+    expect(title(page)).toBe("Log in");
     expect(unavailable(page)).toBe("The human check is unavailable right now.");
     expect(warnings).toEqual(["[human-check] The check could not be loaded (timeout)"]);
     expect(warnings.join(" ")).not.toMatch(/tok-|@/);
@@ -391,7 +391,7 @@ describe("when the widget cannot be loaded", () => {
     expect(title(page)).toBe("Vote protection");
     widgetScript(page)!.dispatchEvent(new page.window.Event("error"));
     await page.settle();
-    expect(title(page)).toBe("Log in"); // TWEAK215
+    expect(title(page)).toBe("Log in");
     expect(unavailable(page)).toBe("The human check is unavailable right now.");
   });
 });

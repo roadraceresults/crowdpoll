@@ -1,8 +1,3 @@
-/**
- * FR-004a — per-client, per-endpoint rate limits on email-sending endpoints:
- * 2 requests per 15-minute window, refusals name the next allowed time and
- * send no email. (FR-013c portion added with US3.)
- */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import request from "supertest";
 import { AGREED,

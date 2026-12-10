@@ -1,15 +1,3 @@
-/**
- * BetterAuth instance (research R2, tasks T007/T008), verified against
- * better-auth@1.6.26:
- * - magic-link plugin, hashed token storage, 15-minute expiry (FR-004)
- * - Kysely/PostgreSQL adapter owns the user/session/verification/rateLimit tables
- *   (https://www.better-auth.com/docs/adapters/postgresql); session.cookieCache stays
- *   off, so besides the session cookie only the login binding cookie is set (api.ts)
- * - session cookie named exactly `session_token`, httpOnly/secure/lax (FR-008/009)
- * - single-active-session + pending→active flip via session.create hook (FR-001, FR-007a)
- * - built-in rate limiter, database-backed, per-client per-endpoint custom
- *   rules of 2 requests / 15 minutes (FR-004a, FR-013c, research R5)
- */
 import { betterAuth } from "better-auth";
 import { genericOAuth, magicLink } from "better-auth/plugins";
 import { APIError, createAuthMiddleware, getOAuthState } from "better-auth/api";
@@ -70,7 +58,6 @@ export const RATE_LIMITED = {
   verifyCode: "/verify-code"
 } as const;
 
-/** Code checks one client may make per email window (FR-016, research R7). */
 export const VERIFY_CODE_CHECKS_PER_WINDOW = 10;
 
 /** Login tokens minted for server-side consumption, keyed by the mint id that requested them. */
@@ -80,10 +67,6 @@ export type Auth = ReturnType<typeof createAuth>;
 
 const MICROSOFT_CONSUMER_TENANT = "9188040d-6c67-4c5b-b112-36a304b66dad";
 
-/**
- * A provider address that shares an existing account's email key is replaced by that account's stored
- * address, so BetterAuth's exact-email lookup finds the account and links to it (research R7).
- */
 function emailByKey(db: Db) {
   return async (email: unknown): Promise<{ email?: string }> => {
     if (typeof email !== "string" || email === "") return {};
@@ -97,10 +80,6 @@ function emailByKey(db: Db) {
   };
 }
 
-/**
- * A personal Microsoft account's address is verified by Microsoft; a work or school account's only when
- * the token says so (research R7).
- */
 function microsoftEmailVerified(profile: Record<string, unknown>): boolean {
   if (typeof profile.email_verified === "boolean") return profile.email_verified;
   const email = profile.email;
@@ -109,7 +88,6 @@ function microsoftEmailVerified(profile: Record<string, unknown>): boolean {
   return profile.tid === MICROSOFT_CONSUMER_TENANT || listed(profile.verified_primary_email) || listed(profile.verified_secondary_email);
 }
 
-/** The configured providers (research R4); Apple's secret is signed here and re-signed by the server. */
 function socialProviders(db: Db, config: AppConfig) {
   const byKey = emailByKey(db);
   const { google, apple, microsoft } = config.oauthProviders;
@@ -138,7 +116,6 @@ function socialProviders(db: Db, config: AppConfig) {
   };
 }
 
-/** Amazon has no built-in provider; Login with Amazon is plain OAuth 2.0 (research R6). */
 function amazonSignin(db: Db, config: AppConfig) {
   const amazon = config.oauthProviders.amazon;
   if (!amazon) return [];
@@ -199,9 +176,6 @@ export function createAuth(db: Db, config: AppConfig, cache?: Cache, store: Obje
     databaseHooks: {
       user: {
         create: {
-          // Fill profile defaults (FR-011/012): system-assigned clientId /
-          // clientSecret, unique userName from the email local-part (or the
-          // provider-supplied name in the OAuth phase), default avatar.
           before: async (user) => {
             const record = user as Record<string, unknown>;
             if (typeof record.email === "string" && !isAllowed(record.email, config)) refuseNotLaunched(record.email);
@@ -224,9 +198,6 @@ export function createAuth(db: Db, config: AppConfig, cache?: Cache, store: Obje
       },
       session: {
         create: {
-          // Single active session (FR-007a): a new login — native or OAuth —
-          // revokes every other session first. First successful login also
-          // activates a pending account (FR-001).
           before: async (session) => {
             const userId = String(session.userId);
             if (config.allowlist) {
@@ -267,16 +238,12 @@ export function createAuth(db: Db, config: AppConfig, cache?: Cache, store: Obje
             mintedTokens.set(metadata.mint, token);
             return;
           }
-          // Build the emailed link ourselves so it carries the requesting
-          // origin (https custom domain on DigitalOcean, localhost in dev)
-          // and the stay-logged-in choice (FR-006).
           const origin = String(metadata?.origin ?? `http://localhost:${config.port}`);
           const stay = metadata?.stay ? "1" : "0";
           const pid = typeof metadata?.pid === "string" ? metadata.pid : "";
           const tab = parseTab(metadata?.tab);
           const bind = typeof metadata?.bind === "string" ? metadata.bind : "";
           const url = `${origin}/api/auth/verify?token=${encodeURIComponent(token)}&stay=${stay}${pid ? `&PID=${encodeURIComponent(pid)}` : ""}${pid && tab ? `&tab=${tab}` : ""}${bind ? `&bind=${encodeURIComponent(bind)}` : ""}`;
-          // The code row is written before the email leaves, tied to this link's row (research R4, R5).
           const code = typeof metadata?.code === "string" ? metadata.code : "";
           if (code && bind) {
             await storeLoginCode(db, config.betterAuthSecret, {
@@ -338,17 +305,12 @@ export function createAuth(db: Db, config: AppConfig, cache?: Cache, store: Obje
       }
     },
     advanced: {
-      // Exactly one cookie named `session_token` (FR-008). useSecureCookies
-      // would add a `__Secure-` name prefix, so the secure attribute is set
-      // directly instead — it must hold in deployment (platform-terminated
-      // HTTPS) and is honored on localhost by modern browsers.
       useSecureCookies: false,
       cookies: {
         session_token: {
           name: "session_token",
           attributes: { httpOnly: true, secure: true, sameSite: "lax" }
         },
-        // The 5-minute forgery check on a provider login, strictly necessary (research R11).
         state: {
           name: "oauth_state",
           attributes: { httpOnly: true, secure: true, sameSite: "lax" }
@@ -359,10 +321,6 @@ export function createAuth(db: Db, config: AppConfig, cache?: Cache, store: Obje
   return auth;
 }
 
-/**
- * Consume one request from the built-in limiter's window for a logical
- * endpoint (FR-004a/013c). Returns the refusal time when over the limit.
- */
 export async function consumeRateLimit(
   auth: Auth,
   path: (typeof RATE_LIMITED)[keyof typeof RATE_LIMITED],
@@ -390,11 +348,6 @@ export function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("base64url");
 }
 
-/**
- * Supersession (FR-004): delete any unused login-link tokens for an email
- * before issuing a new one. Magic-link verification values are stored as
- * `{"email":"…",…}` JSON keyed by hashed token, so match on the value.
- */
 export async function supersedeLoginLinks(db: Db, email: string): Promise<void> {
   await db
     .deleteFrom("verification")

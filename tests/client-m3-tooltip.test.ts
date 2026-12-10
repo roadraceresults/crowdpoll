@@ -130,7 +130,6 @@ describe("M3 tooltips", () => {
     Object.defineProperty(root, "clientHeight", { value: 768, configurable: true });
     Object.defineProperty(tip(p), "offsetWidth", { value: 120, configurable: true });
     Object.defineProperty(tip(p), "offsetHeight", { value: 24, configurable: true });
-    // TWEAK233: Show Poll Details has its own place (below), so Follow stands for the other controls.
     const follow = card(p).querySelector(".bookmark-btn") as HTMLElement;
     const at = (el: HTMLElement, top: number) => {
       el.getBoundingClientRect = () => ({ top, bottom: top + 32, left: 500, right: 532, width: 32, height: 32, x: 500, y: top, toJSON() {} }) as DOMRect;
@@ -151,7 +150,6 @@ describe("M3 tooltips", () => {
     key(p, "Escape");
     follow.blur();
 
-    // TWEAK227: below the fixed header and Tab Bar, their bottom is the top edge.
     root.style.setProperty("--fixed-chrome-height", "120px");
     at(follow, 140);
     follow.focus();
@@ -165,7 +163,6 @@ describe("M3 tooltips", () => {
     follow.blur();
     root.style.removeProperty("--fixed-chrome-height");
 
-    // TWEAK233: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     const maximize = card(p).querySelector(".maximize-btn") as HTMLElement;
     at(maximize, 300);
     maximize.focus();
@@ -184,7 +181,6 @@ describe("M3 tooltips", () => {
   });
 });
 
-// TWEAK234: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("one label at a time (TWEAK234)", () => {
   it("marks the page while a tooltip shows, which hides the Show Poll Details hint", () => {
     const css = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8");

@@ -8,7 +8,6 @@ import { countStat } from "../refresh/tabVersions.js";
 export type FloorKind = Exclude<RequestKind, "other">;
 
 export const FLOOR_KEY = (bucket: string, who: string) => `floor:${bucket}:${who}`;
-/** Refusals that only the stretch caused, for the controller line (research R9). */
 export const STRETCHED_KEY = "stats:floor:stretched";
 
 export interface FloorDeps {

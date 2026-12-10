@@ -117,8 +117,6 @@
     font-size:calc(var(--md-sys-typescale-label-large-size) * 1.25);
     line-height:var(--md-sys-typescale-label-large-line-height);
   }
-  /* TWEAK196: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The ballot's label size on the grid; the
-     rule above stays the maximized view's. */
   .card-flip:not(.maximized-card-flip) .card-face .vote-row.is-phone > .vote-label{
     font-size:calc(var(--md-sys-typescale-label-large-size) * 1);
   }
@@ -130,10 +128,8 @@
   .card-face .more-item > .add-own-btn{ margin-right:auto; }
   .card-face :is(.results-list, .voting-list) > .more-item.is-top-row{ margin-block:-8px -4px; }
   .card-face .more-item.is-top-row > .add-own-btn{ margin-right:0; }
-  /* TWEAK168: in the grid's foot, the drawn 32px button starts at its column's top and stands 4px over the line under it. */
   .card-flip:not(.maximized-card-flip) .card-face .card-foot :is(.add-own-btn, .more-row){ margin:-8px 0 -4px; }
   .card-viewport > .add-own-float{ padding-left:32px; }
-  /* TWEAK108: a 48px tap target drawing a Log In shaped button 32px tall, as wide as its label, at the row's right. */
   .card-face .more-row,
   .card-face .show-all-row,
   .card-face .add-own-btn{
@@ -165,13 +161,10 @@
     inset:8px 0;
     z-index:-1;
     border-radius:var(--md-sys-shape-corner-full);
-    /* TWEAK110: the drawn button is filled in the control green, under the label. */
     background:var(--crowdpoll-color-control);
     box-shadow:inset 0 0 0 3px var(--crowdpoll-color-control), inset 0 0 0 5px var(--crowdpoll-color-on-control);
     pointer-events:none;
   }
-  /* TWEAK175: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Add your own choice has no white inner ring
-     at rest, on the grid and maximized; keyboard focus still draws its ring (below). */
   .card-face .add-own-btn::before{ box-shadow:none; }
   .card-face .more-row:focus-visible,
   .card-face .show-all-row:focus-visible,
@@ -180,9 +173,6 @@
   .card-face .show-all-row:focus-visible::before,
   .card-face .add-own-btn:focus-visible::before{ box-shadow:inset 0 0 0 2px var(--crowdpoll-color-control), inset 0 0 0 5px var(--crowdpoll-color-on-control); }
 
-  /* TWEAK171: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The row has the same round 8px corners as
-     on other devices. TWEAK198: and no transparent tap borders: as a results bar, the row is tapped where it is drawn,
-     the rows standing apart by the bar spacing (pollCard.js phoneVoteLayout). */
   .card-face .vote-row.is-phone{ border-radius:8px; }
   .card-face .vote-row.is-phone::before{ inset:0; border-radius:8px; }
 
@@ -236,8 +226,6 @@
     line-height:var(--md-sys-typescale-body-small-line-height);
   }
 
-  /* TWEAK172: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The card 12px under the icon row's 30px
-     line (the Search field's, 8px under the Tab Bar's bevel), the content's top being 18px under the fixed chrome. */
   .maximized-card-grid{ display:block; margin-top:calc(var(--fixed-chrome-height-tabs, 0px) + var(--tab-bar-bevel-height) + 8px + 30px + 12px - var(--fixed-chrome-height, 0px) - 18px); padding-top:0; }
   .search-tab-form ~ .maximized-card-grid{ margin-top:0; }
   .maximized-card-viewport{ min-width:0; perspective-origin:50% 320px; }
@@ -258,8 +246,6 @@
   .maximized-graph{ background:var(--paper-raised); border-radius:var(--md-sys-shape-corner-medium); }
   .maximized-actions{
     position:sticky;
-    /* TWEAK172: centred on the icon row's line (8px under the bevel, then half the 30px field, less half its 50px), and
-       out of the flow: it starts 52px above the card, whose top is the line's bottom plus 12px. */
     top:calc(var(--fixed-chrome-height-tabs, 0px) + var(--tab-bar-bevel-height) + 8px + 15px - 25px);
     z-index:40;
     display:flex;

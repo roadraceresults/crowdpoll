@@ -18,17 +18,6 @@ export interface StoreDeps {
 export type ChoiceMode = "Single-Choice Poll" | "Multiple-Choice Poll";
 export type VoteMutability = "Final-Vote Poll" | "Dynamic-Vote Poll";
 
-/**
- * 012 FR-001/FR-002: the single visibility setting, replacing 004's separate
- * `accessMode` and `resultsVisibility`. One of their six combinations was
- * impossible (public + transparent), and the server used to silently rewrite
- * whichever field the administrator had *not* just touched. Collapsing the pair
- * deletes the impossible cell and the auto-correction with it.
- *
- * Stored verbatim, exactly as displayed — there is deliberately no code-to-label
- * map anywhere. `pollState` sets the precedent: it already stores
- * "WAITING TO OPEN" and renders it unchanged.
- */
 export const POLL_VISIBILITIES = ["Public Poll", "Private Poll"] as const;
 
 export type PollVisibility = (typeof POLL_VISIBILITIES)[number];
@@ -48,11 +37,6 @@ export const isInvitationOnly = (
 ): boolean =>
   !isPublicVisibility(poll.pollVisibility) && poll.pollSharingMode === "Invitation Only";
 
-/**
- * The eight poll states (011 FR-001). Always stored, never derived: the schedule
- * sweep *writes* the state rather than readers computing it. Displayed to
- * administrators verbatim (FR-005).
- */
 export type PollState =
   | "INITIALIZED"
   | "EDITING"
@@ -94,17 +78,14 @@ export function isPublished(row: Pick<PollRow, "poll_state" | "poll_state_before
   });
 }
 
-/** States in which a poll is shown to the public (FR-003). */
 export const PUBLIC_STATES: readonly PollState[] = ["WAITING TO OPEN", "OPEN", "CLOSED"] as const;
 
-/** States from which no editing or updating session may begin (FR-006, FR-008). */
 export const SESSION_BLOCKED_STATES: readonly PollState[] = [
   "EDITING",
   "AWAITING APPROVAL",
   "ARCHIVED"
 ] as const;
 
-/** States whose polls may be deleted (FR-053). */
 export const DELETABLE_STATES: readonly PollState[] = ["INITIALIZED", "REJECTED", "ARCHIVED"] as const;
 
 export interface Choice {
@@ -137,13 +118,6 @@ export interface Poll {
   pollVisibility: PollVisibility;
   pollSharingMode: PollSharingMode;
   voteAnonymity: VoteAnonymity;
-  /**
-   * 012 FR-006/FR-008: null on a Public Poll means "not applicable" — the field is
-   * disabled there. On any private visibility null means the configured default, not unlimited:
-   * the field is never auto-filled, so a blank box and a stored default are the same
-   * effective limit, where that default is ENV_MAX_PRIVATE_POLL_VOTERS.
-   * See effectiveVoterLimit() in service.ts.
-   */
   voterCountLimit: number | null;
   pollState: PollState;
   createdAt: Date;
@@ -154,16 +128,12 @@ export interface Poll {
   bannedVoterList: string[];
   currentVotes: VoteEntry[];
 
-  // --- editing session (011 FR-017..FR-023) -------------------------------
   /** State to restore when the session ends cleanly or goes stale. */
   pollStateBeforeEditUpdate: PollState | null;
   /** Refreshed by each heartbeat; its age is what makes a session stale. */
   pollEditUpdateHeartbeatTimestamp: Date | null;
-  /** The owning browser tab. Part of every session write's filter, so only the
-   *  holder can release the lock (FR-023). */
   pollEditUpdateClientGUID: string | null;
 
-  // --- acceptability screening (011 FR-028..FR-040) -----------------------
   /** The screening claim. Set atomically with the attempt increment. */
   pollApprovalTimestamp: Date | null;
   /** Incremented when the claim is *taken*, not when the call fails — which is
@@ -430,10 +400,6 @@ export async function listAdminRows(
   return { rows: rows.slice(0, cap), truncated: rows.length > cap };
 }
 
-/**
- * TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. One poll's admin row, for the list's
- * `pid` (a card's Edit link), limited to the caller's own polls when `createdById` is given; null when there is none.
- */
 export async function adminRowById(db: Executor, id: string, createdById?: string): Promise<PollRow | null> {
   let query = db.selectFrom("polls").selectAll().where("id", "=", id);
   if (createdById !== undefined) query = query.where("created_by_id", "=", createdById);
@@ -759,7 +725,6 @@ export async function updatePoll(
     if (!before) return null;
 
     const columns = columnsFor($set);
-    // TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Shown again after hiding, a poll keeps the date voting really ended.
     if ($set.pollState === "CLOSED" && before.poll_state !== "CLOSED" && before.poll_state !== "ARCHIVED") columns.closed_at = new Date();
     if (
       $set.pollState === "OPEN" &&

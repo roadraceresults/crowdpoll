@@ -1,6 +1,3 @@
-/**
- * LOGIN-VERIFICATION-CODE: the Log in card's code entry (contracts/ui.md C8–C13).
- */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { forgeSession, startTestContext, type TestContext } from "./helpers/setup.js";
 import { codeOf, openCodePage, sendFromBrowser, type CodePage } from "./helpers/code-pages.js";
@@ -42,7 +39,6 @@ describe("after a send (C8, C9)", () => {
     page = await sendOnCard(freshEmail());
     expect(page.status()).toBe(SENT);
     const email = page.document.getElementById("email")!;
-    // TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The entry opens the slot under the field, before Send again; its status line is in the slot too.
     const slot = email.nextElementSibling!;
     expect(slot.classList.contains("login-send")).toBe(true);
     expect(slot.classList.contains("has-code")).toBe(true);
@@ -87,7 +83,6 @@ describe("editing the address (C10)", () => {
     expect(hint(page).hidden).toBe(false);
     expect(page.actionButton().textContent).toBe("Send log in email");
     expect(page.status()).toBe("");
-    // TWEAK05: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The slot is the full-width button again.
     expect(page.document.querySelector(".login-send")?.classList.contains("has-code")).toBe(false);
   });
 });
@@ -182,7 +177,7 @@ describe("the Create Account step (C12)", () => {
     expect(page.document.getElementById("login-form")!.hidden).toBe(true);
     const terms = page.document.querySelector(".code-entry-step-box #terms") as HTMLInputElement;
     const create = page.document.querySelector(".code-entry-step-action button") as HTMLButtonElement;
-    expect(create.textContent).toBe("Create account"); // TWEAK296
+    expect(create.textContent).toBe("Create account");
     expect(create.disabled).toBe(true);
     terms.click();
     expect(create.disabled).toBe(false);

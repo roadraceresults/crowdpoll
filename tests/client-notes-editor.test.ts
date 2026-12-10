@@ -74,7 +74,7 @@ describe("notes editor", () => {
     const page = openPage();
     page.api.open(page.host, { html: "<strong>Hi</strong>", onDone: () => {}, confirmDiscard: async () => true });
     expect(page.host.querySelector(".notes-editor-heading")!.textContent).toBe("Notes");
-    expect([...page.host.querySelectorAll(".notes-editor-actions button")].map((b) => b.textContent)).toEqual(["Done"]); // TWEAK210: no Cancel, Done is the only way out
+    expect([...page.host.querySelectorAll(".notes-editor-actions button")].map((b) => b.textContent)).toEqual(["Done"]);
     const marks = [...page.host.querySelectorAll<HTMLElement>(".notes-editor-toolbar button")];
     expect(marks.map((b) => b.getAttribute("aria-label"))).toEqual(["Bold", "Italic", "Underline"]);
     expect(marks.every((b) => b.title.includes("Ctrl+") && b.getAttribute("aria-pressed") === "false")).toBe(true);
@@ -84,7 +84,7 @@ describe("notes editor", () => {
     expect(text.getAttribute("aria-multiline")).toBe("true");
     expect(text.innerHTML).toBe("<strong>Hi</strong>");
     expect(page.document.activeElement).toBe(text);
-    expect(page.host.querySelector(".notes-editor-counter")!.textContent).toBe("6 / 400"); // TWEAK38: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+    expect(page.host.querySelector(".notes-editor-counter")!.textContent).toBe("6 / 400");
   });
 
   it("applies a mark from its button and shows the marks at the cursor", () => {
@@ -186,7 +186,6 @@ describe("notes editor", () => {
     expect(closed).toBe(1);
   });
 
-  // TWEAK210: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
   it("offers Done only, and Escape neither closes it nor reaches the card (TWEAK210)", async () => {
     const page = openPage();
     let closed = 0;
@@ -250,7 +249,6 @@ describe("notes editor", () => {
   });
 });
 
-// TWEAK212: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
 describe("a press outside the editor (TWEAK212)", () => {
   const press = (page: Page, target: Element) =>
     target.dispatchEvent(new page.window.Event("pointerdown", { bubbles: true, cancelable: true }));
