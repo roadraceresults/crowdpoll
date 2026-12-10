@@ -90,6 +90,21 @@
 :root[data-theme="dark"] .result-fill{ background:var(--bar-fill-dark); }
 :root[data-theme="dark"] .result-ink-on-fill > *{ color:var(--bar-ink-on-fill-dark); }
 
+/* The viewer's mark on a bar leads its label and takes the label's ink: a check on a choice they voted for; on a
+   multiple-choice poll that takes votes, a box on every bar, ticked on those. A bar too thin for a label is ringed. */
+.result-label > :is(.result-mark, .result-box){
+  flex:none;
+  display:inline-flex;
+  box-sizing:border-box;
+  width:1em;
+  height:1em;
+  margin-inline-end:0.4em;
+  vertical-align:-0.12em;
+}
+.result-label > :is(.result-mark, .result-box) > svg{ width:100%; height:100%; }
+.result-label > .result-box{ border:2px solid currentColor; border-radius:2px; }
+.card-face .result-row.is-compact.is-mine::after{ box-shadow:inset 0 0 0 2px var(--md-sys-color-on-surface); }
+
 .card-face .btn-vote{
   height:32px;
   padding:0 16px;
@@ -226,6 +241,95 @@
 .card-face .poll-title-row.has-edit:is(.has-share, .has-bookmark) + .poll-subtitle{ padding-right:calc(2 * var(--title-icon-size) + 4px); }
 .card-face .poll-title-row.has-edit.has-share.has-bookmark + .poll-subtitle{ padding-right:calc(3 * var(--title-icon-size)); }
 .card-face .poll-title-row .edit-poll-link:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:-3px; border-radius:var(--md-sys-shape-corner-full); }
+/* The Voting Instructions button, on the subtitle's line inside Edit, Share and Follow: one step further in for each
+   of them shown; the subtitle keeps its width clear as well. The maximized view shows the instructions in full, so
+   its card has no button; the voting deck's card keeps it. */
+.card-face .poll-title-row{ --head-icons:0; --head-icon-step:calc(var(--title-icon-size) - 4px); --head-icon-right:0px; }
+.card-face .poll-title-row:is(.has-share, .has-bookmark, .has-edit){ --head-icons:1; }
+.card-face .poll-title-row:is(.has-share.has-bookmark, .has-share.has-edit, .has-bookmark.has-edit){ --head-icons:2; }
+.card-face .poll-title-row.has-share.has-bookmark.has-edit{ --head-icons:3; }
+.card-face .poll-title-row .instruction-help-btn{
+  position:absolute;
+  top:calc(100% + 4px + (var(--subtitle-line) - var(--title-icon-size)) / 2 + 6px);
+  right:calc(var(--head-icon-right) + var(--head-icons) * var(--head-icon-step));
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:var(--title-icon-size);
+  height:var(--title-icon-size);
+  margin:-6px -6px 0 0;
+  padding:0;
+  border:0;
+  border-radius:var(--md-sys-shape-corner-full);
+  background:transparent;
+  cursor:pointer;
+}
+/* TWEAK15: See specs/20261209-121846-STREAMLINE-VOTING for details. The button's icon is a ballot box with a question
+   above it: the box is as tall as the other head icons and stands on their line, the question rising above; the
+   button, and the room the subtitle leaves, are wider by what the icon is wider. */
+.card-face{
+  --help-box-height:22px;
+  --help-icon-height:calc(var(--help-box-height) * 43 / 28.4);
+  --help-icon-width:calc(var(--help-icon-height) * 64 / 43);
+  --help-icon-extra:calc(var(--help-icon-width) - var(--help-box-height));
+}
+.card-face .poll-title-row .instruction-help-btn{ width:calc(var(--title-icon-size) + var(--help-icon-extra)); color:var(--crowdpoll-green-100-percent); }
+/* TWEAK16: See specs/20261209-121846-STREAMLINE-VOTING for details. The button is the row's outermost; Edit, Share and
+   Follow keep their order and stand further in by its width. */
+.card-face .poll-title-row .instruction-help-btn{ right:var(--head-icon-right); }
+.card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row :is(.bookmark-btn, .share-btn, .edit-poll-link){ translate:calc(-1 * (var(--head-icon-step) + var(--help-icon-extra))) 0; }
+.card-face .instruction-help-btn .voting-help-icon{ flex:none; width:var(--help-icon-width); height:var(--help-icon-height); margin-top:calc(var(--help-box-height) - var(--help-icon-height)); }
+.card-face .instruction-help-btn:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:-3px; }
+.maximized-card-viewport:not(.is-deck) .instruction-help-btn,
+.card-viewport.is-placeholder .instruction-help-btn{ display:none; }
+.card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row{ min-height:var(--title-icon-size); }
+.card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row + .poll-subtitle{ min-height:var(--subtitle-line); padding-right:calc(36px + var(--help-icon-extra)); }
+.card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row:is(.has-share, .has-bookmark, .has-edit) + .poll-subtitle{ padding-right:calc(68px + var(--help-icon-extra)); }
+.card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row:is(.has-share.has-bookmark, .has-share.has-edit, .has-bookmark.has-edit) + .poll-subtitle{ padding-right:calc(100px + var(--help-icon-extra)); }
+.card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row.has-share.has-bookmark.has-edit + .poll-subtitle{ padding-right:calc(132px + var(--help-icon-extra)); }
+/* The voting deck's card is only for voting: no Show Poll Details button on it. */
+.card-viewport.is-deck .maximize-btn,
+.card-viewport.is-deck .maximize-hint{ display:none; }
+
+/* The hint a first-time voter reads above the bars: its text, then its close button. */
+.card-face .first-vote-hint{
+  flex:none;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:40px;
+  margin:0 0 8px;
+  padding:0 0 0 12px;
+  border-radius:var(--md-sys-shape-corner-small);
+  /* TWEAK03, TWEAK04, TWEAK05: See specs/20261209-121846-STREAMLINE-VOTING for details. */
+  background:var(--first-vote-hint-background);
+  color:var(--on-first-vote-hint);
+  outline:2px solid var(--on-first-vote-hint);
+  outline-offset:-5px;
+  font-family:var(--crowdpoll-branding-labels-font);
+  font-size:var(--md-sys-typescale-label-large-size);
+  font-weight:var(--md-sys-typescale-label-large-weight);
+  line-height:var(--md-sys-typescale-label-large-line-height);
+  letter-spacing:var(--md-sys-typescale-label-large-tracking);
+}
+.card-face .first-vote-hint-text{ flex:1 1 auto; min-width:0; }
+.card-face .first-vote-hint-close{
+  flex:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:48px;
+  height:48px;
+  margin-block:-4px;
+  padding:0;
+  border:0;
+  border-radius:var(--md-sys-shape-corner-full);
+  background:transparent;
+  color:inherit;
+  cursor:pointer;
+}
+.card-face .first-vote-hint-close svg{ width:20px; height:20px; }
+.card-face .first-vote-hint-close:focus-visible{ outline:2px solid currentColor; outline-offset:-6px; }
 /* TWEAK179: the footer's Your poll, a link after the pencil: the words underlined, in the footer's colours. */
 .card-face .card-foot .card-foot-link{ color:inherit; text-decoration:none; }
 .card-face .card-foot .card-foot-link-text{ text-decoration:underline; }
@@ -509,6 +613,16 @@
   .card-face .more-item.is-top-row > .add-own-btn{ margin-right:0; }
   /* TWEAK168: in the grid's foot the buttons are 32px tall, the foot's column being no height to take a share of. */
   .card-flip:not(.maximized-card-flip) .card-face .card-foot :is(.add-own-btn, .more-row){ height:var(--foot-button-height); }
+  /* TWEAK09: See specs/20261209-121846-STREAMLINE-VOTING for details. Side by side in the grid's foot, the two buttons
+     take the narrower poll-label face, as in the phone layout, and neither runs under the other. */
+  .card-flip:not(.maximized-card-flip) .card-face .card-foot :is(.add-own-btn, .more-row){ font-family:var(--crowdpoll-branding-poll-labels-font); max-width:100%; }
+  /* TWEAK12: See specs/20261209-121846-STREAMLINE-VOTING for details. With both buttons, they stand on a line of their
+     own above the two columns of text, Add your own choice at the foot's left and Show all at its right, whatever the
+     columns' widths. */
+  .card-flip:not(.maximized-card-flip) .card-face .card-foot.has-add-own.has-show-all{ position:relative; padding-top:calc(var(--foot-button-height) + 4px); }
+  .card-flip:not(.maximized-card-flip) .card-face .card-foot.has-add-own.has-show-all :is(.add-own-btn, .more-row){ position:absolute; top:0; margin:0; }
+  .card-flip:not(.maximized-card-flip) .card-face .card-foot.has-add-own.has-show-all .add-own-btn{ left:0; }
+  .card-flip:not(.maximized-card-flip) .card-face .card-foot.has-add-own.has-show-all .more-row{ right:0; }
   .card-face .more-row,
   .card-face .show-all-row,
   .card-face .add-own-btn{

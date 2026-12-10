@@ -24,7 +24,7 @@ delivery network.
   ten from Trending, each poll once, at its first place. Open polls appear for two months after
   they opened, closed polls for a week after they closed, and polls waiting to open always; drafts,
   rejected and archived polls never do. Each card says why it is listed ("You have been invited",
-  "You were sent the Link to this poll" (its "Link" underlined, opening Share), "Your poll", "You voted", "Following this poll" after an eye); a poll there
+  "You opened the Link to this poll" (its "Link" underlined, opening Share), "Your poll", "You voted", "Following this poll" after an eye); a poll there
   only because it is trending says nothing. In the grid a card's foot has two columns:
   at the left **Add your own choice**, then the vote count followed by "• Your poll", then "N not yet voted" under
   it; at the right **Show all n choices**, then "You voted" (or the vote notice) and the other reasons, one a line,
@@ -81,29 +81,50 @@ delivery network.
   choices, then keywords and notes; a misspelt title is still found. At most 200 results are shown.
   Before a search, or after the box is cleared, the tab is empty, with no help line. On a phone the box is half
   the page wide, centred just under the Tab Bar.
-- **Voting Center** — click or tap a choice's bar to turn the card to its voting side. Before your
-  first vote that choice is already selected; pick more on a multiple-choice poll, or another, and
-  press **Cast this vote** (**Cast these votes** once two or more are ticked); the button that turns
-  the card back without voting sits at the right. **Cast** is offered only once the selection differs
-  from the vote you hold. Leaving a changed ballot (turning back, Back to Polls, the page's back arrow,
-  Escape, the browser's back, a link to another page such as **Manage Your Polls**, or **Log out**) asks first: discard the change, or cast it. The question (such as "Discard
-  your vote?") shows the ballot icon and the poll's title. The card shows
-  the new counts at once. On a very busy site the card may say your vote is *queued*; it has
-  been counted and will be stored within moments. The voting side has nothing under its **Cast**
-  row: its Voting Instructions say how the ballot works. On a poll whose vote may change, un-set every choice and the button reads **Remove this vote** (**Remove these votes** for a
-  vote of two or more choices): pressing
-  it withdraws your vote, and you may vote again later.
-- **Voting Instructions** — under the notes on the front (after a vote, saying whether and how you may change it), and under the title on the voting side,
-  a short paragraph in a box like the notes', after a question mark, says how to vote (on a multiple-choice
-  poll, also whether the vote can be changed), when voting opens or closes, and who may vote. It shows up to two lines, with
-  **read more...** beside the last line when there is more. On every device **read more...** on a card in the grid opens
-  the whole paragraph in a panel floating over the card (on a phone as wide as the screen, elsewhere as wide as the card),
-  which can be dragged up and down over its card and closed with its X; on a maximized card it opens the box in full, closed
-  with the same X. On a maximized poll on a
-  wide screen they move out of the card, in full, to the first panel on the right, one sentence a line. While a poll
-  is maximized both sides read alike: how to vote (or, once you have voted, how to change or remove your vote).
-  On a card in the grid with a **More choices** row, the front says to click a bar first, then to select
-  your choice or choices on the ballot it opens, and then "Cast this vote".
+- **Voting Center** — how you vote depends on the kind of poll:
+  - *One choice, and the vote may be changed* (a single-choice Dynamic-Vote poll): click or tap a choice's bar and your
+    vote is cast at once, on the card where it is. The bar is marked with a check straight away; the counts move when
+    the site answers. Click another bar to change your vote, or your own bar to remove it. There is no ballot and no
+    **Cast** button on these polls.
+  - *Every other poll* (multiple-choice, or a vote that is final): click or tap a bar to turn the card to its voting
+    side with that choice selected; pick more on a multiple-choice poll, or another, and press **Cast this vote**
+    (**Cast these votes** once two or more are ticked). The button that turns the card back without voting sits at the
+    right, and **Cast** is offered only once the selection differs from the vote you hold. On a multiple-choice poll
+    you may vote in, every bar starts with a small box, ticked on the choices you voted for, and the ballot's markers
+    are square; a single-choice ballot's are round. On a poll whose vote may change, un-set every choice and the button
+    reads **Remove this vote** (**Remove these votes** for a vote of two or more choices).
+  - *After a vote* a message on the card, right under the bar you voted for, says what was recorded, such as `You voted for "Pizza"` or
+    `Your vote was removed.`, for six seconds. Where the vote may be changed it offers **Undo**, which puts back what
+    you had before (nothing, after a first vote). If the vote is refused, the card goes back to what it showed and
+    says why.
+  - *Votes never ask you to wait.* When you vote again quickly, here or on another card, the page sends the votes one
+    after another as soon as the site allows; leaving the page while one is still on its way asks first.
+  - Leaving a changed ballot (turning back, Back to Polls, the page's back arrow, Escape, the browser's back, a link to
+    another page such as **Manage Your Polls**, or **Log out**) asks first: discard the change, or cast it. The
+    question (such as "Discard your vote?") shows the ballot icon and the poll's title. On a very busy site the card
+    may say your vote is *queued*; it has been counted and will be stored within moments.
+  - On a phone or tablet without a mouse, a bar you can press is at least 44px high.
+- **Your first vote** — until your account has cast its first vote, one card (the first you can vote in on the tab
+  shown, or the poll you have open) carries a short hint, "Click a choice to vote" ("Tap" on a touch screen). It goes
+  when you vote or close it, and it is not kept in your browser: the site knows whether your account has ever voted.
+- **Keep voting** — after a vote, the message offers **Keep voting** when the tab shown has other polls you may still
+  vote in; a maximized poll has the same button. It shows those polls one at a time, in the tab's order from the poll
+  you were on, each as an ordinary card with every choice and its Voting Instructions button. Three seconds after a
+  vote the next poll takes its place; moving the pointer, touching or typing on the card starts the three seconds over,
+  an open panel holds them, and **Undo** stops them. **Skip** (it reads **Next** once you have voted) moves on at
+  once without voting, and a skipped poll does not come back. **Full view** opens the poll maximized, and closing that
+  view returns here. After the last poll it says "No more polls to vote on here." with a **Back** button; the
+  browser's Back, Escape, or a press on the tab also leave, to the list where you left it. It shows no count of
+  polls left and no countdown.
+- **Voting Instructions** — every card has a question-mark button beside its title. It opens the poll's Voting
+  Instructions in a panel floating over the card (on a phone as wide as the screen, elsewhere as wide as the card):
+  how to vote (once you have voted, how to change or remove your vote), when voting opens or closes, and who may vote.
+  The panel can be dragged up and down over its card and closes with its X, with Escape, with a press outside it or
+  with a second press of the button. A card in the grid itself shows a sentence only when you need it before you act:
+  "Log in to vote.", the reason you may not vote, "After voting you may not change your vote." on a poll whose vote is
+  final, and, to its owner, that a poll is not published yet. A maximized poll shows the instructions in full: in a box
+  on the card (up to two lines, with **read more...**) or, on a wide screen, in the first panel on the right, one
+  sentence a line; both sides read alike there.
 - **Add your own choice** — on a Private poll whose creator lets voters add choices, both sides of
   the card show an **Add your own choice** button under the bars (at the left, beside More choices) while the poll is open
   and below its maximum number of choices. It opens a panel over the card, its bottom on the last bar: type a choice of up
@@ -229,11 +250,12 @@ delivery network.
   voted for, then a row such as **Show all 18 choices**, which counts every choice of the poll. The title takes up
   to three lines, and the subtitle and the notes one line each. Tap the title or the **Show all** row to open
   the poll maximized; the notes line opens the Voting Notes panel.
-- **A bar opens the ballot** — where a vote can be cast, clicking or tapping a bar (or Enter or Space on it)
-  opens the voting side on that choice, even after you have voted (a different choice is then a changed vote; on a
-  multiple-choice poll it is added to your votes). On a card with a **Show all** row a bar opens the
-  voting side without choosing for you. A guest is sent to log in. Where it cannot, such as on a closed poll,
-  a bar opens the poll maximized in the phone layout and does nothing at wider widths.
+- **A bar votes, or opens the ballot** — where a vote can be cast, clicking or tapping a bar (or Enter or Space on
+  it) casts your vote on a single-choice poll whose vote may be changed, and on every other poll opens the voting side
+  on that choice, even after you have voted (a different choice is then a changed vote; on a multiple-choice poll it is
+  added to your votes), also on a card with a **Show all** row. The **Show all** row itself never votes: it opens the
+  poll maximized on its results. A guest is sent to log in. Where no vote can be cast, such as on a closed poll, a bar
+  opens the poll maximized in the phone layout and does nothing at wider widths.
 - **Voting on a phone** — the voting side always lists every choice. On a card that shows all its choices,
   a bar turns the card over where it is. On a longer poll, a bar opens the poll maximized on its
   voting side: the full ballot scrolls with the page, and **Back**, the number of choices you have
@@ -251,7 +273,8 @@ delivery network.
   back, asking first if you have unsaved choices; the menu follows the card when a bar, **Cast** or the
   ballot's back arrow turns it. The other tabs show in the card's body, under its header, in place of the bars. The view opens on Vote
   when you tapped a bar, and on Poll Results otherwise; a tab you can't use
-  (Vote when you may not vote, a section the poll lacks) is greyed out. The list of voters
+  (Vote when you may not vote, a section the poll lacks) is greyed out, and a poll whose bars cast the vote has no
+  Vote tab. The list of voters
   and the graph are loaded when you first show their tab. Your phone's Back button closes a
   poll you opened from a card and returns you to the list where you left it.
 - **The tab bar on a phone** — on screens up to 900 px wide the home page's tabs are each
@@ -539,6 +562,7 @@ npm run build        # compiles to dist/, transforms the site's own scripts, sty
 npm run test:built   # builds, then runs the browser-side tests against the built files (by hand, before a release)
 npm start            # node dist/server.js
 npm run reconcile    # recomputes every poll's vote counters from the stored votes
+psql "<the development ENV_DATABASE_URL>" -f devScripts/forget-votes.sql   # removes every vote of the address written in the file, to test again as an account that has never voted; the file says how to clear the cache afterwards
 npm run publish-assets   # uploads the fingerprinted assets to the Spaces bucket (after build; needs ENV_SPACES_*)
 npm run fcaptcha     # runs the FCaptcha server locally on port 3001, for the human check (see The FCaptcha service)
 npm run deploy       # starts a production deployment of main and follows it (needs DIGITALOCEAN_TOKEN)

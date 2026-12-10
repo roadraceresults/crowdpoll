@@ -170,6 +170,10 @@
               "dark"
             ],
             "description": "The account's color scheme; light when never chosen. Every page applies it (Site Settings)."
+          },
+          "everVoted": {
+            "type": "boolean",
+            "description": "On GET /api/me, always: true when the account has ever cast a vote in any poll, including a vote it later removed. Computed on each request, never stored; a vote cast less than about a second ago may not be counted yet. A RENDERING HINT ONLY: the home page shows a first-time voter how to vote."
           }
         },
         "description": "clientSecret is never returned by any endpoint."

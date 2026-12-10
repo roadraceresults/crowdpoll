@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="/single-column-m3.css">
   <link rel="stylesheet" href="/tab-bar-scroll-arrows-m3.css">
   <link rel="stylesheet" href="/snackbar-m3.css">
+  <link rel="stylesheet" href="/voting-deck-m3.css">
   <link rel="stylesheet" href="/footer-m3.css">
   <link rel="stylesheet" href="/line-graph-m3.css">
   <link rel="stylesheet" href="/who-voted-m3.css">
@@ -187,10 +188,6 @@
   <symbol id="foot-ballot" viewBox="0 0 24 24">
     <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18v8H3z"/><path d="M7 13V3h10v10"/><path d="m9.5 8 2 2 3.5-3.5"/></g>
   </symbol>
-  <!-- TWEAK182: the card's Share, before You were sent the Link to this poll. -->
-  <symbol id="foot-share" viewBox="0 0 24 24">
-    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></g>
-  </symbol>
   <symbol id="watching-eye" viewBox="0 0 24 24">
     <path d="M1.8 12C4.6 7.2 8 4.9 12 4.9s7.4 2.3 10.2 7.1C19.4 16.8 16 19.1 12 19.1S4.6 16.8 1.8 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
     <circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/>
@@ -201,6 +198,20 @@
     <circle cx="12" cy="12" r="4.3" fill="currentColor" mask="url(#watching-catchlight)"/>
   </symbol>
 </svg>
+
+<template id="votingDeckTemplate">
+  <section id="votingDeck" class="voting-deck" aria-label="Keep voting">
+    <div class="deck-actions">
+      <button type="button" class="deck-skip">Skip</button>
+      <button type="button" class="deck-full-view">Full view</button>
+    </div>
+    <div class="deck-card"></div>
+    <div class="deck-end" hidden>
+      <p class="deck-end-text">No more polls to vote on here.</p>
+      <button type="button" class="deck-back">Back</button>
+    </div>
+  </section>
+</template>
 
 <template id="maximizedCardGrid">
   <div class="maximized-card-grid">
@@ -215,6 +226,7 @@
         <svg class="watch-icon watch-icon--off" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#watching-eye"/></svg>
         <svg class="watch-icon watch-icon--on" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#watching-eye-on"/></svg>
       </button>
+      <button type="button" class="maximized-keep-voting" hidden>Keep voting</button>
     </div>
     <!-- TWEAK131: the Poll Tab Menu, shown in the phone layout only; TWEAK139: moved into the card's head while maximized; TWEAK22: no Articles tab. -->
     <div class="extras-tabs" role="tablist" aria-label="Poll Tab Menu">
@@ -266,6 +278,7 @@
 <script src="/deltaClient.js" defer></script>
 <script src="/lineGraph.js" defer></script>
 <script src="/whoVoted.js" defer></script>
+<script src="/votingDeck.js" defer></script>
 <script src="/tabs.js" defer></script>
 <script src="/trending.js" defer></script>
 <script src="/newest.js" defer></script>

@@ -76,6 +76,7 @@ These colours are the brand: their values never change, in either scheme.
 | `--crowdpoll-color-on-alternate-control-dark` | `--crowdpoll-color-alternate-control-dark` | 4.5 | both | text on the dark tan (5.83:1), not yet used |
 | `--crowdpoll-color-control-on-card` | `--paper-raised` | 3 | both | the focus outline and green icons on a poll card; the current verification code box |
 | `--crowdpoll-on-filled-button` | `--crowdpoll-filled-button` | 4.5 | both | every filled button's label (Cast, Save, Send, a card-shell action) |
+| `--on-first-vote-hint` | `--first-vote-hint-background` | 4.5 | both | the first-vote hint's text and X on a poll card (21:1) |
 | `--header-search-icon-color` | `--header-search-icon-background` | 3 | both | the header's folded search magnifier |
 | `--crowdpoll-color-control` | `--admin-row-alternate` | 3 | both | the focus outline on an even or open admin row |
 | `--card-lift-edge` | `--paper-raised` | 3 | both | a lifted card's growing edge |

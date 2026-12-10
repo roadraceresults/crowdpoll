@@ -58,6 +58,7 @@ describe("PATCH /api/me — userName (FR-013)", () => {
 
     const me = await request(ctx.app).get("/api/me").set("Cookie", cookie);
     expect(me.body.userName).toBe("Fresh Name");
+    expect(me.body.everVoted).toBe(false);
   });
 
   it("rejects a name already in use, case-insensitively (409)", async () => {

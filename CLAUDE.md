@@ -6,18 +6,21 @@ The full description, every earlier feature's decisions and the settings table a
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/20261207-140613-POLL-CARD-MODAL/plan.md` (research R1–R16, `data-model.md` — page state only, no server change;
-the contract `contracts/ui.md` C1–C14 and the quickstart live alongside it).
-The requirements report is `requirements/20261207-140613-poll-card-modal/requirements-report.md`: 15 findings, all
-resolved. Built on `origin/voting2` (tweaks up to 355), merged at `8a56329`.
+`specs/20261209-121846-STREAMLINE-VOTING/plan.md` (research R1–R16, `data-model.md` — one index, one derived field, page
+state; the contracts `contracts/ui.md` C1–C35 and `contracts/api.md`, and the quickstart live alongside it).
+The requirements report is `requirements/20261209-121846-streamline-voting/requirements-report.md`: 16 findings, all
+resolved; `requirements.md` beside it is the accurate record where the report's diagrams differ.
 Decisions that are easy to get wrong:
-- **The phone card dialog is hand-built, never `<dialog>`/`showModal()`**: the header must stay usable; the dialog and
-  scrim sit at `z-index: 40` after `.tab-bar-wrap`, under the header (41) (R2, R3).
-- **Its height only grows while open**: `min(var(--card-dialog-grown), 100dvh − header)`; the grown value resets on
-  each open (R4).
-- **Closing after Save / Go Live / Cancel hooks onto the card's `deps.refresh`**, not the card's save code (R9).
-- **Step ✓ means "complete", not "visited"**: `stepComplete(n)` reuses `titleIsSet`, `choicesProblem`,
-  `duplicateMessage`, `scheduleProblem`; `wizard.visited` stays for its other readers (R13).
+- **The vote gesture is decided once, by `voteGesture(poll)`**: `'tap'` only for a `Single-Choice Poll` that is a
+  `Dynamic-Vote Poll`; every other poll is `'select'` and keeps the card's ballot face, in place (R1, R4).
+- **A tap marks the bar at once but the counts are the server's**: they move when the vote's answer arrives; a refusal
+  puts the earlier choices back and says why on the card (R2).
+- **Votes wait in the page, never "please wait"**: `VoteClient.enqueue` sends one at a time after `nextAllowedAt`; the
+  server's vote floor is not changed or bypassed (R7).
+- **The first-vote hint comes from `everVoted` on `GET /api/me`**, never from browser storage, so `privacy.html` does not
+  change (R12).
+- **The voting deck sequences ordinary cards** (`PollCard.mount` with `deck: true`); only activity after the vote holds
+  its 3-second advance, a resting pointer or focus does not (R13).
 <!-- SPECKIT END -->
 
 ## Project Overview

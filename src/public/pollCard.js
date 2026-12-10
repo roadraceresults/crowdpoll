@@ -231,6 +231,13 @@ if (typeof document !== 'undefined') document.addEventListener('pointerdown', (e
   event.stopPropagation();
   dropNextClick = true;
 }, true);
+// Escape closes the open Voting Instructions panel, as its X does, and goes no further.
+if (typeof document !== 'undefined') document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !openFloatClose) return;
+  if (!document.querySelector('.voting-instruction-float:not([hidden])')) return;
+  openFloatClose();
+  event.stopPropagation();
+}, true);
 if (typeof document !== 'undefined') document.addEventListener('click', (event) => {
   if (!dropNextClick) return;
   dropNextClick = false;
@@ -374,11 +381,13 @@ const BAR_HEIGHT_TOKEN = '--crowdpoll-bar-height';
 const BAR_SPACING_TOKEN = '--crowdpoll-bar-spacing';
 const BAR_HEIGHT_FALLBACK = 28;
 const BAR_SPACING_FALLBACK = 4;
-const PHONE_VOTE_ROW_HEIGHT = 40;
+const PHONE_VOTE_ROW_HEIGHT = 44;
 // TWEAK196: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A phone ballot's row height on the grid
 // (px); PHONE_VOTE_ROW_HEIGHT stays the maximized view's. TWEAK198: each is the row as drawn and tapped, with no
 // transparent tap borders, and the rows stand apart by the bar spacing (--crowdpoll-bar-spacing), as the results bars do.
-const PHONE_GRID_VOTE_ROW_HEIGHT = 30;
+const PHONE_GRID_VOTE_ROW_HEIGHT = 44;
+// How long the message of a recorded vote stays: long enough to read it and reach Undo.
+const VOTE_MESSAGE_MS = 6000;
 const BALLOT_MAXIMIZED_ABOVE_ROWS = 10;
 const PHONE_BAR_PAD = 14;
 const PHONE_VOTE_RADIO = 24;
@@ -403,22 +412,34 @@ function barToken(name, fallback, least){
 }
 
 // TWEAK149/TWEAK153: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-function tokenBarLayout(){
-  return { barHeight: barToken(BAR_HEIGHT_TOKEN, BAR_HEIGHT_FALLBACK, 1), gap: barToken(BAR_SPACING_TOKEN, BAR_SPACING_FALLBACK, 0) };
+// A bar that takes a touch is at least this tall: https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html
+const TOUCH_BAR_MIN_HEIGHT = 44;
+
+function tokenBarLayout(votable){
+  const barHeight = barToken(BAR_HEIGHT_TOKEN, BAR_HEIGHT_FALLBACK, 1);
+  return {
+    barHeight: votable && isTouchOnly() ? Math.max(barHeight, TOUCH_BAR_MIN_HEIGHT) : barHeight,
+    gap: barToken(BAR_SPACING_TOKEN, BAR_SPACING_FALLBACK, 0)
+  };
 }
 
-function phoneBarLayout(){
-  return Object.assign(tokenBarLayout(), { phone: true });
+function phoneBarLayout(votable){
+  return Object.assign(tokenBarLayout(votable), { phone: true });
 }
 
 // How many token-sized bars fit in `height`.
-function barsThatFit(height){
-  const { barHeight, gap } = tokenBarLayout();
+function barsThatFit(height, votable){
+  const { barHeight, gap } = tokenBarLayout(votable);
   return Math.floor((height + gap) / (barHeight + gap));
 }
 
 function phoneVoteLayout(maximized){
   return { barHeight: maximized ? PHONE_VOTE_ROW_HEIGHT : PHONE_GRID_VOTE_ROW_HEIGHT, gap: barToken(BAR_SPACING_TOKEN, BAR_SPACING_FALLBACK, 0), phone: true };
+}
+
+// How a bar of the poll's results takes a vote: 'tap' casts it at once, 'select' opens the ballot on that choice.
+function voteGesture(poll){
+  return Boolean(poll) && poll.choiceMode === 'Single-Choice Poll' && poll.voteMutability === 'Dynamic-Vote Poll' ? 'tap' : 'select';
 }
 
 function essentialChoices(sorted, ownIds, limits){
@@ -723,7 +744,47 @@ function syncInkOnFill(row){
   overlay.replaceChildren(...copies);
 }
 
-function renderPollResults(wrap, list, allData, layoutFor, paletteOffset, palette, view, addOwn, addOwnTop){
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+
+const CHECK_MARK_PATH = 'm5 12.5 4.5 4.5L19 7.5';
+const CLOSE_X_PATH = 'M18 6 6 18M6 6l12 12';
+
+// A 24 by 24 icon of one stroked path, in the text's colour.
+function strokeIcon(d, strokeWidth){
+  const svg = document.createElementNS(SVG_NAMESPACE, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const path = document.createElementNS(SVG_NAMESPACE, 'path');
+  path.setAttribute('d', d);
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', String(strokeWidth));
+  path.setAttribute('stroke-linecap', 'round');
+  path.setAttribute('stroke-linejoin', 'round');
+  svg.appendChild(path);
+  return svg;
+}
+
+// A bar's label, led by the viewer's mark: a check on a choice they voted for, or, where `marks.boxes`, a box on
+// every bar, ticked on those. The mark is part of the label, so it takes the label's ink over the fill and the track.
+function setResultLabel(row, label, item, marks){
+  const mine = Boolean(marks) && marks.ownIds.indexOf(item.id) !== -1;
+  row.classList.toggle('is-mine', mine);
+  if (!label) return;
+  const parts = [];
+  if (mine || (marks && marks.boxes)){
+    const mark = document.createElement('span');
+    mark.className = marks.boxes ? 'result-box' + (mine ? ' is-ticked' : '') : 'result-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    if (mine) mark.appendChild(strokeIcon(CHECK_MARK_PATH, 3));
+    parts.push(mark);
+  }
+  parts.push(document.createTextNode(item.label));
+  label.replaceChildren(...parts);
+}
+
+function renderPollResults(wrap, list, allData, layoutFor, paletteOffset, palette, view, addOwn, addOwnTop, marks){
   if (!wrap || !list) return;
 
   const data = view ? view.shown : allData;
@@ -834,9 +895,7 @@ function renderPollResults(wrap, list, allData, layoutFor, paletteOffset, palett
 
       row.title = item.label + ' — ' + item.pct + '%';
       row.dataset.choiceId = item.id;
-      if (label){
-        label.textContent = item.label;
-      }
+      setResultLabel(row, label, item, marks);
       if (pctEl){
         pctEl.textContent = item.pct + '%';
       }
@@ -870,7 +929,7 @@ function renderPollResults(wrap, list, allData, layoutFor, paletteOffset, palett
 
     const label = document.createElement('span');
     label.className = 'result-label';
-    label.textContent = item.label;
+    setResultLabel(row, label, item, marks);
     label.style.left = pad + 'px';
 
     const pct = document.createElement('span');
@@ -1094,7 +1153,7 @@ function votingDatesLine(poll){
 // win over their beginnings.
 const INSTRUCTION_BOLD = new RegExp([
   'Cast these votes', 'Cast this vote', 'Remove these votes', 'Remove this vote',
-  '\\b(?:click|tap) a bar\\b', '\\b(?:click|tap) one of the other choices\\b',
+  '\\b(?:click|tap) a bar\\b', '\\b(?:click|tap) one of the other choices\\b', '\\b(?:click|tap) a choice\\b', '\\b(?:click|tap) another choice\\b',
   '\\bselect one or more of the \\d+ choices\\b', '\\bselect one of the \\d+ choices\\b', '\\bselect a choice\\b',
   '\\byou voted\\b', 'Private Poll', 'Public Poll', '\\bview\\b', '\\bmay vote(?= in\\b)', '\\bthis poll or vote\\b'
 ].join('|'), 'gi');
@@ -1205,7 +1264,7 @@ function votingWhoLine(poll, viewer){
 // The front face votes by clicking a row, which opens the ballot with that one choice; the voting face ticks choices.
 // Beside the card (the maximized view's panel) the choices are not below the text, so it does not say so.
 // The maximized view ('panel', or 'maximized' for the card's own box there) words both faces alike.
-// A grid front that leaves choices out ('hidden', under a More choices row) says to pick a bar first.
+// Where a bar casts the vote (voteGesture 'tap') every place says so, and none mentions a Cast button.
 // TWEAK42: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. "Choice" and "Choices" capitalized in every line it writes.
 function votingHowLine(poll, viewer, face, place){
   const n = (poll.choices || []).length;
@@ -1222,6 +1281,11 @@ function votingHowLine(poll, viewer, face, place){
     return ['You voted'].concat(votedForParts(poll, ': '), '. This poll does not allow a vote to be changed.');
   }
   const verb = viewer.touchOnly ? 'tap' : 'click';
+  if (voteGesture(poll) === 'tap'){
+    const Verb = viewer.touchOnly ? 'Tap' : 'Click';
+    if (!voted) return Verb + ' a Choice to vote. ' + Verb + ' your Choice again to remove your vote.';
+    return ['You voted'].concat(votedForParts(poll, ': '), '. ' + Verb + ' another Choice to change it, or the same Choice to remove it.');
+  }
   const change = finalVote ? 'After voting you may not change your vote.' : 'You may change your vote any number of times until voting ends.';
   if (place === 'panel' || place === 'maximized'){
     const multiple = poll.choiceMode === 'Multiple-Choice Poll';
@@ -1234,18 +1298,12 @@ function votingHowLine(poll, viewer, face, place){
     const pick = multiple ? ' one or more of the ' + n + ' Choices' : ' one of the other Choices';
     return ['You voted'].concat(votedForParts(poll, ': '), '. To change your vote, ' + verb + pick + ', followed by "Cast this vote".' + remove + tail);
   }
-  if (place === 'hidden' && front && !voted){
-    const multiple = poll.choiceMode === 'Multiple-Choice Poll';
-    const Verb = verb.charAt(0).toUpperCase() + verb.slice(1);
-    return Verb + ' a bar below. Then select one' + (multiple ? ' or more' : '') + ' of the ' + n + ' Choices. ' +
-      'Followed by "Cast this vote". ' + (multiple ? 'You may select more than one Choice. ' : '') + change;
-  }
   // After a vote, a bar on the front opens the ballot with the recorded vote selected. TWEAK79/TWEAK84: where every
   // bar is shown, the bar of a single-choice poll is itself the new selection, so the viewer selects a choice and casts.
   if (voted && front){
     const single = poll.choiceMode === 'Single-Choice Poll';
     const opening = ['You voted'].concat(votedForParts(poll, ': '));
-    if (single && place !== 'hidden') return opening.concat('. To change this, select a Choice' + below + ', followed by "Cast this vote". ' + change);
+    if (single) return opening.concat('. To change this, select a Choice' + below + ', followed by "Cast this vote". ' + change);
     return opening.concat('. To change your vote, ' + verb + ' a bar' + below + '. Then change your ' + (single ? 'selection' : 'selections') +
       ' followed by "Cast this vote". ' + change);
   }
@@ -1290,6 +1348,21 @@ function votingInstructionSentences(poll, viewer, face, place){
   return [votingHowLine(poll, viewer, face, place), votingDatesLine(poll), votingWhoLine(poll, viewer)].filter((sentence) => sentenceText(sentence) !== '');
 }
 
+// What a card that is not maximized keeps in view: only the sentences that change what the viewer can do. The rest
+// is behind the card's Voting Instructions button.
+function standingInstructionSentences(poll, viewer){
+  const sentences = [];
+  if (viewer.ownsUnpublished) sentences.push(unpublishedSentence(viewer));
+  if (poll.pollState === 'CLOSED') return sentences;
+  if (poll.pollState === 'OPEN' && !viewer.signedIn) sentences.push('Log in to vote.');
+  if (viewer.signedIn && !viewer.mayVote && viewer.blockedReason) sentences.push(viewer.blockedReason);
+  const notVoted = (poll.myChoiceIds || []).length === 0;
+  if (poll.pollState === 'OPEN' && viewer.mayVote && notVoted && poll.voteMutability === 'Final-Vote Poll'){
+    sentences.push('After voting you may not change your vote.');
+  }
+  return sentences;
+}
+
 // The panel's lines: one per sentence, split after a period that ends one, never inside a choice label.
 function panelInstructionLines(sentences){
   const lines = [];
@@ -1309,6 +1382,10 @@ function panelInstructionLines(sentences){
 
 function votingInstructionLines(poll, viewer, face, place){
   return votingInstructionSentences(poll, viewer, face, place).map(sentenceText);
+}
+
+function standingInstructionLines(poll, viewer){
+  return standingInstructionSentences(poll, viewer).map(sentenceText);
 }
 
 // TWEAK116: a poll that takes the viewer's own choices shows this button at the left of the bars' foot row (beside
@@ -1435,7 +1512,7 @@ function renderVotingOptions(wrap, list, data, layoutFor, addOwn, colorOf, addOw
     row.title = labelText;
 
     const radio = document.createElement('span');
-    radio.className = 'vote-radio' + (item.selected ? ' is-selected' : '');
+    radio.className = 'vote-radio' + (list.classList.contains('is-multi') ? ' vote-radio--box' : '') + (item.selected ? ' is-selected' : '');
     radio.style.width = radioSize + 'px';
     radio.style.height = radioSize + 'px';
     radio.style.left = pad + 'px';
@@ -1497,6 +1574,8 @@ function initPollCard(viewport, opts){
   const cardFlip = viewport.querySelector('.card-flip');
   if (!cardFlip) return null;
   opts = opts || {};
+  // The voting deck's card has no Follow and no Live Results.
+  if (opts.deck) opts = Object.assign({}, opts, { showBookmark: false, showLive: false });
 
   // ---- Face elements ----
   const resultsWrap = viewport.querySelector('.results-scroll-wrap');
@@ -1565,13 +1644,16 @@ function initPollCard(viewport, opts){
   const paletteOffset = paletteOffsetFor(opts.pid, palette.length);
   let isMaximized = false;
   let choiceView = 'essential';
-  let ballotHeldUntil = 0;
+  // Votes of this card that the page has not yet had answered, and the choices the server last confirmed.
+  let pendingVotes = 0;
+  let settledChoiceIds = [];
   // Set while a ballot that a grid bar opened maximized is shown: casting it returns to the grid.
   let castReturnsToGrid = false;
 
   // TWEAK153: the results bars take the bar tokens at every width; the ballot keeps layoutFor.
   function resultsLayoutFor(){
-    return isPhoneLayout() ? phoneBarLayout() : tokenBarLayout();
+    const votable = mayOpenBallot();
+    return isPhoneLayout() ? phoneBarLayout(votable) : tokenBarLayout(votable);
   }
 
   function votingLayoutFor(count, wrap, reserve){
@@ -1610,10 +1692,11 @@ function initPollCard(viewport, opts){
     const all = { shown: data, hiddenCount: 0, hiddenShare: 0 };
     const refocus = Boolean(footShowAll) && document.activeElement === footShowAll;
     setFootShowAll(null);
-    if (resultsWrap.clientHeight === 0 || data.length <= barsThatFit(resultsWrap.clientHeight)) return all;
+    const votable = mayOpenBallot();
+    if (resultsWrap.clientHeight === 0 || data.length <= barsThatFit(resultsWrap.clientHeight, votable)) return all;
     if (!footInitialized()) setFootShowAll(showAllRow());
     if (refocus && footShowAll.isConnected) footShowAll.focus({ preventScroll: true });
-    return fittingChoices(data, (poll && poll.myChoiceIds) || [], Math.max(0, barsThatFit(resultsWrap.clientHeight)));
+    return fittingChoices(data, (poll && poll.myChoiceIds) || [], Math.max(0, barsThatFit(resultsWrap.clientHeight, votable)));
   }
 
   function showAllRow(){
@@ -1621,6 +1704,7 @@ function initPollCard(viewport, opts){
   }
 
   function rankedView(){
+    if (opts.deck) return { shown: data, lastRow: null };
     const { shown, hiddenCount, hiddenShare } = isMaximized || isPhoneLayout() ? essential() : fitting();
     const share = poll.choiceMode === 'Single-Choice Poll' ? ' · ' + hiddenShare + '%' : '';
     if (!isMaximized){
@@ -1805,6 +1889,11 @@ function initPollCard(viewport, opts){
     if (voteErrorBack) voteErrorBack.hidden = true;
   }
 
+  // TWEAK02: See specs/20261209-121846-STREAMLINE-VOTING for details.
+  function revealVoteError(){
+    if (voteErrorBack && !voteErrorBack.hidden && voteErrorBack.scrollIntoView) voteErrorBack.scrollIntoView({ block: 'center' });
+  }
+
   let shownNotesHtml = '';
 
   function setNotes(html){
@@ -1899,7 +1988,8 @@ function initPollCard(viewport, opts){
         invited: { text: 'You have been invited', icon: 'foot-invited', iconIsBullet: true },
         // TWEAK189: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. "Link" capitalized; only it is
         // underlined when the item opens Share (`linkWord`).
-        linked: { text: 'You were sent the Link to this poll', icon: 'foot-share', iconIsBullet: true, linkWord: 'Link' },
+        // TWEAK13: See specs/20261209-121846-STREAMLINE-VOTING for details. Reworded; the ordinary bullet, no icon.
+        linked: { text: 'You opened the Link to this poll', linkWord: 'Link' },
         // TWEAK180: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The eye is its bullet.
         // TWEAK202: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
         bookmarked: { text: 'Following this poll', icon: 'watching-eye-on', iconIsBullet: true }
@@ -2049,7 +2139,7 @@ function initPollCard(viewport, opts){
   var SHAREABLE_STATES = ['WAITING TO OPEN', 'OPEN', 'CLOSED'];
 
   function syncShare(){
-    const shown = Boolean(poll) && !poll.notPublished && SHAREABLE_STATES.indexOf(poll.pollState) !== -1;
+    const shown = !opts.deck && Boolean(poll) && !poll.notPublished && SHAREABLE_STATES.indexOf(poll.pollState) !== -1;
     shareBtns.forEach((btn) => {
       btn.hidden = !shown;
       if (shown) btn.setAttribute('aria-label', 'Share poll: ' + poll.title);
@@ -2280,7 +2370,7 @@ function initPollCard(viewport, opts){
       pendingSelection = selectedIds();
       cardFlip.classList.remove('is-flipped');
     }
-    renderPollResults(resultsWrap, resultsList, data, resultsLayoutFor, paletteOffset, palette, resultsView(), isMaximized ? shownAddOwnItem('results') : null, isMaximized);
+    renderPollResults(resultsWrap, resultsList, data, resultsLayoutFor, paletteOffset, palette, resultsView(), isMaximized ? shownAddOwnItem('results') : null, isMaximized, resultMarks());
     renderBallot();
     syncAddOwnRows();
     updateSubmitState();
@@ -2294,6 +2384,10 @@ function initPollCard(viewport, opts){
     syncTopRow();
   }
 
+  function resultMarks(){
+    return { ownIds: recordedChoiceIds(), boxes: mayOpenBallot() && poll.choiceMode === 'Multiple-Choice Poll' };
+  }
+
   function mayOpenBallot(){
     if (!poll || poll.notPublished || opts.showVote === false) return false;
     if (poll.pollState === 'CLOSED' || NOT_VOTABLE_STATES.indexOf(poll.pollState) !== -1) return false;
@@ -2303,13 +2397,15 @@ function initPollCard(viewport, opts){
   function syncVotableBars(){
     if (!resultsList) return;
     const votable = mayOpenBallot();
+    const removable = voteGesture(poll) === 'tap' ? recordedChoiceIds() : [];
     resultsList.querySelectorAll(':scope > .result-row').forEach((row) => {
       row.classList.toggle('is-votable', votable);
       if (votable){
         const item = data.find((choice) => choice.id === row.dataset.choiceId);
+        const label = item ? item.label : '';
         row.setAttribute('role', 'button');
         row.tabIndex = 0;
-        row.setAttribute('aria-label', 'Vote: ' + (item ? item.label : ''));
+        row.setAttribute('aria-label', removable.indexOf(row.dataset.choiceId) !== -1 ? 'Your vote: ' + label + '. Press to remove.' : 'Vote: ' + label);
       } else {
         row.removeAttribute('role');
         row.removeAttribute('tabindex');
@@ -2427,6 +2523,11 @@ function initPollCard(viewport, opts){
   // The creator's X keeps the panel closed until read more... opens it again.
   let unpublishedFloatClosed = false;
 
+  // The maximized view shows the instructions in full; the grid's and the voting deck's cards only what stands.
+  function showsFullInstructions(){
+    return isMaximized && !opts.deck;
+  }
+
   function syncVotingInstruction(){
     const placeholder = !poll || poll.notPublished;
     const viewer = placeholder ? null : instructionViewer();
@@ -2434,12 +2535,14 @@ function initPollCard(viewport, opts){
     const linesFor = (face, place) => placeholder ? [] :
       (unpublished ? [unpublishedSentence(viewer)] : []).concat(votingInstructionSentences(poll, viewer, face, place));
     const panel = placeholder ? null : panelSlot();
-    const boxPlace = isMaximized ? 'maximized' : undefined;
-    writeInstruction(instructionBack, linesFor('voting', boxPlace), !placeholder && !panel);
-    const frontPlace = boxPlace || (resultsHideChoices() ? 'hidden' : undefined);
-    writeInstruction(instructionFront, linesFor('front', frontPlace), !placeholder && !panel);
+    const full = showsFullInstructions();
+    const boxPlace = full ? 'maximized' : undefined;
+    const standing = placeholder || full ? [] : standingInstructionSentences(poll, Object.assign({}, viewer, { ownsUnpublished: unpublished }));
+    const boxShown = !placeholder && !panel && (full || standing.length > 0);
+    writeInstruction(instructionBack, full ? linesFor('voting', boxPlace) : standing, boxShown);
+    writeInstruction(instructionFront, full ? linesFor('front', boxPlace) : standing, boxShown);
     writeInstructionPanel(panel, panel ? linesFor(cardFlip.classList.contains('is-flipped') ? 'voting' : 'front', 'panel') : []);
-    floatLines = { front: linesFor('front', frontPlace), voting: linesFor('voting', boxPlace) };
+    floatLines = { front: linesFor('front', boxPlace), voting: linesFor('voting', boxPlace) };
     if (placeholder) closeInstructionFloat();
     else fillInstructionFloat();
     if (unpublished && !isMaximized && !unpublishedFloatClosed && (!floatPanel || floatPanel.hidden)) openInstructionFloat();
@@ -2481,6 +2584,10 @@ function initPollCard(viewport, opts){
     const text = block.querySelector('.voting-instruction-text');
     const more = block.querySelector('.voting-instruction-more');
     text.classList.remove('is-clipped');
+    if (!showsFullInstructions()){
+      more.hidden = true;
+      return;
+    }
     if (block.classList.contains('is-expanded')){
       more.hidden = block.classList.contains('is-closable');
       return;
@@ -2497,9 +2604,8 @@ function initPollCard(viewport, opts){
     let close = null;
     more.addEventListener('click', (event) => {
       event.stopPropagation();
-      // TWEAK86, TWEAK115: on every device a grid card's box keeps its lines; read more opens the floating panel instead.
-      // TWEAK141: so does a maximized card's on a phone.
-      if (!isMaximized || isPhoneLayout()){
+      // TWEAK141: a maximized card's read more opens the floating panel on a phone.
+      if (isPhoneLayout()){
         openInstructionFloat();
         return;
       }
@@ -2647,7 +2753,8 @@ function initPollCard(viewport, opts){
   function instructionBoxBottom(){
     const face = cardFlip.classList.contains('is-flipped') ? '.card-back' : '.card-front';
     const box = viewport.querySelector(face + ' .voting-instruction');
-    if (!box) return 0;
+    // With no box on the card the panel opens under the card's head.
+    if (!box || box.hidden) return headerBottom() + (floatPanel ? floatPanel.offsetHeight : 0) + INSTRUCTION_FLOAT_RAISE;
     return box.getBoundingClientRect().bottom - viewport.getBoundingClientRect().top;
   }
 
@@ -2659,6 +2766,43 @@ function initPollCard(viewport, opts){
   }
   function placeAtHeader(){
     placeInstructionFloat(headerBottom());
+  }
+
+  viewport.querySelectorAll('.instruction-help-btn').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (floatPanel && !floatPanel.hidden) closeInstructionFloat();
+      else openInstructionFloat();
+    });
+  });
+
+  // The hint a first-time voter reads above the bars; its X tells the owner, which does not place it again.
+  let voteHint = null;
+  function setHint(shown){
+    if (!shown){
+      if (voteHint) voteHint.remove();
+      voteHint = null;
+      return;
+    }
+    if (voteHint || !resultsWrap) return;
+    voteHint = document.createElement('div');
+    voteHint.className = 'first-vote-hint';
+    voteHint.setAttribute('role', 'note');
+    const text = document.createElement('span');
+    text.className = 'first-vote-hint-text';
+    text.textContent = (isTouchOnly() ? 'Tap' : 'Click') + ' a choice to vote';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'first-vote-hint-close';
+    close.setAttribute('aria-label', 'Close hint');
+    close.appendChild(strokeIcon(CLOSE_X_PATH, 2));
+    close.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setHint(false);
+      if (opts.onHintClosed) opts.onHintClosed(opts.pid);
+    });
+    voteHint.append(text, close);
+    resultsWrap.before(voteHint);
   }
 
   function openInstructionFloat(){
@@ -2704,7 +2848,7 @@ function initPollCard(viewport, opts){
     by introducing a flip the voter did not ask for.
   */
   function applyPoll(next){
-    poll = next;
+    poll = pendingVotes > 0 && poll && !next.notPublished ? Object.assign({}, next, { myChoiceIds: recordedChoiceIds() }) : next;
     viewport.classList.toggle('is-placeholder', Boolean(next.notPublished));
     if (next.notPublished){
       const line = next.createdByName ? 'Shared by ' + next.createdByName : 'Shared with you';
@@ -2915,8 +3059,8 @@ function initPollCard(viewport, opts){
     // (closed, the Search tab), a bar in the phone layout still opens the maximized view.
     const row = event.target.closest('.result-row');
     if (!row) return;
-    if (mayOpenBallot()) openBallot(row.dataset.choiceId);
-    else if (isPhoneLayout()) requestMaximize();
+    if (mayOpenBallot()) voteOnBar(row.dataset.choiceId);
+    else if (isPhoneLayout() && !opts.deck) requestMaximize();
   });
 
   // https://www.w3.org/WAI/ARIA/apg/patterns/button/#keyboardinteraction
@@ -2925,7 +3069,7 @@ function initPollCard(viewport, opts){
     const row = event.target.closest('.result-row.is-votable');
     if (!row || event.target !== row) return;
     event.preventDefault();
-    openBallot(row.dataset.choiceId);
+    voteOnBar(row.dataset.choiceId);
   });
 
   if (opts.onFace && typeof MutationObserver === 'function'){
@@ -3016,25 +3160,116 @@ function initPollCard(viewport, opts){
   // ---- Flip wiring ----
   // A guest is sent to log in. A click in the moment before the grid refreshes into editing, or before a
   // blocked viewer's bars stop being buttons, shows the message and leaves the card on its front face.
-  // The results list leaves choices out while it ends in More choices or a collapsed Show all row.
-  function resultsHideChoices(){
-    return Boolean(resultsList && resultsList.querySelector('.show-all-row[aria-expanded="false"]'))
-      || Boolean(footShowAll && footShowAll.isConnected);
-  }
-
-  // A bar click selects its choice only when every choice is in view; otherwise the ballot opens unchanged.
-  function openBallot(barChoiceId){
-    const choiceId = resultsHideChoices() ? null : barChoiceId;
-    if (!requireSignIn()) return;
+  // Resolves false, having sent the guest to log in or shown why, when the viewer may not vote now.
+  function mayVoteNow(){
+    if (!requireSignIn()) return false;
     if (isEditing()){
       updateEditingState();
-      return;
+      return false;
     }
     if (viewerBlockedReason()){
       updateBlockedState();
+      return false;
+    }
+    return true;
+  }
+
+  function voteOnBar(choiceId){
+    if (voteGesture(poll) === 'tap') castTap(choiceId);
+    else openBallot(choiceId);
+  }
+
+  function showOwnChoices(ids){
+    poll = Object.assign({}, poll, { myChoiceIds: ids });
+    rebuildData(ids);
+    render();
+  }
+
+  // Before a vote changes what the card shows: the choices to go back to are those shown while none is unanswered.
+  function noteSettledChoices(){
+    if (pendingVotes === 0) settledChoiceIds = recordedChoiceIds();
+  }
+
+  // Sends this card's vote through the page's queue; the page asks before it is left while one is unanswered.
+  async function sendVote(ids){
+    pendingVotes += 1;
+    syncLeavePrompt();
+    const result = await window.VoteClient.enqueue(opts.pid, ids);
+    pendingVotes -= 1;
+    if (result.ok) settledChoiceIds = result.outcome.myChoiceIds || ids;
+    syncLeavePrompt();
+    return result;
+  }
+
+  function applyOutcome(outcome){
+    if (opts.onVoted) opts.onVoted(opts.pid, outcome);
+  }
+
+  // The bar is marked at once; the counts are the server's and move when its answer arrives. A refusal puts the
+  // choices back as the server last had them and says why on the card.
+  async function castTap(choiceId){
+    if (!mayVoteNow() || !window.VoteClient) return;
+    const recorded = recordedChoiceIds();
+    const ids = recorded.length === 1 && recorded[0] === choiceId ? [] : [choiceId];
+    noteSettledChoices();
+    const before = settledChoiceIds;
+    showVoteNotice('');
+    showOwnChoices(ids);
+    const result = await sendVote(ids);
+    if (result.replaced) return;
+    if (result.ok){
+      applyOutcome(result.outcome);
+      if (result.outcome.status === 'queued') showVoteNotice(window.VoteClient.QUEUED_NOTICE);
+      announceVote(before, ids);
       return;
     }
-    if (Date.now() < ballotHeldUntil) return;
+    if (pendingVotes === 0) showOwnChoices(settledChoiceIds);
+    showVoteNotice(result.error || 'Your vote could not be recorded. Please try again.');
+  }
+
+  function voteMessage(ids){
+    if (ids.length === 0) return 'Your vote was removed.';
+    return sentenceText(['You voted'].concat(votedForParts(Object.assign({}, poll, { myChoiceIds: ids }))));
+  }
+
+  // The message a recorded vote shows. Where the vote may be changed it offers Undo, which sends the earlier choices.
+  function announceVote(before, after){
+    if (!window.SharePoll || !poll) return;
+    const actions = [];
+    if (poll.voteMutability === 'Dynamic-Vote Poll') actions.push({ label: 'Undo', onPress: () => undoVote(before, after) });
+    if (opts.voteMessageActions) actions.push(...(opts.voteMessageActions(opts.pid) || []));
+    window.SharePoll.snackbar(voteMessage(after), { actions: actions, duration: VOTE_MESSAGE_MS, anchor: () => voteAnchor(after, before) });
+  }
+
+  // TWEAK06: See specs/20261209-121846-STREAMLINE-VOTING for details. The bar a vote's message sits under: the lowest
+  // bar shown of the choices named (of the others when none is named), else the last bar shown.
+  function voteAnchor(ids, otherIds){
+    if (!resultsList) return null;
+    const rows = Array.from(resultsList.querySelectorAll(':scope > .result-row')).filter((row) => row.dataset.choiceId);
+    const wanted = ids.length > 0 ? ids : otherIds;
+    const own = rows.filter((row) => wanted.indexOf(row.dataset.choiceId) !== -1);
+    return own[own.length - 1] || rows[rows.length - 1] || null;
+  }
+
+  async function undoVote(before, undone){
+    if (!poll || !window.VoteClient) return;
+    if (opts.onVoteUndone) opts.onVoteUndone(opts.pid);
+    noteSettledChoices();
+    showOwnChoices(before);
+    const result = await sendVote(before);
+    if (result.replaced) return;
+    if (result.ok){
+      applyOutcome(result.outcome);
+      window.SharePoll.snackbar(before.length === 0 ? 'Your vote was removed.' : 'Your vote was restored.', { duration: VOTE_MESSAGE_MS, anchor: () => voteAnchor(before, undone) });
+      return;
+    }
+    if (pendingVotes === 0) showOwnChoices(settledChoiceIds);
+    showVoteNotice(result.error || 'Your vote could not be recorded. Please try again.');
+  }
+
+  // A bar click opens the ballot with its choice selected.
+  function openBallot(choiceId){
+    if (!mayVoteNow()) return;
     if (ballotOpensMaximized() && opts.onMaximize){
       castReturnsToGrid = true;
       requestMaximize({ face: 'vote', choice: choiceId });
@@ -3078,6 +3313,10 @@ function initPollCard(viewport, opts){
 
   function hasUnsavedChoices(){
     return cardFlip.classList.contains('is-flipped') && Boolean(submitBtn) && !submitBtn.hidden && !submitBtn.disabled;
+  }
+
+  function hasPendingVote(){
+    return pendingVotes > 0;
   }
 
   // TWEAK166: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
@@ -3161,19 +3400,22 @@ function initPollCard(viewport, opts){
     const ids = selectedIds();
     if (!poll || (ids.length === 0 && !holdsVote())) return false;
     clearVoteError();
-    if (!window.VoteClient || !window.VoteClient.canVote()){
-      showVoteError('Please wait a moment before voting again.');
+    if (!window.VoteClient) return false;
+    submitBtn.disabled = true;
+    noteSettledChoices();
+    const before = settledChoiceIds;
+    const result = await sendVote(ids);
+    if (result.replaced){
+      submitBtn.disabled = false;
       return false;
     }
-    submitBtn.disabled = true;
-    const result = await window.VoteClient.submit(opts.pid, ids);
     if (result.ok){
       pendingSelection = null;
       clearAddOwnRows();
       cardFlip.classList.remove('is-flipped');
-      if (opts.onVoted) opts.onVoted(opts.pid, result.outcome);
-      holdBallot(result.outcome.nextRefreshMs || 0);
-      showVoteNotice(result.outcome.status === 'queued' ? window.VoteClient.QUEUED_NOTICE : (ids.length === 0 ? 'Your vote was removed.' : ''));
+      applyOutcome(result.outcome);
+      showVoteNotice(result.outcome.status === 'queued' ? window.VoteClient.QUEUED_NOTICE : '');
+      announceVote(before, ids);
       // The results side is shorter than a long ballot: start it at the card's top.
       scrollToCardTop();
       syncLeavePrompt();
@@ -3191,6 +3433,7 @@ function initPollCard(viewport, opts){
     }
     showVoteError(result.error || 'Your vote could not be recorded. Please try again.');
     render();
+    revealVoteError();
     return false;
   }
 
@@ -3232,10 +3475,6 @@ function initPollCard(viewport, opts){
     }
     const known = typeof body.error === 'string' && body.error !== 'too-soon' && body.error !== 'busy';
     return { status: res.status, error: known ? body.error : '' };
-  }
-
-  function holdBallot(ms){
-    ballotHeldUntil = Date.now() + ms;
   }
 
   function showVoteNotice(text){
@@ -3313,9 +3552,16 @@ function initPollCard(viewport, opts){
     closeInstructionFloat();
     closeNotesFloat(); // TWEAK22
     closeAddOwnFloat();
+    if (window.SharePoll && window.SharePoll.dismiss) window.SharePoll.dismiss(viewport);
     viewport.remove();
     const at = pollCardInstances.indexOf(instance);
     if (at >= 0) pollCardInstances.splice(at, 1);
+  }
+
+  // The voting deck's card lists every choice at its own height, as the maximized view does.
+  if (opts.deck){
+    viewport.classList.add('is-deck');
+    setMaximized(true);
   }
 
   const instance = {
@@ -3330,6 +3576,9 @@ function initPollCard(viewport, opts){
     mayVote,
     get isFlipped(){ return cardFlip.classList.contains('is-flipped'); },
     hasUnsavedChoices,
+    hasPendingVote,
+    setHint,
+    get gesture(){ return voteGesture(poll); },
     confirmLeave,
     resultColors,
     detail: () => poll,
@@ -3350,7 +3599,7 @@ let leavePromptOn = false;
 
 // https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event
 function syncLeavePrompt(){
-  const unsaved = pollCardInstances.some((instance) => instance.hasUnsavedChoices());
+  const unsaved = pollCardInstances.some((instance) => instance.hasUnsavedChoices() || instance.hasPendingVote());
   if (unsaved === leavePromptOn) return;
   leavePromptOn = unsaved;
   if (unsaved) window.addEventListener('beforeunload', preventUnload);
@@ -3408,6 +3657,15 @@ function renderCard(){
 // The avatar menu's FAQ question mark, before the Voting Instructions label.
 // TWEAK34: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The card's notes open with the same icon and "Read Me:" (as the Voting Notes panel, TWEAK33).
 const VOTING_INSTRUCTION_ICON = '<svg class="voting-instruction-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="currentColor"/><path d="M24.5 25.5a7.5 7.5 0 1 1 11 6.6c-2.2 1.2-3.5 2.9-3.5 5.4v1.5" fill="none" stroke="var(--paper)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="46.5" r="3.2" fill="var(--paper)"/></svg>';
+// TWEAK15, TWEAK16: See specs/20261209-121846-STREAMLINE-VOTING for details. The Voting Instructions button's face: a
+// ballot box (the lower 28.4 of the 43 units) with a question in a speech bubble above its right, tilted up to the
+// right, its tail at its lower left corner, towards the box.
+const VOTING_HELP_ICON = '<svg class="voting-help-icon" viewBox="0 0 64 43" aria-hidden="true" focusable="false">' +
+  '<path d="M2 33.5h26V39a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" fill="currentColor"/>' +
+  '<path d="M2.6 33 6.6 28.2H9M27.4 33l-4-4.8H21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+  '<path d="M15.8 13.8 24 22l-8.2 8.2L7.6 22z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>' +
+  '<g transform="rotate(-14 46 17)"><path d="M36.5 5h19A2.5 2.5 0 0 1 58 7.5v19a2.5 2.5 0 0 1-2.5 2.5H40L31.5 33l2.5-6.5v-19A2.5 2.5 0 0 1 36.5 5z" fill="currentColor"/>' +
+  '<g transform="translate(46 17) scale(.5) translate(-32 -34)"><path d="M24.5 25.5a7.5 7.5 0 1 1 11 6.6c-2.2 1.2-3.5 2.9-3.5 5.4v1.5" fill="none" stroke="var(--card-head-background)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="46.5" r="3.2" fill="var(--card-head-background)"/></g></g></svg>';
 const VOTING_INSTRUCTION_MARKUP = '<div class="voting-instruction" hidden><div class="voting-instruction-frame"><div class="voting-instruction-text"><span class="voting-instruction-cut" aria-hidden="true"></span>' +
   VOTING_INSTRUCTION_ICON + '<strong>Voting Instructions:</strong> </div></div><button type="button" class="voting-instruction-more" hidden>read more...</button></div>';
 
@@ -3421,6 +3679,7 @@ const POLL_CARD_TEMPLATE = `
             <div class="poll-title-row">
               <p class="poll-title"></p>
               <a class="edit-poll-link" href="/admin" title="Edit poll" aria-label="Edit poll" hidden><svg class="edit-poll-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle class="edit-poll-ring" cx="12" cy="12" r="10.25" stroke-width="1.5"/><path d="M7.39 16.61l.69-2.65L14.07 7.97a1.15 1.15 0 0 1 1.61 0l.35.35a1.15 1.15 0 0 1 0 1.61L10.04 15.92z" stroke-width="1.5"/><path d="M13.15 8.89l1.96 1.96" stroke-width="1.5"/></svg></a>
+              <button class="instruction-help-btn" type="button" title="Voting Instructions" aria-label="Voting Instructions">${VOTING_HELP_ICON}</button>
               <button class="share-btn" type="button" title="Share poll" aria-label="Share poll" hidden>
                 <svg class="share-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
               </button>
@@ -3486,6 +3745,7 @@ const POLL_CARD_TEMPLATE = `
             <div class="poll-title-row">
               <p class="poll-title"></p>
               <a class="edit-poll-link" href="/admin" title="Edit poll" aria-label="Edit poll" hidden><svg class="edit-poll-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle class="edit-poll-ring" cx="12" cy="12" r="10.25" stroke-width="1.5"/><path d="M7.39 16.61l.69-2.65L14.07 7.97a1.15 1.15 0 0 1 1.61 0l.35.35a1.15 1.15 0 0 1 0 1.61L10.04 15.92z" stroke-width="1.5"/><path d="M13.15 8.89l1.96 1.96" stroke-width="1.5"/></svg></a>
+              <button class="instruction-help-btn" type="button" title="Voting Instructions" aria-label="Voting Instructions">${VOTING_HELP_ICON}</button>
               <button class="share-btn" type="button" title="Share poll" aria-label="Share poll" hidden>
                 <svg class="share-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
               </button>
@@ -3517,7 +3777,7 @@ const POLL_CARD_TEMPLATE = `
 
           <p class="poll-closed-message poll-closed-message--back" hidden></p>
           <!-- 012 FR-058: a refused vote says why, on the face the voter is on. -->
-          <p class="poll-vote-error" hidden></p>
+          <p class="poll-vote-error" role="alert" hidden></p>
 
           <div class="actions">
             <button class="btn-primary btn-vote submit-vote-btn" type="button" disabled><span class="btn-vote-label">Cast this vote</span><span class="btn-vote-sizer" aria-hidden="true"></span><span class="btn-vote-sizer" aria-hidden="true"></span></button>
@@ -3551,6 +3811,8 @@ window.PollCard = {
   },
   lineColorOn: lineColorOn,
   votingInstructionLines: votingInstructionLines,
+  standingInstructionLines: standingInstructionLines,
+  voteGesture: voteGesture,
   votingInstructionRuns: votingInstructionRuns,
   darkTwinOf: darkTwinOf,
   isPhoneLayout: isPhoneLayout,

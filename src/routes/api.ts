@@ -56,6 +56,7 @@ import { avatarUrl } from "../auth/profilePicture.js";
 import { requireHumanCheck, type HumanCheck } from "../auth/humanCheck.js";
 import { listingMaxAgeMs } from "../trending/publish.js";
 import { isSignInDue, keyedDeviceHashes, recordSignInEvent } from "../votes/deviceEvents.js";
+import { hasEverVoted } from "../votes/votePath.js";
 
 export interface ApiDeps {
   auth: Auth;
@@ -916,7 +917,9 @@ export function createApiRouter(deps: ApiDeps): Router {
         termsFirstAcceptance: !acceptedVersion,
         termsUpdated: acceptedVersion < TERMS_UPDATED,
         privacyUpdated: acceptedVersion < PRIVACY_UPDATED,
-        colorScheme: colorSchemeOf(session.user)
+        colorScheme: colorSchemeOf(session.user),
+        // A rendering hint: the page shows a first-time voter how to vote.
+        everVoted: await hasEverVoted(db, user.email)
       });
     })
   );

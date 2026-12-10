@@ -35,7 +35,7 @@ describe("the first tab render's session wait (TWEAK05)", () => {
     const errors: string[] = [];
     let unsubscribed = 0;
     page = await openPage(ctx, "index.html", {
-      scripts: ["discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js"],
+      scripts: ["discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "votingDeck.js", "tabs.js"],
       beforeScripts: (window) => {
         window.console.error = (...args: unknown[]) => { errors.push(args.map(String).join(" ")); };
         (window as unknown as { Session: unknown }).Session = {
@@ -57,12 +57,12 @@ describe("the first tab render's session wait (TWEAK05)", () => {
 });
 
 describe("the home page in a browser", () => {
-  it("shows nine tabs in order with Title Case labels (TWEAK151), Home hidden for a guest, Trending open under Popular and every other panel hidden", async () => {
+  it("shows nine tabs in order with Title Case labels (TWEAK151), Home shown to a guest too (TWEAK71), Trending open under Popular and every other panel hidden", async () => {
     page = await openPage(ctx, "index.html");
     const tabs = Array.from(page.document.querySelectorAll("#tabBar .tab"));
     expect(tabs.map((t) => t.getAttribute("data-tab"))).toEqual(["home", "your-votes", "your-polls", "shared-with-you", "watching", "live", "trending", "newest", "search"]);
     expect(tabs.map((t) => t.textContent!.replace(/\u00a0/g, " ").trim())).toEqual(["Home", "Polls You Voted In", "Polls You Created", "Private Polls Shared With You", "Polls You Are Following", "Live Results", "Trending", "Newest", "Search"]);
-    expect((tabs[0] as HTMLElement).hidden).toBe(true);
+    expect((tabs[0] as HTMLElement).hidden).toBe(false);
     expect(tabs[6]!.classList.contains("is-active")).toBe(true);
     expect(page.document.getElementById("tabGroup-popular")!.classList.contains("is-active")).toBe(true);
     expect(page.document.getElementById("tabGroup-yours")!.classList.contains("is-active")).toBe(false);
@@ -605,7 +605,7 @@ describe("the Search tab in a browser", () => {
 });
 
 describe("voting from a card in a browser", () => {
-  it("flips, submits, applies the live counts to the card and holds the Vote button for the floor", async () => {
+  it("flips, submits, applies the live counts to the card, and the page holds the next vote for the floor while a bar still opens the ballot", async () => {
     const { cookie } = await forgeSession(ctx, "browser-voter@example.com");
     const poll = makePoll({ title: "Vote here" });
     await polls(ctx).insertOne(poll);
@@ -619,9 +619,12 @@ describe("voting from a card in a browser", () => {
     expect(requestsTo(page, `/api/polls/${poll._id}/vote`).length).toBe(1);
     expect(page.document.querySelector('.tab-panel[data-panel="trending"] .card-flip')!.classList.contains("is-flipped")).toBe(false);
     expect(page.document.querySelector('.tab-panel[data-panel="trending"] .poll-totals')!.textContent).toContain("1 vote");
+    // Right after the vote a bar opens the ballot as at any time; the floor is kept by the page's vote queue, and
+    // the card says nothing of a wait.
     await page.click('.tab-panel[data-panel="trending"] .result-row');
-    expect(page.document.querySelector('.tab-panel[data-panel="trending"] .card-flip')!.classList.contains("is-flipped")).toBe(false);
+    expect(page.document.querySelector('.tab-panel[data-panel="trending"] .card-flip')!.classList.contains("is-flipped")).toBe(true);
     expect(page.window.VoteClient.canVote()).toBe(false);
+    expect(requestsTo(page, `/api/polls/${poll._id}/vote`).length).toBe(1);
     expect(page.document.querySelector(".poll-vote-notice")!.hasAttribute("hidden")).toBe(true);
   });
 

@@ -315,8 +315,8 @@ describe("touch targets in the phone layout (contract P3)", () => {
   });
 
   // TWEAK198: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-  it("draws maximized vote rows 40px tall from the script (TWEAK198)", () => {
-    expect(read("pollCard.js")).toContain("const PHONE_VOTE_ROW_HEIGHT = 40;");
+  it("draws maximized vote rows 44px tall from the script (TWEAK198), a touch target's least height", () => {
+    expect(read("pollCard.js")).toContain("const PHONE_VOTE_ROW_HEIGHT = 44;");
   });
 
   it("gives the admin sheet halos and 64px rows", () => {

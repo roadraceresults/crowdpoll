@@ -77,6 +77,14 @@ async function hasVotedBefore(deps: VotePathDeps, sessionId: string, email: stri
   return rows.some((r) => r.poll_id === pid);
 }
 
+/** Whether the account has ever cast a vote in any poll; a vote it later removed still counts, as its row stays. */
+export async function hasEverVoted(db: Db, email: string): Promise<boolean> {
+  const row = await db
+    .selectNoFrom((eb) => eb.exists(eb.selectFrom("votes").select("poll_id").where("email", "=", email)).as("voted"))
+    .executeTakeFirstOrThrow();
+  return Boolean(row.voted);
+}
+
 async function previousChoices(deps: VotePathDeps, pid: string, email: string): Promise<string[]> {
   const cached = await deps.cache.get(LAST_VOTE_KEY(pid, email));
   if (cached) return JSON.parse(cached) as string[];

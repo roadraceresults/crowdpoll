@@ -53,6 +53,9 @@
   /* Every filled button (Cast, Save, Send, a card-shell action): white on green 100 %, the same in both schemes. */
   --crowdpoll-filled-button:var(--crowdpoll-green-100-percent);
   --crowdpoll-on-filled-button:#FFFFFF;
+  /* The first-vote hint on a poll card: white on black, the same in both schemes. */
+  --first-vote-hint-background:#000000;
+  --on-first-vote-hint:#FFFFFF;
   /* The label and mark of a selected ballot row, on its deepened choice colour. */
   --crowdpoll-on-selected-choice:#FFFFFF;
   

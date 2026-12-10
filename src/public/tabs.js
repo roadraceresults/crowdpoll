@@ -274,13 +274,160 @@
   }
 
   /* Deferred, so the address a tab change or a search writes in the same turn is carried over to the step left standing. */
-  function dropMaximizedStep() {
-    if (droppingStep || !hasMaximizedStep()) return;
+  let stepsToDrop = 0;
+  function dropSteps(count) {
+    stepsToDrop += count;
+    if (droppingStep) return;
     droppingStep = true;
     setTimeout(() => {
       addressAfterDrop = maximized ? addressWithPoll(maximized.pid) : addressWithoutPoll();
-      history.back();
+      const steps = stepsToDrop;
+      stepsToDrop = 0;
+      if (steps === 1) history.back();
+      else history.go(-steps);
     }, 0);
+  }
+
+  function dropMaximizedStep() {
+    if (droppingStep || !hasMaximizedStep()) return;
+    dropSteps(1);
+  }
+
+  // ---- The voting deck: one more step of the browser's history, over the tab it was opened on ----
+
+  let deckFullView = false;
+  let deckScrollY = 0;
+
+  function deckOpen() {
+    return Boolean(window.VotingDeck) && window.VotingDeck.isOpen();
+  }
+
+  function hasDeckStep() {
+    return Boolean(history.state && history.state.votingDeck);
+  }
+
+  function stateWithoutDeck() {
+    const state = Object.assign({}, history.state);
+    delete state.votingDeck;
+    return state;
+  }
+
+  function keepVotingOffered(pid) {
+    const controller = controllers[activeTab];
+    return Boolean(window.VotingDeck) && Boolean(controller) && Boolean(controller.grid) && !deckOpen() && window.VotingDeck.wouldHold(controller, pid);
+  }
+
+  function syncKeepVoting() {
+    if (maximized && maximized.grid.syncKeepVoting) maximized.grid.syncKeepVoting();
+  }
+
+  async function openDeck(afterPid) {
+    const name = activeTab;
+    const controller = controllers[name];
+    if (!keepVotingOffered(afterPid)) return;
+    let reuseStep = false;
+    if (maximized) {
+      const card = maximizedCard();
+      if (card && !(await card.confirmLeave())) return;
+      if (!maximized || deckOpen() || activeTab !== name) return;
+      reuseStep = hasMaximizedStep();
+      maximized.grid.restore({ quiet: true, keepStep: true });
+    }
+    const state = Object.assign(stateWithoutStep(), { votingDeck: true });
+    if (reuseStep) history.replaceState(state, "", addressWithoutPoll());
+    else history.pushState(state, "", addressWithoutPoll());
+    deckScrollY = window.scrollY;
+    deckFullView = false;
+    const opened = window.VotingDeck.open({
+      controller: controller,
+      afterPid: afterPid,
+      grid: controller.grid,
+      cardOpts: controller.grid.cardOptions(),
+      onVoted: (pid, outcome) => applyVote(name, pid, outcome),
+      onChange: placeHint,
+      onFullView: deckFullViewOf,
+      onLeave: leaveDeck
+    });
+    if (!opened) history.back();
+  }
+
+  function finishDeck(options = {}) {
+    if (!deckOpen()) return;
+    window.VotingDeck.close();
+    deckFullView = false;
+    placeHint();
+    syncKeepVoting();
+    if (!options.quiet) window.scrollTo(0, deckScrollY);
+  }
+
+  function dropDeckStep() {
+    if (hasDeckStep()) dropSteps(1);
+  }
+
+  async function leaveDeck() {
+    const card = window.VotingDeck.card();
+    if (card && !(await card.confirmLeave())) return;
+    if (!deckOpen()) return;
+    if (!hasDeckStep()) finishDeck();
+    else if (!window.SiteBack || !window.SiteBack.leave()) history.back();
+  }
+
+  async function deckFullViewOf(pid) {
+    const controller = controllers[activeTab];
+    const card = window.VotingDeck.card();
+    if (!controller || !controller.grid || !controller.grid.cardOf(pid)) return;
+    if (card && !(await card.confirmLeave())) return;
+    if (!window.VotingDeck.isShown()) return;
+    deckFullView = true;
+    window.VotingDeck.hide();
+    controller.grid.maximize(pid, { fromCard: true });
+  }
+
+  /* The maximized view the deck opened was closed: the deck shows the same poll again. */
+  function resumeDeck(options) {
+    if (!deckFullView || !deckOpen() || options.left || options.keepStep) return false;
+    deckFullView = false;
+    window.VotingDeck.resume();
+    return true;
+  }
+
+  function followDeckStep() {
+    if (hasDeckStep()) {
+      if (!deckOpen()) history.replaceState(stateWithoutDeck(), "", location.href);
+      return;
+    }
+    if (!deckOpen()) return;
+    const card = window.VotingDeck.card();
+    if (card && card.hasUnsavedChoices()) {
+      history.pushState(Object.assign({}, history.state, { votingDeck: true }), "", location.href);
+      card.confirmLeave().then((leave) => { if (leave) leaveDeck(); });
+      return;
+    }
+    finishDeck();
+  }
+
+  // ---- The first-vote hint: on one card at a time, for an account that has never voted ----
+
+  let hintClosed = false;
+  let votedThisPage = false;
+
+  function placeHint() {
+    const session = window.Session && window.Session.getSession ? window.Session.getSession() : null;
+    const wanted = Boolean(session) && session.everVoted === false && !hintClosed && !votedThisPage;
+    const deckCard = deckOpen() ? window.VotingDeck.card() : null;
+    const grid = controllers[activeTab] && controllers[activeTab].grid;
+    let target = null;
+    if (wanted) {
+      if (deckOpen() && window.VotingDeck.isShown()) target = deckCard;
+      else if (maximized) target = maximizedCard();
+      else if (grid && grid.cardsInOrder) target = grid.cardsInOrder().find((card) => card.mayVote()) || null;
+      if (target && !target.mayVote()) target = null;
+    }
+    Object.keys(controllers).forEach((name) => {
+      const held = controllers[name].grid;
+      if (held && held.eachCard) held.eachCard((card) => card.setHint(card === target));
+    });
+    if (deckCard) deckCard.setHint(deckCard === target);
   }
 
   function onHistoryStep() {
@@ -291,20 +438,30 @@
     }
     const pid = history.state && history.state.maximizedPid;
     if (!pid) {
-      if (!maximized) return;
-      const card = maximizedCard();
-      if (card && card.hasUnsavedChoices()) {
-        setMaximizedStep(maximized.pid);
-        card.confirmLeave().then((leave) => { if (leave) closeMaximized(); });
-        return;
+      if (maximized) {
+        const card = maximizedCard();
+        if (card && card.hasUnsavedChoices()) {
+          setMaximizedStep(maximized.pid);
+          card.confirmLeave().then((leave) => { if (leave) closeMaximized(); });
+          return;
+        }
+        maximized.grid.restore({ viaHistory: true });
       }
-      maximized.grid.restore({ viaHistory: true });
+      followDeckStep();
       return;
     }
     if (maximized && maximized.pid === pid) return;
     const grid = controllers[activeTab] && controllers[activeTab].grid;
     if (grid && grid.cardOf(pid)) grid.maximize(pid, { viaHistory: true });
     else history.replaceState(stateWithoutStep(), "", addressWithoutPoll());
+  }
+
+  /* A tab change or a log-out closes the deck and the maximized view without asking, and takes their steps back. */
+  function abandonViews(options) {
+    const hadDeck = deckOpen();
+    if (hadDeck) finishDeck({ quiet: true });
+    closeMaximized(options);
+    if (hadDeck) dropDeckStep();
   }
 
   function closeMaximized(options = {}) {
@@ -379,6 +536,8 @@
         onMinimize: () => closeMaximized(),
         onFace: (pid, face) => { syncVoteBar(); followFace(pid, face); },
         onSelection: syncVoteBar,
+        voteMessageActions: (pid) => (keepVotingOffered(pid) ? [{ label: "Keep voting", onPress: () => openDeck(pid) }] : []),
+        onHintClosed: () => { hintClosed = true; placeHint(); },
         choiceBounds: {
           minChoices: (config && config.minChoices) || 2,
           maxChoices: (config && config.maxChoices) || 50,
@@ -445,6 +604,9 @@
         typing.input.setSelectionRange(typing.start, typing.end);
       }
       if (barred) emptyState(cardOpts.tab, "");
+      if (deckOpen()) window.VotingDeck.refresh();
+      placeHint();
+      syncKeepVoting();
     }
 
     /* A linked poll closed on this tab stays first in its grid until the tab's next server answer, whether or not its list holds it. */
@@ -475,6 +637,7 @@
         // TWEAK139: Share and Follow beside the back arrow press the card's own buttons.
         maximizedEl.querySelector(".maximized-share")?.addEventListener("click", () => pressInCard(".share-btn"));
         maximizedEl.querySelector(".maximized-follow")?.addEventListener("click", () => pressInCard(".bookmark-btn"));
+        maximizedEl.querySelector(".maximized-keep-voting")?.addEventListener("click", () => { if (maximizedPid !== null) openDeck(maximizedPid); });
         // TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The card's own link leaves, once a
         // changed ballot is settled.
         maximizedEl.querySelector(".maximized-edit")?.addEventListener("click", (event) => {
@@ -495,6 +658,11 @@
     /* TWEAK139: the row on the back arrow's line holds copies of the card's Share and Follow, kept in step with the
        card's own (shown or not, pressed or not, their names), which they press. */
     let actionsWatcher = null;
+    function showKeepVoting() {
+      const button = maximizedEl && maximizedEl.querySelector(".maximized-keep-voting");
+      if (button) button.hidden = maximizedPid === null || !keepVotingOffered(maximizedPid);
+    }
+
     function pressInCard(selector) {
       const card = maximizedPid !== null ? mounted.get(maximizedPid) : null;
       if (!card) return;
@@ -649,6 +817,8 @@
       panelWatcher?.observe(card.element);
       arrangePanels();
       shownMaximizeButton(card.element).focus();
+      showKeepVoting();
+      placeHint();
     }
 
     /* In the phone layout the extras share a tab bar, one shown at a time, and the Who voted report and the graph are asked for when theirs is first shown. */
@@ -664,7 +834,7 @@
       const card = mounted.get(pid);
       const has = {
         results: true,
-        vote: Boolean(card) && (card.isFlipped || card.mayVote()),
+        vote: Boolean(card) && card.gesture !== "tap" && (card.isFlipped || card.mayVote()),
         voters: Boolean(window.WhoVoted?.qualifies?.(detail)),
         graph: Boolean(detail.lineGraphEnabled)
       };
@@ -672,6 +842,8 @@
       if (!has[extraShown]) extraShown = "results";
       tabs.forEach((tab) => {
         const shown = tab.dataset.extra === extraShown;
+        // Where a bar casts the vote there is no ballot to turn to.
+        if (tab.dataset.extra === "vote") tab.hidden = Boolean(card) && card.gesture === "tap";
         if (has[tab.dataset.extra]) tab.removeAttribute("aria-disabled");
         else tab.setAttribute("aria-disabled", "true");
         tab.classList.toggle("is-active", shown);
@@ -790,6 +962,8 @@
       syncVoteBar();
       if (!options.viaHistory && !options.keepStep) dropMaximizedStep();
       if (!hasMaximizedStep()) history.replaceState(history.state, "", addressWithoutPoll());
+      if (resumeDeck(options)) return;
+      placeHint();
       if (options.quiet) return;
       window.scrollTo(0, returnScrollY);
       if (leftTheTab) setTimeout(focusTabStart, 0);
@@ -873,6 +1047,7 @@
       card.applyPoll(detail);
       syncExtras(pid, detail);
       syncVoters(pid, detail);
+      if (deckOpen()) window.VotingDeck.refresh(pid);
     }
 
     function clear() {
@@ -892,7 +1067,12 @@
       mountRetained: mountRetained,
       restore: restore,
       releaseKept: releaseKept,
-      patchRetained: patchRetained
+      patchRetained: patchRetained,
+      element: gridEl,
+      cardOptions: () => opts,
+      eachCard: (visit) => mounted.forEach((card) => visit(card)),
+      cardsInOrder: () => (keptCard() ? [keptPid] : []).concat(lastOrder.filter((pid) => pid !== keptPid)).map((pid) => mounted.get(pid)).filter(Boolean),
+      syncKeepVoting: showKeepVoting
     };
     return api;
   }
@@ -1430,6 +1610,9 @@
       controller.grid.reapply(controller.state, pid);
     });
     if (maximized) maximized.grid.patchRetained(pid, { outcome: outcome });
+    votedThisPage = true;
+    placeHint();
+    syncKeepVoting();
     const owner = controllers[name];
     if (owner && owner.onVoted) owner.onVoted(pid);
     holdHomeOrderOrMarkDue(name);
@@ -1541,7 +1724,7 @@
   async function select(name) {
     const controller = controllers[name];
     if (!controller || (name === "live" && !liveResultsOn())) return;
-    closeMaximized({ quiet: true, left: true });
+    abandonViews({ quiet: true, left: true });
     if (name === "home" && !isSignedIn()) {
       await select("trending");
       return;
@@ -1718,6 +1901,10 @@
         closeMaximized();
         return;
       }
+      if (btn.dataset.tab === activeTab && deckOpen()) {
+        leaveDeck();
+        return;
+      }
       select(btn.dataset.tab);
     });
 
@@ -1735,7 +1922,7 @@
       window.Session.subscribe((session) => {
         const signedIn = Boolean(session);
         if (lastSignedIn !== null && lastSignedIn !== signedIn) {
-          closeMaximized({ quiet: true });
+          abandonViews({ quiet: true });
           Object.keys(controllers).forEach((name) => {
             if (controllers[name].reset) controllers[name].reset();
           });
@@ -1747,16 +1934,18 @@
     }
     applyGuestState();
     if (hasMaximizedStep()) history.replaceState(stateWithoutStep(), "", addressWithoutPoll());
+    if (hasDeckStep()) history.replaceState(stateWithoutDeck(), "", location.href);
     window.addEventListener("popstate", onHistoryStep);
     document.querySelector("#voteBar .vote-bar-back")?.addEventListener("click", () => clickInMaximizedCard(".back-btn"));
     document.querySelector("#voteBar .vote-bar-submit")?.addEventListener("click", () => clickInMaximizedCard(".submit-vote-btn"));
     document.querySelector("#maximizedBack .maximized-back")?.addEventListener("click", () => leaveMaximized());
     document.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || !maximized) return;
+      if (event.key !== "Escape" || (!maximized && !deckOpen())) return;
       if (document.querySelector('[aria-modal="true"]')) return;
       const target = event.target;
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
-      leaveMaximized();
+      if (maximized) leaveMaximized();
+      else leaveDeck();
     });
     openChannel();
     window.addEventListener("focus", onReturnToWindow);
