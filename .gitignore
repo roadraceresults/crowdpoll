@@ -25,6 +25,7 @@ devScripts/*
 !devScripts/serve-prototypes.ts
 !devScripts/fix-migrations.ts
 !devScripts/forget-deleted-polls.ts
+!devScripts/forget-votes.sql
 !devScripts/deploy-app.ts
 !devScripts/fcaptcha-dev.ts
 !devScripts/generateVotingInstructions.ts

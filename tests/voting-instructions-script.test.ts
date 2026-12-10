@@ -16,8 +16,10 @@ describe("npm run voting-instructions", () => {
   });
 
   it("titles each instruction with the poll state, the viewer, the face and the place", () => {
-    expect(unnumbered).toContain("### OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · not voted · Front face · grid card\n\n" +
+    expect(unnumbered).toContain("### OPEN · May vote, mouse · Single-Choice · Final-Vote · not voted · Front face · grid card\n\n" +
       "> **Voting Instructions:** **Select one of the 3 Choices** below. Then click \"**Cast this vote**\". This is a **Public Poll**: anybody may **vote** in or **view** this poll.");
+    expect(unnumbered).toContain("### OPEN · May vote, mouse · Single-Choice · Dynamic-Vote · not voted · Front face · grid card\n\n" +
+      "> **Voting Instructions:** **Click a Choice** to vote. Click your Choice again to remove your vote. This is a **Public Poll**: anybody may **vote** in or **view** this poll.");
     expect(unnumbered).toContain("### OPEN · May vote, touch only · Multiple-Choice · Final-Vote · voted for two choices · Voting face · maximized panel (beside the card)");
     expect(unnumbered).toContain("### OPEN · Logged out · any poll, vote, face and place\n\n> **Voting Instructions:** Log in to vote.");
     expect(unnumbered).toContain("### OPEN · Logged in, removed from the poll · any poll, vote, face and place\n\n" +
@@ -25,9 +27,9 @@ describe("npm run voting-instructions", () => {
   });
 
   it("covers every combination a viewer who may vote can meet on an open poll", () => {
-    // 2 pointers × (Single: 2 votes + Multiple: 3 votes) × 2 mutabilities × 2 faces × 4 places
+    // 2 pointers × (Single: 2 votes + Multiple: 3 votes) × 2 mutabilities × 2 faces × 3 places
     const open = unnumbered.match(/^### OPEN · May vote, /gm) ?? [];
-    expect(open).toHaveLength(2 * (2 + 3) * 2 * 2 * 4);
+    expect(open).toHaveLength(2 * (2 + 3) * 2 * 2 * 3);
   });
 
   it("writes dates in English and UTC, so the file is the same on every machine", () => {
@@ -49,10 +51,18 @@ describe("npm run voting-instructions", () => {
   });
 
   it("marks bold words and voted choices as the card shows them (TWEAK99)", () => {
-    expect(text).toContain("> **Voting Instructions:** **You voted**: *\"Beta\"*. To change this, **select a Choice** below, followed by \"**Cast this vote**\".");
-    expect(text).toContain("**click one of the other Choices**");
+    expect(text).toContain("> **Voting Instructions:** **You voted**: *\"Beta\"*. **Tap another Choice** to change it, or the same Choice to remove it.");
+    expect(text).toContain("**tap a bar** below. Then change your selections");
     expect(text).toContain("\"**Remove this vote**\"");
-    expect(text).toContain("**Tap a bar** below. Then **select one or more of the 3 Choices**.");
+  });
+
+  it("words a poll whose bar casts the vote alike in every place, with no Cast button", () => {
+    const tapPoll = unnumbered.split(/^### /m).filter((entry) => entry.startsWith("OPEN · May vote, ") && entry.includes(" · Single-Choice · Dynamic-Vote · "));
+    expect(tapPoll).toHaveLength(2 * 2 * 2 * 3);
+    for (const entry of tapPoll) {
+      expect(entry).not.toContain("Cast this vote");
+      expect(entry).toMatch(/\*\*(?:Click|Tap) a(?:nother)? Choice\*\*/);
+    }
   });
 
   it("matches the committed VOTING-INSTRUCTIONS.md (run npm run voting-instructions after a wording change)", () => {

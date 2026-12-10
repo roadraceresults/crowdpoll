@@ -8,7 +8,7 @@
   "use strict";
 
   // TWEAK178: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-  const QUEUED_NOTICE = "Your vote is queued. It will be cast ASAP.";
+  const QUEUED_NOTICE = "Your vote will be cast ASAP.";
   const RETRY_MESSAGE = "Your vote could not be recorded. Please try again.";
   let nextAllowedAt = 0;
 
@@ -60,8 +60,43 @@
     return { ok: true, outcome: attempt.body };
   }
 
+  const waiting = [];
+  let draining = false;
+  let inFlight = 0;
+
+  async function drain() {
+    if (draining) return;
+    draining = true;
+    while (waiting.length > 0) {
+      while (!canVote()) await new Promise((resolve) => setTimeout(resolve, nextAllowedAt - Date.now()));
+      const entry = waiting.shift();
+      inFlight = 1;
+      const result = await submit(entry.pid, entry.choiceIds);
+      inFlight = 0;
+      entry.resolve(result);
+    }
+    draining = false;
+  }
+
+  /*
+    Resolves as submit does, once the vote has been sent. Votes are sent one at a time, each after the vote floor
+    the last answer set, in the order made; a later vote for a poll still waiting takes its place, and the earlier
+    one resolves { ok: false, replaced: true }.
+  */
+  function enqueue(pid, choiceIds) {
+    return new Promise((resolve) => {
+      const entry = { pid: pid, choiceIds: choiceIds, resolve: resolve };
+      const at = waiting.findIndex((held) => held.pid === pid);
+      if (at === -1) waiting.push(entry);
+      else waiting.splice(at, 1, entry)[0].resolve({ ok: false, replaced: true });
+      drain();
+    });
+  }
+
   window.VoteClient = {
     submit: submit,
+    enqueue: enqueue,
+    pending: () => waiting.length + inFlight,
     canVote: canVote,
     nextAllowedAt: () => nextAllowedAt,
     QUEUED_NOTICE: QUEUED_NOTICE

@@ -13,7 +13,7 @@ let page: BrowserPage | null = null;
 let users = 0;
 
 const MAX_CHOICES = 12;
-const SCRIPTS = ["app.js", "sharePoll.js", "discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
+const SCRIPTS = ["app.js", "sharePoll.js", "discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "votingDeck.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
 
 beforeAll(async () => {
   ctx = await startTestContext({ ENV_MAX_CHOICES: String(MAX_CHOICES), ENV_MIN_VOTE_REFRESH_INTERVAL: "5000", ENV_MIN_MANUAL_REFRESH_INTERVAL: "100" });
@@ -51,6 +51,8 @@ async function seed(viewer: { email: string }, overrides: Partial<Poll> = {}): P
     title: "Lunch",
     pollVisibility: "Private Poll",
     pollSharingMode: "Anyone With The Link",
+    // A poll whose bars open the ballot: several choices may be ticked, and the vote may change.
+    choiceMode: "Multiple-Choice Poll",
     voteMutability: "Dynamic-Vote Poll",
     votersAddChoices: true,
     choices: LUNCH,
@@ -280,8 +282,10 @@ describe("saving from the add-your-own panel", () => {
     const poll = await seed(voter);
     page = await openShared(voter.cookie);
     await flip(page);
-    ballot(page)[0]!.click();
+    // The bar's click ticked Pizza; Sushi is ticked beside it.
+    ballot(page)[1]!.click();
     const before = ticked(page);
+    expect(before).toEqual(["Pizza", "Sushi"]);
     await openAdding(page);
     type(page, "  Tacos ");
     expect(saveButton(page).disabled).toBe(false);
@@ -313,16 +317,17 @@ describe("saving from the add-your-own panel", () => {
 
   it("keeps an added choice through a vote for it, on the card and in the creator's voter count", async () => {
     const voter = await person();
-    const poll = await seed(voter);
+    // A poll voted on by its bars: the added choice's bar casts the vote, the card staying on its results.
+    const poll = await seed(voter, { choiceMode: "Single-Choice Poll" });
     await ctx.db.updateTable("polls").set({ created_by_id: voter.userId }).where("id", "=", poll._id).execute();
     await upsertRelation(ctx.db, voter.email, poll._id, "created");
     page = await openShared(voter.cookie, "your-polls");
-    await flip(page);
-    await openAdding(page);
+    await openAdding(page, "front");
     type(page, "Tacos");
     await enter(page);
-    ballot(page).at(-1)!.click();
-    (card(page).querySelector(".submit-vote-btn") as HTMLButtonElement).click();
+    const added = Array.from(card(page).querySelectorAll(".results-list > .result-row")).at(-1) as HTMLElement;
+    expect(added.querySelector(".result-label")!.textContent).toBe("Tacos");
+    added.click();
     await page.settle(300);
     expect(flipped(page)).toBe(false);
     const front = card(page).querySelector(".card-front")!.textContent!.replace(/\s+/g, " ");

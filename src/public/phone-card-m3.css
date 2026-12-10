@@ -58,6 +58,15 @@
   .card-face .poll-title-row.has-edit + .poll-subtitle{ padding-right:48px; }
   .card-face .poll-title-row.has-edit:is(.has-share, .has-bookmark) + .poll-subtitle{ padding-right:112px; }
   .card-face .poll-title-row.has-edit.has-share.has-bookmark + .poll-subtitle{ padding-right:176px; }
+  .card-face .poll-title-row{ --head-icon-step:64px; --head-icon-right:-8px; }
+  .card-face .poll-title-wrap .poll-title-row .instruction-help-btn{ top:calc(100% + 2px + (var(--subtitle-line) - 48px) / 2); width:calc(48px + var(--help-icon-extra)); height:48px; margin:0; }
+  .card-face{ --help-box-height:28px; }
+  .card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row{ min-height:40px; }
+  .card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row + .poll-subtitle{ padding-right:calc(48px + var(--help-icon-extra)); }
+  .card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row + .poll-subtitle:empty{ display:block; }
+  .card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row:is(.has-share, .has-bookmark, .has-edit) + .poll-subtitle{ padding-right:calc(112px + var(--help-icon-extra)); }
+  .card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row:is(.has-share.has-bookmark, .has-share.has-edit, .has-bookmark.has-edit) + .poll-subtitle{ padding-right:calc(176px + var(--help-icon-extra)); }
+  .card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row.has-share.has-bookmark.has-edit + .poll-subtitle{ padding-right:calc(240px + var(--help-icon-extra)); }
   .card-face .poll-title-row.has-edit + .poll-subtitle:empty{ display:block; }
   .card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle:empty{ display:block; }
   .card-face .bookmark-btn svg,
@@ -322,6 +331,7 @@
     white-space:nowrap;
     cursor:pointer;
   }
+  .extras-tab[hidden]{ display:none; }
   .extras-tab .tab-icon{ flex:0 0 auto; width:20px; height:20px; color:var(--crowdpoll-poll-tab-icon); }
   .extras-tab.is-active{ color:var(--crowdpoll-poll-tab-active-text); }
   .extras-tab.is-active .tab-icon{ color:var(--crowdpoll-poll-tab-active-icon); }

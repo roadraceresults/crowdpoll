@@ -45,7 +45,7 @@ async function seedPoll(title: string, choiceCount: number, overrides: Partial<P
   return poll;
 }
 
-const DEFAULT_SCRIPTS = ["app.js", "discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
+const DEFAULT_SCRIPTS = ["app.js", "discardDialog.js", "pollCard.js", "voteClient.js", "deltaClient.js", "votingDeck.js", "tabs.js", "trending.js", "newest.js", "searchTab.js", "liveResults.js"];
 const WITH_FIXED_CHROME = ["app.js", "fixedChrome.js", ...DEFAULT_SCRIPTS.slice(1)];
 
 /** Opens the home page with window.scrollTo and scrollY stubbed; jsdom implements neither. */
@@ -166,7 +166,8 @@ describe("maximizing and restoring", () => {
     const row = cardByTitle(page, "Alpha").querySelector(".poll-title-row")!;
     const buttons = Array.from(row.children).map((el) => el.className);
     // TWEAK179: the pencil (hidden unless the poll is the viewer's own) stands before Share.
-    expect(buttons).toEqual(["poll-title", "edit-poll-link", "share-btn", "bookmark-btn", "maximize-btn", "maximize-hint"]);
+    // The Voting Instructions button stands between the pencil and Share.
+    expect(buttons).toEqual(["poll-title", "edit-poll-link", "instruction-help-btn", "share-btn", "bookmark-btn", "maximize-btn", "maximize-hint"]);
     const icon = row.querySelector(".maximize-btn")!;
     expect(icon.tagName).toBe("BUTTON");
     expect(icon.getAttribute("aria-label")).toBe("Show Poll Details");
@@ -264,7 +265,8 @@ describe("maximizing and restoring", () => {
     const otherFoot = other.querySelector(".card-front .card-foot")!;
     Object.defineProperty(other.querySelector(".results-scroll-wrap")!, "clientHeight", { configurable: true, get: () => 259 - (otherFoot.matches(".has-show-all, .has-add-own") ? 24 : 0) });
     await clickIn(page, maximizedGrid(page, "trending")!.querySelector(".maximize-btn"));
-    expect(other.querySelectorAll(".results-list > .result-row").length).toBe(9);
+    // TWEAK153: bars are 28px, 4px apart: eight fit in 259px, short of twelve, and seven in the 235px Show all leaves.
+    expect(other.querySelectorAll(".results-list > .result-row").length).toBe(7);
     expect(other.querySelector(".card-front .card-foot .more-row")).not.toBeNull();
   });
 
@@ -315,6 +317,61 @@ describe("a bar opens the maximized view, and votes there as Vote does", () => {
     expect(page.navigations.length).toBe(before + 1);
     expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(false);
   });
+});
+
+describe("a poll whose bar casts the vote has no ballot to turn to in the maximized view", () => {
+  const voteTab = (p: BrowserPage) => maximizedGrid(p, "trending")!.querySelector('.extras-tab[data-extra="vote"]') as HTMLElement;
+  const isFlipped = (card: Element) => card.querySelector(".card-flip")!.classList.contains("is-flipped");
+  const votePosts = (p: BrowserPage, pid: string) => p.requests.filter((r) => r.method === "POST" && r.url === `/api/polls/${pid}/vote`);
+
+  async function maximizedFor(title: string, overrides: Partial<Poll>) {
+    const poll = await seedPoll(title, 3, overrides);
+    await sweeps();
+    const { cookie } = await forgeSession(ctx, `${title.toLowerCase().replace(/\W+/g, "-")}@example.com`);
+    page = await open(cookie);
+    const card = cardByTitle(page, title);
+    await clickIn(page, card.querySelector(".card-front .maximize-btn"));
+    expect(card.classList.contains("maximized-card-viewport")).toBe(true);
+    return { poll, card };
+  }
+
+  it("hides the Vote tab on a Single-Choice Dynamic-Vote poll, and a bar posts the vote with the card left on its results", async () => {
+    const { poll, card } = await maximizedFor("Tap here", { voteMutability: "Dynamic-Vote Poll" });
+    expect(voteTab(page!).hidden).toBe(true);
+    const bars = card.querySelectorAll<HTMLElement>(".results-list > .result-row.is-votable");
+    expect(bars.length).toBe(3);
+
+    await clickIn(page!, bars[1]!);
+    expect(isFlipped(card)).toBe(false);
+    await page!.settle(100);
+    expect(votePosts(page!, poll._id)).toHaveLength(1);
+    expect(isFlipped(card)).toBe(false);
+    expect(card.classList.contains("maximized-card-viewport")).toBe(true);
+    expect(voteTab(page!).hidden).toBe(true);
+    expect(card.querySelector(".card-front .poll-totals")!.textContent).toContain("1 vote");
+    const mine = Array.from(card.querySelectorAll(".results-list > .result-row.is-mine")).map((row) => row.querySelector(".result-label")!.textContent);
+    expect(mine).toEqual(["Tap here choice 2"]);
+
+    await ctx.consumer.runOnce();
+    const row = await ctx.db.selectFrom("votes").select("choice_ids").where("poll_id", "=", poll._id).executeTakeFirstOrThrow();
+    expect(row.choice_ids).toEqual(["c2"]);
+  });
+
+  for (const [kind, overrides] of [
+    ["a multiple-choice poll", { choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll" }],
+    ["a Final-Vote poll", { voteMutability: "Final-Vote Poll" }]
+  ] as const) {
+    it(`shows the Vote tab on ${kind}, which opens the ballot and posts nothing`, async () => {
+      const { poll, card } = await maximizedFor(`Ballot ${kind}`, overrides);
+      expect(voteTab(page!).hidden).toBe(false);
+      expect(voteTab(page!).getAttribute("aria-disabled")).toBeNull();
+      await clickIn(page!, voteTab(page!));
+      expect(isFlipped(card)).toBe(true);
+      expect(card.classList.contains("maximized-card-viewport")).toBe(true);
+      expect(voteTab(page!).hidden).toBe(false);
+      expect(votePosts(page!, poll._id)).toHaveLength(0);
+    });
+  }
 });
 
 describe("every choice at once", () => {
@@ -998,15 +1055,17 @@ describe("a long maximized ballot repeats its actions under the title", () => {
     expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(false);
   });
 
-  it("tells the voter under the title how many choices the ballot takes, and keeps no separate hint line", async () => {
+  it("tells the voter in the Voting Instructions panel how many choices the ballot takes, and keeps no separate hint line", async () => {
+    // The maximized card's own box gives way to the panel beside it, which holds the sentence.
+    const panelText = () => page!.document.querySelector(".maximized-instruction")!.textContent;
     const multi = await openBallot("Many", 10, { choiceMode: "Multiple-Choice Poll" });
     expect(multi.querySelector(".multi-help")).toBeNull();
-    expect(instruction(multi).hidden).toBe(false);
-    expect(instruction(multi).textContent).toContain("Select one or more of the 10 Choices below.");
+    expect(instruction(multi).hidden).toBe(true);
+    expect(panelText()).toContain("Select one or more of the 10 Choices.");
     page!.close();
 
     const single = await openBallot("One", 10);
-    expect(instruction(single).textContent).toContain("Select one of the 10 Choices below.");
+    expect(panelText()).toContain("Select one of the 10 Choices.");
   });
 
   it("returns to the grid once a ballot that a grid bar opened maximized is cast", async () => {
@@ -1015,6 +1074,34 @@ describe("a long maximized ballot repeats its actions under the title", () => {
     await clickIn(page!, bottomCast(card));
     await page!.settle(100);
     expect(page!.requests.some((r) => r.method === "POST" && r.url.endsWith("/vote"))).toBe(true);
+    expect(card.classList.contains("maximized-card-viewport")).toBe(false);
+    expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(false);
+  });
+
+  it("opens the ballot of a card whose front hides choices maximized, on the bar that was clicked", async () => {
+    await seedPoll("Hidden rows", 12);
+    await sweeps();
+    page = await open((await forgeSession(ctx, "hidden-rows@example.com")).cookie);
+    const card = cardByTitle(page, "Hidden rows");
+    // jsdom lays nothing out: the bar area is given a height and the card drawn again, by maximizing and closing it.
+    const foot = card.querySelector(".card-front .card-foot")!;
+    Object.defineProperty(card.querySelector(".results-scroll-wrap")!, "clientHeight", { configurable: true, get: () => 259 - (foot.matches(".has-show-all, .has-add-own") ? 24 : 0) });
+    await clickIn(page, card.querySelector(".card-front .maximize-btn"));
+    await clickIn(page, card.querySelector(".card-front .maximize-btn"));
+    expect(card.classList.contains("maximized-card-viewport")).toBe(false);
+    const bars = card.querySelectorAll<HTMLElement>(".results-list > .result-row");
+    expect(bars.length).toBeLessThan(12);
+
+    const clicked = bars[2]!.querySelector(".result-label")!.textContent;
+    await clickIn(page, bars[2]!);
+    expect(card.classList.contains("maximized-card-viewport")).toBe(true);
+    expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(true);
+    expect(Array.from(card.querySelectorAll(".voting-list > .vote-row.is-selected")).map((row) => row.textContent?.trim())).toEqual([clicked]);
+
+    // Cast from that ballot goes back to the grid.
+    await clickIn(page, bottomCast(card));
+    await page.settle(100);
+    expect(page.requests.some((r) => r.method === "POST" && r.url.endsWith("/vote"))).toBe(true);
     expect(card.classList.contains("maximized-card-viewport")).toBe(false);
     expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(false);
   });
@@ -1060,7 +1147,7 @@ describe("Follow on the maximized Voting Center", () => {
     await clickIn(page, card.querySelector(".card-front .maximize-btn"));
     await clickIn(page, card.querySelector(".result-row"));
     const order = Array.from(card.querySelectorAll(".card-back .poll-title-row > button")).map((el) => el.classList[0]);
-    expect(order).toEqual(["share-btn", "bookmark-btn", "maximize-btn"]);
+    expect(order).toEqual(["instruction-help-btn", "share-btn", "bookmark-btn", "maximize-btn"]);
     const back = card.querySelector(".card-back .bookmark-btn") as HTMLButtonElement;
     expect(back.getAttribute("aria-label")).toBe("Follow");
     expect(back.title).toBe("Follow this Poll");
@@ -1206,7 +1293,7 @@ describe("a card closed from the maximized view comes into view and lifts", () =
 
     await page.click('.tab[data-tab="newest"]');
     // The chosen tab is brought into view in the Tab Bar; no card is.
-    expect(reveals.filter((r) => !r.card.matches(".tab"))).toEqual([]);
+    expect(reveals.filter((r) => !r.card.matches(".tab, .tab-group-btn"))).toEqual([]);
     expect(card.classList.contains("is-lifted")).toBe(false);
   });
 
@@ -1292,7 +1379,7 @@ describe("the Voting Instructions panel of the maximized card", () => {
   });
 
   it("reads the same on both faces, before a vote: one or more choices, then Cast this vote", async () => {
-    const card = await maximized("Panel follows", { choiceMode: "Multiple-Choice Poll" });
+    const card = await maximized("Panel follows", { choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll" });
     const expected = [
       "Select one or more of the 3 Choices.",
       'Then click "Cast this vote".',

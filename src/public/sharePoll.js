@@ -9,7 +9,13 @@
     return location.origin + "/?PID=" + encodeURIComponent(pid);
   }
 
-  function snackbar(message) {
+  const SNACKBAR_MS = 3000;
+  const ANCHOR_GAP_PX = 4;
+  const ANCHOR_SETTLE_MS = 250;
+  const SNACKBAR_WITH_ACTIONS_MS = 6000;
+
+  function snackbar(message, options) {
+    const actions = (options && options.actions) || [];
     let bar = document.querySelector(".m3-snackbar");
     if (!bar) {
       bar = document.createElement("div");
@@ -17,10 +23,61 @@
       bar.setAttribute("role", "status");
       document.body.appendChild(bar);
     }
-    bar.textContent = message;
+    const hide = () => {
+      clearTimeout(bar._hideTimer);
+      bar.classList.remove("is-shown");
+    };
+    const text = document.createElement("span");
+    text.className = "m3-snackbar-text";
+    text.textContent = message;
+    const buttons = actions.map((action) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "m3-snackbar-action";
+      button.textContent = action.label;
+      button.addEventListener("click", () => {
+        hide();
+        action.onPress();
+      });
+      return button;
+    });
+    bar.replaceChildren(text, ...buttons);
+    // TWEAK06: See specs/20261209-121846-STREAMLINE-VOTING for details.
+    const anchorOf = options && typeof options.anchor === "function" ? options.anchor : null;
+    const showing = (bar._showing = {});
+    const place = () => {
+      const anchor = bar._showing === showing && anchorOf ? anchorOf() : null;
+      if (!anchor || !anchor.isConnected) return false;
+      const rect = anchor.getBoundingClientRect();
+      bar.style.left = rect.left + (window.scrollX || 0) + "px";
+      bar.style.top = rect.bottom + (window.scrollY || 0) + ANCHOR_GAP_PX + "px";
+      bar.style.width = rect.width + "px";
+      bar._anchor = anchor;
+      return true;
+    };
+    bar._anchor = null;
+    const anchored = place();
+    bar.classList.toggle("m3-snackbar--anchored", anchored);
+    if (anchored) {
+      // The page may still be settling (a card going back to its grid): follow the anchor once it has.
+      setTimeout(place, 0);
+      setTimeout(place, ANCHOR_SETTLE_MS);
+    } else {
+      bar.style.left = bar.style.top = bar.style.width = "";
+    }
     bar.classList.add("is-shown");
     clearTimeout(bar._hideTimer);
-    bar._hideTimer = setTimeout(() => bar.classList.remove("is-shown"), 3000);
+    const duration = (options && options.duration) || (actions.length > 0 ? SNACKBAR_WITH_ACTIONS_MS : SNACKBAR_MS);
+    bar._hideTimer = setTimeout(hide, duration);
+  }
+
+  /* Hides a message anchored inside the given element, which is going away. */
+  function dismiss(root) {
+    const bar = document.querySelector(".m3-snackbar");
+    if (!bar || !bar._anchor || !root.contains(bar._anchor)) return;
+    clearTimeout(bar._hideTimer);
+    bar.classList.remove("is-shown");
+    bar._anchor = null;
   }
 
   async function copy(pid) {
@@ -46,5 +103,5 @@
     }
   }
 
-  window.SharePoll = { link: link, copy: copy, share: share, snackbar: snackbar };
+  window.SharePoll = { link: link, copy: copy, share: share, snackbar: snackbar, dismiss: dismiss };
 })();

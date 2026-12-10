@@ -49,6 +49,8 @@ interface Fitting {
 interface PollCardApi {
   mount(el: Element, pid: string, opts: object): Card;
   fittingChoices(sorted: Choice[], ownIds: string[], places: number): Fitting;
+  votingInstructionLines(poll: Detail, viewer: object, face: string, place?: string): string[];
+  standingInstructionLines(poll: Detail, viewer: object): string[];
 }
 
 type MaximizeCall = [string, unknown?];
@@ -91,14 +93,24 @@ function poll(count: number, overrides: Partial<Detail> = {}): Detail {
 
 const api = () => (home!.window as unknown as { PollCard: PollCardApi }).PollCard;
 
-async function mount(detail: Detail, options: { heights?: Heights; signedIn?: boolean; observers?: Array<() => void> } = {}) {
+async function mount(detail: Detail, options: { heights?: Heights; signedIn?: boolean; observers?: Array<() => void>; touchOnly?: boolean } = {}) {
   const observers = options.observers;
   home = await openStubbedHome({
     scripts: ["discardDialog.js", "pollCard.js"],
     phone: false,
     phoneLayout: false,
     // Records each ResizeObserver's callback, so a test can fire it as a layout change would.
-    beforeScripts: observers
+    beforeScripts: options.touchOnly
+      ? (window) => {
+          // A touch-only device: a coarse pointer and no fine one.
+          const base = window.matchMedia.bind(window);
+          window.matchMedia = ((query: string) => {
+            if (query === "(pointer: coarse)") return { matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} };
+            if (query === "(any-pointer: fine)") return { matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} };
+            return base(query);
+          }) as typeof window.matchMedia;
+        }
+      : observers
       ? (window) => {
           (window as unknown as { ResizeObserver: unknown }).ResizeObserver = class {
             constructor(callback: () => void) { observers.push(callback); }
@@ -286,7 +298,12 @@ describe("the wide card", () => {
   it("opens the ballot from a bar: maximized when it does not fit, in place when it does", async () => {
     const view = await mount(poll(37), { heights: fits });
     await view.click(".results-list > .result-row");
-    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: null }]]); // R4: choices are left out, so the bar names none
+    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c1" }]]); // the clicked bar's choice, though choices are left out
+    home?.close();
+    const other = await mount(poll(37), { heights: fits });
+    await other.click(".results-list > .result-row:nth-child(4)");
+    expect(other.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c4" }]]);
+    home?.close();
     const small = await mount(poll(3), { heights: fits });
     await small.click(".results-list > .result-row");
     expect(small.isFlipped()).toBe(true);
@@ -353,7 +370,7 @@ describe("voting from the wide card", () => {
     await view.click(".result-row");
     expect(view.isFlipped()).toBe(false);
     expect(view.voteRows()).toHaveLength(0);
-    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: null }]]); // R4: choices are left out, so the bar names none
+    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c1" }]]); // the clicked bar's choice, though choices are left out
   });
 
   it("flips in place when only the bars do not fit", async () => {
@@ -431,38 +448,76 @@ describe("a selected choice on the voting side", () => {
 });
 
 describe("the voting instruction on a grid card with a More choices row", () => {
-  const frontLines = (el: HTMLElement) => Array.from(el.querySelectorAll(".card-front .voting-instruction-line")).map((line) => line.textContent);
+  const frontBox = (el: HTMLElement) => el.querySelector<HTMLElement>(".card-front .voting-instruction")!;
+  const frontLines = (el: HTMLElement) => Array.from(frontBox(el).querySelectorAll(".voting-instruction-line")).map((line) => line.textContent);
+  const float = (el: HTMLElement) => el.querySelector<HTMLElement>(".voting-instruction-float");
+  const floatLines = (el: HTMLElement) => Array.from(el.querySelectorAll(".voting-instruction-float .voting-instruction-line")).map((line) => line.textContent);
+  const HELP = ".card-front .instruction-help-btn";
+  const voter = { signedIn: true, mayVote: true, blockedReason: "", touchOnly: false };
+  const CHANGE = "You may change your vote any number of times until voting ends.";
 
-  it("says to click a bar, then to select one or more of the choices, on a multiple-choice poll", async () => {
-    const view = await mount(poll(37, { choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll" }), { heights: fits });
+  it("shows no box on a multiple-choice poll; the Voting Instructions button opens the usual wording, and closes it", async () => {
+    const detail = poll(37, { choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll" });
+    const view = await mount(detail, { heights: fits });
     expect(view.moreRow()).not.toBeNull();
-    expect(frontLines(view.el)[0]).toBe(
-      'Click a bar below. Then select one or more of the 37 Choices. Followed by "Cast this vote". ' +
-        "You may select more than one Choice. You may change your vote any number of times until voting ends."
-    );
+    expect(frontBox(view.el).hidden).toBe(true);
+    expect(float(view.el)?.hidden ?? true).toBe(true);
+    const how = 'Select one of the 37 Choices below. Then click "Cast this vote". You may select more than one Choice. ' + CHANGE;
+    await view.click(HELP);
+    expect(float(view.el)!.hidden).toBe(false);
+    expect(floatLines(view.el)[0]).toBe(how);
+    // The More choices row changes no word of it: the sentence is the one a card showing every bar reads.
+    expect(api().votingInstructionLines(detail, voter, "front")[0]).toBe(how);
+    expect(api().votingInstructionLines(detail, voter, "front", "hidden")[0]).toBe(how);
+    expect(api().standingInstructionLines(detail, voter)).toEqual([]);
+    expect(view.el.querySelector(HELP)!.getAttribute("aria-label")).toBe("Voting Instructions");
+    await view.click(HELP);
+    expect(float(view.el)!.hidden).toBe(true);
+    expect(view.maximizeCalls).toEqual([]);
   });
 
-  it("says to click a bar, then to select one of the choices, on a single-choice poll, with its change sentence", async () => {
+  it("says that a bar casts the vote on a single-choice poll whose vote may change, and keeps only the change sentence in the box of one whose vote may not", async () => {
     let view = await mount(poll(37, { voteMutability: "Dynamic-Vote Poll" }), { heights: fits });
-    expect(frontLines(view.el)[0]).toBe(
-      'Click a bar below. Then select one of the 37 Choices. Followed by "Cast this vote". You may change your vote any number of times until voting ends.'
-    );
+    expect(view.moreRow()).not.toBeNull();
+    expect(frontBox(view.el).hidden).toBe(true);
+    await view.click(HELP);
+    expect(floatLines(view.el)[0]).toBe("Click a Choice to vote. Click your Choice again to remove your vote.");
+    expect(floatLines(view.el).join(" ")).not.toContain("Cast this vote");
     home?.close();
     view = await mount(poll(37), { heights: fits });
-    expect(frontLines(view.el)[0]).toBe(
-      'Click a bar below. Then select one of the 37 Choices. Followed by "Cast this vote". After voting you may not change your vote.'
-    );
+    expect(frontBox(view.el).hidden).toBe(false);
+    expect(frontLines(view.el)).toEqual(["After voting you may not change your vote."]);
+    // The box of a card that is not maximized never offers read more.
+    expect(frontBox(view.el).querySelector<HTMLElement>(".voting-instruction-more")!.hidden).toBe(true);
+    await view.click(HELP);
+    expect(floatLines(view.el)[0]).toBe('Select one of the 37 Choices below. Then click "Cast this vote".');
+    expect(floatLines(view.el).join(" ")).not.toContain("Click a bar below");
   });
 
   it("keeps the usual wording when every bar fits, and after a vote", async () => {
-    let view = await mount(poll(5, { voteMutability: "Dynamic-Vote Poll" }), { heights: fits });
+    let view = await mount(poll(5), { heights: fits });
     expect(view.moreRow()).toBeNull();
-    expect(frontLines(view.el)[0]).toBe('Select one of the 5 Choices below. Then click "Cast this vote".');
+    expect(frontLines(view.el)).toEqual(["After voting you may not change your vote."]);
+    await view.click(HELP);
+    expect(floatLines(view.el)[0]).toBe('Select one of the 5 Choices below. Then click "Cast this vote".');
+    home?.close();
+    view = await mount(poll(5, { voteMutability: "Dynamic-Vote Poll" }), { heights: fits });
+    expect(frontBox(view.el).hidden).toBe(true);
+    await view.click(HELP);
+    expect(floatLines(view.el)[0]).toBe("Click a Choice to vote. Click your Choice again to remove your vote.");
     home?.close();
     view = await mount(poll(37, { voteMutability: "Dynamic-Vote Poll", myChoiceIds: ["c1"] }), { heights: fits });
-    // Under a More choices row the ballot opens on the recorded vote, so it is changed there (TWEAK79).
     expect(view.moreRow()).not.toBeNull();
-    expect(frontLines(view.el)[0]).toBe('You voted: "Choice 1". To change your vote, click a bar below. Then change your selection followed by "Cast this vote". You may change your vote any number of times until voting ends.');
+    expect(frontBox(view.el).hidden).toBe(true);
+    await view.click(HELP);
+    expect(floatLines(view.el)[0]).toBe('You voted: "Choice 1". Click another Choice to change it, or the same Choice to remove it.');
+    home?.close();
+    // Under a More choices row the ballot opens on the recorded vote, so it is changed there (TWEAK79).
+    view = await mount(poll(37, { choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll", myChoiceIds: ["c1"] }), { heights: fits });
+    expect(view.moreRow()).not.toBeNull();
+    expect(frontBox(view.el).hidden).toBe(true);
+    await view.click(HELP);
+    expect(floatLines(view.el)[0]).toBe('You voted: "Choice 1". To change your vote, click a bar below. Then change your selections followed by "Cast this vote". ' + CHANGE);
   });
 });
 
@@ -528,6 +583,41 @@ describe("the maximized view at wide widths", () => {
     await home!.settle();
     expect(view.isFlipped()).toBe(true);
     expect(view.voteRows()).toHaveLength(37);
+  });
+});
+
+describe("the bars on a touch-only device", () => {
+  const votable = (el: HTMLElement) => Array.from(el.querySelectorAll<HTMLElement>(".results-list > .result-row.is-votable"));
+
+  it("makes every votable bar at least 44px tall, and keeps the bar token with a fine pointer", async () => {
+    // Both gestures: a bar that opens the ballot, and a bar that casts the vote.
+    for (const overrides of [{}, { voteMutability: "Dynamic-Vote Poll" }, { choiceMode: "Multiple-Choice Poll" }]) {
+      for (const count of [5, 37]) {
+        home?.close();
+        const touch = await mount(poll(count, overrides), { heights: fits, touchOnly: true });
+        expect(votable(touch.el).length).toBeGreaterThan(0);
+        expect(votable(touch.el)).toHaveLength(touch.resultRows().length);
+        for (const row of votable(touch.el)) expect(parseFloat(row.style.height)).toBeGreaterThanOrEqual(44);
+        home?.close();
+        const fine = await mount(poll(count, overrides), { heights: fits });
+        expect(votable(fine.el)).toHaveLength(count === 5 ? 5 : 9);
+        for (const row of votable(fine.el)) expect(row.style.height).toBe("28px");
+      }
+    }
+  });
+
+  it("fits fewer of the taller bars in the same room", async () => {
+    const view = await mount(poll(10), { heights: fits, touchOnly: true });
+    // Ten 28px bars fill the area; at 44px, 4px apart, it holds six, or five above a More choices row.
+    expect(view.resultRows().length).toBeLessThan(10);
+    expect(view.moreRow()).not.toBeNull();
+  });
+
+  it("keeps the bar token on a closed poll, whose bars take no vote", async () => {
+    const view = await mount(poll(37, { pollState: "CLOSED" }), { heights: fits, touchOnly: true });
+    expect(votable(view.el)).toHaveLength(0);
+    expect(view.resultRows()).toHaveLength(9);
+    for (const row of view.resultRows()) expect(row.style.height).toBe("28px");
   });
 });
 

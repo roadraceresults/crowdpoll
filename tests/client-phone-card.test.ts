@@ -55,8 +55,23 @@ function poll(count: number, overrides: Partial<Detail> = {}): Detail {
   };
 }
 
-async function mount(detail: Detail, options: { phoneLayout?: boolean; signedIn?: boolean } = {}) {
-  home = await openStubbedHome({ scripts: ["discardDialog.js", "pollCard.js"], phone: false, phoneLayout: options.phoneLayout ?? true });
+async function mount(detail: Detail, options: { phoneLayout?: boolean; signedIn?: boolean; touchOnly?: boolean } = {}) {
+  home = await openStubbedHome({
+    scripts: ["discardDialog.js", "pollCard.js"],
+    phone: false,
+    phoneLayout: options.phoneLayout ?? true,
+    beforeScripts: options.touchOnly
+      ? (window) => {
+          // A touch-only device: a coarse pointer and no fine one.
+          const base = window.matchMedia.bind(window);
+          window.matchMedia = ((query: string) => {
+            if (query === "(pointer: coarse)") return { matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} };
+            if (query === "(any-pointer: fine)") return { matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} };
+            return base(query);
+          }) as typeof window.matchMedia;
+        }
+      : undefined
+  });
   const maximizeCalls: MaximizeCall[] = [];
   const faces: string[] = [];
   const selections: number[] = [];
@@ -153,10 +168,10 @@ describe("the compact card in the phone layout", () => {
     expect(view.el.querySelector(".voting-list > .vote-row.is-selected")!.textContent!.trim()).toBe("Choice 2");
   });
 
-  it("opens the maximized view on its voting side from a bar when choices are left out, naming no choice (R4)", async () => {
+  it("opens the maximized view on its voting side from a bar when choices are left out, naming the clicked choice", async () => {
     const view = await mount(poll(12));
-    await view.click(".results-list > .result-row");
-    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: null }]]); // R4: choices are left out, so the bar names none
+    await view.click(".results-list > .result-row:nth-child(2)");
+    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c2" }]]);
   });
 
   it("opens nothing from a bar for a guest", async () => {
@@ -221,6 +236,28 @@ describe("the compact card in the phone layout", () => {
     expect(view.moreRow()!.textContent).toBe("Show all 7 choices");
   });
 
+  it("makes every votable bar at least 44px tall on a touch-only device, and keeps 28px with a fine pointer", async () => {
+    const votable = (view: Awaited<ReturnType<typeof mount>>) => Array.from(view.el.querySelectorAll<HTMLElement>(".results-list > .result-row.is-votable"));
+    // Both gestures: a bar that opens the ballot, and a bar that casts the vote.
+    for (const overrides of [{}, { voteMutability: "Dynamic-Vote Poll" }, { choiceMode: "Multiple-Choice Poll" }]) {
+      home?.close();
+      const touch = await mount(poll(12, overrides), { touchOnly: true });
+      expect(votable(touch)).toHaveLength(6);
+      for (const row of votable(touch)) expect(parseFloat(row.style.height)).toBeGreaterThanOrEqual(44);
+      home?.close();
+      const fine = await mount(poll(12, overrides));
+      expect(votable(fine)).toHaveLength(6);
+      for (const row of votable(fine)) expect(row.style.height).toBe("28px");
+    }
+  });
+
+  it("keeps the 28px bars of a closed poll, which take no vote, on a touch-only device", async () => {
+    const view = await mount(poll(12, { pollState: "CLOSED" }), { touchOnly: true });
+    expect(view.resultRows()).toHaveLength(6);
+    expect(view.el.querySelectorAll(".results-list > .result-row.is-votable")).toHaveLength(0);
+    for (const row of view.resultRows()) expect(row.style.height).toBe("28px");
+  });
+
   it("changes nothing outside the phone layout", async () => {
     const view = await mount(poll(12), { phoneLayout: false });
     expect(view.resultRows()).toHaveLength(12);
@@ -230,14 +267,14 @@ describe("the compact card in the phone layout", () => {
 });
 
 describe("voting in the phone layout", () => {
-  // TWEAK196, TWEAK198: a grid ballot row is PHONE_GRID_VOTE_ROW_HEIGHT (30px), the rows apart by the bar spacing.
-  it("flips a card that shows every choice, with 30px rows on its back", async () => {
+  // TWEAK196, TWEAK198: a grid ballot row is PHONE_GRID_VOTE_ROW_HEIGHT (44px), the rows apart by the bar spacing.
+  it("flips a card that shows every choice, with 44px rows on its back", async () => {
     const view = await mount(poll(4));
     await view.click(".result-row");
     expect(view.isFlipped()).toBe(true);
     expect(view.maximizeCalls).toEqual([]);
     expect(view.voteRows()).toHaveLength(4);
-    for (const row of view.voteRows()) expect(row.style.height).toBe("30px");
+    for (const row of view.voteRows()) expect(row.style.height).toBe("44px");
     expect(view.el.querySelector<HTMLElement>(".voting-list")!.style.rowGap).not.toBe("0px");
     expect(view.faces).toEqual(["vote"]);
   });
@@ -246,7 +283,7 @@ describe("voting in the phone layout", () => {
     const view = await mount(poll(12));
     await view.click(".result-row");
     expect(view.isFlipped()).toBe(false);
-    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: null }]]); // R4: choices are left out, so the bar names none
+    expect(view.maximizeCalls).toEqual([["pid-1", { face: "vote", choice: "c1" }]]); // the clicked bar's choice, though choices are left out
   });
 
   it("builds no ballot behind a card that will not flip", async () => {
@@ -261,6 +298,8 @@ describe("voting in the phone layout", () => {
     await home!.settle();
     expect(view.isFlipped()).toBe(true);
     expect(view.voteRows()).toHaveLength(12);
+    // PHONE_VOTE_ROW_HEIGHT: the maximized ballot's rows are 44px too.
+    for (const row of view.voteRows()) expect(row.style.height).toBe("44px");
     expect(view.faces).toEqual(["vote"]);
   });
 
@@ -379,7 +418,8 @@ describe("the maximized card in the phone layout", () => {
     win.VoteClient = {
       canVote: () => true,
       QUEUED_NOTICE: "Queued",
-      submit: async () => ({ ok: true, outcome: { status: "recorded", nextRefreshMs: 0 } })
+      enqueue: async (_pid: string, ids: string[]) => ({ ok: true, outcome: { status: "recorded", nextRefreshMs: 0, myChoiceIds: ids } }),
+      pending: () => 0
     };
     view.card.setMaximized(true);
     view.card.showVoteFace();

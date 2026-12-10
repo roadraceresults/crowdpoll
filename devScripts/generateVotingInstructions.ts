@@ -1,5 +1,6 @@
 // Writes devScripts/VOTING-INSTRUCTIONS.md: every Voting Instruction the poll card can show, each under a title naming
-// the poll state, the viewer state and the face and place. The wording comes from src/public/pollCard.js itself,
+// the poll state, the viewer state and the face and place. A grid card shows them in the panel its Voting Instructions
+// button opens. The wording comes from src/public/pollCard.js itself,
 // loaded into a bare jsdom window, so the file is never a copy that can drift from the card.
 //
 //   npm run voting-instructions
@@ -13,7 +14,7 @@ export const OUTPUT_FILE = path.resolve("devScripts/VOTING-INSTRUCTIONS.md");
 const POLL_CARD_FILE = path.resolve("src/public/pollCard.js");
 
 type Face = "front" | "voting";
-type Place = "grid" | "hidden" | "maximized" | "panel";
+type Place = "grid" | "maximized" | "panel";
 interface Viewer { signedIn: boolean; mayVote: boolean; blockedReason?: string; touchOnly: boolean }
 interface Poll {
   pollState: string;
@@ -35,10 +36,9 @@ const START = "2026-12-01T15:00:00Z";
 const END = "2026-12-31T15:00:00Z";
 
 const FACES: Face[] = ["front", "voting"];
-const PLACES: Place[] = ["grid", "hidden", "maximized", "panel"];
+const PLACES: Place[] = ["grid", "maximized", "panel"];
 const PLACE_NAMES: Record<Place, string> = {
   grid: "grid card",
-  hidden: "grid card with a More choices row",
   maximized: "maximized card (phone)",
   panel: "maximized panel (beside the card)"
 };
@@ -139,6 +139,7 @@ export function buildVotingInstructions(lines: Lines = loadVotingInstructionLine
     "",
     "Sample poll: the choices \"Alpha\", \"Beta\" and \"Gamma\"; one vote is for \"Beta\", two votes are for \"Alpha\" and \"Gamma\".  ",
     "Dates are written in English and UTC. In the maximized panel each sentence is a line of its own.  ",
+    "A grid card shows these in the panel its Voting Instructions button opens.  ",
     "Bold and italics are as the card shows them: the bold words, and each voted choice's label in italics.",
     "",
     "## 1. How To Vote",

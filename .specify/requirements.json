@@ -1,5 +1,5 @@
 {
-    "requirements_directory": "requirements/20261207-140613-poll-card-modal",
+    "requirements_directory": "requirements/20261209-121846-streamline-voting",
     "last_written": {
         "requirements/20261119-144614-poll-admin-improvements/requirements.md": "5a632c9a791267982f804fd8a086dd1c546ec635bea608e1c4397b96722c39ca",
         "requirements/20261119-144614-poll-admin-improvements/requirements-report.md": "8b9fcf1024c584371f460914ab4d0782c030ab75f8e649fda873fe62e32c4420",
@@ -118,6 +118,8 @@
         "requirements/20261206-110940-login-verification-code/requirements.md": "cedce30af08eb644186b658e5ccb2bbdf5f857c147df8d544015a602a5e12dd8",
         "requirements/20261206-110940-login-verification-code/requirements-report.md": "81a4d41d5b63fe3bcef243219d2eeac3b0e665116996024e5edad4ed14a32946",
         "requirements/20261207-140613-poll-card-modal/requirements.md": "987fce3a9c83f3d5db1e84705591e686044f4bf2f51f790efccd8568c9ea8b5e",
-        "requirements/20261207-140613-poll-card-modal/requirements-report.md": "8ba127513ba4ead28b2a2818d61186009610cf3111fd0e9c051f1d79a9b6d69f"
+        "requirements/20261207-140613-poll-card-modal/requirements-report.md": "8ba127513ba4ead28b2a2818d61186009610cf3111fd0e9c051f1d79a9b6d69f",
+        "requirements/20261209-121846-streamline-voting/requirements.md": "21ea2ccee54939d7c2816f76711031dc2accdad31199310d72555a3ed3c44273",
+        "requirements/20261209-121846-streamline-voting/requirements-report.md": "b9b2ca0a7c43db5bcd1362a91c153e05d8a15ed046b45e3fcbef884905998caf"
     }
 }

@@ -89,8 +89,9 @@ flowchart TB
     SearchTab["searchTab.js"]
     Live["liveResults.js<br/>LRU, timer, hidden pause, idle prompt"]
     Delta["deltaClient.js<br/>version map, merge, card detail"]
-    Vote["voteClient.js<br/>submit, floor, retry once"]
-    Card["pollCard.js<br/>render only: bars that open the ballot, Live Results (add | remove), Bookmark, Share, Maximize; bar colours"]
+    Vote["voteClient.js<br/>the vote queue: enqueue, floor, retry once"]
+    Card["pollCard.js<br/>render only: bars that vote or open the ballot, the vote's message, Live Results (add | remove), Bookmark, Share, Maximize; bar colours"]
+    Deck["votingDeck.js<br/>Keep voting: one card at a time from the tab's list, the 3 s advance"]
     Share["sharePoll.js<br/>the poll link: share sheet or clipboard, snackbar"]
     Graph["lineGraph.js<br/>maximized view's vote-history graph: SVG, scales, crosshair, refresh timer"]
     Voters["whoVoted.js<br/>maximized view's Who voted panel: two sorts, one retry"]
@@ -119,7 +120,8 @@ flowchart TB
     Db["db/: schema, client, migrations, partitions"]
   end
 
-  Tabs --> Delta & Card & Graph & Voters
+  Tabs --> Delta & Card & Graph & Voters & Deck
+  Deck --> Card
   Graph -- "GET line-graph" --> TabsApi
   Voters -- "GET voters" --> TabsApi
   Trending & SearchTab & Live --> Tabs
@@ -266,11 +268,14 @@ Kysely's migration lock until the check passes (`devScripts/MIGRATIONS-HOWTO.md`
 
 ```mermaid
 sequenceDiagram
-  participant B as Browser
+  participant V as Voter
+  participant B as Browser (VoteClient)
   participant R as vote route
   participant C as Valkey
   participant W as consumer (any instance)
   participant PG as PostgreSQL
+  V->>B: a bar (tap poll) or Cast (ballot)
+  Note over B: the card marks the choice at once.<br/>enqueue: one waiting vote per poll, sent one at a time<br/>once nextAllowedAt (the last answer's nextRefreshMs) has passed
   B->>R: POST /api/polls/:pid/vote
   R->>C: floor:vote (SET NX), votes-ip:<ip> (INCR)
   R->>C: poll:<pid>, ban/invite sets, voted:<session>
@@ -278,6 +283,7 @@ sequenceDiagram
   R->>C: HINCRBY cnt:<pid> choice/total/seq, trend bucket, SADD dirty
   R->>C: XADD votes {pid, email, choices, votedAt, mutability, + accountId and keyed hashes when collecting}
   R-->>B: 200 { status, voteCount, choiceCounts, countsVersion, myChoiceIds, nextRefreshMs }
+  B-->>V: counts from the answer, the vote's message (Undo); a refusal restores the earlier choice
   loop every batch
     W->>C: XREADGROUP writers COUNT 500 BLOCK 1000 (+ XAUTOCLAIM idle entries)
     W->>PG: one transaction: votes upsert (last wins on Dynamic-Vote, first on Final-Vote), vote_history, device_events, user_polls voted upsert or delete
@@ -290,6 +296,30 @@ A vote is never refused for load: the route touches the cache only, answers from
 counters it just moved, and the row work happens later in batches. A second vote on a
 Final-Vote poll is refused even while the first is still queued, because the voted-set is
 written at enqueue time.
+
+**The page's vote queue.** `VoteClient.enqueue(pid, choiceIds)` (`voteClient.js`) is how a card votes. The page
+knows when the server's vote floor next allows a vote (`nextAllowedAt`, from the last answer's `nextRefreshMs` or a
+`429`'s `retryAfterMs`), so a vote made sooner waits in the page and is sent then; it is never refused with a "wait"
+message, and the floor itself is unchanged. The queue is first in, first out and sends one vote at a time; a newer
+vote for a poll that still has one waiting replaces it. While a vote is waiting or in flight the page asks before it
+is left (`beforeunload`). Which gesture casts the vote is decided once by `voteGesture(poll)` in `pollCard.js`: a bar
+on a single-choice Dynamic-Vote poll (`'tap'`), the ballot's Cast on every other (`'select'`). A tap changes only the
+voter's own mark before the answer; the counts are always the server's. **Undo** in the vote's message sends the
+choices held before, an ordinary vote or removal through the same route, so `vote_history` and the line-graph tally
+record it like any other.
+
+**Whether an account has ever voted.** `GET /api/me` carries `everVoted`, computed on each request by `hasEverVoted`
+(`src/votes/votePath.ts`): one `EXISTS` over `votes` by `email`, served by the `votes_email` index (migration
+`024-votes-email-index`). A removed vote keeps its row with empty `choice_ids`, so it still counts; a vote the
+consumer has not yet written does not, and the page that cast it already knows. The home page uses it only to show a
+first-time voter a hint on one card (`placeHint` in `tabs.js`); nothing is kept in the browser for it.
+
+**The voting deck.** `votingDeck.js` (`window.VotingDeck`) is a client-only sequencer: it takes the tab's list as the
+page holds it (`state.order` through `DeltaClient.toPollDetail`), keeps the polls the viewer may still vote in, and
+mounts one ordinary poll card at a time in the grid's place (`PollCard.mount` with `deck: true`). Voting is the
+card's own, through the queue above; the deck only applies the outcome to the tab and shows the next poll 3 seconds
+later. It makes no request of its own. `tabs.js` opens it from **Keep voting**, gives it one step of the browser's
+history beside the maximized view's, and closes it on Back, Escape or a tab change.
 
 **Removing a vote** goes through the same route: an empty selection on an open Dynamic-Vote poll from a voter who
 holds a vote. The emptiness rule runs last in `validateVoteChoicesAndState`, after the state gates and the Final-Vote

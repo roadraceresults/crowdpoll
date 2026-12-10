@@ -418,4 +418,24 @@ describe("POST /api/polls/:pid/vote", () => {
       await small.stop();
     }
   });
+
+  it("records a vote, its removal and the vote cast again as three history rows, with a tally that agrees", async () => {
+    const poll = makePoll({ voteMutability: "Dynamic-Vote Poll" });
+    await polls(ctx).insertOne(poll);
+    const { cookie, email } = await voter();
+    for (const choiceIds of [["c1"], [], ["c1"]]) {
+      expect((await vote(poll._id, cookie, choiceIds)).status).toBe(200);
+      await drain();
+      for (const key of await ctx.cache.scan("floor:*")) await ctx.cache.del(key);
+    }
+    const history = await ctx.db.selectFrom("vote_history").select("choice_ids").where("poll_id", "=", poll._id).where("email", "=", email).orderBy("id").execute();
+    expect(history.map((row) => row.choice_ids)).toEqual([["c1"], [], ["c1"]]);
+    const tally = await ctx.db.selectFrom("line_graph_tally").select(["choice_id", "delta"]).where("poll_id", "=", poll._id).execute();
+    const net = new Map<string, number>();
+    for (const row of tally) net.set(row.choice_id, (net.get(row.choice_id) ?? 0) + row.delta);
+    expect(net.get("c1")).toBe(1);
+    expect(net.get("c2") ?? 0).toBe(0);
+    const selection = await ctx.db.selectFrom("line_graph_selection").select("choice_ids").where("poll_id", "=", poll._id).where("email", "=", email).executeTakeFirstOrThrow();
+    expect(selection.choice_ids).toEqual(["c1"]);
+  });
 });

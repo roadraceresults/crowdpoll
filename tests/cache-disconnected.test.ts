@@ -41,6 +41,7 @@ describe("while the shared cache is unreachable", () => {
       request(ctx.app).get(`/api/me/polls?pids=${poll._id}`).set("Cookie", cookie)
     ];
     const answers = await Promise.all(dynamic);
+    const afterDynamic = ctx.queries.length;
     expect(Date.now() - started).toBeLessThan(1000);
     for (const res of answers) {
       expect(res.status).toBe(503);
@@ -58,7 +59,9 @@ describe("while the shared cache is unreachable", () => {
 
     const writes = ctx.queries.slice(before).filter((q) => /^(insert|update|delete)/i.test(q));
     expect(writes).toEqual([]);
-    expect(ctx.queries.slice(before).some((q) => /from "votes"/.test(q))).toBe(false);
+    // The refused requests read no vote from the database. The profile, which still answers, makes its own
+    // read of whether the account has ever voted.
+    expect(ctx.queries.slice(before, afterDynamic).some((q) => /from "votes"/.test(q))).toBe(false);
     ctx.cache.setDisconnected(false);
     expect((await request(ctx.app).post("/api/search").send({ q: "anything" })).status).toBe(200);
   });

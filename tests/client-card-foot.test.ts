@@ -163,9 +163,9 @@ describe("the reasons a poll is listed (TWEAK178)", () => {
   it("words them anew, puts the Follow button's eye before Following this poll and leaves Trending out", async () => {
     const card = await mountCard(false, { listedBecause: ["invited", "linked", "bookmarked", "trending"] });
     const items = Array.from(because(card).querySelectorAll(".card-foot-item"));
-    expect(items.map((item) => item.textContent)).toEqual(["You have been invited", "You were sent the Link to this poll", "Following this poll"]);
-    // TWEAK181/TWEAK182: invited and the link have their icons too.
-    expect(items.map((item) => item.querySelector("use")!.getAttribute("href"))).toEqual(["#foot-invited", "#foot-share", "#watching-eye-on"]);
+    expect(items.map((item) => item.textContent)).toEqual(["You have been invited", "You opened the Link to this poll", "Following this poll"]);
+    // TWEAK181: invited has its icon too; the link has none, and so the ordinary bullet.
+    expect(items.map((item) => item.querySelector("use")?.getAttribute("href") ?? null)).toEqual(["#foot-invited", null, "#watching-eye-on"]);
     const eye = items[2]!.firstElementChild!;
     expect(eye.tagName.toLowerCase()).toBe("svg");
     expect(eye.getAttribute("class")).toBe("card-foot-icon");
@@ -180,7 +180,7 @@ describe("the reasons a poll is listed (TWEAK178)", () => {
   });
 
   it("says the queued vote is cast ASAP, and sizes the eye to its text", () => {
-    expect(readFileSync(path.resolve("src/public/voteClient.js"), "utf8")).toContain('const QUEUED_NOTICE = "Your vote is queued. It will be cast ASAP.";');
+    expect(readFileSync(path.resolve("src/public/voteClient.js"), "utf8")).toContain('const QUEUED_NOTICE = "Your vote will be cast ASAP.";');
     expect(readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8")).toContain(".card-face .card-foot .card-foot-icon{ display:inline-block; width:1.25em; height:1.25em; margin-right:0.25em; vertical-align:-0.3em; }");
   });
 });
@@ -202,7 +202,9 @@ describe("editing your own poll from its card (TWEAK179)", () => {
       const link = row.querySelector<HTMLAnchorElement>(".edit-poll-link")!;
       expect(link.hidden).toBe(false);
       expect(link.getAttribute("href")).toBe(editHref(card.pid));
-      expect(link.nextElementSibling!.classList.contains("share-btn")).toBe(true);
+      // The pencil, the Voting Instructions button, then Share.
+      expect(link.nextElementSibling!.classList.contains("instruction-help-btn")).toBe(true);
+      expect(link.nextElementSibling!.nextElementSibling!.classList.contains("share-btn")).toBe(true);
       expect(link.querySelector("use")!.getAttribute("href")).toBe("#edit-poll-pencil");
       expect(row.classList.contains("has-edit")).toBe(true);
     }
@@ -270,7 +272,7 @@ describe("the eye as Following this poll's bullet (TWEAK180)", () => {
 describe("icons for bullets before the reasons (TWEAK181, TWEAK182)", () => {
   const items = (card: Card, part: string) => Array.from(card.element.querySelectorAll(`.card-front .card-foot .${part} .card-foot-item`));
 
-  it("puts the ballot before You voted, the envelope before invited and Share before the link, each its bullet", async () => {
+  it("puts the ballot before You voted and the envelope before invited, each its bullet, and no icon before the link", async () => {
     const card = await mountCard(false, { listedBecause: ["voted", "invited", "linked"] });
     const voted = items(card, "poll-voted")[0]!;
     expect(voted.textContent).toBe("You voted");
@@ -278,19 +280,19 @@ describe("icons for bullets before the reasons (TWEAK181, TWEAK182)", () => {
     expect(voted.querySelector("use")!.getAttribute("href")).toBe("#foot-ballot");
     expect(card.element.querySelector(".card-front .poll-voted")!.classList.contains("starts-with-icon-bullet")).toBe(true);
     const reasons = items(card, "poll-listed-because");
-    expect(reasons.map((item) => item.textContent)).toEqual(["You have been invited", "You were sent the Link to this poll"]);
-    expect(reasons.every((item) => item.classList.contains("has-icon-bullet"))).toBe(true);
-    expect(reasons.map((item) => item.querySelector("use")!.getAttribute("href"))).toEqual(["#foot-invited", "#foot-share"]);
+    expect(reasons.map((item) => item.textContent)).toEqual(["You have been invited", "You opened the Link to this poll"]);
+    expect(reasons.map((item) => item.classList.contains("has-icon-bullet"))).toEqual([true, false]);
+    expect(reasons.map((item) => item.querySelector("use")?.getAttribute("href") ?? null)).toEqual(["#foot-invited", null]);
   });
 
   it("draws the icons from the page's sprite, the ballot and Share as the Vote tab and the card draw them", () => {
     const index = readFileSync(path.resolve("src/public/index.html"), "utf8").replace(/\r\n/g, "\n");
-    for (const id of ["foot-invited", "foot-ballot", "foot-share"]) expect(index.match(new RegExp(`id="${id}"`, "g"))!.length, id).toBe(1);
+    for (const id of ["foot-invited", "foot-ballot"]) expect(index.match(new RegExp(`id="${id}"`, "g"))!.length, id).toBe(1);
+    expect(index).not.toContain('id="foot-share"');
     expect(index).toContain('<symbol id="foot-ballot" viewBox="0 0 24 24">\n    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18v8H3z"/><path d="M7 13V3h10v10"/><path d="m9.5 8 2 2 3.5-3.5"/></g>');
     expect(index).toContain('data-extra="vote"');
     expect(index).toContain('<path d="M3 13h18v8H3z"/><path d="M7 13V3h10v10"/><path d="m9.5 8 2 2 3.5-3.5"/></svg>');
     const share = '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>';
-    expect(index).toContain('<symbol id="foot-share" viewBox="0 0 24 24">\n    <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + share + "</g>");
     expect(readFileSync(path.resolve("src/public/pollCard.js"), "utf8")).toContain(share);
   });
 });
@@ -341,9 +343,9 @@ describe("You were sent the link opens Share (TWEAK188)", () => {
     expect(item.tagName).toBe("BUTTON");
     expect(item.classList.contains("card-foot-share")).toBe(true);
     // TWEAK189: only "Link" is underlined.
-    expect(item.textContent).toBe("You were sent the Link to this poll");
+    expect(item.textContent).toBe("You opened the Link to this poll");
     expect(item.querySelector(".card-foot-link-text")!.textContent).toBe("Link");
-    expect(item.querySelector("use")!.getAttribute("href")).toBe("#foot-share");
+    expect(item.querySelector("svg")).toBeNull();
     item.click();
     expect(shared).toEqual([card.pid]);
   });
@@ -365,11 +367,11 @@ describe("only Link underlined in You were sent the Link (TWEAK189)", () => {
   it("underlines Link alone while it opens Share, and keeps the capital in plain words", async () => {
     const card = await mountCard(false, { listedBecause: ["linked"] });
     const item = card.element.querySelector<HTMLElement>(".card-front .poll-listed-because .card-foot-share")!;
-    expect(Array.from(item.childNodes).map((node) => node.textContent)).toEqual(["", "You were sent the ", "Link", " to this poll"]);
+    expect(Array.from(item.childNodes).map((node) => node.textContent)).toEqual(["You opened the ", "Link", " to this poll"]);
     expect(item.querySelectorAll(".card-foot-link-text")).toHaveLength(1);
     card.applyPoll(poll({ listedBecause: ["linked"], pollState: "EDITING" }));
     const plain = card.element.querySelector<HTMLElement>(".card-front .poll-listed-because .card-foot-item")!;
-    expect(plain.textContent).toBe("You were sent the Link to this poll");
+    expect(plain.textContent).toBe("You opened the Link to this poll");
     expect(plain.querySelector(".card-foot-link-text")).toBeNull();
   });
 });
@@ -419,7 +421,15 @@ describe("an Initialized poll's Voting Instructions (TWEAK236)", () => {
 
   it("says first that it is not published, on a line of its own that leads to the pencil's page", async () => {
     const card = await mountOwn();
-    const lines = Array.from(card.element.querySelectorAll<HTMLElement>(".card-front .voting-instruction .voting-instruction-line"));
+    // The card's own box holds the standing sentence only; the floating panel has every sentence.
+    const standing = Array.from(card.element.querySelectorAll<HTMLElement>(".card-front .voting-instruction .voting-instruction-line"));
+    expect(standing.map((line) => line.textContent)).toEqual(['Your Poll can not receive votes. It needs to "Go Live". Click here to finish setting up your poll.']);
+    expect(standing[0]!.classList.contains("is-unpublished")).toBe(true);
+    expect(standing[0]!.getAttribute("role")).toBe("link");
+    expect(Array.from(standing[0]!.querySelectorAll(".voting-instruction-link-words")).map((el) => el.textContent)).toEqual(["Click here"]);
+    expect(card.element.querySelector(".card-front .voting-instruction .voting-instruction-more:not([hidden])")).toBeNull();
+    expect(card.element.querySelector<HTMLElement>(".card-front .voting-instruction")!.hidden).toBe(false);
+    const lines = Array.from(card.element.querySelectorAll<HTMLElement>(".voting-instruction-float:not([hidden]) .voting-instruction-line"));
     expect(lines[0]!.textContent).toBe('Your Poll can not receive votes. It needs to "Go Live". Click here to finish setting up your poll.');
     // TWEAK237: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     expect(Array.from(lines[0]!.querySelectorAll(".voting-instruction-link-words")).map((el) => el.textContent)).toEqual(["Click here"]);
@@ -449,5 +459,26 @@ describe("an Initialized poll's Voting Instructions (TWEAK236)", () => {
     expect(m3).toContain(".card-face .voting-instruction-line.is-unpublished + .voting-instruction-line::before,");
     expect(m3).toContain("content:'\\A'; white-space:pre; }");
     expect(m3).toContain(".voting-instruction-link-words{ text-decoration:underline; }");
+  });
+});
+
+describe("the grid foot's two buttons outside the phone layout", () => {
+  it("take the narrower poll-label face and stay inside their columns, so Add your own choice does not run under Show all", () => {
+    const css = readFileSync("src/public/pollCard-m3.css", "utf8");
+    expect(css).toContain(
+      ".card-flip:not(.maximized-card-flip) .card-face .card-foot :is(.add-own-btn, .more-row){ font-family:var(--crowdpoll-branding-poll-labels-font); max-width:100%; }"
+    );
+  });
+});
+
+describe("a grid foot with both buttons, outside the phone layout", () => {
+  it("puts the buttons on a line of their own, Add your own choice at the left and Show all at the right, apart from the text's columns", () => {
+    const css = readFileSync("src/public/pollCard-m3.css", "utf8");
+    const wide = css.slice(css.indexOf("@media not all and (max-width: 640px){"));
+    const both = ".card-flip:not(.maximized-card-flip) .card-face .card-foot.has-add-own.has-show-all";
+    expect(wide).toContain(`${both}{ position:relative; padding-top:calc(var(--foot-button-height) + 4px); }`);
+    expect(wide).toContain(`${both} :is(.add-own-btn, .more-row){ position:absolute; top:0; margin:0; }`);
+    expect(wide).toContain(`${both} .add-own-btn{ left:0; }`);
+    expect(wide).toContain(`${both} .more-row{ right:0; }`);
   });
 });

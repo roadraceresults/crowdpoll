@@ -19,36 +19,44 @@ afterEach(() => {
   view = null;
 });
 
+// The polls that have a ballot: a Final-Vote poll, and a multiple-choice one (whose vote may be changed and removed).
+const FINAL = { voteMutability: "Final-Vote Poll" };
+const MULTI = { choiceMode: "Multiple-Choice Poll" };
+const bar = (id: string) => view!.resultRows().find((r) => r.dataset.choiceId === id)!;
+const voteRow = (id: string) => view!.voteRows().find((r) => r.dataset.choiceId === id)!;
+
 describe("Cast follows the change from the recorded vote", () => {
   it("is disabled on the recorded vote, enabled after a change, and disabled again on changing back", async () => {
-    view = await mountCard(detail(4, { myChoiceIds: ["c1"] }));
-    await view.click(view.resultRows()[0]!);
+    view = await mountCard(detail(4, { ...MULTI, myChoiceIds: ["c1"] }));
+    await view.click(bar("c1"));
+    expect(view.isFlipped()).toBe(true);
     expect(view.submit().disabled).toBe(true);
     expect(view.card.hasUnsavedChoices()).toBe(false);
-    await view.click(view.voteRows()[1]!);
+    await view.click(voteRow("c2"));
     expect(view.submit().disabled).toBe(false);
     expect(view.card.hasUnsavedChoices()).toBe(true);
-    await view.click(view.voteRows()[0]!);
+    await view.click(voteRow("c2"));
     expect(view.submit().disabled).toBe(true);
     expect(view.card.hasUnsavedChoices()).toBe(false);
   });
 
   it("is enabled for Remove this vote", async () => {
-    view = await mountCard(detail(4, { myChoiceIds: ["c1"] }));
-    await view.click(view.resultRows()[0]!);
-    await view.click(view.voteRows()[0]!);
+    view = await mountCard(detail(4, { ...MULTI, myChoiceIds: ["c1"] }));
+    await view.click(bar("c1"));
+    await view.click(voteRow("c1"));
     expect(view.submit().querySelector(".btn-vote-label")!.textContent).toBe("Remove this vote");
     expect(view.submit().disabled).toBe(false);
   });
 
   it("is enabled when a bar opens the ballot before a first vote", async () => {
-    view = await mountCard(detail(4));
+    view = await mountCard(detail(4, FINAL));
     await view.click(view.resultRows()[0]!);
+    expect(view.isFlipped()).toBe(true);
     expect(view.submit().disabled).toBe(false);
   });
 
   it("is copied by the long ballot's top Cast button", async () => {
-    view = await mountCard(detail(10, { myChoiceIds: ["c1"] }));
+    view = await mountCard(detail(10, { ...MULTI, myChoiceIds: ["c1"] }));
     // A short window, so the bottom Cast row is out of sight and the top row shows (TWEAK72).
     view.home.window.innerHeight = 0;
     view.card.setMaximized(true);
@@ -61,19 +69,40 @@ describe("Cast follows the change from the recorded vote", () => {
   });
 });
 
+describe("a poll voted by one click has no ballot to leave", () => {
+  it("never asks and never has unsaved choices: a first vote, a changed one, and the own bar that removes it", async () => {
+    view = await mountCard(detail(4));
+    expect(view.card.gesture).toBe("tap");
+    for (const [id, sent] of [["c1", ["c1"]], ["c3", ["c3"]], ["c3", []]] as Array<[string, string[]]>) {
+      await view.click(bar(id));
+      expect(view.vote.calls.at(-1)).toEqual(sent);
+      expect(view.isFlipped()).toBe(false);
+      expect(view.dialog()).toBeNull();
+      expect(view.card.hasUnsavedChoices()).toBe(false);
+      expect(await view.card.confirmLeave()).toBe(true);
+    }
+    expect(view.vote.calls).toHaveLength(3);
+    expect(view.dialog()).toBeNull();
+  });
+});
+
 describe("leaving a changed ballot from the card", () => {
   it("leaves at once when nothing changed", async () => {
-    view = await mountCard(detail(4, { myChoiceIds: ["c1"] }));
-    await view.click(view.resultRows()[0]!);
+    view = await mountCard(detail(4, { ...MULTI, myChoiceIds: ["c1"] }));
+    await view.click(bar("c1"));
+    expect(view.isFlipped()).toBe(true);
     await view.click(".back-btn");
     expect(view.dialog()).toBeNull();
     expect(view.isFlipped()).toBe(false);
   });
 
   it("asks in the singular, and Discard restores the recorded vote and turns the card", async () => {
-    view = await mountCard(detail(4, { myChoiceIds: ["c1"] }));
-    await view.click(view.resultRows()[0]!);
-    await view.click(view.voteRows()[2]!);
+    view = await mountCard(detail(4, { ...MULTI, myChoiceIds: ["c1"] }));
+    await view.click(bar("c1"));
+    // One new vote in place of the recorded one.
+    await view.click(voteRow("c1"));
+    await view.click(voteRow("c3"));
+    expect(view.selectedLabels()).toEqual(["Choice 3"]);
     await view.click(".back-btn");
     const dialog = view.dialog()!;
     expect(dialog.getAttribute("aria-modal")).toBe("true");
@@ -96,12 +125,13 @@ describe("leaving a changed ballot from the card", () => {
     await view.click(view.dialogAction("Discard vote"));
     expect(view.dialog()).toBeNull();
     expect(view.isFlipped()).toBe(false);
-    await view.click(view.resultRows()[0]!);
+    expect(view.vote.calls).toEqual([]);
+    await view.click(bar("c1"));
     expect(view.selectedLabels()).toEqual(["Choice 1"]);
   });
 
   it("asks in the plural for several new votes", async () => {
-    view = await mountCard(detail(4, { choiceMode: "Multiple-Choice Poll" }));
+    view = await mountCard(detail(4, MULTI));
     await view.click(view.resultRows()[0]!);
     await view.click(view.voteRows()[1]!);
     await view.click(".back-btn");
@@ -111,9 +141,9 @@ describe("leaving a changed ballot from the card", () => {
   });
 
   it("asks about a removal in its own words, and Discard change keeps the vote (TWEAK166)", async () => {
-    view = await mountCard(detail(4, { myChoiceIds: ["c1"] }));
-    await view.click(view.resultRows()[0]!);
-    await view.click(view.voteRows()[0]!);
+    view = await mountCard(detail(4, { ...MULTI, myChoiceIds: ["c1"] }));
+    await view.click(bar("c1"));
+    await view.click(voteRow("c1"));
     await view.click(".back-btn");
     expect(view.dialog()!.querySelector(".modal-headline")!.textContent).toBe("Discard your changed vote?");
     expect(view.dialog()!.querySelector(".modal-subtitle")!.textContent).toBe("Poll of 4");
@@ -125,7 +155,7 @@ describe("leaving a changed ballot from the card", () => {
   });
 
   it("says changed votes and Discard changes when several recorded votes would be removed (TWEAK166)", async () => {
-    view = await mountCard(detail(4, { choiceMode: "Multiple-Choice Poll", myChoiceIds: ["c1", "c2"] }));
+    view = await mountCard(detail(4, { ...MULTI, myChoiceIds: ["c1", "c2"] }));
     await view.click(view.resultRows()[0]!);
     for (let i = 0; i < 4; i++) {
       const row = view.voteRows().find((r) => r.classList.contains("is-selected"));
@@ -139,7 +169,7 @@ describe("leaving a changed ballot from the card", () => {
   });
 
   it("casts from the dialog and then leaves", async () => {
-    view = await mountCard(detail(4));
+    view = await mountCard(detail(4, FINAL));
     await view.click(view.resultRows()[1]!);
     await view.click(".back-btn");
     await view.click(view.dialogAction("Cast this vote"));
@@ -148,7 +178,7 @@ describe("leaving a changed ballot from the card", () => {
   });
 
   it("stays on the ballot with the error when the vote cast from the dialog is refused", async () => {
-    view = await mountCard(detail(4));
+    view = await mountCard(detail(4, FINAL));
     view.vote.result = { ok: false, error: "Voting has closed." };
     await view.click(view.resultRows()[1]!);
     await view.click(".back-btn");
@@ -158,7 +188,7 @@ describe("leaving a changed ballot from the card", () => {
   });
 
   it("stays on Escape, and ignores a click on the scrim", async () => {
-    view = await mountCard(detail(4));
+    view = await mountCard(detail(4, FINAL));
     await view.click(view.resultRows()[1]!);
     await view.click(".back-btn");
     const backdrop = view.home.document.querySelector<HTMLElement>(".modal-backdrop")!;
@@ -172,7 +202,7 @@ describe("leaving a changed ballot from the card", () => {
   });
 
   it("asks from the long ballot's top back button and from Minimize", async () => {
-    view = await mountCard(detail(10));
+    view = await mountCard(detail(10, FINAL));
     view.home.window.innerHeight = 0;
     view.card.setMaximized(true);
     view.card.showVoteFace("c2");
@@ -188,34 +218,60 @@ describe("leaving a changed ballot from the card", () => {
   });
 
   it("does not ask when the site turns the card itself, and keeps the selection", async () => {
-    view = await mountCard(detail(4));
+    view = await mountCard(detail(4, FINAL));
     await view.click(view.resultRows()[1]!);
-    view.card.applyPoll(detail(4, { pollState: "EDITING", contentVersion: 2 }));
+    view.card.applyPoll(detail(4, { ...FINAL, pollState: "EDITING", contentVersion: 2 }));
     await view.home.settle();
     expect(view.dialog()).toBeNull();
     expect(view.isFlipped()).toBe(false);
-    view.card.applyPoll(detail(4, { contentVersion: 3 }));
+    view.card.applyPoll(detail(4, { ...FINAL, contentVersion: 3 }));
     await view.home.settle();
     view.card.showVoteFace();
     await view.home.settle();
     expect(view.selectedLabels()).toEqual(["Choice 2"]);
   });
 
-  it("holds a beforeunload listener only while a ballot is changed", async () => {
+  /** Counts the page's beforeunload listeners as they are added and removed. */
+  function watchUnload(win: Window) {
     const added: string[] = [];
     const removed: string[] = [];
-    view = await mountCard(detail(4, { myChoiceIds: ["c1"] }));
-    const win = view.home.window;
     const add = win.addEventListener.bind(win);
     const remove = win.removeEventListener.bind(win);
     win.addEventListener = ((type: string, ...rest: unknown[]) => { added.push(type); return (add as (...a: unknown[]) => void)(type, ...rest); }) as typeof win.addEventListener;
     win.removeEventListener = ((type: string, ...rest: unknown[]) => { removed.push(type); return (remove as (...a: unknown[]) => void)(type, ...rest); }) as typeof win.removeEventListener;
-    await view.click(view.resultRows()[0]!);
-    expect(added.filter((t) => t === "beforeunload")).toHaveLength(0);
-    await view.click(view.voteRows()[1]!);
-    expect(added.filter((t) => t === "beforeunload")).toHaveLength(1);
-    await view.click(view.voteRows()[0]!);
-    expect(removed.filter((t) => t === "beforeunload")).toHaveLength(1);
+    return {
+      added: () => added.filter((t) => t === "beforeunload").length,
+      removed: () => removed.filter((t) => t === "beforeunload").length
+    };
+  }
+
+  it("holds a beforeunload listener only while a ballot is changed", async () => {
+    view = await mountCard(detail(4, { ...MULTI, myChoiceIds: ["c1"] }));
+    const unload = watchUnload(view.home.window as unknown as Window);
+    await view.click(bar("c1"));
+    expect(unload.added()).toBe(0);
+    await view.click(voteRow("c2"));
+    expect(unload.added()).toBe(1);
+    expect(unload.removed()).toBe(0);
+    await view.click(voteRow("c2"));
+    expect(unload.removed()).toBe(1);
+    expect(unload.added()).toBe(1);
+  });
+
+  it("holds a beforeunload listener while a vote is unanswered", async () => {
+    view = await mountCard(detail(4));
+    const unload = watchUnload(view.home.window as unknown as Window);
+    view.vote.held = true;
+    await view.click(bar("c2"));
+    expect(view.vote.calls).toEqual([["c2"]]);
+    expect(view.card.hasPendingVote()).toBe(true);
+    expect(view.card.hasUnsavedChoices()).toBe(false);
+    expect(unload.added()).toBe(1);
+    expect(unload.removed()).toBe(0);
+    await view.vote.answer();
+    expect(view.card.hasPendingVote()).toBe(false);
+    expect(unload.removed()).toBe(1);
+    expect(unload.added()).toBe(1);
   });
 });
 
@@ -288,8 +344,8 @@ describe("leaving a changed maximized ballot from the page", () => {
 
   it("asks from the phone's Submit bar Back", async () => {
     const card = await openLong("Barred", true);
-    // R4: the phone card shows six of the twelve bars, so the bar opened the ballot unchanged; pick a choice there.
-    await clickIn(page!, page!.document.querySelector(".maximized-card-flip .voting-list > .vote-row"));
+    // The phone card shows six of the twelve bars; the bar still opened the ballot with its choice selected.
+    expect(page!.document.querySelectorAll(".maximized-card-flip .voting-list > .vote-row.is-selected")).toHaveLength(1);
     await clickIn(page!, page!.document.querySelector("#voteBar .vote-bar-back"));
     expect(dialog(page!)).not.toBeNull();
     expect(card.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(true);
@@ -315,9 +371,10 @@ describe("leaving the page by a link with a changed ballot (TWEAK201)", () => {
   }
 
   it("asks with the discard dialog instead of leaving, and Discard restores the recorded vote", async () => {
-    view = await mountCard(detail(4, { myChoiceIds: ["c1"] }));
-    await view.click(view.resultRows()[0]!);
-    await view.click(view.voteRows()[2]!);
+    view = await mountCard(detail(4, { ...MULTI, myChoiceIds: ["c1"] }));
+    await view.click(bar("c1"));
+    await view.click(voteRow("c1"));
+    await view.click(voteRow("c3"));
     expect(clickLink(leavingLink())).toBe(true);
     await view.home.settle();
     expect(view.dialog()!.querySelector(".modal-headline")!.textContent).toBe("Discard your vote?");
@@ -327,23 +384,33 @@ describe("leaving the page by a link with a changed ballot (TWEAK201)", () => {
   });
 
   it("asks a removal in its own words", async () => {
-    view = await mountCard(detail(4, { myChoiceIds: ["c1"] }));
-    await view.click(view.resultRows()[0]!);
-    await view.click(view.voteRows()[0]!);
+    view = await mountCard(detail(4, { ...MULTI, myChoiceIds: ["c1"] }));
+    await view.click(bar("c1"));
+    await view.click(voteRow("c1"));
     clickLink(leavingLink());
     await view.home.settle();
     expect(view.dialog()!.querySelector(".modal-headline")!.textContent).toBe("Discard your changed vote?");
   });
 
   it("lets the link go when nothing changed, or when its own handler keeps it in the page", async () => {
-    view = await mountCard(detail(4, { myChoiceIds: ["c1"] }));
-    await view.click(view.resultRows()[0]!);
+    view = await mountCard(detail(4, { ...MULTI, myChoiceIds: ["c1"] }));
+    await view.click(bar("c1"));
+    expect(view.isFlipped()).toBe(true);
     expect(clickLink(leavingLink())).toBe(false);
     expect(view.dialog()).toBeNull();
-    await view.click(view.voteRows()[2]!);
+    await view.click(voteRow("c3"));
     const inPage = leavingLink();
     inPage.addEventListener("click", (event) => event.preventDefault());
     clickLink(inPage);
+    await view.home.settle();
+    expect(view.dialog()).toBeNull();
+  });
+
+  it("lets the link go on a poll voted by one click, once its vote is answered", async () => {
+    view = await mountCard(detail(4));
+    await view.click(bar("c2"));
+    expect(view.vote.calls).toEqual([["c2"]]);
+    expect(clickLink(leavingLink())).toBe(false);
     await view.home.settle();
     expect(view.dialog()).toBeNull();
   });

@@ -440,7 +440,7 @@ describe("The card withdraws voting from a blocked viewer (012 FR-057/FR-058)", 
 
   it("carries the vote error in the card template, and says why a viewer may not vote in the Voting Instructions", () => {
     expect(js).not.toContain('class="poll-blocked-message"');
-    expect(js).toContain('class="poll-vote-error"');
+    expect(js).toContain('class="poll-vote-error" role="alert"');
     expect(js).toContain("if (viewer.signedIn && !viewer.mayVote && viewer.blockedReason && poll.pollState !== 'CLOSED') return viewer.blockedReason;");
   });
 });
