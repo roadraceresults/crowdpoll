@@ -189,7 +189,7 @@ each vote.
 - [X] T057 [P] Update `ARCHITECTURE.md`: the page's vote queue on the vote path (with the existing vote-path diagram extended), `everVoted` on `GET /api/me` and its index, and the voting deck as a client component
 - [X] T058 [P] Add this feature's decisions to `CLAUDE_COMPLETE.md`, as earlier features did
 - [X] T059 Run `npx tsc --noEmit` and `npm test`; fix what this feature broke, including `tests/client-card-foot.test.ts`, `tests/client-home.test.ts`, `tests/color-contrast.test.ts` and `tests/openapi-contract.test.ts` if they fail
-- [ ] T060 Walk through `specs/20261209-121846-STREAMLINE-VOTING/quickstart.md` steps 1–9 in a browser at 1280 × 800 and in a 390 × 844 touch emulation, in both colour schemes
+- [X] T060 Walk through `specs/20261209-121846-STREAMLINE-VOTING/quickstart.md` steps 1–9 in a browser at 1280 × 800 and in a 390 × 844 touch emulation, in both colour schemes
 
 ---
 
