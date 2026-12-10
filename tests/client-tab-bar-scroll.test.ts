@@ -486,7 +486,8 @@ describe("the Tab Bar's dropdowns", () => {
   });
 
   // TWEAK154/TWEAK156/TWEAK157: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
-  it("keeps each menu's opening and closing time in a token: 800 ms to open, 150 ms to close a dropdown, the others at once", () => {
+  // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The Tab Bar's dropdowns close at once too.
+  it("keeps each menu's opening and closing time in a token: 800 ms to open, every menu closing at once", () => {
     const tokens = readFileSync(path.resolve("src/public/m3-tokens.css"), "utf8");
     for (const [name, value] of [
       ["--crowdpoll-hamburger-menu-open-duration", "800ms"],
@@ -494,7 +495,7 @@ describe("the Tab Bar's dropdowns", () => {
       ["--crowdpoll-kebab-menu-open-duration", "800ms"],
       ["--crowdpoll-kebab-menu-close-duration", "0ms"],
       ["--crowdpoll-tab-bar-menu-open-duration", "800ms"],
-      ["--crowdpoll-tab-bar-menu-close-duration", "150ms"]
+      ["--crowdpoll-tab-bar-menu-close-duration", "0ms"]
     ]) {
       expect(tokens.match(new RegExp(`${name}:`, "g")), name).toHaveLength(1);
       expect(tokens, name).toContain(`${name}:${value};`);

@@ -586,8 +586,8 @@ describe("Material 3 page assets", () => {
     const card = read("pollCard-m3.css");
     expect(card).toContain(".card-viewport:not(.card-shell-viewport) .card-face .poll-title-wrap :is(.poll-title, .poll-subtitle){ color:var(--card-head-text); }");
     expect(card).toContain('.card-viewport:not(.card-shell-viewport) .card-face .poll-title-wrap :is(.share-btn, .maximize-btn, .bookmark-btn:not([aria-pressed="true"])){ color:var(--card-head-icon); }');
-    // Above phones the title's lines are as tall as its type, whatever size the clamp gives it.
-    expect(card.match(/\.card-face \.poll-title\{[^}]*\}/)![0]).toContain("line-height:1.0;");
+    // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Above phones the title's lines are 1.2 times its type, whatever size the clamp gives it.
+    expect(card.match(/\.card-face \.poll-title\{[^}]*\}/)![0]).toContain("line-height:1.2;");
     expect(card).toMatch(/@media not all and \(max-width: 640px\)\{\s*\.card-face \.poll-title-row \.poll-title::before\{ height:max\(1lh, calc\(var\(--title-icon-size\) - 5px\)\); \}/);
   });
 
@@ -1017,13 +1017,14 @@ describe("the Tab Bar menu's icon row and lines", () => {
 });
 
 describe("the read more buttons' letter spacing", () => {
-  it("is three quarters of the label-medium tracking on the notes and the voting instruction", () => {
+  // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Minus the label-medium tracking, no longer three quarters of it.
+  it("is minus the label-medium tracking on the notes and the voting instruction", () => {
     const css = readFileSync(path.resolve("src/public/pollCard-m3.css"), "utf8");
     for (const cls of ["poll-notes-more", "voting-instruction-more"]) {
       const start = css.indexOf(`.card-face .${cls}{\n  position:absolute;`);
       expect(start, cls).toBeGreaterThan(-1);
       const rule = css.slice(start, css.indexOf("}", start));
-      expect(rule, cls).toContain("letter-spacing:calc(var(--md-sys-typescale-label-medium-tracking) * 0.75);");
+      expect(rule, cls).toContain("letter-spacing:calc(var(--md-sys-typescale-label-medium-tracking) * -1.0);");
     }
   });
 });
@@ -1054,7 +1055,7 @@ describe("every Close X (TWEAK21)", () => {
       ["card-shell-m3.css", ".card-shell-face .card-shell-close{ ", null]
     ] as const) {
       const css = read(sheet);
-      const at = css.indexOf(selector);
+      const at = css.lastIndexOf(selector); // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The ring's rule is the selector's last.
       expect(at, `${sheet}: ${selector}`).toBeGreaterThanOrEqual(0);
       expect(css.slice(at, css.indexOf("}", at)), sheet).toContain(RING);
       if (own) expect(css.indexOf(own), `${sheet}: the ring comes after ${own}`).toBeLessThan(at);

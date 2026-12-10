@@ -3056,7 +3056,7 @@
         stateButton("OPEN", "Start voting", current.canOpen),
         stateButton("CLOSED", "End voting", current.canClose),
         // TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. On a hidden poll the third button shows it again.
-        current.pollState === "ARCHIVED"
+        current.canUnhide // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. From the server's boolean, not the state.
           ? stateButton("CLOSED", "Un-hide/Show poll", current.canUnhide, "Show your poll again; voting stays ended") // TWEAK31: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
           : stateButton("ARCHIVED", "Hide poll", current.canArchive) // TWEAK302: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       );

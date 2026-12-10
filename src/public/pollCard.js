@@ -25,7 +25,6 @@ const RESULTS_PALETTE_ENTRIES = [
   { name: "blue", hex: "#0808FD" },
   { name: "darkslateblue", hex: "#1A539E" },
   { name: "cornflowerblue", hex: "#0579C7" },
-  { name: "darkcyan", hex: "#2D7F80" },
   { name: "mediumorchid", hex: "#B045B0" },
   { name: "black", hex: "#000000" },
   { name: "darkslategray", hex: "#404040" },
@@ -34,6 +33,7 @@ const RESULTS_PALETTE_ENTRIES = [
   { name: "olive", hex: "#7B7924" },
   { name: "chocolate", hex: "#C75000" },
   { name: "peru", hex: "#AB6621" },
+  { name: "olivedrab", hex: "#387000" }, // TWEAK91: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   { name: "purple", hex: "#800080" },
   { name: "mediumvioletred", hex: "#C74389" }
 ];
@@ -44,21 +44,21 @@ const RESULTS_PALETTE_ENTRIES = [
 // Yes and No have their own Dark colours (SEMANTIC_..._DARK); any other colour (an older creator's) is drawn from
 // itself in both schemes. src/polls/barPalette.ts holds the same list (RESULTS_PALETTE_DARK), for the creator's picker.
 const RESULTS_PALETTE_ENTRIES_DARK = [
-  { name: "maroon", hex: "#500010" },
-  { name: "royalblue", hex: "#006EFE" },
-  { name: "midnightblue", hex: "#0A1E58" },
-  { name: "deepskyblue", hex: "#00D4FF" },
-  { name: "darkturquoise", hex: "#00C1C7" },
-  { name: "mediumorchid", hex: "#C434C4" },
+  { name: "maroon", hex: "#880015" },
+  { name: "blue", hex: "#0808FD" },
+  { name: "darkslateblue", hex: "#1A539E" },
+  { name: "cornflowerblue", hex: "#0579C7" },
+  { name: "mediumorchid", hex: "#B045B0" },
   { name: "black", hex: "#000000" },
-  { name: "gainsboro", hex: "#E0E0E0" },
-  { name: "yellow", hex: "#FFF500" },
-  { name: "mediumspringgreen", hex: "#02F2A4" },
-  { name: "olivedrab", hex: "#4F8400" },
-  { name: "chocolate", hex: "#C84F00" },
-  { name: "gold", hex: "#FFD201" },
-  { name: "indigo", hex: "#3A0A5A" },
-  { name: "hotpink", hex: "#FF5FA0" }
+  { name: "darkslategray", hex: "#404040" },
+  { name: "gray", hex: "#757575" },
+  { name: "teal", hex: "#007A7E" },
+  { name: "olive", hex: "#7B7924" },
+  { name: "chocolate", hex: "#C75000" },
+  { name: "peru", hex: "#AB6621" },
+  { name: "olivedrab", hex: "#387000" }, // TWEAK91: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  { name: "purple", hex: "#800080" },
+  { name: "mediumvioletred", hex: "#C74389" }
 ];
 
 const SEMANTIC_AFFIRMATIVE_COLOR = '#006120';
@@ -80,7 +80,7 @@ const TEXT_ON_FILL_OVERRIDES = new Map(Object.entries({
   '#0808FD': '#FFFFFF',
   '#1A539E': '#FFFFFF',
   '#0579C7': '#FFFFFF',
-  '#2D7F80': '#FFFFFF',
+  '#387000': '#FFFFFF', // TWEAK91: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   '#B045B0': '#FFFFFF',
   '#000000': '#FFFFFF',
   '#404040': '#FFFFFF',
@@ -101,7 +101,7 @@ const TEXT_ON_FILL_OVERRIDES_DARK = new Map(Object.entries({
   '#0808FD': '#000000',
   '#1A539E': '#000000',
   '#0579C7': '#000000',
-  '#2D7F80': '#000000',
+  '#387000': '#000000', // TWEAK91: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   '#B045B0': '#000000',
   '#000000': '#000000',
   '#404040': '#000000',

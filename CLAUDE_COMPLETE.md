@@ -54,6 +54,22 @@ Decisions that are easy to get wrong:
 One migration (an index), one field on one response, no new route, table, cookie, storage key or setting.
 
 The preceding feature is
+`specs/20261207-140613-POLL-CARD-MODAL/plan.md` (research R1–R16, `data-model.md` — page state only, no server change;
+the contract `contracts/ui.md` C1–C14 and the quickstart live alongside it).
+The requirements report is `requirements/20261207-140613-poll-card-modal/requirements-report.md`: 15 findings, all
+resolved. Built on `origin/voting2` (tweaks up to 355), merged at `8a56329`; reached this chain through the merge at `eba850e`.
+Decisions that are easy to get wrong:
+- **The phone card dialog is hand-built, never `<dialog>`/`showModal()`**: the header must stay usable; the dialog and
+  scrim sit at `z-index: 40` after `.tab-bar-wrap`, under the header (41) (R2, R3).
+- **Its height only grows while open**: `min(var(--card-dialog-grown), 100dvh − header)`; the grown value resets on
+  each open (R4).
+- **Closing after Save / Go Live / Cancel hooks onto the card's `deps.refresh`**, not the card's save code (R9).
+- **Step ✓ means "complete", not "visited"**: `stepComplete(n)` reuses `titleIsSet`, `choicesProblem`,
+  `duplicateMessage`, `scheduleProblem`; `wizard.visited` stays for its other readers (R13).
+
+No server change: no migration, route, table, cookie, storage key or setting; the two card scripts' Step tabs and button row.
+
+The preceding feature is
 `specs/20261206-110940-LOGIN-VERIFICATION-CODE/plan.md` (research R1–R14, `data-model.md` — the verification code row,
 no migration; the contracts `contracts/api.md` A1–A5, `ui.md` C1–C19, `email.md` E1–E3 and the quickstart live alongside it).
 The requirements report is `requirements/20261206-110940-login-verification-code/requirements-report.md`: 16 findings, all

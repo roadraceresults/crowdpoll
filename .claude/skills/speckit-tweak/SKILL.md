@@ -1,7 +1,7 @@
 ---
 name: "speckit-tweak"  
-description: "Methodically request tweaks to the implementation resulting from the most recent speckit-implement run. Reads <feature_directory>/tweaks.md (or a tweak file named on the command line), creating it if absent, then walks the TWEAK### items one at a time: 'Next' shows the first open tweak marked Ready for Implementation and a recommendation and, when it is the only one, implements it at once, 'Accept' (or 'Tweak') implements it (code, tests, feature artifacts) and checks it off, 'I resolved it' records a tweak the developer made by hand, 'New [1-5]' adds that many empty tweaks numbered after the highest one."  
-argument-hint: "[<tweaks-file.md> | <path/to/tweaks-file.md>] [Next | x | Accept [option] | I resolved it | New [1-5] | TWEAK###]"  
+description: "Methodically request tweaks to the implementation resulting from the most recent speckit-implement run. Reads <feature_directory>/tweaks.md (or a tweak file named on the command line), creating it if absent, then walks the TWEAK### items one at a time: 'Next' shows the first open tweak marked Ready for Implementation and a recommendation and, when it is the only one, implements it at once, 'Accept' (or 'Tweak') implements it (code, tests, feature artifacts) and checks it off, 'I resolved it' records a tweak the developer made by hand, 'Add [1-5]' adds that many empty tweaks numbered after the highest one, 'New' starts a tweak session in a new spec folder."  
+argument-hint: "[<tweaks-file.md> | <path/to/tweaks-file.md>] [Next | x | Accept [option] | I resolved it | New | Add [1-5] | TWEAK###]"  
 compatibility: "Requires spec-kit project structure with .specify/ directory and a feature_directory recorded in .specify/feature.json"  
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch, WebSearch, Skill
 user-invocable: true  
@@ -21,7 +21,7 @@ developer writes the tweaks into it as numbered `## TWEAK###` sections, each wit
 a tweak's `Ready for Implementation` box when it is ready to be worked on. This skill:
 
 1. **Locates or creates** the tweak file (see *Locating the tweak file*).
-2. **Answers four questions** about it, for as long as open tweaks remain:
+2. **Answers these questions** about it, for as long as open tweaks remain:
    - **"Next"** — show the first open tweak marked `Ready for Implementation` and a recommendation (with options
      when there are several); a single recommendation is implemented at once.
    - **"Accept"** — implement the recommendation (or chosen recommendation) in the code, update the tests,
@@ -30,7 +30,9 @@ a tweak's `Ready for Implementation` box when it is ready to be worked on. This 
      file and check the tweak off with `[X]`.
    - **"I resolved it"** — the developer resolved it by hand; detect what changed, verify it, record it, and mark
      the tweak `[-]` Resolved (manually).
-   - **"New"** — add an empty tweak (or `New 2` … `New 5`: that many) at the end of the file, numbered after the highest TWEAK in it.
+   - **"Add"** — add an empty tweak (or `Add 2` … `Add 5`: that many) at the end of the file, numbered after the highest TWEAK in it.
+   - **"New"** — start a new tweak session: ask for its name, create `specs/<YYYYMMDD-HHMMSS>-<NAME>/` with a fresh
+     `tweaks.md` in it, and make it the current feature in `.specify/feature.json`.
 
 The assumption is that the developer has already run `/speckit-specify` — and more usefully
 `/speckit-implement` — so that `.specify/feature.json` names the feature being tweaked.
@@ -53,7 +55,7 @@ order:
      directory (relative paths are resolved from the project root);
    - a token with no separator is **just a filename** — use that file inside the feature directory.
    At most one such token is allowed; two or more → fail with
-   `ERROR: More than one tweak file given: <a>, <b>. Usage: /speckit-tweak [<tweaks-file.md>] [Next | x | Accept [option] | I resolved it | New [1-5] | TWEAK###]`.
+   `ERROR: More than one tweak file given: <a>, <b>. Usage: /speckit-tweak [<tweaks-file.md>] [Next | x | Accept [option] | I resolved it | New | Add [1-5] | TWEAK###]`.
 2. **The remaining text** (match case-insensitively; ignore surrounding punctuation, apostrophes and trailing
    periods) is one of:
 
@@ -64,16 +66,18 @@ order:
    | `Accept` or `Tweak` — optionally followed by an option label, e.g. `Accept B` | **Question 2** — accept the resolution to the next open tweak. |
    | `I resolved it`, `We resolved it` | **Question 3** — the developer resolved the next open tweak by hand. |
    | `Accept as-is` | **Question 3 variant** — the developer consciously leaves the implementation alone (see Question 3). |
-   | `New`, optionally followed by a count from 1 to 5, e.g. `New 2` | **Question 4** — add that many new tweak templates (one by default) at the end of the file, numbered after the highest TWEAK in it. |
+   | `Add`, optionally followed by a count from 1 to 5, e.g. `Add 2` | **Question 4** — add that many new tweak templates (one by default) at the end of the file, numbered after the highest TWEAK in it. |
+   | `New`, alone | **Question 5** — start a new tweak session in a new spec folder. It takes no tweaks-file argument and no other text; `New` followed by anything fails with `ERROR: "New" takes no argument; it asks for the session name. To add tweaks to this file, use Add [1-5].` |
    | `TWEAK###` (e.g. `TWEAK007`, `tweak7`) | **Jump** — act on that tweak instead of the first ready one, for whichever question follows it or, alone, as *Next* for that tweak. A jump acts on the named tweak even when its `Ready for Implementation` box is empty: naming it is the developer's go-ahead. |
-   | Anything else | Fail with: `ERROR: Unrecognized argument(s): <text>. Usage: /speckit-tweak [<tweaks-file.md>] [Next | x | Accept [option] | I resolved it | New [1-5] | TWEAK###]` |
+   | Anything else | Fail with: `ERROR: Unrecognized argument(s): <text>. Usage: /speckit-tweak [<tweaks-file.md>] [Next | x | Accept [option] | I resolved it | New | Add [1-5] | TWEAK###]` |
 
 **Follow-up turns.** Once this skill has run in a conversation, the same phrases typed as plain chat messages
 — "Next" (or "x"), "Accept", "I resolved it", "TWEAK###" and the synonyms above — are answered exactly as if
 they had been passed as `$ARGUMENTS`, against the same tweak file. A bare option label ("B", "option 2", "the
 second one") given right after a *Next* answer that offered options records the developer's choice
 for the following *Tweak*. A bare number given right after the *No TWEAKs are [X] Ready for Implementation* list
-picks that tweak to implement (see Question 1).
+picks that tweak to implement (see Question 1). The message given right after *New* asks for a session name is that
+name (see Question 5), whatever it says.
 
 Assume the parsed command is available in this conversation even if `$ARGUMENTS` appears literally above.
 Do not ask the user to repeat the input.
@@ -115,7 +119,7 @@ without a tweaks-file argument — and `TWEAKS_FILE` already exists, first renam
 4. Log `<tweaks_file_name> renamed to <new name> (<n> open tweaks left in it).`, then create the new file.
 
 The archived file is never changed again; it is the record of the earlier tweaks. A `/speckit-tweak` invoked
-**with** a question (`/speckit-tweak Next`, `/speckit-tweak x`, `/speckit-tweak New 2`, …) and every follow-up
+**with** a question (`/speckit-tweak Next`, `/speckit-tweak x`, `/speckit-tweak Add 2`, …) and every follow-up
 typed in chat keeps working on the current `TWEAKS_FILE` and never archives it.
 
 **If `TWEAKS_FILE` does not exist** (or has just been archived), create it (creating `tweaks_file_directory` if needed) with exactly this
@@ -140,7 +144,7 @@ Tick `Ready for Implementation` when a tweak is written and may be implemented; 
 Tick `Run Tests` to have this tweak's automated tests written and run; leave it empty (the default) to postpone the run.
 
 "Next" always returns the first `[ ]` item below whose `Ready for Implementation` box is ticked.
-"New" adds an empty tweak, numbered after the highest TWEAK in this file, at the end; "New 3" adds three (at most 5).
+"Add" adds an empty tweak, numbered after the highest TWEAK in this file, at the end; "Add 3" adds three (at most 5).
 
 The developer is expected to create the individual tweak requirements in this file, and then run the `/speckit-tweak` command to have the AI implement them, one at a time.  
 Each tweak requirement initially carries an empty checkbox; tick it when the item is resolved or consciously accepted.  
@@ -181,7 +185,7 @@ developer's working record. The only permitted changes are:
 4. a **`### ACCEPTED RECOMMENDATION`** subsection appended at the end of a tweak's section when Question 2 or 3 resolves it
    (see below);
 5. a tweak's **heading**, only to fill in a missing number or title (see *Completing a tweak's heading*);
-6. a **new-tweak template** appended at the end of the file after a tweak is resolved, or by *New* (see
+6. a **new-tweak template** appended at the end of the file after a tweak is resolved, or by *Add* (see
    *Appending the next tweak's template* and Question 4). Nothing else in the tweak's text is edited — the developer's requirement stays as written.
 
 ### The tweak format
@@ -271,7 +275,7 @@ Rules for reading it:
   tweak requirements...  
   ```
 
-  `TWEAKnn` is the next number. Log `Template added: TWEAKnn` to the console. The *New* command (Question 4)
+  `TWEAKnn` is the next number. Log `Template added: TWEAKnn` to the console. The *Add* command (Question 4)
   appends the same template on request.
 - A tweak section may carry a `### CLARIFICATIONS` subsection. If a tweak's requirement is too ambiguous to
   resolve, *Next* asks the questions there (see Question 1) rather than guessing.
@@ -279,9 +283,9 @@ Rules for reading it:
 
 ### File lock while executing a question
 
-The developers keep editing `TWEAKS_FILE` while this skill works, so every question that may change it — *next*, *accept* (with or without an option label), *I resolved it*, *Accept as-is*, *new* and a `TWEAK###` jump to
+The developers keep editing `TWEAKS_FILE` while this skill works, so every question that may change it — *next*, *accept* (with or without an option label), *I resolved it*, *Accept as-is*, *add* and a `TWEAK###` jump to
 any of them — runs under a lock. A bare option label, which never writes the file, takes none; Status mode, which only renames the old file and
-creates a new one before anything else runs, takes none either.
+creates a new one before anything else runs, takes none either, and neither does *New*, which only creates a new file.
 
 - **Before the first change to `TWEAKS_FILE`** while executing the question, create the sibling file
   `<tweaks_file_name>.lock` (e.g. `tweaks.md.lock`) in `tweaks_file_directory`, containing the question being executed
@@ -339,14 +343,15 @@ Waiting (Ready for Implementation not ticked): TWEAK007
 Type or Say: "I resolved it" if you made the tweak yourself
 Type or Say: "Next" (or "x") to see the recommendation; a single recommendation is implemented at once
 Type or Say: "Tweak" to have it implemented without seeing the recommendation first
-Type or Say: "New" (or "New 2" … "New 5") to add new tweaks at the end of the file
+Type or Say: "Add" (or "Add 2" … "Add 5") to add new tweaks at the end of the file
+Type or Say: "New" to start a new tweak session in a new spec folder
 ```
 
 Omit the `Waiting` line when no tweak is waiting. When open tweaks remain but none is ready, the `Next open tweak`
 line reads `Next open tweak: none ready — tick Ready for Implementation on a tweak to have it worked on`.
 
 **Prompt lines.** Every line that asks the developer to type or say something next — the last line of the
-status summary (four lines, one per command), the options prompt, and the `Remaining open tweaks … to continue` line — starts with
+status summary (five lines, one per command), the options prompt, and the `Remaining open tweaks … to continue` line — starts with
 `Type or Say`, never `Type`, `Say` or `Choose`. Print the prompt lines together, after the log (even where a log
 template in this file shows one inside it), in their own `diff` code block with each line starting with `+ `,
 so the console's syntax highlighting shows them in green:
@@ -356,7 +361,8 @@ so the console's syntax highlighting shows them in green:
 + Type or Say: "I resolved it" if you made the tweak yourself
 + Type or Say: "Next" (or "x") to see the recommendation; a single recommendation is implemented at once
 + Type or Say: "Tweak" to have it implemented without seeing the recommendation first
-+ Type or Say: "New" (or "New 2" … "New 5") to add new tweaks at the end of the file
++ Type or Say: "Add" (or "Add 2" … "Add 5") to add new tweaks at the end of the file
++ Type or Say: "New" to start a new tweak session in a new spec folder
 ```
 ````
 
@@ -544,21 +550,21 @@ Remaining open tweaks: 1 — Type or Say "Next" to continue.   (a prompt line)
 When the last open tweak is closed by either question, add:
 `All tweaks resolved. Add TWEAK### to <tweaks_file_directory>/<tweaks_file_name> if there are more tweaks.`
 
-### Question 4 — "New" / "New <count>"
+### Question 4 — "Add" / "Add <count>"
 
-Adds empty tweaks for the developer to fill in: one for `New`, `<count>` for `New <count>` (e.g. `New 2`). It never
+Adds empty tweaks for the developer to fill in: one for `Add`, `<count>` for `Add <count>` (e.g. `Add 2`). It never
 changes code or artifacts.
 
 1. **Check the count** before taking the lock or touching the file. It must be a positive whole number no greater
-   than 5, written in digits (`1`–`5`); `New` alone means 1. Anything else — `0`, `-1`, `6`, `2.5`, `two`, or more
-   than one word after `New` — fails with, and changes nothing:
-   `ERROR: "New" takes a whole number from 1 to 5 (got "<text>"). Usage: New [1-5]`
+   than 5, written in digits (`1`–`5`); `Add` alone means 1. Anything else — `0`, `-1`, `6`, `2.5`, `two`, or more
+   than one word after `Add` — fails with, and changes nothing:
+   `ERROR: "Add" takes a whole number from 1 to 5 (got "<text>"). Usage: Add [1-5]`
 2. Take the file lock (see *File lock while executing a question*) and re-read `TWEAKS_FILE`.
 3. Work out the **next number** (see *The tweak format*): the highest TWEAK number anywhere in the file plus one,
    whatever position that tweak holds and whether or not it is resolved.
 4. Append `<count>` templates at the end of the file, each preceded by a blank line, using the template from
    *Appending the next tweak's template* with each line ending with two spaces, numbered consecutively from the
-   next number (`New 3` after `TWEAK12` → `TWEAK13`, `TWEAK14`, `TWEAK15`). Add them even when an untouched template
+   next number (`Add 3` after `TWEAK12` → `TWEAK13`, `TWEAK14`, `TWEAK15`). Add them even when an untouched template
    already exists — the developer asked for them. Update `Last updated` once.
 5. Release the lock and log:
 
@@ -568,6 +574,49 @@ Template added: TWEAK13, TWEAK14 — at the end of <tweaks_file_directory>/<twea
 ```
 
    then print the status summary.
+
+### Question 5 — "New": a new tweak session
+
+Starts a tweak session that is not tied to an existing feature: a new spec folder holding only a fresh
+`tweaks.md`, made the current feature so every later question works on it. It never changes code, and never
+touches or archives the current tweak file. It skips *Locating the tweak file*, so it also works when
+`.specify/feature.json` is missing.
+
+1. **Ask for the name.** Print, and stop until the developer answers (`YYYYMMDD-HHMMSS` stands as written; the
+   real timestamp is taken in step 3):
+
+```
+⚪  
+🟩 A new spec directory will be created for this new TWEAK session:  
+🟩 👉 ./specs/YYYYMMDD-HHMMSS-<TWEAK-SESSION-NAME>  
+⚪  
+⚪ At the prompt: Type/Say a new 👉 <TWEAK-SESSION-NAME>  
+⚪  
+```
+
+2. **Normalize the name** from the developer's next message: trim it, upper-case it, turn every run of spaces,
+   underscores and other characters outside `A–Z`, `0–9` and `-` into a single `-`, and trim `-` from both ends
+   (`voting face fixes` → `VOTING-FACE-FIXES`). If nothing is left, print
+   `ERROR: The session name must contain a letter or digit.` and ask again as in step 1.
+3. **Create the folder.** Take the timestamp from the shell (`date '+%Y%m%d-%H%M%S'`) and create
+   `specs/<timestamp>-<NAME>` with `mkdir` (never `mkdir -p`, so an existing folder is never reused). If it fails,
+   stop with `ERROR: Could not create specs/<timestamp>-<NAME>.` and change nothing else.
+4. **Make it the current feature.** In `.specify/feature.json` set `feature_directory` to
+   `specs/<timestamp>-<NAME>`, keeping any other fields; create the file if it is missing. Set
+   `feature_directory` and `tweaks_file_directory` to the new folder and `tweaks_file_name` to `tweaks.md` for the
+   rest of the conversation.
+5. **Create `tweaks.md`** there from the template in *Creating the tweak file*.
+6. **Print**, in place of the status summary:
+
+```
+⚪  
+🟩 Begin adding your TWEAK requirements to:  
+🟩 👉 ./specs/<timestamp>-<NAME>/tweaks.md  
+⚪  
+```
+
+The new folder has no `spec.md`, `plan.md`, `tasks.md`, contracts or quickstart, so *Accept* in this session
+updates only the code, the tests, `postman/openapi.json` when an interface changes, and the tweak file.
 
 ### Operating Constraints
 
@@ -619,6 +668,8 @@ Template added: TWEAK13, TWEAK14 — at the end of <tweaks_file_directory>/<twea
 | `Next` (nothing open) | `All tweaks resolved. Add TWEAK### to specs/018-TAB-BAR/tweaks.md if there are more tweaks.` |
 | `Next` (TWEAK04 open but not ready, TWEAK06 open and ready) | Passes over TWEAK04 and works on TWEAK06. |
 | `Next` / `x` (no tweak ready; TWEAK12 and TWEAK15 open with requirements written) | Lists `1. TWEAK12 — …` and `2. TWEAK15 — …` under *No TWEAKs are [X] Ready for Implementation* and stops; replying `2` implements TWEAK15. |
-| `New` (highest tweak TWEAK12, anywhere in the file) | Appends an empty `## TWEAK13 <short title here>` with `Ready for Implementation`, `Resolved` and `Run Tests` unticked at the end of the file. |
-| `New 3` (highest tweak TWEAK12) | Appends `TWEAK13`, `TWEAK14` and `TWEAK15`, each an empty template, at the end of the file. |
-| `New 6`, `New 0`, `New two` | `ERROR: "New" takes a whole number from 1 to 5 (got "6"). Usage: New [1-5]` — nothing is changed. |
+| `Add` (highest tweak TWEAK12, anywhere in the file) | Appends an empty `## TWEAK13 <short title here>` with `Ready for Implementation`, `Resolved` and `Run Tests` unticked at the end of the file. |
+| `Add 3` (highest tweak TWEAK12) | Appends `TWEAK13`, `TWEAK14` and `TWEAK15`, each an empty template, at the end of the file. |
+| `Add 6`, `Add 0`, `Add two` | `ERROR: "Add" takes a whole number from 1 to 5 (got "6"). Usage: Add [1-5]` — nothing is changed. |
+| `/speckit-tweak New`, then `voting face fixes` | Creates `specs/20261210-104512-VOTING-FACE-FIXES/` with a fresh `tweaks.md`, sets `feature_directory` to it in `.specify/feature.json`, and prints `Begin adding your TWEAK requirements to: 👉 ./specs/20261210-104512-VOTING-FACE-FIXES/tweaks.md`. |
+| `New 2` | `ERROR: "New" takes no argument; it asks for the session name. To add tweaks to this file, use Add [1-5].` — nothing is changed. |

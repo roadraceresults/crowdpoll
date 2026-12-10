@@ -70,8 +70,9 @@ describe("the bar palette", () => {
   });
 
   it("draws bars at their real share: the temporary half-filled palette preview is switched off", () => {
-    // Fails on purpose while the palettes are being chosen; set PALETTE_PREVIEW_HALF_FILL to false, or remove it, when they are final.
-    expect(readFileSync(path.resolve("src/public/pollCard.js"), "utf8")).not.toContain("const PALETTE_PREVIEW_HALF_FILL = true;");
+    // Fails on purpose while the palettes are being chosen; set PALETTE_PREVIEW_FILL to false, or remove it, when they are final.
+    // TWEAK91: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The switch's name since it was renamed.
+    expect(readFileSync(path.resolve("src/public/pollCard.js"), "utf8")).not.toContain("const PALETTE_PREVIEW_FILL = true;");
   });
 
   it("recognises every entry, in either letter case, and nothing else", () => {

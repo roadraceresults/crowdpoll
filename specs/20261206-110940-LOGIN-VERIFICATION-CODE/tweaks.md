@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261206-110940-LOGIN-VERIFICATION-CODE` |
 | Tweak file created | 2026-12-08 08:56 |
-| Last updated | 2026-12-09 15:28 |
+| Last updated | 2026-12-10 12:30 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -3469,25 +3469,350 @@ With A or B, each tab gets a headline: Home "Nothing here yet", Your Polls "No p
 - `tasks.md`: T119.  
 
 
-## TWEAK87 <short title here>  
+## TWEAK87 Decisions For The Older Test Failures  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+```
+The 33 older failures need a decision for each: whether the test or the code is now right.
+```
+
+Provide a list of the decisions I need to make to fix the test failures.   
+
+### RECOMMENDATION  
+
+2026-12-10 10:51 — the decisions, one per line of difference, from the 2026-12-09 full run (37 failed; 33 of them already failed on `11274d8`).  
+"Test is behind" means the code is the newer, deliberate change and only the test needs updating: say "agree" and it is done.  
+The others are real choices.  
+
+**Real choices**  
+
+D1. **darkcyan vs teal** (`color-contrast` light and dark, `poll-card-assets`): tweaks 20–25 darkened darkcyan `#399FA2` → `#2D7F80`, now ΔE 4.4 from teal `#007A7E`; the rule is ΔE ≥ 13. (a) pick a new darkcyan or teal that keeps ΔE 13 and the Required contrast pairs; (b) keep `#2D7F80` and exempt that one pair; (c) go back to `#399FA2`.  
+D2. **The Dark bar palette** (`bar-palette`): `pollCard.js` keeps the old Dark twins (`#500010` maroon …), used only if TWEAK27's trial switch `DARK_BARS_AS_LIGHT` is turned off; `barPalette.ts` already lists Dark = Light. (a) make TWEAK27 permanent: `pollCard.js`'s Dark list becomes the Light list (or goes, with the switch); (b) keep the trial switch, and the test compares the list the switch selects.  
+D3. **Notes over 300 characters** (`client-admin-wizard` "refuses Done, Next and Save above 300 characters"): the notes editor closes on Done at 301 characters. This may be a real bug (Step 2's notes field may no longer be the one the test opens). Agree to a debug run of that one test, then fix the code or the test.  
+D4. **Un-hide decided in the browser** (`polls-editing-eligibility`): TWEAK19 chooses Hide or Un-hide/Show from `pollState === "ARCHIVED"` in `adminCard.js`, and the rule says the action menu follows the server's booleans only. (a) choose by the server's `canUnhide` (Un-hide when it is true); (b) allow this one read of `pollState` in the test.  
+D5. **The 480px phone block** (`phone-sheets` "one phone-query block holding only tokens" and "no older boundary left"): TWEAK59 and TWEAK67–69, 76 added a second `@media (max-width: 480px)` block of rules to `phone-m3.css`. (a) move it to `header-tab-bar-m3.css` (the header and Tab Bar's own sheet) and allow 480px there; (b) allow a 480px block in `phone-m3.css`.  
+D6. **Read more letter spacing** (`m3-assets`): the notes' and voting instruction's Read more use −1.0 × label-medium tracking; the test wants 0.75 ×. Which?  
+D7. **Poll title line height** (`m3-assets` "paints a poll card's title section"): the card title is `line-height:1.2` (Colour contrast tweaks); the test wants 1.0. Which?  
+D8. **Phone bar labels** (`phone-sheets`, 2 tests): `--bar-font-size` is 1.2 × label-large (VOTING-FACE-INSTRUCTIONS tweaks 142–250); the tests want 1.25 ×. Which?  
+D9. **Tab Bar dropdown close time** (`client-tab-bar-scroll`): `--crowdpoll-tab-bar-menu-close-duration` is 0ms; the test wants 150ms. Which?  
+D10. **Add your own choice** (`client-add-choice`, 2 tests): the field's bottom margin is 10px (TWEAK123 says 4px below its line), and a viewer who may add sees 7 bars where the test wants 9. Keep 10px and 7, or bring back 4px and 9?  
+D11. **Phone maximized view** (`client-phone-view`, 2 tests): after Discard vote the maximized view closes (the test wants it to stay open on the card), and a poll with no extras shows the Results section (the test wants none). Keep today's behaviour (the tests are updated), or restore the old?  
+D12. **Device events in production** (`infra-config`): `infra/app.tf` has `ENV_DEVICE_EVENTS_ENABLED = "true"` (tweaks 56–68); the test wants collection off by default. Keep it on (the test is updated), or turn it off?  
+
+**The test is behind** (agree, and only the tests change)  
+
+D13. One button row in the wizard (POLL-CARD-MODAL removed the top footer): the two footer tests, and the line-graph banner's place (3 tests).  
+D14. "Archive Poll" is "Hide Poll" in the menu (TWEAK05): `client-card-dialog`.  
+D15. Go Live on the next-step line is `m3-tonal-btn card-publish-btn` (TWEAK17), no longer `btn-header-primary`.  
+D16. The link preview help reads "Optional. If you would like a message…" (tweaks 46–55).  
+D17. The Choices preview has no line above it (removed in tweaks 01–19), and the preview is found before the list opens: `client-admin-choices-field`, 2 tests.  
+D18. The help under a message's label is italic (`font-style:italic`): `phone-sheets`, 2 tests (admin and manage).  
+D19. The tests read the wrong rule: the Close X ring (the ring is in a later rule of the same selector), the 70% button height (a later `@media not all and (max-width:640px)` block), `.admin-result-title`'s label-small size (the rule is now grouped). The tests find the rule the way the sheets now write it.  
+D20. The E1 email says "did not" (TWEAK74, no contractions): `email-layout`.  
+D21. The Contact Us title is "Contact Us · CrowdPoll™": `legal-pages`.  
+
+**Not in the 33:** the three `extractPolitico` reference-page tests (they run only where the git-ignored reference pages exist) extract about a tenth of the expected points. That is a separate decision, D22: investigate the extractor, or re-record the expected counts.  
+
+Answer with the letters, e.g. "D1 a, D2 a, D3 agree, D4 a, D5 a, D6 0.75, … D13–D21 agree"; any line left out stays as it is.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-10 10:51 — the list above is the deliverable (TWEAK87 asks only for the decisions); no code or test changed. The fixes follow as new tweaks, or in reply to the list.
+
+## TWEAK88 Settle The Older Test Failures  
+[ ] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+D1. **darkcyan vs teal** (`color-contrast` light and dark, `poll-card-assets`): tweaks 20–25 darkened darkcyan `#399FA2` → `#2D7F80`, now ΔE 4.4 from teal `#007A7E`; the rule is ΔE ≥ 13. (a) pick a new darkcyan or teal that keeps ΔE 13 and the Required contrast pairs; (b) keep `#2D7F80` and exempt that one pair; (c) go back to `#399FA2`.  
+D2. **The Dark bar palette** (`bar-palette`): `pollCard.js` keeps the old Dark twins (`#500010` maroon …), used only if TWEAK27's trial switch `DARK_BARS_AS_LIGHT` is turned off; `barPalette.ts` already lists Dark = Light. (a) make TWEAK27 permanent: `pollCard.js`'s Dark list becomes the Light list (or goes, with the switch); (b) keep the trial switch, and the test compares the list the switch selects.  
+D3. **Notes over 300 characters** (`client-admin-wizard` "refuses Done, Next and Save above 300 characters"): the notes editor closes on Done at 301 characters. This may be a real bug (Step 2's notes field may no longer be the one the test opens). Agree to a debug run of that one test, then fix the code or the test.  
+D4. **Un-hide decided in the browser** (`polls-editing-eligibility`): TWEAK19 chooses Hide or Un-hide/Show from `pollState === "ARCHIVED"` in `adminCard.js`, and the rule says the action menu follows the server's booleans only. (a) choose by the server's `canUnhide` (Un-hide when it is true); (b) allow this one read of `pollState` in the test.  
+D5. **The 480px phone block** (`phone-sheets` "one phone-query block holding only tokens" and "no older boundary left"): TWEAK59 and TWEAK67–69, 76 added a second `@media (max-width: 480px)` block of rules to `phone-m3.css`. (a) move it to `header-tab-bar-m3.css` (the header and Tab Bar's own sheet) and allow 480px there; (b) allow a 480px block in `phone-m3.css`.  
+D6. **Read more letter spacing** (`m3-assets`): the notes' and voting instruction's Read more use −1.0 × label-medium tracking; the test wants 0.75 ×. Which?  
+D7. **Poll title line height** (`m3-assets` "paints a poll card's title section"): the card title is `line-height:1.2` (Colour contrast tweaks); the test wants 1.0. Which?  
+D8. **Phone bar labels** (`phone-sheets`, 2 tests): `--bar-font-size` is 1.2 × label-large (VOTING-FACE-INSTRUCTIONS tweaks 142–250); the tests want 1.25 ×. Which?  
+D9. **Tab Bar dropdown close time** (`client-tab-bar-scroll`): `--crowdpoll-tab-bar-menu-close-duration` is 0ms; the test wants 150ms. Which?  
+D10. **Add your own choice** (`client-add-choice`, 2 tests): the field's bottom margin is 10px (TWEAK123 says 4px below its line), and a viewer who may add sees 7 bars where the test wants 9. Keep 10px and 7, or bring back 4px and 9?  
+D11. **Phone maximized view** (`client-phone-view`, 2 tests): after Discard vote the maximized view closes (the test wants it to stay open on the card), and a poll with no extras shows the Results section (the test wants none). Keep today's behaviour (the tests are updated), or restore the old?  
+D12. **Device events in production** (`infra-config`): `infra/app.tf` has `ENV_DEVICE_EVENTS_ENABLED = "true"` (tweaks 56–68); the test wants collection off by default. Keep it on (the test is updated), or turn it off?  
+
+**The test is behind** (agree, and only the tests change)  
+
+D13. One button row in the wizard (POLL-CARD-MODAL removed the top footer): the two footer tests, and the line-graph banner's place (3 tests).  
+D14. "Archive Poll" is "Hide Poll" in the menu (TWEAK05): `client-card-dialog`.  
+D15. Go Live on the next-step line is `m3-tonal-btn card-publish-btn` (TWEAK17), no longer `btn-header-primary`.  
+D16. The link preview help reads "Optional. If you would like a message…" (tweaks 46–55).  
+D17. The Choices preview has no line above it (removed in tweaks 01–19), and the preview is found before the list opens: `client-admin-choices-field`, 2 tests.  
+D18. The help under a message's label is italic (`font-style:italic`): `phone-sheets`, 2 tests (admin and manage).  
+D19. The tests read the wrong rule: the Close X ring (the ring is in a later rule of the same selector), the 70% button height (a later `@media not all and (max-width:640px)` block), `.admin-result-title`'s label-small size (the rule is now grouped). The tests find the rule the way the sheets now write it.  
+D20. The E1 email says "did not" (TWEAK74, no contractions): `email-layout`.  
+D21. The Contact Us title is "Contact Us · CrowdPoll™": `legal-pages`.  
+
+**Not in the 33:** the three `extractPolitico` reference-page tests (they run only where the git-ignored reference pages exist) extract about a tenth of the expected points. That is a separate decision, D22: investigate the extractor, or re-record the expected counts.  
+
+### RECOMMENDATION
+
+The list has no choices marked, so here is a recommended choice for each line.  
+The rule behind most of them: the code is what you approved on screen, tweak by tweak, so the test follows the code unless the code breaks a rule of the project.  
+Accept takes every line as recommended;  
+to differ, name the lines, e.g. `Accept, but D6 0.75 and D12 off`.  
+Tests are written or updated for every line but not run (Run Tests is not ticked);  
+D3 alone needs one run of one test to find the cause.
+
+- **D1 darkcyan vs teal:** already settled by your palette (TWEAK90): `#387000` passes ΔE 13.  
+  What is left goes with TWEAK91 (the name darkgreen, the preview switch, the two stale overrides, `poll-card-assets`).
+- **D2 Dark palette:** already done, as (a), by your edit: `pollCard.js`'s Dark list is the Light list.
+- **D3 Notes over 300 characters:** run that one test with a trace, then fix whichever is wrong.  
+  If the editor really closes, the code is fixed (Done must not close above 300);  
+  if the test opens the wrong field, the test is fixed.
+- **D4 Un-hide:** (a) choose by the server's `canUnhide` in `adminCard.js`, as the rule asks; no server change, `canUnhide` is already sent.
+- **D5 The 480px block:** (a) move it from `phone-m3.css` to the end of `header-tab-bar-m3.css`, whose rules it changes (the brand, the Tab Bar, Create Poll);  
+  `phone-sheets` then allows a 480px query in that sheet only.
+- **D6 Read more letter spacing:** keep the code's −1.0 × and update `m3-assets`.
+- **D7 Poll title line height:** keep the code's 1.2 and update `m3-assets`.
+- **D8 Phone bar labels:** keep the code's 1.2 × and update `phone-sheets` (2 tests).
+- **D9 Tab Bar dropdown close time:** keep the code's 0ms and update `client-tab-bar-scroll`.
+- **D10 Add your own choice:** keep 10px and 7 bars and update `client-add-choice` (2 tests).
+- **D11 Phone maximized view:** keep today's behaviour and update `client-phone-view` (2 tests).  
+  If Discard vote closing the view is not what you want, say `D11 restore` and the code changes instead.
+- **D12 Device events:** keep them on in production (`ENV_DEVICE_EVENTS_ENABLED = "true"`, turned on with TWEAK66's work) and update `infra-config`.
+- **D13–D21:** agree;  
+  only the tests change, each to what the code now does.
+- **D22 `extractPolitico`:** not part of this tweak;  
+  it needs its own investigation of the extractor, best as a new tweak.
+
+Files: `src/public/adminCard.js` and `manageCard.js` (D4), `src/public/phone-m3.css` and `header-tab-bar-m3.css` (D5), possibly `src/public/notesEditor.js` or `adminCard.js` (D3), and the tests `client-admin-wizard`, `client-admin-choices-field`, `client-card-dialog`, `client-add-choice`, `client-phone-view`, `client-tab-bar-scroll`, `m3-assets`, `phone-sheets`, `polls-editing-eligibility`, `email-layout`, `infra-config`, `legal-pages`.  
+Artifacts: `tasks.md` (a T-line for this tweak).  
+2026-12-10 12:05
+
+### ACCEPTED RECOMMENDATION
+
+Accepted as recommended, with two changes found while doing it (D3, D5).  
+Tests postponed (Run Tests not ticked);  
+every updated test below was written but not run, so the tweak is unverified by a run.  
+`npx tsc --noEmit` passes.
+
+- **D1, D2:** done by your palette edit (TWEAK90);  
+  the rest goes with TWEAK91.
+- **D3:** no run was needed.  
+  TWEAK38 raised the notes limit to 400 (`NOTES_MAX = 400`), so 301 characters is allowed and the test was behind.  
+  `client-admin-wizard` "refuses Done, Next and Save above 400 characters" now types 401.
+- **D4:** `adminCard.js` and `manageCard.js` choose Un-hide/Show by `current.canUnhide`, not `pollState`;  
+  the server sets `canUnhide` exactly when the poll is hidden, so nothing changes on screen.  
+  `polls-editing-eligibility` passes as written.
+- **D5: option (b), not (a).**  
+  `header-tab-bar-m3.css` loads before `phone-m3.css` on every page, so the moved rules would lose to `phone-m3.css`'s own 640px rules (`.tab-bar-wrap{ padding-inline:16px; }` would undo TWEAK67's 8px).  
+  The block stays in `phone-m3.css`;  
+  `phone-sheets` allows it there only: the one-block test accepts one `@media (max-width: 480px)` block after the 640px one, and the boundary test allows that one query.
+- **D6:** `m3-assets` Read more letter spacing: −1.0 × label-medium tracking.
+- **D7:** `m3-assets` card title `line-height:1.2`.
+- **D8:** `phone-sheets` bar labels 1.2 × label-large (2 tests);  
+  the ballot's labels stay 1.25 × (that assertion could never match before: it kept spaces that `declarationsOf` removes).
+- **D9:** `client-tab-bar-scroll`: every menu closes at once, the Tab Bar's dropdowns at 0ms.
+- **D10:** `client-add-choice`: the two viewers must see the same number of bars, whatever the area holds (no fixed 9);  
+  `.add-own-field` margin 10px.
+- **D11:** `client-phone-view`: Discard vote closes the maximized view;  
+  a poll with no extras shows its results in their place.
+- **D12:** `infra-config`: collection is on in production (`"true"`).
+- **D13:** `client-admin-wizard`: one button row (2 footer tests);  
+  the step circles follow the status line.
+- **D14:** `client-card-dialog`: Hide Poll.
+- **D15:** `client-admin-wizard`: Go Live is `button.card-publish-btn`.
+- **D16:** `client-admin-wizard`: the link preview help begins `Optional.`.
+- **D17:** `client-admin-choices-field`: the preview is checked before the list opens;  
+  no line above it.
+- **D18:** `phone-sheets`: the help under a message's label is italic (admin and manage).
+- **D19:** `m3-assets` Close X ring read from the selector's last rule;  
+  `phone-sheets` 70% height read from the off-phone block that holds it, with Go Live left out as the Copy poll link is;  
+  the admin list's title and subtitle are sized by `admin-search-m3.css` on every device (TWEAK45), and the phone sheet must not size them.
+- **D20:** `email-layout`: `If you did not ask to log in`.
+- **D21:** `legal-pages`: `Contact Us · CrowdPoll™`.
+- **D22:** not part of this tweak.
+
+Code: `src/public/adminCard.js`, `src/public/manageCard.js`.  
+Tests: `client-admin-wizard`, `client-admin-choices-field`, `client-card-dialog`, `client-add-choice`, `client-phone-view`, `client-tab-bar-scroll`, `m3-assets`, `phone-sheets`, `infra-config`, `email-layout`, `legal-pages`.  
+Artifacts: `tasks.md` (T123).  
+2026-12-10 12:11
+
+## TWEAK89 Does The Dark Palette Choice Resolve D1  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For  
+D2. **The Dark bar palette**  
+(a) make TWEAK27 permanent: `pollCard.js`'s Dark list becomes the Light list  
+
+Does this resolve D1?  
+
+### RECOMMENDATION  
+
+2026-12-10 11:47 — **No: D2 (a) does not resolve D1.**  
+D1 fails because two Light palette colours are too close: darkcyan `#2D7F80` and teal `#007A7E` are ΔE 4.4 apart, and the rule is ΔE 13.  
+Dark already draws those two colours as Light (TWEAK27's switch is on): the failing Dark test reports the same fills, `#2D7F80` and `#007A7E`.  
+Making TWEAK27 permanent only removes `pollCard.js`'s unused Dark list, which fixes `bar-palette` (D2) and nothing else.  
+D1 still needs one of its own options: (a) a new darkcyan or teal at least ΔE 13 apart, (b) exempt the pair, or (c) darkcyan back to `#399FA2`.  
+After D2 (a), a change made for D1 is checked once, in Light, and Dark follows it.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-10 11:47 — answered: D2 (a) does not resolve D1; no code or test changed.  
+
+## TWEAK90 Does The New Palette Pass The Tests  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I changed the color pallete in  
+`main/src/polls/barPalette.ts` and `main/src/public/pollCard.js` to replace darkcyan `#2D7F80` with `#387000`. 
+And reordered the colors a bit.  
+
+Does this new palette pass the tests?
+
+### RECOMMENDATION  
+
+2026-12-10 11:59 — **Mostly yes: the new palette passes the colour checks. One test still pins the old list, and the preview switch was left on.** Checked against the tests' own arithmetic, without running the suite (Run Tests is not ticked).  
+
+- **`color-contrast` ΔE, Light and Dark (D1): passes.** The closest pair is now darkslateblue `#1A539E` and cornflowerblue `#0579C7`, ΔE 16.5 (the rule is 13). `#387000`'s nearest neighbour is olive `#7B7924`, ΔE 26.8. White text on `#387000` is 6.0:1, above the selected row's 4.5.  
+- **`bar-palette` (D2): passes.** `pollCard.js`'s Dark list is now the Light list, as in `barPalette.ts`, so D2 (a) is done.  
+- **`poll-card-assets` "draws results from the fifteen base palette colours, in order": still fails.** It pins the old list and order (`#399FA2` darkcyan fifth). It needs updating to the new list.  
+- **`PALETTE_PREVIEW_FILL` is `true` in `pollCard.js`.** Every bar is drawn half filled, whatever its share. Its guard test looks for the old name `PALETTE_PREVIEW_HALF_FILL`, so it will not catch this. Any test that checks a bar's fill width is likely to fail while it is on. Set it to `false` before the full run and before a release, and point the guard at the new name.  
+- **The name:** `#387000` is a green; the nearest CSS name is **darkgreen** (ΔE 10.8), not darkcyan. A name test does not exist, but the creator's picker shows the name.  
+- **Left behind:** `TEXT_ON_FILL_OVERRIDES` and its Dark twin in `pollCard.js` still hold `'#2D7F80'` entries, which nothing uses now. `#387000` needs no override.  
+
+Recommended follow-up, as one tweak: rename `#387000` to darkgreen in both lists, set `PALETTE_PREVIEW_FILL` to `false` and fix its guard's name, remove the two `#2D7F80` overrides, and update `poll-card-assets` to the new list.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-10 11:59 — answered: the palette passes the ΔE and Dark-list checks; `poll-card-assets` needs the new list, and `PALETTE_PREVIEW_FILL` is still `true`. No code or test changed.  
+
+## TWEAK91 Palette Follow-Up After TWEAK90  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+```
+Recommended follow-up, as one tweak: rename `#387000` to darkgreen in both lists, set `PALETTE_PREVIEW_FILL` to `false` and fix its guard's name, remove the two `#2D7F80` overrides, and update `poll-card-assets` to the new list.  
+```  
+Accept
+
+### RECOMMENDATION
+
+As written (the follow-up from TWEAK90):  
+rename `#387000` in both lists of `pollCard.js` and `barPalette.ts`, set `PALETTE_PREVIEW_FILL` to `false` and point its guard test at that name, settle the two `#2D7F80` overrides, and update `poll-card-assets` to the new list.  
+2026-12-10 12:14
+
+### ACCEPTED RECOMMENDATION
+
+Done, with two changes found while doing it:
+
+- **The name is `olivedrab`, not `darkgreen`.**  
+  The Yes colour is already named `darkgreen`, and `bar-palette` requires every name in the creator's palette to be unique;  
+  `olivedrab` is the next-nearest CSS name (ΔE 15.1) and is not used.  
+  In `RESULTS_PALETTE_ENTRIES` and `RESULTS_PALETTE_ENTRIES_DARK` (`pollCard.js`), and `RESULTS_PALETTE` and `RESULTS_PALETTE_DARK` (`barPalette.ts`).
+- **The `#2D7F80` overrides are replaced by `#387000`, not removed.**  
+  `TEXT_ON_FILL_OVERRIDES` and `TEXT_ON_FILL_OVERRIDES_DARK` list every palette colour (white text in Light, black in Dark), so `#387000` takes darkcyan's entries and is drawn as the others are.
+- `PALETTE_PREVIEW_FILL` is `false`: bars are drawn at their real share again.
+- Tests: `bar-palette` "draws bars at their real share" now looks for `const PALETTE_PREVIEW_FILL = true;`;  
+  `poll-card-assets` "draws results from the fifteen base palette colours, in order" pins the new list (`#387000 olivedrab` after peru).  
+  Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.
+- Artifacts: `tasks.md` (T124).  
+2026-12-10 12:14
+
+## TWEAK92 Which Tests Remain To Be Fixed  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+What test remain to be fixed?
+
+### RECOMMENDATION
+
+Of the 37 failures in the 2026-12-09 full run, only the three `extractPolitico` reference-page tests (D22) are left without a fix.  
+Everything else has been addressed, but none of it has been confirmed by a run.
+
+- **Addressed (34), written but not run:**
+  - `client-home` "shows the queued notice …" (2026-12-10, before TWEAK87);
+  - the 33 older failures: TWEAK88 (D3–D21), and the palette ones (D1, D2) by TWEAK90 and TWEAK91 (`bar-palette`, `poll-card-assets`, `color-contrast` Light and Dark).
+- **Left (3), D22:** `tests/extract/integration/extractPolitico.test.ts`: Macron, Spain and UK reference pages give about a tenth of the expected points (324 of 3,446; 507 of 5,430; 563 of 6,018).  
+  They run only where the git-ignored reference pages exist.  
+  The extractor has not changed since `11274d8`, so either the reference pages on disk changed or the extractor never handled them in full;  
+  that needs its own tweak to investigate.
+- **Worth watching in the next run:** the tests TWEAK88 rewrote against behaviour rather than text (D10's bar count, D11's closed view and `results` section, D13's step-circle position), and `client-bar-colours`, whose list of white-text colours still names `#399FA2` (harmless: `#387000` gets white by contrast too).
+
+Next step: a full `npm test` run (about 30 minutes) to confirm the 34, then a tweak for D22.  
+2026-12-10 12:15
+
+### ACCEPTED RECOMMENDATION
+
+2026-12-10 12:15 — answered: only D22 (`extractPolitico`, 3 tests) remains unfixed;  
+the other 34 are fixed in the tests or code but unverified until the next full run.  
+No code or test changed.
+
+## TWEAK93 Politico Reference Pages Extracted In Full  
+[ ] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+```
+- **Left (3), D22:** `tests/extract/integration/extractPolitico.test.ts`: Macron, Spain and UK reference pages give about a tenth of the expected points (324 of 3,446; 507 of 5,430; 563 of 6,018).  
+  They run only where the git-ignored reference pages exist.  
+  The extractor has not changed since `11274d8`, so either the reference pages on disk changed or the extractor never handled them in full;  
+  that needs its own tweak to investigate.  
+```  
+
+Make a recommendation.
+
+### RECOMMENDATION
+
+**The cause is a real extractor bug, exposed by the pages saved again on 2026-12-08.**  
+Their date axis runs over a whole calendar year: `2026, Feb … Oct, Nov, Dec`, with the focus date `Nov 29, 2026`.  
+`dateTicks` (`devScripts/extract/politicoGraph.ts`) dates a month label later than the focus month in the year before, so `Dec` became December 2025;  
+the scale, drawn from the first tick to the last, then ran backwards, and each line came out reversed over about 324 days.  
+The full history is still in the page (France: 3,484 points per line, back to x = −10,266).  
+The Dec 8 JSON files in `polldata/` are wrong in the same way (UK ends `06/16/27` with the 2010 values).
+
+- **Fix:** a month label takes the year of the nearest 4-digit label to its left;  
+  only months with no year label before them keep the focus-date rule.
+- **Unit test** (`tests/extract/unit/politicoGraph.test.ts`): an axis `2026 … Nov, Dec` with the focus on `Nov 29, 2026` dates `Dec` as December 2026.
+- **Reference tests** (`extractPolitico.test.ts`): re-recorded from the fixed output on the Dec 8 pages.
+- Tests written, not run (Run Tests not ticked).  
+2026-12-10 12:30
+
+### ACCEPTED RECOMMENDATION
+
+Done as recommended.
+
+- `devScripts/extract/politicoGraph.ts` `dateTicks`: months take the year of the year label to their left.
+- Checked by running the extractor (not the tests) on the three Dec 8 pages: full histories, dates strictly increasing, the same warnings as before.
+  - France: 3,484 points, `05/17/17` to `11/29/26`;  
+    warning `line "No Opinion" has 1 point(s); left out`.
+  - Spain: 5,458 points, `12/15/11` to `11/23/26`;  
+    warning `legend "AR" has no drawn line; left out`.
+  - UK: 6,053 points, `05/06/10` to `11/30/26` (the focus date);  
+    no warning.
+- Tests: `politicoGraph.test.ts` "keeps months after the focus month in the year labelled to their left" (added);  
+  `extractPolitico.test.ts` reference pages: counts, first and last points re-recorded (France's first point is now 53.6 / 35.5 and Spain's 45.5 / 27.9, as the new pages draw them).  
+  Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.
+- **Not done:** the three JSON files in `polldata/` (git-ignored) still hold the wrong Dec 8 output.  
+  `npm run extract-all-polldata` skips them, since their inputs are unchanged;  
+  regenerate each with `npm run extract-politico polldata/<name>.yaml`, and reload any poll loaded from them since Dec 8.
+- Artifacts: `tasks.md` (T126).  
+2026-12-10 12:30
+
+## TWEAK94 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK88 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
-
-## TWEAK89 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
-
-## TWEAK90 <short title here>  
+## TWEAK95 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  

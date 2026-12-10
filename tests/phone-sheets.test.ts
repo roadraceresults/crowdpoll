@@ -13,6 +13,8 @@ const read = (name: string) => {
   return name.endsWith(".css") ? withoutTweakComments(text) : text;
 };
 const PHONE_QUERY = "(max-width: 640px)";
+// TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The small phones' query, allowed in phone-m3.css only.
+const SMALL_PHONE_QUERY = "(max-width: 480px)";
 // TWEAK200: manage.html's copy of the admin sheet is a phone sheet too.
 const PHONE_SHEETS = ["phone-m3.css", "phone-card-m3.css", "phone-admin-m3.css", "phone-manage-m3.css"];
 
@@ -68,7 +70,13 @@ describe("the phone sheets", () => {
     it(`${name} is one phone-query block holding only tokens`, () => {
       const css = read(name);
       expect(css.trimStart().startsWith(`@media ${PHONE_QUERY}{`)).toBe(true);
-      expect(blockAt(css, css.indexOf("{")).length).toBe(css.trim().length - css.trim().indexOf("{"));
+      // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. phone-m3.css alone may end with one small-phone block (TWEAK59, TWEAK67–TWEAK69, TWEAK76).
+      const body = css.trim();
+      const rest = body.slice(body.indexOf("{") + blockAt(body, body.indexOf("{")).length).trim();
+      if (name === "phone-m3.css" && rest) {
+        expect(rest.startsWith(`@media ${SMALL_PHONE_QUERY}{`)).toBe(true);
+        expect(blockAt(rest, rest.indexOf("{")).length).toBe(rest.length - rest.indexOf("{"));
+      } else expect(rest).toBe("");
       expect(css).not.toContain("/*");
       expect(css).not.toMatch(/font-size:\s*[\d.]+(px|rem|em)/);
       expect(css).not.toMatch(/font:\s*[^;]*\d(px|rem|em)/);
@@ -430,8 +438,10 @@ describe("touch targets in the phone layout (contract P3)", () => {
   it("sets the card's text buttons at 70% of their height off a phone, not the Copy poll link (TWEAK326)", () => {
     for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
       const css = read(sheet).replace(/\s+/g, "");
-      const block = css.slice(css.lastIndexOf("@medianotalland(max-width:640px){"));
-      expect(block, sheet).toContain(".poll-admin-card:is(.m3-filled-btn,.m3-tonal-btn,.btn-header-primary,.btn-header-ghost):not(.wizard-summary-copy-link){height:calc(40px*0.7);}");
+      // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The off-phone block that holds the rule, not the sheet's last one; Go Live (TWEAK17) is left out as the Copy poll link is.
+      const start = css.lastIndexOf("@medianotalland(max-width:640px){", css.indexOf("{height:calc(40px*0.7);}"));
+      const block = blockAt(css, css.indexOf("{", start));
+      expect(block, sheet).toContain(".poll-admin-card:is(.m3-filled-btn,.m3-tonal-btn,.btn-header-primary,.btn-header-ghost):not(.wizard-summary-copy-link,.card-publish-btn){height:calc(40px*0.7);}");
       expect(block, sheet).toContain(".poll-admin-card:is(.admin-state-btn,.admin-rescreen-btn){height:calc(32px*0.7);}");
       expect(block, sheet).toContain(".poll-admin-card:is(.notes-editor-actions button,.notes-editor-mark,.invitees-invite-btn,.invitee-confirm button){min-height:calc(40px*0.7);}".replace(/\s+/g, ""));
       expect(block, sheet).not.toContain("admin-create-btn");
@@ -751,15 +761,15 @@ describe("touch targets in the phone layout (contract P3)", () => {
       ".admin-search .admin-checkbox",
       ".admin-search .admin-search-btn",
       ".admin-search .admin-search-clear",
-      ".admin-result-row",
-      ".admin-result-title",
-      ".admin-result-subtitle"
+      ".admin-result-row"
     ]) {
       const declarations = declarationsOf(phone, selector);
       expect(declarations, selector).toContain("font-size:var(--md-sys-typescale-label-small-size)");
       expect(declarations, selector).toContain("line-height:var(--md-sys-typescale-label-small-line-height)");
       expect(declarations.match(/font-size:/g), selector).toHaveLength(1);
     }
+    // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The list's title and subtitle are sized on every device by admin-search-m3.css (TWEAK45).
+    for (const selector of [".admin-result-title", ".admin-result-subtitle"]) expect(declarationsOf(phone, selector), selector).not.toContain("font-size");
     expect(phone).toMatch(/\.admin-search \.m3-outlined :is\(input, select\)\{ height:\d+px; \}/);
     expect(phone).not.toMatch(/:is\(input, select\)[^{]*\{[^}]*font-size/);
   });
@@ -820,7 +830,8 @@ describe("the extras tab bar and the Submit bar", () => {
     // TWEAK276, TWEAK277: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     expect(declarationsOf(read("phone-m3.css"), ".back-arrow")).toContain("width:30px;height:30px");
     // TWEAK149: a maximized card's bar labels are the grid's size (TWEAK133's smaller size is gone).
-    expect(read("phone-card-m3.css")).toContain(".card-face .result-row.is-phone{ --bar-font-size:calc(var(--md-sys-typescale-label-large-size) * 1.25); }");
+    // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The bar labels at 1.2 x label-large.
+    expect(read("phone-card-m3.css")).toContain(".card-face .result-row.is-phone{ --bar-font-size:calc(var(--md-sys-typescale-label-large-size) * 1.2); }");
     expect(read("phone-card-m3.css")).not.toMatch(/\.maximized-card-flip [^{]*\.result-row\.is-phone\{[^}]*--bar-font-size/);
   });
 
@@ -855,8 +866,9 @@ describe("the extras tab bar and the Submit bar", () => {
 
   it("sizes the bar labels from the label-large token", () => {
     // TWEAK138: a phone bar's size goes on the row; pollCard-m3.css applies the bar tokens' size scale to it.
-    expect(declarationsOf(read("phone-card-m3.css"), ".card-face .result-row.is-phone")).toContain("--bar-font-size:calc(var(--md-sys-typescale-label-large-size)*1.25)");
-    expect(declarationsOf(read("phone-card-m3.css"), ".card-face .vote-row.is-phone > .vote-label")).toContain("font-size:calc(var(--md-sys-typescale-label-large-size) * 1.25)");
+    // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The bar labels at 1.2 x label-large; the ballot's labels stay 1.25 x.
+    expect(declarationsOf(read("phone-card-m3.css"), ".card-face .result-row.is-phone")).toContain("--bar-font-size:calc(var(--md-sys-typescale-label-large-size)*1.2)");
+    expect(declarationsOf(read("phone-card-m3.css"), ".card-face .vote-row.is-phone > .vote-label")).toContain("font-size:calc(var(--md-sys-typescale-label-large-size)*1.25)");
   });
 
   // TWEAK171: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. TWEAK198: no tap borders since.
@@ -899,7 +911,9 @@ describe("the phone boundary", () => {
     for (const name of readdirSync(publicDir).filter((file) => /\.(css|js)$/.test(file))) {
       // A boundary is a media condition, in parentheses in a sheet's query or a script's matchMedia;
       // a declaration such as the Search tab field's max-width:480px is a width, not a boundary.
-      expect(read(name), name).not.toMatch(/639\.98px|\(\s*max-width:\s*480px|\(\s*min-width:\s*640px/);
+      // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. phone-m3.css's small-phone block is the one 480px query allowed.
+      const text = name === "phone-m3.css" ? read(name).replace(`@media ${SMALL_PHONE_QUERY}{`, "") : read(name);
+      expect(text, name).not.toMatch(/639\.98px|\(\s*max-width:\s*480px|\(\s*min-width:\s*640px/);
     }
   });
 });
@@ -1119,7 +1133,7 @@ describe("a message's help under its label on every device (TWEAK281, TWEAK282)"
   for (const card of ["admin-card-m3.css", "manage-card-m3.css"]) it(`${card} sets it like the help below a field, the counter at the right`, () => {
     const css = read(card);
     expect(declarationsOf(css, ".poll-admin-card .m3-field--support-above .m3-field-box > .m3-field-support")).toBe(
-      "margin:004px;font-family:var(--crowdpoll-branding-labels-font);font-size:var(--md-sys-typescale-body-small-size);line-height:calc(var(--md-sys-typescale-body-small-line-height)*.8);letter-spacing:calc(var(--md-sys-typescale-body-small-tracking)*.6);color:var(--md-sys-color-on-surface);");
+      "margin:004px;font-family:var(--crowdpoll-branding-labels-font);font-size:var(--md-sys-typescale-body-small-size);line-height:calc(var(--md-sys-typescale-body-small-line-height)*.8);letter-spacing:calc(var(--md-sys-typescale-body-small-tracking)*.6);color:var(--md-sys-color-on-surface);font-style:italic;"); // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. In italics.
     expect(declarationsOf(css, ".poll-admin-card .m3-field--support-above .m3-field-below")).toBe("justify-content:flex-end;");
   });
   for (const phone of ["phone-admin-m3.css", "phone-manage-m3.css"]) it(`${phone} leaves it to the card sheet`, () => {

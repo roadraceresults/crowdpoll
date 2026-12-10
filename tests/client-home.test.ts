@@ -637,7 +637,8 @@ describe("voting from a card in a browser", () => {
     page = await openPage(ctx, "index.html", { cookie, url: ON_TRENDING });
     await page.click('.tab-panel[data-panel="trending"] .result-row');
     await page.click('.tab-panel[data-panel="trending"] .submit-vote-btn');
-    expect(page.document.querySelector(".poll-vote-notice")!.textContent).toMatch(/queued/);
+    // Streamlined Voting words the queued notice as "Your vote will be cast ASAP." (voteClient.js QUEUED_NOTICE).
+    expect(page.document.querySelector(".poll-vote-notice")!.textContent).toBe("Your vote will be cast ASAP.");
     await ctx.cache.del("queue:lag");
   });
 });

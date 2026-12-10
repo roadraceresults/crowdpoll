@@ -179,7 +179,7 @@ describe("the FAQ and Contact Us pages", () => {
     const terms = shell(source("terms.html"));
     for (const [name, title, h1] of [
       ["faq.html", "FAQ · CrowdPoll", "Frequently Asked Questions"],
-      ["contact.html", "Contact Us · CrowdPoll", "Contact Us"]
+      ["contact.html", "Contact Us · CrowdPoll™", "Contact Us"] // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
     ] as const) {
       const html = source(name);
       expect(shell(html), name).toBe(terms);

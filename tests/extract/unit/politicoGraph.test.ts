@@ -36,6 +36,16 @@ describe("buildPoliticoGraph: dates", () => {
     expect(graph.data_points[0]!.date).toBe("11/05/25");
   });
 
+  // TWEAK93: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  it("keeps months after the focus month in the year labelled to their left: an axis running on to December", () => {
+    const chart = chartOf([lineOf("a", "A", [[3040, 50], [3340, 40]])], {
+      xTicks: [{ offset: 0, label: "2026" }, { offset: 3040, label: "Nov" }, { offset: 3340, label: "Dec" }],
+      focusDate: "Nov 29, 2026",
+    });
+    const { graph } = buildPoliticoGraph(chart, TITLE);
+    expect(graph.data_points.map((point) => point.date)).toEqual(["11/01/26", "12/01/26"]);
+  });
+
   it("anchors a year-labelled tick to that year's January", () => {
     const chart = chartOf([lineOf("a", "A", [[0, 50], [310, 40]])], {
       xTicks: [{ offset: 0, label: "2026" }, { offset: 310, label: "Feb" }],

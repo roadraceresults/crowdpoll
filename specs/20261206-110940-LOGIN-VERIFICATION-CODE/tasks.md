@@ -209,6 +209,13 @@ be entered; both are P1.
 - [X] T117 TWEAK84 (tweaks.md of 2026-12-09): the /admin and /manage card menu styled as the hamburger menu, with round icons: `src/public/adminCard.js`, `src/public/manageCard.js`, `src/public/admin-card-m3.css`, `src/public/manage-card-m3.css`, `src/public/phone-admin-m3.css`, `src/public/phone-manage-m3.css`, `tests/client-admin-wizard.test.ts`, `tests/single-column-sheets.test.ts`
 - [X] T118 TWEAK85 (tweaks.md of 2026-12-09): one rounded hover highlight for the hamburger, kebab and card menus; pressed on a touch screen: `src/public/header-tab-bar-m3.css`, `tests/single-column-sheets.test.ts`
 - [X] T119 TWEAK86 (tweaks.md of 2026-12-09): an empty tab shows a card (the tab's icon, a headline, the line, Create Poll or See Trending polls): `src/public/tabs.js`, `src/public/empty-tab-line-m3.css`, `tests/client-tabs-026.test.ts`
+- [X] T120 TWEAK87 (tweaks.md of 2026-12-10): the decisions needed to fix the older test failures, D1–D22, listed in tweaks.md; no code or test changed
+- [X] T121 TWEAK89 (tweaks.md of 2026-12-10): answered: making TWEAK27 permanent (D2 a) does not resolve D1; darkcyan and teal stay ΔE 4.4 apart in both schemes
+- [X] T122 TWEAK90 (tweaks.md of 2026-12-10): answered: the palette with #387000 passes the ΔE and Dark-list checks; poll-card-assets still pins the old list, PALETTE_PREVIEW_FILL is still true
+- [X] T123 TWEAK88 (tweaks.md of 2026-12-10): the older test failures settled: Un-hide from canUnhide (adminCard.js, manageCard.js); the 480px block allowed in phone-m3.css; eleven test files brought up to the code (D3–D21); tests written, not run
+- [X] T124 TWEAK91 (tweaks.md of 2026-12-10): #387000 named olivedrab in both palettes (pollCard.js, barPalette.ts), its text-on-fill entries in darkcyan's place, PALETTE_PREVIEW_FILL off and its guard renamed; poll-card-assets pins the new list; tests written, not run
+- [X] T125 TWEAK92 (tweaks.md of 2026-12-10): answered: only the three extractPolitico reference-page tests (D22) remain unfixed; the other 34 await a full run
+- [X] T126 TWEAK93 (tweaks.md of 2026-12-10): politicoGraph.ts dates month ticks by the year label to their left, so an axis running on to December extracts in full; politicoGraph unit test added, extractPolitico reference tests re-recorded; tests written, not run
 
 ---
 

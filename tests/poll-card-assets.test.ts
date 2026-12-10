@@ -250,10 +250,11 @@ describe("pollCard.js choice colours", () => {
     const res = await request(ctx.app).get("/pollCard.js");
     const block = res.text.slice(res.text.indexOf("RESULTS_PALETTE_ENTRIES = ["));
     const entries = Array.from(block.slice(0, block.indexOf("];")).matchAll(/name:\s*["']([a-z]+)["'],\s*hex:\s*["'](#[0-9A-Fa-f]{6})["']/g), (m) => `${m[2]} ${m[1]}`);
+    // TWEAK91: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. olivedrab #387000 in darkcyan's place, after peru.
     expect(entries).toEqual([
-      "#880015 maroon", "#0808FD blue", "#1A539E darkslateblue", "#0579C7 cornflowerblue", "#399FA2 darkcyan",
+      "#880015 maroon", "#0808FD blue", "#1A539E darkslateblue", "#0579C7 cornflowerblue",
       "#B045B0 mediumorchid", "#000000 black", "#404040 darkslategray", "#757575 gray", "#007A7E teal",
-      "#7B7924 olive", "#C75000 chocolate", "#AB6621 peru", "#800080 purple", "#C74389 mediumvioletred"
+      "#7B7924 olive", "#C75000 chocolate", "#AB6621 peru", "#387000 olivedrab", "#800080 purple", "#C74389 mediumvioletred"
     ]);
   });
 

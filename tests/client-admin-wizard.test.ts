@@ -471,9 +471,9 @@ describe("a new poll's wizard", () => {
     await p.settle(50);
     const card = wizardCard(p);
     expect(heading(card)).toBe("Step 2 · Title and Notes");
-    // TWEAK325: the same buttons also sit above the steps, in .wizard-footer--top.
+    // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. One button row (POLL-CARD-MODAL): no second footer above the steps.
     const footers = Array.from(card.querySelectorAll<HTMLElement>(".wizard-footer"));
-    expect(footers.map((f) => Array.from(f.querySelectorAll("button")).map((b) => b.textContent))).toEqual([["Cancel", "Save", "Go Live"], ["Cancel", "Save", "Go Live"]]);
+    expect(footers.map((f) => Array.from(f.querySelectorAll("button")).map((b) => b.textContent))).toEqual([["Cancel", "Save", "Go Live"]]);
     expect(card.querySelector(".wizard-review-note")).toBeNull();
     // TWEAK106: Cancel in the medium tan, Save in the light tan.
     expect(footerButton(card, "Cancel").classList.contains("wizard-cancel")).toBe(true);
@@ -1556,8 +1556,8 @@ describe("an existing poll in the wizard", () => {
     type(p, titleField(p), "Running");
     expect(wizardCard(p).querySelector(".wizard-review-note")).toBeNull();
     card = wizardCard(p);
-    // TWEAK325: the same buttons also sit above the steps, in .wizard-footer--top.
-    expect(Array.from(card.querySelectorAll<HTMLElement>(".wizard-footer")).map((f) => Array.from(f.querySelectorAll("button")).map((b) => b.textContent))).toEqual([["Cancel", "Save changes"], ["Cancel", "Save changes"]]);
+    // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. One button row (POLL-CARD-MODAL).
+    expect(Array.from(card.querySelectorAll<HTMLElement>(".wizard-footer")).map((f) => Array.from(f.querySelectorAll("button")).map((b) => b.textContent))).toEqual([["Cancel", "Save changes"]]);
     (circles(card)[0]!.querySelector("button") as HTMLButtonElement).click();
     await p.settle();
     card = wizardCard(p);
@@ -1774,9 +1774,10 @@ describe("notes in Step 2", () => {
     expect(wizardCard(p)).not.toBeNull();
   });
 
-  it("refuses Done, Next and Save above 300 characters", async () => {
+  // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The limit is 400 (TWEAK38).
+  it("refuses Done, Next and Save above 400 characters", async () => {
     const p = await openAtStep2("Picnic", "");
-    await editNotes(p, "x".repeat(301));
+    await editNotes(p, "x".repeat(401));
     await editorButton(p, "done");
     expect(notesHost(p).querySelector(".notes-editor")).not.toBeNull();
     await next(p);
@@ -2146,8 +2147,8 @@ describe("the line graph switch on the View step", () => {
       expect(card.querySelector(".wizard-summary")).toBeNull();
       expect(card.querySelector(".card-status-line")).not.toBeNull();
       expect(circles(card).length).toBe(6);
-      // TWEAK325: Cancel, Save and Go Live sit between the status line and the step circles.
-      if (!phone) expect(card.firstElementChild!.nextElementSibling!.nextElementSibling!.classList.contains("wizard-steps")).toBe(true);
+      // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. One button row, last (POLL-CARD-MODAL): the step circles follow the status line.
+      if (!phone) expect(card.firstElementChild!.nextElementSibling!.classList.contains("wizard-steps")).toBe(true);
     });
   }
 
@@ -2652,7 +2653,7 @@ describe("link preview message in Step 1", () => {
     expect(field.nextElementSibling!.classList.contains("m3-yesno--voters")).toBe(true);
     expect(field.querySelector(".m3-field-label")!.textContent).toBe("Link Preview Message");
     expect(field.querySelector(".m3-field-support")!.textContent)
-      .toBe("If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here. This is optional."); // TWEAK210
+      .toBe("Optional. If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here."); // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
     expect(counter(page)).toBe("0 / 100");
     expect(editButton(page).id).toMatch(/^pollLinkPreviewMessage-/);
     expect(editButton(page).getAttribute("role")).toBe("button"); // TWEAK210: no "... edit"
@@ -2901,7 +2902,8 @@ describe("an unpublished poll's next step to publish (TWEAK203)", () => {
     const line = step(card)!;
     // TWEAK269, TWEAK271: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
     expect(line.querySelector(".card-publish-step-lead")!.textContent).toBe('Last step: Click "Go Live":');
-    const publish = line.querySelector<HTMLButtonElement>("button.btn-header-primary")!;
+    // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Drawn as the Summary's Copy poll link (TWEAK17).
+    const publish = line.querySelector<HTMLButtonElement>("button.card-publish-btn")!;
     expect(publish.textContent).toBe("Go Live");
     publish.click();
     await p.settle(300);

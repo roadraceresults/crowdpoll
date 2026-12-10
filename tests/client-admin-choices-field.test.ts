@@ -191,13 +191,14 @@ describe("U13: the Choices field", () => {
     expect(previewLines(p)).toEqual(labels(7).map((c) => c.label));
     // TWEAK32: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The help line shows only once the editor is open.
     expect(choicesField(p).querySelector(".m3-field-support")!.textContent).toBe("");
+    // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The preview is read before the list opens and takes its place.
+    expect(preview(p)!.querySelector(".wizard-notes-edit")).toBeNull();
+    expect(editLink(p).getAttribute("role")).toBe("button");
+    expect(editLink(p).getAttribute("aria-label")).toBe("Edit choices");
     await openList(p);
     expect(choicesField(p).querySelector(".m3-field-support")!.textContent).toBe("Enter each Choice on a new line."); // TWEAK16
     expect(Array.from(wizardCard(p).querySelectorAll("button")).some((b) => b.textContent === "Paste choices")).toBe(false); // TWEAK300
     expect(wizardCard(p).textContent).not.toContain("Adds choices copied from another app");
-    expect(preview(p)!.querySelector(".wizard-notes-edit")).toBeNull();
-    expect(editLink(p).getAttribute("role")).toBe("button");
-    expect(editLink(p).getAttribute("aria-label")).toBe("Edit choices");
     expect(choicesField(p).querySelector(".m3-field-counter")!.textContent).toMatch(/^7 \/ \d+ choices$/);
   });
 
@@ -280,13 +281,13 @@ describe("U13: the Choices field", () => {
     expect(previewLines(p)).toEqual(["Option 1", "Option 2"]);
   });
 
-  it("draws the preview on one line with commas, an italic placeholder and a line above, on both pages (TWEAK299)", () => {
+  // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. No line above the preview (removed in tweaks 01–19).
+  it("draws the preview on one line with commas and an italic placeholder, on both pages (TWEAK299)", () => {
     for (const sheet of ["src/public/manage-card-m3.css", "src/public/admin-card-m3.css"]) {
       const css = readFileSync(path.resolve(sheet), "utf8");
       expect(css, sheet).toContain(".poll-admin-card .wizard-choices-lines > div:not(:last-child)::after{ content:\", \"; }");
       expect(css, sheet).toContain("font-style:italic;");
       expect(css, sheet).toMatch(/\.wizard-choices-lines\{\s*flex:1;\s*min-width:0;\s*overflow-wrap:anywhere;\s*\}/); // TWEAK300: wraps, no ellipsis
-      expect(css, sheet).toContain("border-top:1px solid var(--md-sys-color-on-surface);");
       expect(css, sheet).toContain(".poll-admin-card .m3-field--choices .notes-editor-actions{ margin-left:auto; }"); // TWEAK308
     }
   });

@@ -564,12 +564,13 @@ describe("closing (/admin)", () => {
     expect(scrolled).toContain(copy.dataset.pid);
   });
 
-  it("closes on Archive Poll from the menu", async () => {
+  // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The menu item is Hide Poll (TWEAK05).
+  it("closes on Hide Poll from the menu", async () => {
     await seed("admin", { title: "Closed poll", pollState: "CLOSED" }, { title: "Other poll", pollState: "CLOSED" });
     const h = await open("admin");
     await tapRow(h, "Closed poll");
     await openMenu(h);
-    await choose(h, "Archive Poll");
+    await choose(h, "Hide Poll");
     await answer(h, ".modal-discard");
     expect(dialog(h.p)).toBeNull();
   });
