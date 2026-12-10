@@ -53,7 +53,6 @@ describe("Cast follows the change from the recorded vote", () => {
 
   it("is copied by the long ballot's top Cast button", async () => {
     view = await mountCard(detail(10, { ...MULTI, myChoiceIds: ["c1"] }));
-    // A short window, so the bottom Cast row is out of sight and the top row shows (TWEAK72).
     view.home.window.innerHeight = 0;
     view.card.setMaximized(true);
     view.card.showVoteFace();

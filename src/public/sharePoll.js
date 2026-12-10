@@ -42,7 +42,6 @@
       return button;
     });
     bar.replaceChildren(text, ...buttons);
-    // TWEAK06: See specs/20261209-121846-STREAMLINE-VOTING for details.
     const anchorOf = options && typeof options.anchor === "function" ? options.anchor : null;
     const showing = (bar._showing = {});
     const place = () => {

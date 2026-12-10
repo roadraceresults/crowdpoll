@@ -15,7 +15,7 @@ const RESULTS_PALETTE_ENTRIES = [
   { name: "olive", hex: "#7B7924" },
   { name: "chocolate", hex: "#C75000" },
   { name: "peru", hex: "#AB6621" },
-  { name: "olivedrab", hex: "#387000" }, // TWEAK91: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  { name: "olivedrab", hex: "#387000" },
   { name: "purple", hex: "#800080" },
   { name: "mediumvioletred", hex: "#C74389" }
 ];
@@ -38,7 +38,7 @@ const RESULTS_PALETTE_ENTRIES_DARK = [
   { name: "olive", hex: "#7B7924" },
   { name: "chocolate", hex: "#C75000" },
   { name: "peru", hex: "#AB6621" },
-  { name: "olivedrab", hex: "#387000" }, // TWEAK91: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  { name: "olivedrab", hex: "#387000" },
   { name: "purple", hex: "#800080" },
   { name: "mediumvioletred", hex: "#C74389" }
 ];
@@ -58,7 +58,7 @@ const TEXT_ON_FILL_OVERRIDES = new Map(Object.entries({
   '#0808FD': '#FFFFFF',
   '#1A539E': '#FFFFFF',
   '#0579C7': '#FFFFFF',
-  '#387000': '#FFFFFF', // TWEAK91: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  '#387000': '#FFFFFF',
   '#B045B0': '#FFFFFF',
   '#000000': '#FFFFFF',
   '#404040': '#FFFFFF',
@@ -79,7 +79,7 @@ const TEXT_ON_FILL_OVERRIDES_DARK = new Map(Object.entries({
   '#0808FD': '#000000',
   '#1A539E': '#000000',
   '#0579C7': '#000000',
-  '#387000': '#000000', // TWEAK91: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  '#387000': '#000000',
   '#B045B0': '#000000',
   '#000000': '#000000',
   '#404040': '#000000',
@@ -317,9 +317,6 @@ const BAR_SPACING_TOKEN = '--crowdpoll-bar-spacing';
 const BAR_HEIGHT_FALLBACK = 28;
 const BAR_SPACING_FALLBACK = 4;
 const PHONE_VOTE_ROW_HEIGHT = 44;
-// TWEAK196: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. A phone ballot's row height on the grid
-// (px); PHONE_VOTE_ROW_HEIGHT stays the maximized view's. TWEAK198: each is the row as drawn and tapped, with no
-// transparent tap borders, and the rows stand apart by the bar spacing (--crowdpoll-bar-spacing), as the results bars do.
 const PHONE_GRID_VOTE_ROW_HEIGHT = 44;
 // How long the message of a recorded vote stays: long enough to read it and reach Undo.
 const VOTE_MESSAGE_MS = 6000;
@@ -344,8 +341,6 @@ function barToken(name, fallback, least){
   return Number.isFinite(value) && value >= least ? value : fallback;
 }
 
-// TWEAK149/TWEAK153: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-// A bar that takes a touch is at least this tall: https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html
 const TOUCH_BAR_MIN_HEIGHT = 44;
 
 function tokenBarLayout(votable){
@@ -1155,11 +1150,6 @@ function votingWhoLine(poll, viewer){
   return 'This is a Private Poll: only those who have been sent the link may vote in or view this poll.';
 }
 
-// The front face votes by clicking a row, which opens the ballot with that one choice; the voting face ticks choices.
-// Beside the card (the maximized view's panel) the choices are not below the text, so it does not say so.
-// The maximized view ('panel', or 'maximized' for the card's own box there) words both faces alike.
-// Where a bar casts the vote (voteGesture 'tap') every place says so, and none mentions a Cast button.
-// TWEAK42: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. "Choice" and "Choices" capitalized in every line it writes.
 function votingHowLine(poll, viewer, face, place){
   const n = (poll.choices || []).length;
   const below = place === 'panel' ? '' : ' below';
@@ -1191,8 +1181,6 @@ function votingHowLine(poll, viewer, face, place){
     const pick = multiple ? ' one or more of the ' + n + ' Choices' : ' one of the other Choices';
     return ['You voted'].concat(votedForParts(poll, ': '), '. To change your vote, ' + verb + pick + ', followed by "Cast this vote".' + remove + tail);
   }
-  // After a vote, a bar on the front opens the ballot with the recorded vote selected. TWEAK79/TWEAK84: where every
-  // bar is shown, the bar of a single-choice poll is itself the new selection, so the viewer selects a choice and casts.
   if (voted && front){
     const single = poll.choiceMode === 'Single-Choice Poll';
     const opening = ['You voted'].concat(votedForParts(poll, ': '));
@@ -1281,8 +1269,6 @@ function standingInstructionLines(poll, viewer){
   return standingInstructionSentences(poll, viewer).map(sentenceText);
 }
 
-// TWEAK116: a poll that takes the viewer's own choices shows this button at the left of the bars' foot row (beside
-// More choices); it opens the add-your-own panel.
 function createAddOwnButton(){
   const button = document.createElement('button');
   button.type = 'button';
@@ -1758,7 +1744,6 @@ function initPollCard(viewport, opts){
     if (voteErrorBack) voteErrorBack.hidden = true;
   }
 
-  // TWEAK02: See specs/20261209-121846-STREAMLINE-VOTING for details.
   function revealVoteError(){
     if (voteErrorBack && !voteErrorBack.hidden && voteErrorBack.scrollIntoView) voteErrorBack.scrollIntoView({ block: 'center' });
   }
@@ -1832,12 +1817,7 @@ function initPollCard(viewport, opts){
     if (because){
       const words = {
         invited: { text: 'You have been invited', icon: 'foot-invited', iconIsBullet: true },
-        // TWEAK189: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. "Link" capitalized; only it is
-        // underlined when the item opens Share (`linkWord`).
-        // TWEAK13: See specs/20261209-121846-STREAMLINE-VOTING for details. Reworded; the ordinary bullet, no icon.
         linked: { text: 'You opened the Link to this poll', linkWord: 'Link' },
-        // TWEAK180: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The eye is its bullet.
-        // TWEAK202: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
         bookmarked: { text: 'Following this poll', icon: 'watching-eye-on', iconIsBullet: true }
       };
       if (SHAREABLE_STATES.indexOf(poll.pollState) !== -1) words.linked = Object.assign({}, words.linked, { action: 'share' });
@@ -2416,7 +2396,6 @@ function initPollCard(viewport, opts){
     let close = null;
     more.addEventListener('click', (event) => {
       event.stopPropagation();
-      // TWEAK141: a maximized card's read more opens the floating panel on a phone.
       if (isPhoneLayout()){
         openInstructionFloat();
         return;
@@ -3018,8 +2997,6 @@ function initPollCard(viewport, opts){
     window.SharePoll.snackbar(voteMessage(after), { actions: actions, duration: VOTE_MESSAGE_MS, anchor: () => voteAnchor(after, before) });
   }
 
-  // TWEAK06: See specs/20261209-121846-STREAMLINE-VOTING for details. The bar a vote's message sits under: the lowest
-  // bar shown of the choices named (of the others when none is named), else the last bar shown.
   function voteAnchor(ids, otherIds){
     if (!resultsList) return null;
     const rows = Array.from(resultsList.querySelectorAll(':scope > .result-row')).filter((row) => row.dataset.choiceId);
@@ -3096,7 +3073,6 @@ function initPollCard(viewport, opts){
     return pendingVotes > 0;
   }
 
-  // TWEAK166: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details
   const DISCARD_DIALOG_ICON = '<svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="12" fill="#8093a7"/><g fill="none" stroke="#e8edf2" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(12 12) scale(0.6) translate(-12 -12)"><path d="M3 13h18v8H3z"/><path d="M7 13V3h10v10"/><path d="m9.5 8 2 2 3.5-3.5"/></g></svg>';
 
   function leaveDialogWording(){
@@ -3400,9 +3376,6 @@ function renderCard(){
 }
 
 const VOTING_INSTRUCTION_ICON = '<svg class="voting-instruction-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="currentColor"/><path d="M24.5 25.5a7.5 7.5 0 1 1 11 6.6c-2.2 1.2-3.5 2.9-3.5 5.4v1.5" fill="none" stroke="var(--paper)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="46.5" r="3.2" fill="var(--paper)"/></svg>';
-// TWEAK15, TWEAK16: See specs/20261209-121846-STREAMLINE-VOTING for details. The Voting Instructions button's face: a
-// ballot box (the lower 28.4 of the 43 units) with a question in a speech bubble above its right, tilted up to the
-// right, its tail at its lower left corner, towards the box.
 const VOTING_HELP_ICON = '<svg class="voting-help-icon" viewBox="0 0 64 43" aria-hidden="true" focusable="false">' +
   '<path d="M2 33.5h26V39a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" fill="currentColor"/>' +
   '<path d="M2.6 33 6.6 28.2H9M27.4 33l-4-4.8H21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +

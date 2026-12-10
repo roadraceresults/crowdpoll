@@ -22,7 +22,7 @@ export const RESULTS_PALETTE: readonly BarPaletteColor[] = [
   { name: "olive", hex: "#7B7924" },
   { name: "chocolate", hex: "#C75000" },
   { name: "peru", hex: "#AB6621" },
-  { name: "olivedrab", hex: "#387000" }, // TWEAK91: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  { name: "olivedrab", hex: "#387000" },
   { name: "purple", hex: "#800080" },
   { name: "mediumvioletred", hex: "#C74389" }
 ];
@@ -49,7 +49,7 @@ export const RESULTS_PALETTE_DARK: readonly BarPaletteColor[] = [
   { name: "olive", hex: "#7B7924" },
   { name: "chocolate", hex: "#C75000" },
   { name: "peru", hex: "#AB6621" },
-  { name: "olivedrab", hex: "#387000" }, // TWEAK91: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  { name: "olivedrab", hex: "#387000" },
   { name: "purple", hex: "#800080" },
   { name: "mediumvioletred", hex: "#C74389" }
 ];

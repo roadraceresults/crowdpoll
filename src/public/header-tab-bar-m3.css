@@ -323,11 +323,6 @@
   white-space:nowrap;
   color:var(--md-sys-color-on-surface);
 }
-/* TWEAK83: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The items and their disc icons (currentColor) black, the on-surface colour, as the kebab menu's;
-   Close keeps its own colours and the CreatePoll mark its own inks. */
-/* TWEAK82: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The items' text is the phone's size (18px)
-   at every width; it was 14px above 900px and 12.6px from 640 to 900px. Create Poll's mark keeps its own height. */
-/* TWEAK82: the menu is the phone's 280px wide at every width (min-width, was 200px), so the larger items keep their margins. */
 .avatar-menu-icon{ width:24px; height:24px; flex:0 0 auto; clip-path:circle(50%); }
 /* Lines between the menu's groups, as in the Tab Bar's menu. */
 .avatar-menu-divider{ height:1px; margin:4px 16px; background:var(--line); }
@@ -575,10 +570,6 @@
 .avatar-menu .avatar-menu-close,
 .tab-notice-close{ box-sizing:border-box; border:1px solid var(--crowdpoll-green-100-percent); }
 
-/* TWEAK85: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. One highlight for the three menus' items (the hamburger menu, the Tab Bar's
-   kebab menu and the /admin and /manage card menu): a rounded grey band inside the menu's edges, in the item's colour
-   at the state-layer opacities. A mouse raises it on hover; a finger, which has no hover, raises it while pressed;
-   the keyboard on focus. Close keeps its round layer; a disabled item shows none. */
 .tab-menu-item,
 .actions-menu a,
 .actions-menu button{ position:relative; }

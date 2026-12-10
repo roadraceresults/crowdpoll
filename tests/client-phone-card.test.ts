@@ -260,7 +260,6 @@ describe("the compact card in the phone layout", () => {
 });
 
 describe("voting in the phone layout", () => {
-  // TWEAK196, TWEAK198: a grid ballot row is PHONE_GRID_VOTE_ROW_HEIGHT (44px), the rows apart by the bar spacing.
   it("flips a card that shows every choice, with 44px rows on its back", async () => {
     const view = await mount(poll(4));
     await view.click(".result-row");

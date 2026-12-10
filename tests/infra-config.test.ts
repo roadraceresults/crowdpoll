@@ -35,7 +35,7 @@ describe("infra configuration", () => {
     expect(variables().find((variable) => variable.name === "device_events_key")?.sensitive).toBe(true);
     expect(read("variables.tf")).toContain("length(trimspace(var.device_events_key)) > 0");
     expect(app).toMatch(/key\s*=\s*"ENV_DEVICE_EVENTS_KEY"\s*\r?\n\s*value\s*=\s*var\.device_events_key\s*\r?\n\s*scope\s*=\s*"RUN_TIME"\s*\r?\n\s*type\s*=\s*"SECRET"/);
-    expect(app).toMatch(/ENV_DEVICE_EVENTS_ENABLED\s*=\s*"true"/); // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Collection is on in production.
+    expect(app).toMatch(/ENV_DEVICE_EVENTS_ENABLED\s*=\s*"true"/);
     expect(app).toMatch(/web_run_time_settings\s*=\s*\[[^\]]*"ENV_DEVICE_EVENTS_ENABLED"/);
   });
 

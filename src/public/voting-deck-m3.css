@@ -1,12 +1,9 @@
-/* The voting deck: one poll's card in the grid's place, with Skip and Full view above it (TWEAK14: See
-   specs/20261209-121846-STREAMLINE-VOTING for details). */
 .voting-deck{
   display:flex;
   flex-direction:column;
   align-items:center;
   gap:16px;
 }
-/* TWEAK08: See specs/20261209-121846-STREAMLINE-VOTING for details. */
 .voting-deck[hidden],
 .voting-deck > :is(.deck-card, .deck-actions, .deck-end)[hidden]{ display:none; }
 .voting-deck .deck-card{ width:100%; max-width:417px; }
@@ -53,8 +50,6 @@
 .voting-deck :is(.deck-skip, .deck-full-view, .deck-back):focus-visible,
 .maximized-keep-voting:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:2px; }
 
-/* Keep voting in the maximized view: on the row of the card's Share and Follow, which outside the phone layout shows
-   this button alone, in a row of its own above the card (TWEAK07: See specs/20261209-121846-STREAMLINE-VOTING for details). */
 .maximized-actions > button.maximized-keep-voting{ width:auto; height:auto; padding:0 16px; border:1px solid var(--crowdpoll-color-control); pointer-events:auto; }
 .maximized-actions > button.maximized-keep-voting[hidden]{ display:none; }
 @media not all and (max-width:640px){

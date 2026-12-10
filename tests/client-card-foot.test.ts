@@ -157,7 +157,6 @@ describe("the reasons a poll is listed (TWEAK178)", () => {
     const card = await mountCard(false, { listedBecause: ["invited", "linked", "bookmarked", "trending"] });
     const items = Array.from(because(card).querySelectorAll(".card-foot-item"));
     expect(items.map((item) => item.textContent)).toEqual(["You have been invited", "You opened the Link to this poll", "Following this poll"]);
-    // TWEAK181: invited has its icon too; the link has none, and so the ordinary bullet.
     expect(items.map((item) => item.querySelector("use")?.getAttribute("href") ?? null)).toEqual(["#foot-invited", null, "#watching-eye-on"]);
     const eye = items[2]!.firstElementChild!;
     expect(eye.tagName.toLowerCase()).toBe("svg");
@@ -197,13 +196,9 @@ describe("editing your own poll from its card (TWEAK179)", () => {
       // The pencil, the Voting Instructions button, then Share.
       expect(link.nextElementSibling!.classList.contains("instruction-help-btn")).toBe(true);
       expect(link.nextElementSibling!.nextElementSibling!.classList.contains("share-btn")).toBe(true);
-      // TWEAK77: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. An outline pencil, as Share's, with no disc.
       const icon = link.querySelector("svg.edit-poll-icon")!;
       expect(icon.querySelector("use")).toBeNull();
-      // TWEAK78: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A thin outline ring around it, not a filled disc.
       const ring = icon.querySelector("circle.edit-poll-ring")!;
-      // TWEAK79: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. As wide as Share's drawing.
-      // TWEAK80: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A tenth larger, to look as big as Share.
       expect(ring.getAttribute("r")).toBe("10.25");
       expect(ring.getAttribute("fill")).toBeNull();
       expect(icon.getAttribute("fill")).toBe("none");
@@ -242,9 +237,7 @@ describe("editing your own poll from its card (TWEAK179)", () => {
     expect(m3).toContain(".card-face .poll-title-row.has-share.has-bookmark .edit-poll-link{ right:calc(2 * (var(--title-icon-size) - 4px)); }");
     expect(m3).toContain(".card-face .card-foot .card-foot-link-text{ text-decoration:underline; }");
     const phone = readFileSync(path.resolve("src/public/phone-card-m3.css"), "utf8");
-    // TWEAK81: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Half the space between the icons on a phone.
     expect(phone).toContain(".card-face .poll-title-wrap .poll-title-row.has-share.has-bookmark .edit-poll-link{ right:84px; }");
-    // TWEAK79: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Level with Share and Follow on a phone: no margin, as theirs.
     expect(phone).toContain(".card-face .poll-title-wrap .poll-title-row .edit-poll-link{ top:calc(100% + 2px + (var(--subtitle-line) - 48px) / 2); right:-8px; width:48px; height:48px; margin:0; }");
     expect(phone).toContain(".maximized-card-viewport .maximized-card-flip .card-face .poll-title-row :is(.share-btn, .bookmark-btn, .edit-poll-link){ display:none; }");
   });
@@ -338,7 +331,6 @@ describe("You were sent the link opens Share (TWEAK188)", () => {
     const item = linked(card);
     expect(item.tagName).toBe("BUTTON");
     expect(item.classList.contains("card-foot-share")).toBe(true);
-    // TWEAK189: only "Link" is underlined.
     expect(item.textContent).toBe("You opened the Link to this poll");
     expect(item.querySelector(".card-foot-link-text")!.textContent).toBe("Link");
     expect(item.querySelector("svg")).toBeNull();

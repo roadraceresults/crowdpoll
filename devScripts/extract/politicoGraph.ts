@@ -40,13 +40,6 @@ function parseFocusDay(focusDate: string): number {
   return dayOf(Number(match[3]), month, Number(match[2]));
 }
 
-// Dates the ticks right to left: a 4-digit label is that year's January 1st; a month-name label is
-// the 1st of that month in the year of the nearest 4-digit label to its left, or, with none to its left,
-// the most recent 1st of that month on or before the bound (the focus date for the last tick, the
-// day before the following tick's date for the others). Month labels carry no year, so a year label or
-// the focus date is what fixes the calendar.
-// TWEAK93: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. An axis that runs on past the focus date to the year's end (2026, Feb … Nov, Dec with the
-// focus on Nov 29) keeps its last months in the year of the label before them.
 function dateTicks(xTicks: AxisTick[], focusDay: number): { offset: number; day: number }[] {
   if (xTicks.length < 2) throw new Error(`the chart has ${xTicks.length} date axis tick(s); at least 2 are needed`);
   const dated: { offset: number; day: number }[] = new Array(xTicks.length);

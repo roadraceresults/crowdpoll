@@ -427,8 +427,6 @@
     return btn;
   }
 
-  // TWEAK84: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The card menu's items carry a round icon, as the hamburger menu's: a disc in the item's
-  // colour with the glyph cut out in the page colour.
   const MENU_GLYPHS = {
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
@@ -2454,7 +2452,6 @@
       const menu = el("div", "actions-menu");
       menu.setAttribute("role", "menu");
       menu.hidden = true;
-      // TWEAK203: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       menu.append(menuItem("Duplicate This Poll", "Duplicate This Poll: " + current.title, () => deps.onDuplicate(current), "copy"));
       if (current.canCopyLink) {
         menu.append(menuItem("Copy Poll Link", "Copy Link To This Poll: " + current.title, () => { copyPollLink(); deps.onCopyLink(current); }, "link"));
@@ -2464,9 +2461,8 @@
                              () => deps.onRescreen(current), "retry"));
       }
       if (current.canArchive) {
-        menu.append(menuItem("Hide Poll", "Hide Poll: " + current.title, () => deps.onArchive(current), "hide")); // TWEAK255: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+        menu.append(menuItem("Hide Poll", "Hide Poll: " + current.title, () => deps.onArchive(current), "hide"));
       }
-      // TWEAK332: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Always offered; a poll that cannot be deleted says why.
       menu.append(menuItem("Delete This Poll", "Delete This Poll: " + current.title, () => deps.onDelete(current), "trash"));
       return menu;
     }
@@ -2638,10 +2634,9 @@
       states.append(
         stateButton("OPEN", "Start voting", current.canOpen),
         stateButton("CLOSED", "End voting", current.canClose),
-        // TWEAK19: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. On a hidden poll the third button shows it again.
-        current.canUnhide // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. From the server's boolean, not the state.
-          ? stateButton("CLOSED", "Un-hide/Show poll", current.canUnhide, "Show your poll again; voting stays ended") // TWEAK31: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
-          : stateButton("ARCHIVED", "Hide poll", current.canArchive) // TWEAK296: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+        current.canUnhide
+          ? stateButton("CLOSED", "Un-hide/Show poll", current.canUnhide, "Show your poll again; voting stays ended")
+          : stateButton("ARCHIVED", "Hide poll", current.canArchive)
       );
       const createdBy = null;
       const launched = readOnlyField("Go Live date", formatLaunched(current.launchedAt));

@@ -124,7 +124,7 @@ describe("the log in and create-account emails carry a code (E1–E3)", () => {
       `Or log in with this link: <a href="https://crowdpoll.vote/api/auth/verify?token=abc&amp;bind=def"`
     );
     expect(login.html).toContain(
-      ">If you did not ask to log in, you can ignore this email; nobody can log in without this code or link.</p>" // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. No contractions (TWEAK74).
+      ">If you did not ask to log in, you can ignore this email; nobody can log in without this code or link.</p>"
     );
   });
 

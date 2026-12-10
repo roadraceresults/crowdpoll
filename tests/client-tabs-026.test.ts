@@ -121,7 +121,6 @@ describe("empty tabs", () => {
       expect(empty.textContent, name).toContain(LINES[name]);
       expect(empty.textContent, name).not.toMatch(/e-?mail|notif/i);
     }
-    // TWEAK86: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The next step is the card's button.
     const action = (name: string) => page!.document.querySelector(`.tab-panel[data-panel="${name}"] .tab-empty-card .tab-empty-action`) as HTMLAnchorElement;
     expect(action("your-polls").hidden).toBe(false);
     expect(action("your-polls").getAttribute("href")).toBe("/admin");
@@ -135,7 +134,6 @@ describe("empty tabs", () => {
     expect(action("shared-with-you").hidden).toBe(true);
   });
 
-  // TWEAK86: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
   it("shows an empty tab as a card: the tab's icon, a headline, the line, and See Trending polls switches tabs", async () => {
     page = await open(fast, "tabs026-card@example.com");
     await page.click('.tab[data-tab="your-votes"]');

@@ -222,11 +222,6 @@
 }
 .card-face .poll-title-row .edit-poll-link[hidden]{ display:none; }
 .card-face .poll-title-row .edit-poll-icon{ width:22px; height:22px; display:block; }
-/* TWEAK77: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The pencil drawn as Share and Follow are: an outline in the card's green, with no disc (pollCard.js).
-   The footer's Your poll keeps the disc pencil (#edit-poll-pencil). */
-/* TWEAK78: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A thin outline ring around the outline pencil, drawn smaller inside it (pollCard.js). */
-/* TWEAK79: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The ring as wide as Share's drawing (20 of 24), the pencil smaller inside it (pollCard.js). */
-/* TWEAK80: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The ring and pencil a tenth larger (ring 22 of 24), as Share looks a couple of pixels bigger. */
 .card-face .poll-title-row:is(.has-share, .has-bookmark) .edit-poll-link{ right:calc(var(--title-icon-size) - 4px); }
 .card-face .poll-title-row.has-share.has-bookmark .edit-poll-link{ right:calc(2 * (var(--title-icon-size) - 4px)); }
 .card-face .poll-title-row.has-edit{ min-height:var(--title-icon-size); }
@@ -257,9 +252,6 @@
   background:transparent;
   cursor:pointer;
 }
-/* TWEAK15: See specs/20261209-121846-STREAMLINE-VOTING for details. The button's icon is a ballot box with a question
-   above it: the box is as tall as the other head icons and stands on their line, the question rising above; the
-   button, and the room the subtitle leaves, are wider by what the icon is wider. */
 .card-face{
   --help-box-height:22px;
   --help-icon-height:calc(var(--help-box-height) * 43 / 28.4);
@@ -267,8 +259,6 @@
   --help-icon-extra:calc(var(--help-icon-width) - var(--help-box-height));
 }
 .card-face .poll-title-row .instruction-help-btn{ width:calc(var(--title-icon-size) + var(--help-icon-extra)); color:var(--crowdpoll-green-100-percent); }
-/* TWEAK16: See specs/20261209-121846-STREAMLINE-VOTING for details. The button is the row's outermost; Edit, Share and
-   Follow keep their order and stand further in by its width. */
 .card-face .poll-title-row .instruction-help-btn{ right:var(--head-icon-right); }
 .card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row :is(.bookmark-btn, .share-btn, .edit-poll-link){ translate:calc(-1 * (var(--head-icon-step) + var(--help-icon-extra))) 0; }
 .card-face .instruction-help-btn .voting-help-icon{ flex:none; width:var(--help-icon-width); height:var(--help-icon-height); margin-top:calc(var(--help-box-height) - var(--help-icon-height)); }
@@ -294,7 +284,6 @@
   margin:0 0 8px;
   padding:0 0 0 12px;
   border-radius:var(--md-sys-shape-corner-small);
-  /* TWEAK03, TWEAK04, TWEAK05: See specs/20261209-121846-STREAMLINE-VOTING for details. */
   background:var(--first-vote-hint-background);
   color:var(--on-first-vote-hint);
   outline:2px solid var(--on-first-vote-hint);
@@ -323,7 +312,6 @@
 }
 .card-face .first-vote-hint-close svg{ width:20px; height:20px; }
 .card-face .first-vote-hint-close:focus-visible{ outline:2px solid currentColor; outline-offset:-6px; }
-/* TWEAK179: the footer's Your poll, a link after the pencil: the words underlined, in the footer's colours. */
 .card-face .card-foot .card-foot-link{ color:inherit; text-decoration:none; }
 .card-face .card-foot .card-foot-link-text{ text-decoration:underline; }
 .card-face .card-foot button.card-foot-share{ margin:0; padding:0; border:0; background:none; font:inherit; color:inherit; text-align:left; cursor:pointer; }
@@ -582,12 +570,7 @@
   .card-face .more-item > .add-own-btn{ margin-right:auto; }
   .card-face .more-item.is-top-row > .add-own-btn{ margin-right:0; }
   .card-flip:not(.maximized-card-flip) .card-face .card-foot :is(.add-own-btn, .more-row){ height:var(--foot-button-height); }
-  /* TWEAK09: See specs/20261209-121846-STREAMLINE-VOTING for details. Side by side in the grid's foot, the two buttons
-     take the narrower poll-label face, as in the phone layout, and neither runs under the other. */
   .card-flip:not(.maximized-card-flip) .card-face .card-foot :is(.add-own-btn, .more-row){ font-family:var(--crowdpoll-branding-poll-labels-font); max-width:100%; }
-  /* TWEAK12: See specs/20261209-121846-STREAMLINE-VOTING for details. With both buttons, they stand on a line of their
-     own above the two columns of text, Add your own choice at the foot's left and Show all at its right, whatever the
-     columns' widths. */
   .card-flip:not(.maximized-card-flip) .card-face .card-foot.has-add-own.has-show-all{ position:relative; padding-top:calc(var(--foot-button-height) + 4px); }
   .card-flip:not(.maximized-card-flip) .card-face .card-foot.has-add-own.has-show-all :is(.add-own-btn, .more-row){ position:absolute; top:0; margin:0; }
   .card-flip:not(.maximized-card-flip) .card-face .card-foot.has-add-own.has-show-all .add-own-btn{ left:0; }

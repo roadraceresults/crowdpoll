@@ -501,7 +501,6 @@ describe("the voting instruction on a grid card with a More choices row", () => 
     await view.click(HELP);
     expect(floatLines(view.el)[0]).toBe('You voted: "Choice 1". Click another Choice to change it, or the same Choice to remove it.');
     home?.close();
-    // Under a More choices row the ballot opens on the recorded vote, so it is changed there (TWEAK79).
     view = await mount(poll(37, { choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll", myChoiceIds: ["c1"] }), { heights: fits });
     expect(view.moreRow()).not.toBeNull();
     expect(frontBox(view.el).hidden).toBe(true);
@@ -610,7 +609,6 @@ describe("the bars on a touch-only device", () => {
   });
 });
 
-// TWEAK153: See specs\20261129-003702-VOTING-FACE-INSTRUCTIONS for details
 describe("the bar tokens", () => {
   it("defines --crowdpoll-bar-height and --crowdpoll-bar-spacing once, for both colour schemes, and the card reads them", () => {
     const tokens = readFileSync(path.resolve("src/public/m3-tokens.css"), "utf8");

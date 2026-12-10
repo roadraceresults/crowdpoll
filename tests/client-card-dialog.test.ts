@@ -562,7 +562,6 @@ describe("closing (/admin)", () => {
     expect(scrolled).toContain(copy.dataset.pid);
   });
 
-  // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The menu item is Hide Poll (TWEAK05).
   it("closes on Hide Poll from the menu", async () => {
     await seed("admin", { title: "Closed poll", pollState: "CLOSED" }, { title: "Other poll", pollState: "CLOSED" });
     const h = await open("admin");

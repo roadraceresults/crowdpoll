@@ -166,8 +166,6 @@
 .actions-menu a:hover,
 .actions-menu button:hover{ background:transparent; }
 
-/* TWEAK84: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The card menu styled as the hamburger menu (header-tab-bar-m3.css): a surface panel with an
-   outline and a medium corner; items in the title font at the hamburger's size, black, each after a 24px round icon. */
 .actions-menu{
   min-width:240px;
   max-width:280px;

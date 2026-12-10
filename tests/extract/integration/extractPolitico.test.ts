@@ -216,7 +216,6 @@ describe.skipIf(!existsSync(FRANCE_PAGE))("extract-politico: reference page", ()
     expect(graph.title).toBe(MACRON_TITLE_TYPED);
     expect([graph.choice_a, graph.choice_b]).toEqual(["Approve", "Disapprove"]);
     expect(graph).not.toHaveProperty("choice_c");
-    // TWEAK93: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Recorded from the page saved on 2026-12-08, whose axis runs 2026, Feb … Nov, Dec.
     expect(graph.data_points).toHaveLength(3484);
     expect(graph.data_points[0]).toEqual({ date: "05/17/17", choice_a: 53.6, choice_b: 35.5 });
     expect(graph.data_points.at(-1)).toEqual({ date: "11/29/26", choice_a: 15.7, choice_b: 81.6 });
@@ -236,7 +235,6 @@ describe.skipIf(!existsSync(SPAIN_PAGE))("extract-politico: Spain reference page
 
     const graph = JSON.parse(await readOutput("spain.json"));
     expect([graph.choice_a, graph.choice_b, graph.choice_u]).toEqual(["PP", "PSOE", "FA"]);
-    // TWEAK93: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Recorded from the page saved on 2026-12-08.
     expect(graph.data_points).toHaveLength(5458);
     // The first date predates most parties, so the point carries only the lines alive then.
     expect(graph.data_points[0]).toEqual({ date: "12/15/11", choice_a: 45.5, choice_b: 27.9 });
@@ -258,7 +256,6 @@ describe.skipIf(!existsSync(UK_PAGE))("extract-politico: UK reference page", () 
 
     const graph = JSON.parse(await readOutput("uk.json"));
     expect([graph.choice_a, graph.choice_b, graph.choice_j]).toEqual(["Con", "Lab", "RB"]);
-    // TWEAK93: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Recorded from the page saved on 2026-12-08.
     expect(graph.data_points).toHaveLength(6053);
     expect(graph.data_points[0]).toEqual({ date: "05/06/10", choice_a: 36.9, choice_b: 29.7, choice_c: 23.6, choice_d: 3.1, choice_e: 1, choice_f: 1.7, choice_i: 0.6 });
     // Dated by the g.focus date (Nov 30, 2026 on the page saved on 2026-12-08), not an event label.

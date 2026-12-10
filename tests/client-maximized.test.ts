@@ -161,8 +161,6 @@ describe("maximizing and restoring", () => {
     page = await open();
     const row = cardByTitle(page, "Alpha").querySelector(".poll-title-row")!;
     const buttons = Array.from(row.children).map((el) => el.className);
-    // TWEAK179: the pencil (hidden unless the poll is the viewer's own) stands before Share.
-    // The Voting Instructions button stands between the pencil and Share.
     expect(buttons).toEqual(["poll-title", "edit-poll-link", "instruction-help-btn", "share-btn", "bookmark-btn", "maximize-btn", "maximize-hint"]);
     const icon = row.querySelector(".maximize-btn")!;
     expect(icon.tagName).toBe("BUTTON");
@@ -260,7 +258,6 @@ describe("maximizing and restoring", () => {
     const otherFoot = other.querySelector(".card-front .card-foot")!;
     Object.defineProperty(other.querySelector(".results-scroll-wrap")!, "clientHeight", { configurable: true, get: () => 259 - (otherFoot.matches(".has-show-all, .has-add-own") ? 24 : 0) });
     await clickIn(page, maximizedGrid(page, "trending")!.querySelector(".maximize-btn"));
-    // TWEAK153: bars are 28px, 4px apart: eight fit in 259px, short of twelve, and seven in the 235px Show all leaves.
     expect(other.querySelectorAll(".results-list > .result-row").length).toBe(7);
     expect(other.querySelector(".card-front .card-foot .more-row")).not.toBeNull();
   });

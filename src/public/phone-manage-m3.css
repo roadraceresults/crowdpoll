@@ -135,7 +135,6 @@
   .poll-admin-card .invitee-chip,
   .poll-admin-card .not-your-poll-chip{ font-size:var(--md-sys-typescale-label-small-size); }
 
-  /* TWEAK84: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The hamburger menu's phone sizes: 280px wide, 18px items. */
   .actions-menu{ min-width:280px; max-width:400px; }
   .actions-menu a,
   .actions-menu button{

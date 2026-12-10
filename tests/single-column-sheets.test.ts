@@ -291,7 +291,6 @@ describe("the title font in the menus (TWEAK72)", () => {
   });
 });
 
-// TWEAK83: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 describe("black menu items (TWEAK83)", () => {
   const sheet = (name: string) => readFileSync(path.resolve("src/public", name), "utf8").replace(/\s+/g, " ");
   it("draws the hamburger menu's items and icons in the on-surface colour, Close in its own", () => {
@@ -313,7 +312,6 @@ describe("black menu items (TWEAK83)", () => {
   });
 });
 
-// TWEAK84: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 describe("the card menu styled as the hamburger menu (TWEAK84)", () => {
   const sheet = (name: string) => readFileSync(path.resolve("src/public", name), "utf8").replace(/\s+/g, " ");
   for (const [card, phone] of [["admin-card-m3.css", "phone-admin-m3.css"], ["manage-card-m3.css", "phone-manage-m3.css"]]) {
@@ -328,7 +326,6 @@ describe("the card menu styled as the hamburger menu (TWEAK84)", () => {
   }
 });
 
-// TWEAK85: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 describe("one hover highlight for the three menus (TWEAK85)", () => {
   const css = readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8").replace(/\s+/g, " ");
   const items = ".avatar-menu a, .avatar-menu button:not(.avatar-menu-close), .tab-menu-item, .actions-menu a, .actions-menu button";

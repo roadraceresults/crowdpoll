@@ -462,7 +462,6 @@ describe("a new poll's wizard", () => {
     await p.settle(50);
     const card = wizardCard(p);
     expect(heading(card)).toBe("Step 2 · Title and Notes");
-    // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. One button row (POLL-CARD-MODAL): no second footer above the steps.
     const footers = Array.from(card.querySelectorAll<HTMLElement>(".wizard-footer"));
     expect(footers.map((f) => Array.from(f.querySelectorAll("button")).map((b) => b.textContent))).toEqual([["Cancel", "Save", "Go Live"]]);
     expect(card.querySelector(".wizard-review-note")).toBeNull();
@@ -1539,7 +1538,6 @@ describe("an existing poll in the wizard", () => {
     type(p, titleField(p), "Running");
     expect(wizardCard(p).querySelector(".wizard-review-note")).toBeNull();
     card = wizardCard(p);
-    // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. One button row (POLL-CARD-MODAL).
     expect(Array.from(card.querySelectorAll<HTMLElement>(".wizard-footer")).map((f) => Array.from(f.querySelectorAll("button")).map((b) => b.textContent))).toEqual([["Cancel", "Save changes"]]);
     (circles(card)[0]!.querySelector("button") as HTMLButtonElement).click();
     await p.settle();
@@ -1753,7 +1751,6 @@ describe("notes in Step 2", () => {
     expect(wizardCard(p)).not.toBeNull();
   });
 
-  // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The limit is 400 (TWEAK38).
   it("refuses Done, Next and Save above 400 characters", async () => {
     const p = await openAtStep2("Picnic", "");
     await editNotes(p, "x".repeat(401));
@@ -2125,7 +2122,6 @@ describe("the line graph switch on the View step", () => {
       expect(card.querySelector(".wizard-summary")).toBeNull();
       expect(card.querySelector(".card-status-line")).not.toBeNull();
       expect(circles(card).length).toBe(6);
-      // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. One button row, last (POLL-CARD-MODAL): the step circles follow the status line.
       if (!phone) expect(card.firstElementChild!.nextElementSibling!.classList.contains("wizard-steps")).toBe(true);
     });
   }
@@ -2630,7 +2626,7 @@ describe("link preview message in Step 1", () => {
     expect(field.nextElementSibling!.classList.contains("m3-yesno--voters")).toBe(true);
     expect(field.querySelector(".m3-field-label")!.textContent).toBe("Link Preview Message");
     expect(field.querySelector(".m3-field-support")!.textContent)
-      .toBe("Optional. If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here."); // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+      .toBe("Optional. If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here.");
     expect(counter(page)).toBe("0 / 100");
     expect(editButton(page).id).toMatch(/^pollLinkPreviewMessage-/);
     expect(editButton(page).getAttribute("role")).toBe("button");
@@ -2765,7 +2761,6 @@ describe("link preview message in Step 1", () => {
     const items = Array.from(card.querySelectorAll('.actions-menu [role="menuitem"]')).map((item) => item.textContent);
     expect(items).toContain("Duplicate This Poll");
     expect(items).not.toContain("Copy Poll Link");
-    // TWEAK84: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Each item after a round icon, as the hamburger menu's.
     for (const item of Array.from(card.querySelectorAll('.actions-menu [role="menuitem"]'))) {
       const icon = item.firstElementChild!;
       expect(icon.matches("svg.actions-menu-icon[aria-hidden=\"true\"]")).toBe(true);
@@ -2876,7 +2871,6 @@ describe("an unpublished poll's next step to publish (TWEAK203)", () => {
     const card = cardWith(p, "Ready draft");
     const line = step(card)!;
     expect(line.querySelector(".card-publish-step-lead")!.textContent).toBe('Last step: Click "Go Live":');
-    // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Drawn as the Summary's Copy poll link (TWEAK17).
     const publish = line.querySelector<HTMLButtonElement>("button.card-publish-btn")!;
     expect(publish.textContent).toBe("Go Live");
     publish.click();

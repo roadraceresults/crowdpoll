@@ -87,7 +87,6 @@ describe("the header-fixed sheet", () => {
   });
 });
 
-// TWEAK82: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
 describe("the hamburger menu's items (TWEAK82)", () => {
   it("are the phone's 18px at every width, not scaled down by the Tab Bar's label scale", () => {
     const tokens = readFileSync(path.resolve("src/public/m3-tokens.css"), "utf8");

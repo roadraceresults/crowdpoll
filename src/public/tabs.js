@@ -143,8 +143,6 @@
     return name === "your-polls" && text === EMPTY_LINES[name] && Boolean(window.Session && window.Session.canCreatePolls());
   }
 
-  // TWEAK86: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. An empty tab shows a card, as the poll
-  // cards: the tab's own icon, a headline, the line (.tab-empty, unchanged) and, where there is one, the next step.
   const EMPTY_TITLES = {
     home: "Nothing here yet",
     "your-polls": "No polls yet",
@@ -635,8 +633,6 @@
         maximizedEl.querySelector(".maximized-share")?.addEventListener("click", () => pressInCard(".share-btn"));
         maximizedEl.querySelector(".maximized-follow")?.addEventListener("click", () => pressInCard(".bookmark-btn"));
         maximizedEl.querySelector(".maximized-keep-voting")?.addEventListener("click", () => { if (maximizedPid !== null) openDeck(maximizedPid); });
-        // TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The card's own link leaves, once a
-        // changed ballot is settled.
         maximizedEl.querySelector(".maximized-edit")?.addEventListener("click", (event) => {
           if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
           event.preventDefault();

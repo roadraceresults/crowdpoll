@@ -1,10 +1,3 @@
-/**
- * TWEAK86: on a phone, a grid card's Voting Instruction keeps its 1.5 lines (TWEAK91), and its read more opens the whole instruction
- * in a panel floating over the card, as wide as the viewport, that the viewer drags up and down within the card.
- * A card that is not maximized now opens that panel from the Voting Instructions button in its head; read more is the
- * maximized card's.
- * `matchMedia("(max-width: 640px)")` is stubbed, and no server is involved.
- */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -112,7 +105,6 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
         expect(buttons[0]!.closest(".poll-title-row")).not.toBeNull();
         expect(buttons[0]!.getAttribute("aria-label")).toBe("Voting Instructions");
         expect(buttons[0]!.type).toBe("button");
-        // TWEAK15: its face is the ballot box with a question above it, not the instructions' question mark.
         expect(buttons[0]!.querySelectorAll("svg.voting-help-icon")).toHaveLength(1);
         expect(buttons[0]!.querySelector("svg")!.getAttribute("viewBox")).toBe("0 0 64 43");
         expect(buttons[0]!.querySelector(".voting-instruction-icon")).toBeNull();
@@ -343,8 +335,6 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
   it("draws every Voting Instruction's question mark in the alternate control colours", () => {
     const sheets = ["src/public/pollCard-m3.css", "src/public/phone-card-m3.css"].map((file) => readFileSync(path.resolve(file), "utf8"));
     const rules = sheets.flatMap((css) => css.split("}").filter((rule) => /\.voting-instruction-icon\{/.test(rule)));
-    // TWEAK15: the help button has an icon of its own, in the 100 % green; its ballot box is as tall as the other head
-    // icons (22px, 28px in the phone layout) and stands on their line.
     const card = sheets[0]!;
     expect(rules.filter((rule) => rule.includes(".instruction-help-btn"))).toHaveLength(0);
     expect(card).toContain("--help-box-height:22px;");
@@ -353,7 +343,6 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
     expect(card).toContain(".card-face .poll-title-row .instruction-help-btn{ width:calc(var(--title-icon-size) + var(--help-icon-extra)); color:var(--crowdpoll-green-100-percent); }");
     expect(card).toContain(".card-face .instruction-help-btn .voting-help-icon{ flex:none; width:var(--help-icon-width); height:var(--help-icon-height); margin-top:calc(var(--help-box-height) - var(--help-icon-height)); }");
     expect(sheets[1]!).toContain(".card-face{ --help-box-height:28px; }");
-    // TWEAK16: it is the outermost of the subtitle's row; Edit, Share and Follow stand further in by its width.
     expect(card).toContain(".card-face .poll-title-row .instruction-help-btn{ right:var(--head-icon-right); }");
     expect(card).toContain(
       ".card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row :is(.bookmark-btn, .share-btn, .edit-poll-link){ translate:calc(-1 * (var(--head-icon-step) + var(--help-icon-extra))) 0; }"
@@ -439,7 +428,6 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
     Object.defineProperty(card!.element, "offsetHeight", { configurable: true, value: 400 });
     Object.defineProperty(panel, "offsetHeight", { configurable: true, value: 100 });
     await help(card!);
-    // TWEAK147: its bottom 4px above the box's bottom (150 - 100 - 4).
     expect(panel.style.top).toBe("46px");
   });
 

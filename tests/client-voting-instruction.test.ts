@@ -177,7 +177,6 @@ describe("how to vote", () => {
           expect(how).not.toContain("Cast this vote");
         }
       }
-      // TWEAK84: a multiple-choice bar opens the ballot, where the vote is changed.
       expect((await linesOf(detail(3, { ...MULTI, myChoiceIds: ["c1"] }), viewer, "front"))[0])
         .toBe(`You voted: "Choice 1". To change your vote, ${verb} a bar below. Then change your selections followed by "Cast this vote". You may change your vote any number of times until voting ends.`);
       expect((await linesOf(detail(3, { ...MULTI, myChoiceIds: ["c1"] }), viewer, "voting"))[0])
@@ -405,7 +404,6 @@ describe("the Voting Instruction on the card", () => {
   it("bolds the Cast button's name, Private Poll, the vote of may vote in and view, but never inside a choice's label (TWEAK92)", async () => {
     const boldIn = (block: HTMLElement) => Array.from(block.querySelectorAll(".voting-instruction-line strong.voting-instruction-bold")).map((el) => el.textContent);
     view = await maximized(detail(3, FINAL));
-    // TWEAK99: what to pick is bold as well, in any case.
     expect(boldIn(front(view))).toEqual(["Select one of the 3 Choices", "Cast this vote", "Public Poll", "vote", "view"]);
     expect(front(view).querySelector(".voting-instruction-line")!.textContent).toBe('Select one of the 3 Choices. Then click "Cast this vote".');
     view.home.close();
@@ -447,7 +445,6 @@ describe("the Voting Instruction on the card", () => {
       .toEqual(["Select one or more of the 3 Choices", "Cast these votes", "Public Poll", "vote", "view"]);
     expect(bold({ ...multiple, myChoiceIds: ["a"] }, mouse, "front"))
       .toEqual(["You voted", "click a bar", "Cast this vote", "Public Poll", "vote", "view"]);
-    // TWEAK261: the invited viewer's sentence ends "may view this poll or vote.", its "vote" bold as well.
     expect(bold({ ...base, voteMutability: "Final-Vote Poll", pollVisibility: "Private Poll", pollSharingMode: "Invitation Only" }, mouse, "front"))
       .toEqual(["Select one of the 3 Choices", "Cast this vote", "Private Poll", "view", "vote"]);
     const labelled = Array.from(runs({ ...base, myChoiceIds: ["a"] }, mouse, "front")).flat();
@@ -605,7 +602,6 @@ describe("the Voting Instruction on the card", () => {
     const help = view.el.querySelector<HTMLButtonElement>(".card-front .poll-title-row .instruction-help-btn")!;
     expect(help.getAttribute("aria-label")).toBe("Voting Instructions");
     await view.click(help);
-    // TWEAK115: above phones too, the box is not expanded and the whole instruction opens in the floating panel.
     expect(front(view).classList.contains("is-expanded")).toBe(false);
     const panel = view.card.element.querySelector<HTMLElement>(".voting-instruction-float")!;
     expect(panel.hidden).toBe(false);

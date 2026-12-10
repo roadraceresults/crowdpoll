@@ -29,10 +29,6 @@
 }
 .tab-empty:focus:not(:focus-visible){ outline:none; }
 
-/* ---------- 5. The empty tab's card ----------
-   TWEAK86: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. An empty tab shows a card, as the poll cards: the tab's icon in
-   the brand green, a headline in the title font, the line as supporting text and, where there is one, the next
-   step as a filled button like Cast. A line under a full grid (.is-plain) stays a plain line. */
 .tab-empty-card[hidden]{ display:none; }
 .tab-empty-card:not(.is-plain){
   box-sizing:border-box;

@@ -74,7 +74,7 @@ describe("Vote on a long poll in the phone layout", () => {
     expect(flipOf(card).classList.contains("is-flipped")).toBe(false);
     expect(voteBar(page).hidden).toBe(true);
     expect(rootHas(page, "vote-bar-shown")).toBe(false);
-    expect(isOpen(page)).toBe(false); // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Discard vote also closes the view.
+    expect(isOpen(page)).toBe(false);
   });
 
   it("submits from the bar exactly as the card's own button does", async () => {
@@ -154,7 +154,6 @@ describe("the extras tab bar of the maximized view", () => {
   const seedPrivate = (title: string, notes: string) =>
     seedPoll(ctx, title, 3, { pollVisibility: "Private Poll", pollSharingMode: "Invitation Only", invitedVoterList: [me], voteAnonymity: "No", notes });
 
-  // TWEAK88: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The results take the extras' place.
   it("greys out every tab and shows the results for a poll with none of them", async () => {
     await seedPoll(ctx, "Bare", 3);
     await sweeps();
