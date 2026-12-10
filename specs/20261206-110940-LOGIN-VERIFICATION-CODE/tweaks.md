@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261206-110940-LOGIN-VERIFICATION-CODE` |
 | Tweak file created | 2026-12-08 08:56 |
-| Last updated | 2026-12-10 15:05 |
+| Last updated | 2026-12-10 16:37 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -3884,31 +3884,251 @@ the reload (`npm run populate-all-polls`) is the developer's step, since it writ
   no task line added.  
 2026-12-10 15:05
 
-## TWEAK96 <short title here>  
+## TWEAK96 Poll Card Width In The Grid View On Phones  
+[ ] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Question:  
+One phone devices 480px,  
+what is the preset width of Poll Cards in the Grid view?  
+
+### RECOMMENDATION
+
+Answer: **420px**, centred.  
+On a 480px-wide phone the Grid view has one column, and a Poll Card is 420px wide with 30px on each side.
+
+- `tabs.css` and `phone-card-m3.css`: at 640px and below, `.card-grid` is one column (`minmax(0, 1fr)`).
+- `phone-m3.css`: `.container` has `padding-inline:14px`, so the column is 480 − 28 = 452px wide.
+- `pollCard.css`: `.card-viewport` is `width:100%; max-width:420px; margin:0 auto`, so the card stops at 420px and is centred;  
+  no phone sheet changes that cap.
+- Below 448px a card fills the column: viewport − 28px (362px on a 390px phone, 347px on 375px).
+- The 480px block in `phone-m3.css` (TWEAK59, TWEAK67–69, 76) changes the header and Tab Bar only, not the card width.
+
+A question only: no code, test or artifact changes.  
+2026-12-10 15:27
+
+### ACCEPTED RECOMMENDATION
+
+Answered: 420px on a 480px phone (the card's `max-width:420px`), centred in a 452px column.
+
+- No code, test or artifact changes;  
+  no task line added.  
+2026-12-10 15:27
+
+## TWEAK97 Grid Card At Most 370px On Small Phones  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+on phone devices at 480px viewport:  
+
+ As a temporary change for the purposes of experimenting with the design,  
+ set the max width of a Po0ll Card in the Grid view to 370px
+
+### RECOMMENDATION
+
+A temporary limit in the 480px block of `src/public/phone-m3.css` (the block TWEAK59 started, sized to phones up to 480px wide):
+
+- `.card-grid .card-viewport:not(.maximized-card-viewport){ max-width:370px; }`.
+- Grid cards only: the maximized card (`.maximized-card-viewport`, in its own grid) keeps its width;  
+  the card stays centred (`margin:0 auto` in `pollCard.css`).
+- On a 480px phone the card is 370px with 55px each side, instead of 420px with 30px;  
+  phones under 398px are unchanged (the column is already narrower than 370px).
+- No comment in the sheet: `phone-sheets` allows no `/*` in `phone-m3.css`, so the TWEAK97 note is on the test.
+- To undo: delete that one line, and the test `the Grid card on a small phone`.
+- Test: `tests/phone-sheets.test.ts` `the Grid card on a small phone` (the rule is inside the 480px block).
+
+Tests written, not run (Run Tests not ticked).  
+2026-12-10 15:31
+
+### ACCEPTED RECOMMENDATION
+
+Done as recommended.
+
+- `src/public/phone-m3.css`: the 370px limit in the 480px block.
+- `tests/phone-sheets.test.ts`: `the Grid card on a small phone` (added).  
+  Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.
+- Artifacts: `tasks.md` (T128).  
+2026-12-10 15:31
+
+## TWEAK98 Brushed Metal Page Background  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I have what I need from the previous design test.  
+I reverted the change.  
+
+Now I would like to experiment with a background for the page, not including the header,  
+that uses the following CSS class:
+```css
+.brushed-metal {
+    background:
+        repeating-linear-gradient(
+            0deg,
+            #ffffff12 0px,
+            #ffffff12 1px,
+            #00000009 1px,
+            #00000009 2px,
+            transparent 2px,
+            transparent 4px
+        ),
+        linear-gradient(
+            110deg,
+            #999999 0%,
+            #e3e3e3 26%,
+            #b5b5b5 49%,
+            #efefef 72%,
+            #a0a0a0 100%
+        );
+
+    border: 1px solid #929292;
+    border-radius: 7px;
+
+    box-shadow:
+        inset 0 1px 1px #ffffffb0,
+        0 3px 6px #00000022;
+}
+```
+
+### RECOMMENDATION
+
+Draw the brushed metal on `.page-decor`, the fixed layer every page already has behind its content (today it holds the four glows):
+
+- `src/public/m3-tokens.css`, after `:root .page-decor{ … }`: `:root:not([data-theme="dark"]) .page-decor{ background: <the class's two gradients> }`.
+- The header (`#site-header`, `background:var(--header-paper)`, z-index 41) and the Tab Bar (`--tab-bar-background`) keep their own backgrounds, so the metal is not under them.
+- Light only: the metal is a light surface, and in Dark it would sit behind dark cards with light text;  
+  Dark keeps the glows.
+- Left out: the class's `border`, `border-radius` and `box-shadow`.  
+  They belong to a panel;  
+  the page layer fills the window and has no edge to draw them on.
+- Every page with `.page-decor` gets it (home, Manage, Admin, the sign-in and legal pages);  
+  the admin card's backdrop (`var(--page-decor-background)`) does not.
+- To undo: delete that one rule.
+- Your revert of TWEAK97 left its test behind (`phone-sheets` "the Grid card on a small phone"), which would now fail;  
+  it is removed.
+- Test: `tests/m3-assets.test.ts` "the brushed-metal page background" (the Light rule holds both gradients, no Dark rule, the header keeps its own background).
+
+Tests written, not run (Run Tests not ticked).  
+2026-12-10 16:09
+
+### ACCEPTED RECOMMENDATION
+
+Done as recommended.
+
+- `src/public/m3-tokens.css`: the brushed-metal `.page-decor` rule for Light.
+- `tests/m3-assets.test.ts`: "the brushed-metal page background" (added);  
+  `tests/phone-sheets.test.ts`: the TWEAK97 test removed, with its reverted rule.  
+  Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.
+- Artifacts: `tasks.md` (T129).  
+2026-12-10 16:09
+
+## TWEAK99 Brand Green Brushed Metal  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+The background looks great.  
+
+I would like to experiment with giving it a subtle brand green color.  
+
+Perhaps using:  
+  --crowdpoll-green-10-percent:#EAF0ED;
+  --crowdpoll-green-20-percent:#D5E1DA;
+  --crowdpoll-green-30-percent:#C0D2C8;
+  --crowdpoll-green-40-percent:#ABC3B5;
+
+### RECOMMENDATION
+
+Make the brushed metal brand green by swapping its five grey stops for the four CrowdPoll green tints, keeping the metal's light and dark bands in the same places:
+
+| Stop | Grey (TWEAK98) | Green (TWEAK99) |
+|---|---|---|
+| 0% | `#999999` | `--crowdpoll-green-40-percent` `#ABC3B5` |
+| 26% | `#e3e3e3` | `--crowdpoll-green-20-percent` `#D5E1DA` |
+| 49% | `#b5b5b5` | `--crowdpoll-green-30-percent` `#C0D2C8` |
+| 72% | `#efefef` | `--crowdpoll-green-10-percent` `#EAF0ED` |
+| 100% | `#a0a0a0` | `--crowdpoll-green-40-percent` `#ABC3B5` |
+
+- The fine brushed lines (the `repeating-linear-gradient`) are unchanged.
+- The tints are lighter than the greys (darkest `#ABC3B5` against `#999999`), so the sheen is softer: subtle, as asked.
+- The stops use the tokens (`var(--crowdpoll-green-…-percent)`), so a change to a tint follows here.
+- Light only, as before;  
+  your blank lines in the rule are kept.
+- Test: `tests/m3-assets.test.ts` "the brushed-metal page background" now expects the green stops.
+
+Tests written, not run (Run Tests not ticked).  
+2026-12-10 16:20
+
+### ACCEPTED RECOMMENDATION
+
+Done as recommended.
+
+- `src/public/m3-tokens.css`: the metal's stops are the CrowdPoll green tints.
+- `tests/m3-assets.test.ts`: "the brushed-metal page background" updated.  
+  Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.
+- Artifacts: `tasks.md` (T130).  
+2026-12-10 16:20
+
+## TWEAK100 Brushed Metal Colours Final For Light  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+I manually tweaked the colors in the page-decor background.  
+The current colors are final for LIGHT mode.  
+
+### RECOMMENDATION
+
+Your stops stay as they are, and the code, test and colour record are brought in line with them:
+
+- `src/public/m3-tokens.css`: the comment no longer calls the background an experiment, and describes your stops as final for Light;  
+  the rule itself is untouched.
+- `tests/m3-assets.test.ts` "the brushed-metal page background": expects your 13 stops (`--crowdpoll-metal-1`, `--paper`, green 5, 10 and 20%) and `--crowdpoll-metal-1: #d6dce2;`.
+- `devScripts/COLOR-CONTRAST.md`: a change-log entry for the page background;  
+  no Required pair changes, since cards, header and Tab Bar keep their own backgrounds.
+
+Tests written, not run (Run Tests not ticked).  
+2026-12-10 16:37
+
+### ACCEPTED RECOMMENDATION
+
+Done as recommended.
+
+- Edited: `src/public/m3-tokens.css` (comment only), `tests/m3-assets.test.ts`, `devScripts/COLOR-CONTRAST.md`.  
+  Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.
+- Artifacts: `tasks.md` (T131).  
+2026-12-10 16:37
+
+## TWEAK101 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK97 <short title here>  
+## TWEAK102 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK98 <short title here>  
+## TWEAK103 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK99 <short title here>  
+## TWEAK104 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK100 <short title here>  
+## TWEAK105 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  

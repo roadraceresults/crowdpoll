@@ -3,6 +3,7 @@
 /* ---------- Colour roles: https://m3.material.io/styles/color/roles ---------- */
 :root{
   color-scheme:light;
+  --crowdpoll-metal-1: #d6dce2;
 
   /* CrowdPoll green: the brand green #2C6A46 lightened toward white; each shade is written here only.
      The server's copy, for the emails, is src/brandColors.ts. */
@@ -323,6 +324,33 @@
 }
 :root .page-decor{
   background:var(--page-decor-background);
+}
+/* TWEAK98: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The page behind the cards is brushed metal in Light, in place of the glows. The
+   header and the Tab Bar keep their own backgrounds; Dark is unchanged. The class's border, corner radius and
+   shadow are left out: they belong to a panel, and the page has no edge to draw them on.
+   TWEAK99: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The metal is brand green.
+   TWEAK100: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The stops are the developer's, final for Light: --crowdpoll-metal-1 at 0%, 50% and 100%, the
+   page colour at 40% and 90%, and green-5, -10 and -20 tints between them. */
+:root:not([data-theme="dark"]) .page-decor{
+  background:
+    repeating-linear-gradient(0deg, #ffffff12 0px, #ffffff12 1px, #00000009 1px, #00000009 2px, transparent 2px, transparent 4px),
+    linear-gradient(110deg,
+      var(--crowdpoll-metal-1) 0%,
+      var(--crowdpoll-green-5-percent) 10%,
+      var(--crowdpoll-green-10-percent) 15%,
+      var(--crowdpoll-green-5-percent) 20%,
+      var(--crowdpoll-green-10-percent) 30%,
+      var(--paper) 40%,
+      var(--crowdpoll-metal-1) 50%,
+      var(--crowdpoll-green-5-percent) 60%,
+      var(--crowdpoll-green-20-percent) 65%,
+      var(--crowdpoll-green-5-percent) 70%,
+      var(--crowdpoll-green-10-percent) 80%,
+      var(--paper) 90%,
+      var(--crowdpoll-metal-1) 100%
+      
+      );
+
 }
 
 

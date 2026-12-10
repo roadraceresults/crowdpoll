@@ -238,6 +238,13 @@ White is not one of them: it stays `#FFFFFF`. The Google sign-in button's border
 
 ## Change log
 
+### 2026-12-10 — brushed metal behind the page, in Light
+
+TWEAK98–100: in Light, `.page-decor` (the fixed layer behind every page's content, under the header and Tab Bar) is
+brushed metal instead of the glows: fine 1px lines over a 110° gradient of the developer's stops, `--crowdpoll-metal-1`
+(`#d6dce2`, new), `--paper` and the green 5, 10 and 20% shades. Cards, the header and the Tab Bar keep their own
+backgrounds, so no Required pair changes; Dark is unchanged.
+
 ### 2026-12-07 — the Dark card at #707070
 
 The developer set Dark `--paper-raised` (cards, menus, panels) to `#707070`, from `#344534` (3.92:1 from the page).

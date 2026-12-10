@@ -217,6 +217,10 @@ be entered; both are P1.
 - [X] T125 TWEAK92 (tweaks.md of 2026-12-10): answered: only the three extractPolitico reference-page tests (D22) remain unfixed; the other 34 await a full run
 - [X] T126 TWEAK93 (tweaks.md of 2026-12-10): politicoGraph.ts dates month ticks by the year label to their left, so an axis running on to December extracts in full; politicoGraph unit test added, extractPolitico reference tests re-recorded; tests written, not run
 - [X] T127 TWEAK94 (tweaks.md of 2026-12-10): the six failures of the full run settled (1, 2a, 3a, 4, 5a, 6): Dark Yes #006120 in pollCard.js; client-admin-creator, polls-editing-eligibility, line-graph-ui, phone-sheets, client-phone-view updated; tests written, not run
+- [X] T128 TWEAK97 (tweaks.md of 2026-12-10): a Grid card is at most 370px wide up to 480px (phone-m3.css, temporary design experiment); phone-sheets test added; tests written, not run
+- [X] T129 TWEAK98 (tweaks.md of 2026-12-10): brushed-metal page background in Light on .page-decor (m3-tokens.css, design experiment); m3-assets test added, TWEAK97 test removed with its reverted rule; tests written, not run
+- [X] T130 TWEAK99 (tweaks.md of 2026-12-10): the brushed-metal page background in brand green (the CrowdPoll green tints as its stops, m3-tokens.css); m3-assets test updated; tests written, not run
+- [X] T131 TWEAK100 (tweaks.md of 2026-12-10): the developer's brushed-metal stops final for Light; m3-tokens.css comment, m3-assets test and COLOR-CONTRAST.md change log in line; tests written, not run
 
 ---
 

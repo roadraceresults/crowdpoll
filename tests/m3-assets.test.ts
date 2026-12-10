@@ -1167,3 +1167,21 @@ describe("/manage's Link Preview Message is the rich field, with no text-area ru
     expect(css).not.toContain(".m3-field--link-preview .m3-field-input");
   });
 });
+
+// TWEAK98: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A design experiment: brushed metal behind the page in Light only.
+describe("the brushed-metal page background", () => {
+  it("draws the page decor as brushed metal in Light, leaving Dark and the header alone", () => {
+    const tokens = readFileSync(path.resolve("src/public/m3-tokens.css"), "utf8");
+    const rule = tokens.match(/:root:not\(\[data-theme="dark"\]\) \.page-decor\{([^}]*)\}/)![1];
+    expect(rule).toContain("repeating-linear-gradient(0deg, #ffffff12 0px, #ffffff12 1px, #00000009 1px, #00000009 2px, transparent 2px, transparent 4px)");
+    // TWEAK99: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Brand green: the stops are the CrowdPoll green tints.
+    // TWEAK100: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The developer's stops, final for Light.
+    expect(rule.replace(/\s+/g, " ")).toContain("linear-gradient(110deg, var(--crowdpoll-metal-1) 0%, var(--crowdpoll-green-5-percent) 10%, " +
+      "var(--crowdpoll-green-10-percent) 15%, var(--crowdpoll-green-5-percent) 20%, var(--crowdpoll-green-10-percent) 30%, var(--paper) 40%, " +
+      "var(--crowdpoll-metal-1) 50%, var(--crowdpoll-green-5-percent) 60%, var(--crowdpoll-green-20-percent) 65%, var(--crowdpoll-green-5-percent) 70%, " +
+      "var(--crowdpoll-green-10-percent) 80%, var(--paper) 90%, var(--crowdpoll-metal-1) 100% )");
+    expect(tokens).toContain("--crowdpoll-metal-1: #d6dce2;");
+    expect(tokens).not.toMatch(/\[data-theme="dark"\] \.page-decor\{/);
+    expect(readFileSync(path.resolve("src/public/header-fixed-m3.css"), "utf8")).toContain("#site-header{ top:0; z-index:41; background:var(--header-paper);");
+  });
+});
