@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261206-110940-LOGIN-VERIFICATION-CODE` |
 | Tweak file created | 2026-12-08 08:56 |
-| Last updated | 2026-12-09 11:44 |
+| Last updated | 2026-12-09 15:28 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -3120,19 +3120,374 @@ to scale it up 1.2X
 - `tasks.md`: T109.  
 
 
-## TWEAK77 <short title here>  
+## TWEAK77 Outline Pencil On The Poll Card  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+![alt text](image-63.png)
+
+### RECOMMENDATION  
+
+2026-12-09 12:08  
+
+- The poll card's Edit poll pencil (title row, beside Share and Follow) is drawn as Share is: a 2px round-capped outline in `currentColor`, which is the card's green, with no disc around it.  
+- The footer's "Your poll" bullet keeps the disc pencil (`#edit-poll-pencil`), which it shares with the Polls You Created tab.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 12:08  
+
+- Implemented as recommended.  
+- `src/public/pollCard.js`: both faces' `.edit-poll-icon` drawn inline as an outline pencil (body and ferrule line), in place of `<use href="#edit-poll-pencil"/>`.  
+- `src/public/pollCard-m3.css`: a note beside the icon's size rule.  
+  ![Before and after, beside Share and Follow](pencil-tweak77.png)  
+- Tests: `tests/client-card-foot.test.ts`, 1 test updated (no `<use>`; an outline with Share's stroke width).  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T110.  
+
+
+## TWEAK78 Ring Around The Poll Card's Pencil  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+![alt text](image-64.png)
+
+### RECOMMENDATION  
+
+2026-12-09 13:44  
+
+- Keep TWEAK77's outline pencil in the card's green and put a thin outline circle around it, as in the screenshot. The circle is not filled, so it is not TWEAK77's disc.  
+- Draw the pencil at 60% inside the circle so the circle fits in the same 22px icon (28px on a phone), with the circle's line at 1.5 and the pencil's at 1.6, both thinner than Share's 2.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 13:44  
+
+- Implemented as recommended.  
+- `src/public/pollCard.js`: both faces' `.edit-poll-icon` gain `circle.edit-poll-ring` (r 10.75), and the pencil is redrawn smaller inside it.  
+- `src/public/pollCard-m3.css`: a note beside TWEAK77's.  
+  ![Before, after and at actual size beside Share](pencil-tweak78.png)  
+- Tests: `tests/client-card-foot.test.ts`, 1 test extended (the ring is there and is not filled).  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T111.  
+
+
+## TWEAK79 Pencil Sized And Level With Share  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+![alt text](image-65.png)
+
+### RECOMMENDATION  
+
+2026-12-09 13:48  
+
+- **Level:** on a phone, Share and Follow drop the -6px margin they have on a wide screen, but the pencil kept it, so it sat 6px higher and further right. Give the pencil `margin:0` there too.  
+- **Size:** the TWEAK78 ring (r 10.75) was wider than Share's drawing, which spans about 20 of its 24 units. Make the ring 20 wide (r 9.25) and draw the pencil smaller inside it, so they match.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 13:48  
+
+- Implemented as recommended.  
+- `src/public/phone-card-m3.css`: the title row's `.edit-poll-link` gets `margin:0`.  
+- `src/public/pollCard.js`: both faces' ring r 9.25, with the pencil redrawn at about half size and stroke 1.5.  
+- `src/public/pollCard-m3.css`: a note beside TWEAK78's.  
+  ![Before, after, and at phone size beside Share and Follow, on a centre line](pencil-tweak79.png)  
+- Tests: `tests/client-card-foot.test.ts`, 2 tests updated (the ring's radius; the phone pencil's margin).  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T112.  
+
+
+## TWEAK80 Larger Pencil On The Poll Card  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Increase the size of the Pencil icon.  
+It is just a couple pixels smaller than the Share icon as shown in this image:  
+![alt text](image-66.png)
+
+### RECOMMENDATION    
+
+2026-12-09 13:57  
+
+- Make the ring and pencil a tenth larger: the ring goes from 20 to 22 units of the icon's 24 (r 9.25 → 10.25), with the pencil scaled with it. That is about 2.3px more at the phone's 28px icon, and 2px at the desktop's 22px. The icon's box and position do not change, so TWEAK79's alignment holds.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 13:57  
+
+- Implemented as recommended.  
+- `src/public/pollCard.js`: both faces' ring r 10.25, the pencil scaled to match.  
+- `src/public/pollCard-m3.css`: a note beside TWEAK79's.  
+  ![Before and after beside Share, at full and phone size](pencil-tweak80.png)  
+- Tests: `tests/client-card-foot.test.ts`, 1 test updated (the ring's radius).  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T113.  
+
+
+## TWEAK81 Closer Title Row Icons On A Phone  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+![alt text](image-67.png)
+
+### RECOMMENDATION  
+
+2026-12-09 14:08  
+
+- On a phone (≤ 640px) the pencil, Share and Follow are 28px icons in 48px targets, 64px apart, which leaves 36px between the icons. Halve that to 18px with a 46px step: Share at `right:38px` (was 56), the pencil at 38 or 84px (was 56 or 120).  
+- The subtitle's clearance follows: 94px for two icons (was 112) and 140px for three (was 176). One icon stays at 48px.  
+- The 48px targets now overlap by 2px, which is harmless. The wide-screen layout, already 6px apart, is unchanged.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 14:08  
+
+- Implemented as recommended.  
+- `src/public/phone-card-m3.css`: the steps and the subtitle's padding, with a note.  
+  ![Before and after spacing at phone size](spacing-tweak81.png)  
+- Tests: `tests/phone-sheets.test.ts` (1 updated) and `tests/client-card-foot.test.ts` (1 updated), the new offsets.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T114.  
+
+
+## TWEAK82 Hamburger Menu Items At The Phone's Size  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+This is the hamburger menu at greater than 900px:  
+![alt text](image-69.png)
+
+This is the hamburger menu at 480px and less:  
+![alt text](image-68.png)  
+
+This is the menu between 640 and 900px:
+![alt text](image-70.png)
+
+Notice that menu items at greater than 900px are relatively small,  
+especially compared to the "CreatePoll" item.  
+The "CreatePoll" item should stay at it is.  
+
+At 640-900 the menu items are smaller. 
+
+At 480px and less, the menu items are ideal.  
+
+Pleaes adjust the menu item sizes 640-900 and 900+.  
+This excludes the "CreatePoll" item, which should remain at its current size.
+
+### RECOMMENDATION  
+
+2026-12-09 14:27  
+
+- The items' text was `title-small` times the Tab Bar's label scale: 14px above 900px, 12.6px from 640 to 900px (scale 0.9), and 18px at 640px and below (the phone's `title-small`). Give it the phone's 18px / 25px at every width, through two new tokens (`--crowdpoll-hamburger-item-size`, `--crowdpoll-hamburger-item-line-height`), without the label scale.  
+- Make the menu the phone's 280px wide at every width (min-width was 200px), so the larger items keep their margins.  
+- Create Poll's mark is sized by its own height rule (`.header-nav-wordmark`) and does not change. The icons stay 24px, as on the phone.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 14:27  
+
+- Implemented as recommended.  
+- `src/public/m3-tokens.css`: the two tokens.  
+- `src/public/header-tab-bar-m3.css`: `.avatar-menu a, .avatar-menu button` use them; `.avatar-menu` min-width 280px.  
+- Checked in headless Chrome at 1000px and 800px: the menu opens with 18px items.  
+- Tests: `tests/header-fixed-sheet.test.ts`, 1 test added (the tokens, the rule without the label scale, the 280px width).  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T115.  
+
+
+## TWEAK83 Black Menu Items And Icons  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Make the Hamburger  menu items BLACK including the icons to the left of the text:  
+![alt text](image-71.png)  
+The (X) close icon should stay the same.   
+The "CreatePoll" SVG stays as it is.  
+
+For the kebab menu,   
+the items stay black,  
+The section titles should be black and the same size as the items,  
+![alt text](image-72.png)  
+The (+) icon should be black like the others.  
+The current item and black should also be black (current dark green)  
+and still be underlined as currently.  
+
+The icons in the top row stay as is.
+
+### RECOMMENDATION  
+
+2026-12-09 14:48  
+
+- **Hamburger menu:** the items were `on-surface-variant`, which is the brand green in the light scheme. Make them `on-surface` (black), as the kebab menu's items. The disc icons are drawn in `currentColor`, so they turn black with the text. Close keeps its own colours, and the CreatePoll mark keeps its own inks.  
+- **Kebab menu:** make the group titles (Your Polls, Popular) `on-surface` and the items' size, `title-small × label scale 1.0`, where they were 1.15 times. On a phone they get the items' `title-small` too. Make Create Poll's (+) `on-surface` (it was `--header-link` green), and the current item `on-surface` with its green underline kept.  
+- The top-row icons (Refresh, Close) are unchanged. In the dark scheme `on-surface` is white, as the other items already are.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 14:48  
+
+- Implemented as recommended.  
+- `src/public/header-tab-bar-m3.css`: `.avatar-menu a, .avatar-menu button` colour `on-surface`.  
+- `src/public/single-column-m3.css`: `.tab-menu-group-title` (colour, size), `.tab-menu-item.is-active`, `.tab-menu-item.tab-menu-create-poll`.  
+- `src/public/phone-m3.css`: `.tab-menu-group-title` at `title-small` on a phone.  
+  ![The hamburger menu at a phone's width](menu-tweak83.png)  
+- Tests: `tests/single-column-sheets.test.ts`, 2 tests added.  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T116.  
+
+
+## TWEAK84 Card Menu Styled As The Hamburger Menu  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Make the kebab menuy in the Poll Management/Poll Administration section,  
+have the same styling as the Hamburger menu, incluyding the icons.
+
+![alt text](image-73.png)
+
+### RECOMMENDATION  
+
+2026-12-09 15:00  
+
+- **Panel:** the hamburger menu's look on /admin and /manage. A surface panel with an outline-variant border, a medium corner and the same shadow, in place of the light-control tint.  
+- **Items:** the title font at weight 500, the hamburger's 18px / 25px tokens (TWEAK82), black (`on-surface`), 10px 16px padding and a 12px gap. On a phone, the hamburger's sizes too: 280px wide, with 44px rows in place of 64px.  
+- **Icons:** each item leads with a 24px round icon like the hamburger's, a disc in the item's colour with the glyph in the page colour. Duplicate, Copy Link and Delete reuse the card's own glyphs (copy, link, trash). Re-attempt Screening gets a circular arrow and Hide Poll a crossed-out eye.  
+- The invitee row's menu (Resend invitation, Remove) shares the panel and item styling but gets no icons, as its Resend can carry a reason line below it.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 15:00  
+
+- Implemented as recommended.  
+- `src/public/adminCard.js`, `src/public/manageCard.js`: `menuItem` takes an optional icon (`menuIcon`, `MENU_GLYPHS`); the five card-menu items pass theirs.  
+- `src/public/admin-card-m3.css`, `src/public/manage-card-m3.css`: the panel, item and `.actions-menu-icon` rules.  
+- `src/public/phone-admin-m3.css`, `src/public/phone-manage-m3.css`: 280px, 44px rows, the hamburger's size.  
+  ![A mock of the menu with its icons (fallback font)](menu-tweak84.png)  
+- Tests: `tests/client-admin-wizard.test.ts` (1 extended: every item leads with a round icon); `tests/single-column-sheets.test.ts` (2 added, one per page's sheets).  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T117.  
+
+
+## TWEAK85 Menu Item Highlight On Hover  
+[ ] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Another change to the 3 menus:  
+- main Hamburger menu
+- main kebab menu
+- Poll Administration/Poll Management kebab menu  
+
+This screenshot shows a menu on another site that highlights the menu item on mouse-over: 
+![alt text](image-75.png)  
+Please implement this hover effect for all three menus mentioned above.  
+
+This applies to using a mouse.  
+
+What is equivalent on a phone device?
+
+### RECOMMENDATION  
+
+2026-12-09 15:09  
+
+- **Today:** the hamburger and card menus shade the whole row edge to edge at 8% on hover, and the Tab Bar's kebab menu has no hover at all.  
+- **One highlight for all three:** a rounded band (8px corners) set 8px in from the menu's sides and 2px from the row's top and bottom, as in the screenshot. It is drawn in the item's colour at the M3 state-layer opacities, which gives a light grey behind black items.  
+- **Mouse:** the band shows on hover, only on devices that can hover (`@media (hover:hover)`).  
+- **Phone equivalent:** a touch screen has no hover, and its "hover" sticks after a tap. There the band shows only while the finger is down (`:active`, the pressed opacity), the same feedback Android and iOS menus give, and a stuck hover is cleared (`@media (hover:none)`).  
+- **Keyboard:** the band shows on focus as well, beside the existing focus ring. The Close buttons keep their round layer, and disabled items show no band.  
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 15:09  
+
+- Implemented as recommended (taken from the list with "1").  
+- `src/public/header-tab-bar-m3.css`: one rule set for `.avatar-menu a`, `.avatar-menu button` (not Close), `.tab-menu-item`, `.actions-menu a` and `.actions-menu button`. That sheet is on every page with these menus, including /admin and /manage.  
+- Tests: `tests/single-column-sheets.test.ts`, 1 test added.  
+  Tests written, not run (Run Tests not ticked). The hover itself was not checked in a browser.  
+- `tasks.md`: T118.  
+
+
+## TWEAK86 Empty Grid Message Styled As The App  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+When a page that has a Grid View,  
+and there are no items,  
+a message is displayed, 
+as shown in this screen shot example:  
+![alt text](image-76.png)  
+
+It appears quite plain and not consistent with the rest of the webapp.  
+
+What do you recommend to make this message more visually consistent with the rest of the webapp?
+
+### RECOMMENDATION  
+
+2026-12-09 15:23  
+
+The home page's tabs (Home, Your Polls, Shared With You, Polls You Voted In, Trending, Newest, Following, Live, Search) show one centred line of body text (`.tab-empty`, `empty-tab-line-m3.css`) on the page background. Three ways to bring it in line with the rest of the app:  
+
+- **A. Empty-state card (recommended).** A white card with medium corners and the cards' shadow, one card wide and centred, holding:  
+  - the tab's own icon from the Tab Bar, at 48px in the brand green;  
+  - a short headline in the title font, e.g. "No votes yet";  
+  - the existing sentence as supporting text;  
+  - where there is a next step, a green filled button like Cast: Your Polls → "Create Poll" (in place of today's inline link); Polls You Voted In and Following → "See Trending polls"; Home and Shared With You have no button.  
+  It reads as part of the card grid, uses the app's colours, fonts and icons, and gives the visitor something to do. It is the Material 3 empty-state pattern.  
+- **B. Icon and headline, no card.** The same icon, headline and sentence on the page background, with no button. Lighter, but it still floats on the page as today.  
+- **C. Tonal note.** The sentence in a grey rounded box with a yellow (?) disc, as the cards' Voting Instructions, with the next step as a green underlined link. The smallest change.  
+
+![A mock of the three options for Polls You Voted In](empty-tweak86.png)  
+
+With A or B, each tab gets a headline: Home "Nothing here yet", Your Polls "No polls yet", Shared With You "Nothing shared yet", Polls You Voted In "No votes yet", Following "Not following any polls", Trending/Newest/Live "No polls yet", Search "No matches". The "no permission to view" message keeps its own text, with no button.
+
+### ACCEPTED RECOMMENDATION  
+
+2026-12-09 15:28  
+
+- Option A ("a"): the empty-state card.  
+- `src/public/tabs.js`: `emptyState` builds a `.tab-empty-card` once around each panel's `.tab-empty` line (the line, its text and its focus are unchanged). The card holds:  
+  - the tab's icon, cloned from its Tab Bar button;  
+  - the headline (`EMPTY_TITLES`);  
+  - an action: Create Poll for those who may create, in place of the inline link; See Trending polls on Polls You Voted In and Following, which switches tabs in place.  
+  A line under a full grid, and the no-permission line, stay plain (`.is-plain`), with no icon, headline or button.  
+- `src/public/empty-tab-line-m3.css`: the card (420px wide at most, 20px corners as the poll cards, elevation 2, surface), the 48px icon in the brand green, the headline in the title font at title-large, and the action as a filled button.  
+  ![Polls You Voted In, empty, in headless Chrome at 900px](empty-card-tweak86.png)  
+- Tests: `tests/client-tabs-026.test.ts`, 2 updated (the action in place of the inline link) and 1 added (icon, headline, line, and See Trending polls switching tabs).  
+  Tests written, not run (Run Tests not ticked).  
+- `tasks.md`: T119.  
+
+
+## TWEAK87 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK78 <short title here>  
+## TWEAK88 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK79 <short title here>  
+## TWEAK89 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK90 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  

@@ -1027,9 +1027,10 @@ describe("the card title beside the icons in the phone layout", () => {
     const css = read("phone-card-m3.css").replace(/\s+/g, " ");
     expect(css).toContain(".card-face .poll-title-wrap .poll-title-row .bookmark-btn, .card-face .poll-title-wrap .poll-title-row .share-btn{ top:calc(100% + 2px + (var(--subtitle-line) - 48px) / 2); right:-8px; }");
     expect(css).toContain(".card-face .poll-title-row:is(.has-share, .has-bookmark){ min-height:40px; }");
-    expect(css).toContain(".card-face .poll-title-row.has-bookmark .share-btn{ right:56px; }");
+    // TWEAK81: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Half the space between the icons: a 46px step.
+    expect(css).toContain(".card-face .poll-title-row.has-bookmark .share-btn{ right:38px; }");
     expect(css).toContain(".card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle{ padding-right:48px; }");
-    expect(css).toContain(".card-face .poll-title-row.has-share.has-bookmark + .poll-subtitle{ padding-right:112px; }");
+    expect(css).toContain(".card-face .poll-title-row.has-share.has-bookmark + .poll-subtitle{ padding-right:94px; }");
     expect(css).toContain(".card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle:empty{ display:block; }");
     expect(css).not.toMatch(/\.has-(bookmark|share)[^{]*\.poll-title::before/);
   });

@@ -507,6 +507,11 @@
   --crowdpoll-kebab-menu-close-duration:0ms;
   --crowdpoll-tab-bar-menu-open-duration:800ms;
   --crowdpoll-tab-bar-menu-close-duration:0ms;
+
+  /* TWEAK82: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The hamburger menu's item text, the
+     phone's size at every width (the phone's title-small). */
+  --crowdpoll-hamburger-item-size:18px;
+  --crowdpoll-hamburger-item-line-height:25px;
 }
 
 

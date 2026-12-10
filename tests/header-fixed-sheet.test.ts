@@ -87,3 +87,18 @@ describe("the header-fixed sheet", () => {
     expect(sheet).not.toMatch(/--md-sys-[a-z-]+:\s*[^;{]+;(?![^{]*\})/);
   });
 });
+
+// TWEAK82: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the hamburger menu's items (TWEAK82)", () => {
+  it("are the phone's 18px at every width, not scaled down by the Tab Bar's label scale", () => {
+    const tokens = readFileSync(path.resolve("src/public/m3-tokens.css"), "utf8");
+    expect(tokens).toContain("--crowdpoll-hamburger-item-size:18px;");
+    expect(tokens).toContain("--crowdpoll-hamburger-item-line-height:25px;");
+    const header = flat(readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8"));
+    const items = /\.avatar-menu a, \.avatar-menu button\{([^}]*)\}/.exec(header)![1]!;
+    expect(items).toContain("font-size:var(--crowdpoll-hamburger-item-size);");
+    expect(items).toContain("line-height:var(--crowdpoll-hamburger-item-line-height);");
+    expect(items).not.toContain("--tab-label-scale");
+    expect(/(?:^|\} )\.avatar-menu\{([^}]*)\}/.exec(header)![1]!).toContain("min-width:280px; max-width:280px;");
+  });
+});

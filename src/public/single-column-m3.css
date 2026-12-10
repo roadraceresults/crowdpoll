@@ -71,7 +71,8 @@
   color:var(--md-sys-color-on-surface);
 }
 .tab-menu-item .tab-icon{ width:24px; height:24px; flex:0 0 auto; }
-.tab-menu-item.is-active{ color:var(--crowdpoll-color-control); }
+/* TWEAK83: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The current item black, as the others; its underline stays green. */
+.tab-menu-item.is-active{ color:var(--md-sys-color-on-surface); }
 .tab-menu-item.is-active span::after{
   content:'';
   display:block;
@@ -100,12 +101,14 @@
   padding:8px 16px 2px;
   font-family:var(--crowdpoll-branding-title-font); /* TWEAK72: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Your Polls and Popular in the title font, as the items under them. */
   font-weight:600;
-  font-size:calc(var(--md-sys-typescale-title-small-size) * var(--tab-label-scale, 1.15));
-  color:var(--md-sys-color-on-surface-variant);
+  font-size:calc(var(--md-sys-typescale-title-small-size) * var(--tab-label-scale, 1.0));
+  color:var(--md-sys-color-on-surface);
 }
+/* TWEAK83: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The group titles black and the items' size (was 1.15 times, green). */
 .tab-menu-item.tab-menu-item--nested{ padding-left:40px; }
 /* TWEAK69: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The kebab menu's Create Poll: the Tab Bar link's green icon and the CreatePoll mark. */
-.tab-menu-item.tab-menu-create-poll{ color:var(--header-link); text-decoration:none; }
+.tab-menu-item.tab-menu-create-poll{ color:var(--md-sys-color-on-surface); text-decoration:none; }
+/* TWEAK83: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Its (+) black, as the other icons; the CreatePoll mark keeps its own inks. */
 .tab-menu.tab-group-menu{
   right:auto;
   min-width:260px;

@@ -143,22 +143,89 @@
     return name === "your-polls" && text === EMPTY_LINES[name] && Boolean(window.Session && window.Session.canCreatePolls());
   }
 
+  // TWEAK86: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. An empty tab shows a card, as the poll
+  // cards: the tab's own icon, a headline, the line (.tab-empty, unchanged) and, where there is one, the next step.
+  const EMPTY_TITLES = {
+    home: "Nothing here yet",
+    "your-polls": "No polls yet",
+    "shared-with-you": "Nothing shared yet",
+    "your-votes": "No votes yet",
+    trending: "No polls yet",
+    newest: "No polls yet",
+    watching: "Not following any polls",
+    live: "No polls yet",
+    search: "No matches"
+  };
+  const SEE_TRENDING_TABS = ["your-votes", "watching"];
+
+  // The line's card, built once around the panel's .tab-empty line.
+  function emptyCard(el) {
+    if (el.parentNode.classList.contains("tab-empty-card")) return el.parentNode;
+    const card = document.createElement("div");
+    card.className = "tab-empty-card";
+    card.hidden = true;
+    el.before(card);
+    const icon = document.createElement("span");
+    icon.className = "tab-empty-icon";
+    icon.setAttribute("aria-hidden", "true");
+    const title = document.createElement("h2");
+    title.className = "tab-empty-title";
+    const action = document.createElement("a");
+    action.className = "tab-empty-action";
+    action.hidden = true;
+    action.addEventListener("click", (event) => {
+      if (action.dataset.tab) {
+        event.preventDefault();
+        select(action.dataset.tab);
+      }
+    });
+    card.append(icon, title, el, action);
+    return card;
+  }
+
+  function fillEmptyCard(card, name, text) {
+    // A line under a full grid (Search's "More results are not shown") stays a plain line.
+    const empty = !card.previousElementSibling || !card.previousElementSibling.matches(".card-grid") ||
+      card.previousElementSibling.children.length === 0;
+    const headline = empty && text !== NO_VIEW_MESSAGE && text !== "More results are not shown. Try more specific words." ? EMPTY_TITLES[name] || "" : "";
+    card.classList.toggle("is-plain", !headline);
+    const icon = card.querySelector(".tab-empty-icon");
+    icon.replaceChildren();
+    const tabIcon = headline && document.querySelector('.tab[data-tab="' + name + '"] .tab-icon');
+    if (tabIcon) icon.append(tabIcon.cloneNode(true));
+    icon.hidden = !tabIcon;
+    const title = card.querySelector(".tab-empty-title");
+    title.textContent = headline;
+    title.hidden = !headline;
+    const action = card.querySelector(".tab-empty-action");
+    delete action.dataset.tab;
+    action.hidden = true;
+    if (headline && offersCreatePoll(name, text)) {
+      action.href = "/admin";
+      action.textContent = "Create Poll";
+      action.hidden = false;
+    } else if (headline && SEE_TRENDING_TABS.indexOf(name) !== -1 && text === EMPTY_LINES[name]) {
+      action.href = "/?tab=trending";
+      action.dataset.tab = "trending";
+      action.textContent = "See Trending polls";
+      action.hidden = false;
+    }
+  }
+
   function emptyState(name, text) {
     if (viewerBarred()) text = NO_VIEW_MESSAGE;
     const panel = panelOf(name);
     const el = panel && panel.querySelector(".tab-empty");
     if (!el) return;
+    const card = emptyCard(el);
     if (text) {
       el.textContent = text;
-      if (offersCreatePoll(name, text)) {
-        const link = document.createElement("a");
-        link.href = "/admin";
-        link.textContent = "Create Poll";
-        el.append(" ", link);
-      }
+      fillEmptyCard(card, name, text);
       el.hidden = false;
+      card.hidden = false;
     } else {
       el.hidden = true;
+      card.hidden = true;
     }
   }
 

@@ -19,7 +19,8 @@
 .tab-empty{ text-align:center; }
 
 /* ---------- 3. Under a full grid ---------- */
-.card-grid:not(:empty) + .tab-empty{ margin-top:18px; }
+.card-grid:not(:empty) + .tab-empty,
+.card-grid:not(:empty) + .tab-empty-card{ margin-top:18px; }
 
 /* ---------- 4. Focus ---------- */
 .tab-empty:focus-visible{
@@ -27,3 +28,55 @@
   outline-offset:2px;
 }
 .tab-empty:focus:not(:focus-visible){ outline:none; }
+
+/* ---------- 5. The empty tab's card ----------
+   TWEAK86: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. An empty tab shows a card, as the poll cards: the tab's icon in
+   the brand green, a headline in the title font, the line as supporting text and, where there is one, the next
+   step as a filled button like Cast. A line under a full grid (.is-plain) stays a plain line. */
+.tab-empty-card[hidden]{ display:none; }
+.tab-empty-card:not(.is-plain){
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  width:100%;
+  max-width:420px;
+  margin:8px auto 0;
+  padding:24px 20px;
+  border-radius:20px;
+  background:var(--md-sys-color-surface);
+  box-shadow:var(--md-sys-elevation-2);
+  text-align:center;
+}
+.tab-empty-card:not(.is-plain) .tab-empty{ padding:0; }
+.tab-empty-icon[hidden],
+.tab-empty-title[hidden],
+.tab-empty-action[hidden]{ display:none; }
+.tab-empty-icon{ display:block; width:48px; height:48px; }
+.tab-empty-icon .tab-icon{ display:block; width:48px; height:48px; }
+.tab-empty-icon svg.tab-icon > circle:first-child{ fill:var(--crowdpoll-color-control); }
+.tab-empty-title{
+  margin:4px 0 0;
+  font-family:var(--crowdpoll-branding-title-font);
+  font-weight:600;
+  font-size:var(--md-sys-typescale-title-large-size);
+  line-height:var(--md-sys-typescale-title-large-line-height);
+  color:var(--md-sys-color-on-surface);
+}
+.tab-empty-action{
+  display:inline-flex;
+  align-items:center;
+  height:40px;
+  margin-top:8px;
+  padding:0 24px;
+  border-radius:var(--md-sys-shape-corner-full);
+  background:var(--crowdpoll-filled-button);
+  color:var(--crowdpoll-on-filled-button);
+  font-family:var(--crowdpoll-branding-labels-font);
+  font-weight:var(--md-sys-typescale-label-large-weight);
+  font-size:var(--md-sys-typescale-label-large-size);
+  text-decoration:none;
+}
+.tab-empty-action:hover{ text-decoration:none; box-shadow:var(--md-sys-elevation-2); }
+.tab-empty-action:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:2px; }

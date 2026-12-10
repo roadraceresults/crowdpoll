@@ -214,6 +214,11 @@
 }
 .card-face .poll-title-row .edit-poll-link[hidden]{ display:none; }
 .card-face .poll-title-row .edit-poll-icon{ width:22px; height:22px; display:block; }
+/* TWEAK77: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The pencil drawn as Share and Follow are: an outline in the card's green, with no disc (pollCard.js).
+   The footer's Your poll keeps the disc pencil (#edit-poll-pencil). */
+/* TWEAK78: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A thin outline ring around the outline pencil, drawn smaller inside it (pollCard.js). */
+/* TWEAK79: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The ring as wide as Share's drawing (20 of 24), the pencil smaller inside it (pollCard.js). */
+/* TWEAK80: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The ring and pencil a tenth larger (ring 22 of 24), as Share looks a couple of pixels bigger. */
 .card-face .poll-title-row:is(.has-share, .has-bookmark) .edit-poll-link{ right:calc(var(--title-icon-size) - 4px); }
 .card-face .poll-title-row.has-share.has-bookmark .edit-poll-link{ right:calc(2 * (var(--title-icon-size) - 4px)); }
 .card-face .poll-title-row.has-edit{ min-height:var(--title-icon-size); }

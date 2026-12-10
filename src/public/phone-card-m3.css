@@ -43,21 +43,24 @@
   .card-face .poll-title-row .maximize-btn{ right:-8px; }
   .card-face .poll-title-wrap .poll-title-row .bookmark-btn,
   .card-face .poll-title-wrap .poll-title-row .share-btn{ top:calc(100% + 2px + (var(--subtitle-line) - 48px) / 2); right:-8px; }
-  .card-face .poll-title-row.has-bookmark .share-btn{ right:56px; }
+  /* TWEAK81: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Half the space between the icons: a 46px step (28px icon + 18px), was 64px (28px + 36px).
+     The 48px targets overlap by 2px; the subtitle keeps the leftmost target's edge + 8px clear. */
+  .card-face .poll-title-row.has-bookmark .share-btn{ right:38px; }
   .card-face .poll-title-row .poll-title::before{ width:48px; }
   .card-face .poll-title-row:is(.has-share, .has-bookmark){ min-height:40px; }
   .card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle{ padding-right:48px; }
-  .card-face .poll-title-row.has-share.has-bookmark + .poll-subtitle{ padding-right:112px; }
+  .card-face .poll-title-row.has-share.has-bookmark + .poll-subtitle{ padding-right:94px; }
   /* TWEAK179: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. The pencil, 48px, one 64px step inside
      Share (and Follow). */
-  .card-face .poll-title-wrap .poll-title-row .edit-poll-link{ top:calc(100% + 2px + (var(--subtitle-line) - 48px) / 2); right:-8px; width:48px; height:48px; }
-  .card-face .poll-title-wrap .poll-title-row:is(.has-share, .has-bookmark) .edit-poll-link{ right:56px; }
-  .card-face .poll-title-wrap .poll-title-row.has-share.has-bookmark .edit-poll-link{ right:120px; }
+  /* TWEAK79: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. No margin, as Share and Follow have none here, so the pencil is level with them. */
+  .card-face .poll-title-wrap .poll-title-row .edit-poll-link{ top:calc(100% + 2px + (var(--subtitle-line) - 48px) / 2); right:-8px; width:48px; height:48px; margin:0; }
+  .card-face .poll-title-wrap .poll-title-row:is(.has-share, .has-bookmark) .edit-poll-link{ right:38px; }
+  .card-face .poll-title-wrap .poll-title-row.has-share.has-bookmark .edit-poll-link{ right:84px; }
   .card-face .poll-title-row .edit-poll-icon{ width:28px; height:28px; }
   .card-face .poll-title-row.has-edit{ min-height:40px; }
   .card-face .poll-title-row.has-edit + .poll-subtitle{ padding-right:48px; }
-  .card-face .poll-title-row.has-edit:is(.has-share, .has-bookmark) + .poll-subtitle{ padding-right:112px; }
-  .card-face .poll-title-row.has-edit.has-share.has-bookmark + .poll-subtitle{ padding-right:176px; }
+  .card-face .poll-title-row.has-edit:is(.has-share, .has-bookmark) + .poll-subtitle{ padding-right:94px; }
+  .card-face .poll-title-row.has-edit.has-share.has-bookmark + .poll-subtitle{ padding-right:140px; }
   .card-face .poll-title-row.has-edit + .poll-subtitle:empty{ display:block; }
   .card-face .poll-title-row:is(.has-share, .has-bookmark) + .poll-subtitle:empty{ display:block; }
   .card-face .bookmark-btn svg,

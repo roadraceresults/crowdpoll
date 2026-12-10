@@ -203,7 +203,18 @@ describe("editing your own poll from its card (TWEAK179)", () => {
       expect(link.hidden).toBe(false);
       expect(link.getAttribute("href")).toBe(editHref(card.pid));
       expect(link.nextElementSibling!.classList.contains("share-btn")).toBe(true);
-      expect(link.querySelector("use")!.getAttribute("href")).toBe("#edit-poll-pencil");
+      // TWEAK77: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. An outline pencil, as Share's, with no disc.
+      const icon = link.querySelector("svg.edit-poll-icon")!;
+      expect(icon.querySelector("use")).toBeNull();
+      // TWEAK78: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A thin outline ring around it, not a filled disc.
+      const ring = icon.querySelector("circle.edit-poll-ring")!;
+      // TWEAK79: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. As wide as Share's drawing.
+      // TWEAK80: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A tenth larger, to look as big as Share.
+      expect(ring.getAttribute("r")).toBe("10.25");
+      expect(ring.getAttribute("fill")).toBeNull();
+      expect(icon.getAttribute("fill")).toBe("none");
+      expect(icon.getAttribute("stroke")).toBe("currentColor");
+      expect(icon.getAttribute("stroke-width")).toBe(link.nextElementSibling!.querySelector("svg")!.getAttribute("stroke-width"));
       expect(row.classList.contains("has-edit")).toBe(true);
     }
     const yours = card.element.querySelector<HTMLAnchorElement>(".card-front .poll-totals a.card-foot-link")!;
@@ -238,7 +249,10 @@ describe("editing your own poll from its card (TWEAK179)", () => {
     expect(m3).toContain(".card-face .poll-title-row.has-share.has-bookmark .edit-poll-link{ right:calc(2 * (var(--title-icon-size) - 4px)); }");
     expect(m3).toContain(".card-face .card-foot .card-foot-link-text{ text-decoration:underline; }");
     const phone = readFileSync(path.resolve("src/public/phone-card-m3.css"), "utf8");
-    expect(phone).toContain(".card-face .poll-title-wrap .poll-title-row.has-share.has-bookmark .edit-poll-link{ right:120px; }");
+    // TWEAK81: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Half the space between the icons on a phone.
+    expect(phone).toContain(".card-face .poll-title-wrap .poll-title-row.has-share.has-bookmark .edit-poll-link{ right:84px; }");
+    // TWEAK79: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Level with Share and Follow on a phone: no margin, as theirs.
+    expect(phone).toContain(".card-face .poll-title-wrap .poll-title-row .edit-poll-link{ top:calc(100% + 2px + (var(--subtitle-line) - 48px) / 2); right:-8px; width:48px; height:48px; margin:0; }");
     expect(phone).toContain(".maximized-card-viewport .maximized-card-flip .card-face .poll-title-row :is(.share-btn, .bookmark-btn, .edit-poll-link){ display:none; }");
   });
 });

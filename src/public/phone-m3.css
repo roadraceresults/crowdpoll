@@ -85,6 +85,8 @@
     line-height:var(--md-sys-typescale-title-small-line-height);
   }
   .avatar-menu-create-poll-reason{ font-size:var(--md-sys-typescale-label-medium-size); }
+  /* TWEAK83: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The kebab menu's group titles the items' size here too. */
+  .tab-menu-group-title{ font-size:var(--md-sys-typescale-title-small-size); }
 
   .card-viewport,
   .card-viewport.card-shell-viewport,

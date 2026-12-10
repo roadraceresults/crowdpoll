@@ -2787,6 +2787,12 @@ describe("link preview message in Step 1", () => {
     const items = Array.from(card.querySelectorAll('.actions-menu [role="menuitem"]')).map((item) => item.textContent);
     expect(items).toContain("Duplicate This Poll"); // TWEAK203
     expect(items).not.toContain("Copy Poll Link");
+    // TWEAK84: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Each item after a round icon, as the hamburger menu's.
+    for (const item of Array.from(card.querySelectorAll('.actions-menu [role="menuitem"]'))) {
+      const icon = item.firstElementChild!;
+      expect(icon.matches("svg.actions-menu-icon[aria-hidden=\"true\"]")).toBe(true);
+      expect(icon.querySelector("circle")!.getAttribute("fill")).toBe("currentColor");
+    }
   });
 
   it("copies the link from the link icon and the menu item first thing in the tap, and says so", async () => {

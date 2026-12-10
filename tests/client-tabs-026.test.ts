@@ -122,9 +122,34 @@ describe("empty tabs", () => {
       expect(empty.textContent, name).toContain(LINES[name]);
       expect(empty.textContent, name).not.toMatch(/e-?mail|notif/i);
     }
-    const link = page.document.querySelector('.tab-panel[data-panel="your-polls"] .tab-empty a') as HTMLAnchorElement;
-    expect(link.getAttribute("href")).toBe("/admin");
-    expect(page.document.querySelector('.tab-panel[data-panel="watching"] .tab-empty a')).toBeNull();
+    // TWEAK86: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The next step is the card's button.
+    const action = (name: string) => page!.document.querySelector(`.tab-panel[data-panel="${name}"] .tab-empty-card .tab-empty-action`) as HTMLAnchorElement;
+    expect(action("your-polls").hidden).toBe(false);
+    expect(action("your-polls").getAttribute("href")).toBe("/admin");
+    expect(action("your-polls").textContent).toBe("Create Poll");
+    expect(page.document.querySelector(".tab-empty a")).toBeNull();
+    for (const name of ["your-votes", "watching"]) {
+      expect(action(name).hidden, name).toBe(false);
+      expect(action(name).textContent, name).toBe("See Trending polls");
+      expect(action(name).getAttribute("href"), name).toBe("/?tab=trending");
+    }
+    expect(action("shared-with-you").hidden).toBe(true);
+  });
+
+  // TWEAK86: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+  it("shows an empty tab as a card: the tab's icon, a headline, the line, and See Trending polls switches tabs", async () => {
+    page = await open(fast, "tabs026-card@example.com");
+    await page.click('.tab[data-tab="your-votes"]');
+    await page.settle(150);
+    const card = page.document.querySelector('.tab-panel[data-panel="your-votes"] .tab-empty-card') as HTMLElement;
+    expect(card.hidden).toBe(false);
+    expect(card.classList.contains("is-plain")).toBe(false);
+    expect(card.querySelector(".tab-empty-icon svg.tab-icon")).not.toBeNull();
+    expect(card.querySelector(".tab-empty-title")!.textContent).toBe("No votes yet");
+    expect(card.querySelector(".tab-empty")!.textContent).toBe(LINES["your-votes"]);
+    (card.querySelector(".tab-empty-action") as HTMLAnchorElement).click();
+    await page.settle(150);
+    expect(page.document.querySelector('.tab[data-tab="trending"]')!.getAttribute("aria-selected")).toBe("true");
   });
 
   it("offers no Create Poll to a user who cannot create polls", async () => {
@@ -132,6 +157,7 @@ describe("empty tabs", () => {
     await page.click('.tab[data-tab="your-polls"]');
     await page.settle(150);
     expect(page.document.querySelector('.tab-panel[data-panel="your-polls"] .tab-empty a')).toBeNull();
+    expect((page.document.querySelector('.tab-panel[data-panel="your-polls"] .tab-empty-action') as HTMLElement).hidden).toBe(true);
   });
 });
 

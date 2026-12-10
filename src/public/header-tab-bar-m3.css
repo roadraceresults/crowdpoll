@@ -304,7 +304,7 @@
 
 .avatar-menu{
   top:40px;
-  min-width:200px;
+  min-width:280px;
   max-width:280px;
   padding:4px 0;
   border:1px solid var(--md-sys-color-outline-variant);
@@ -322,12 +322,17 @@
   padding:10px 16px;
   font-family:var(--crowdpoll-branding-title-font);
   font-weight:500;
-  font-size:calc(var(--md-sys-typescale-title-small-size) * var(--tab-label-scale, 1));
-  line-height:20px;
+  font-size:var(--crowdpoll-hamburger-item-size);
+  line-height:var(--crowdpoll-hamburger-item-line-height);
   letter-spacing:0.1px;
   white-space:nowrap;
-  color:var(--md-sys-color-on-surface-variant);
+  color:var(--md-sys-color-on-surface);
 }
+/* TWEAK83: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The items and their disc icons (currentColor) black, the on-surface colour, as the kebab menu's;
+   Close keeps its own colours and the CreatePoll mark its own inks. */
+/* TWEAK82: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The items' text is the phone's size (18px)
+   at every width; it was 14px above 900px and 12.6px from 640 to 900px. Create Poll's mark keeps its own height. */
+/* TWEAK82: the menu is the phone's 280px wide at every width (min-width, was 200px), so the larger items keep their margins. */
 .avatar-menu-icon{ width:24px; height:24px; flex:0 0 auto; clip-path:circle(50%); }
 /* Lines between the menu's groups, as in the Tab Bar's menu. */
 .avatar-menu-divider{ height:1px; margin:4px 16px; background:var(--line); }
@@ -579,3 +584,30 @@
 /* TWEAK21: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Every Close X has a green ring: the avatar menu's and the notice's. */
 .avatar-menu .avatar-menu-close,
 .tab-notice-close{ box-sizing:border-box; border:1px solid var(--crowdpoll-green-100-percent); }
+
+/* TWEAK85: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. One highlight for the three menus' items (the hamburger menu, the Tab Bar's
+   kebab menu and the /admin and /manage card menu): a rounded grey band inside the menu's edges, in the item's colour
+   at the state-layer opacities. A mouse raises it on hover; a finger, which has no hover, raises it while pressed;
+   the keyboard on focus. Close keeps its round layer; a disabled item shows none. */
+.tab-menu-item,
+.actions-menu a,
+.actions-menu button{ position:relative; }
+:is(.avatar-menu a, .avatar-menu button:not(.avatar-menu-close), .tab-menu-item, .actions-menu a, .actions-menu button)::before{
+  content:'';
+  position:absolute;
+  inset:2px 8px;
+  border-radius:var(--md-sys-shape-corner-small);
+  background:currentColor;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 0.15s ease;
+}
+@media (hover:hover){
+  :is(.avatar-menu a, .avatar-menu button:not(.avatar-menu-close), .tab-menu-item, .actions-menu a, .actions-menu button):hover:not(:disabled, [aria-disabled="true"])::before{ opacity:var(--md-sys-state-hover-state-layer-opacity); }
+}
+@media (hover:none){
+  :is(.avatar-menu a, .avatar-menu button:not(.avatar-menu-close), .tab-menu-item, .actions-menu a, .actions-menu button):hover:not(:active)::before{ opacity:0; }
+}
+:is(.avatar-menu a, .avatar-menu button:not(.avatar-menu-close), .tab-menu-item, .actions-menu a, .actions-menu button):focus-visible::before{ opacity:var(--md-sys-state-focus-state-layer-opacity); }
+:is(.avatar-menu a, .avatar-menu button:not(.avatar-menu-close), .tab-menu-item, .actions-menu a, .actions-menu button):active:not(:disabled, [aria-disabled="true"])::before{ opacity:var(--md-sys-state-pressed-state-layer-opacity); }
+:is(.avatar-menu a, .avatar-menu button:not(.avatar-menu-close), .tab-menu-item, .actions-menu a, .actions-menu button):is(:disabled, [aria-disabled="true"])::before{ opacity:0; }

@@ -293,3 +293,52 @@ describe("the title font in the menus (TWEAK72)", () => {
     }
   });
 });
+
+// TWEAK83: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("black menu items (TWEAK83)", () => {
+  const sheet = (name: string) => readFileSync(path.resolve("src/public", name), "utf8").replace(/\s+/g, " ");
+  it("draws the hamburger menu's items and icons in the on-surface colour, Close in its own", () => {
+    const header = sheet("header-tab-bar-m3.css");
+    const items = /\.avatar-menu a, \.avatar-menu button\{([^}]*)\}/.exec(header)![1]!;
+    expect(items).toContain("color:var(--md-sys-color-on-surface);");
+    expect(header).toContain("color:var(--crowdpoll-color-on-light-control); cursor:pointer; }");
+  });
+
+  it("draws the kebab menu's group titles, Create Poll and current item black, the titles at the items' size", () => {
+    const css = sheet("single-column-m3.css");
+    const title = /\.tab-menu-group-title\{([^}]*)\}/.exec(css)![1]!;
+    expect(title).toContain("color:var(--md-sys-color-on-surface);");
+    expect(title).toContain("font-size:calc(var(--md-sys-typescale-title-small-size) * var(--tab-label-scale, 1.0));");
+    expect(css).toContain(".tab-menu-item.is-active{ color:var(--md-sys-color-on-surface); }");
+    expect(css).toMatch(/\.tab-menu-item\.is-active span::after\{[^}]*background:var\(--crowdpoll-color-control\);/);
+    expect(css).toContain(".tab-menu-item.tab-menu-create-poll{ color:var(--md-sys-color-on-surface); text-decoration:none; }");
+    expect(sheet("phone-m3.css")).toContain(".tab-menu-group-title{ font-size:var(--md-sys-typescale-title-small-size); }");
+  });
+});
+
+// TWEAK84: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("the card menu styled as the hamburger menu (TWEAK84)", () => {
+  const sheet = (name: string) => readFileSync(path.resolve("src/public", name), "utf8").replace(/\s+/g, " ");
+  for (const [card, phone] of [["admin-card-m3.css", "phone-admin-m3.css"], ["manage-card-m3.css", "phone-manage-m3.css"]]) {
+    it(`${card} and ${phone}: a surface panel, black items at the hamburger's size, 24px icons`, () => {
+      const css = sheet(card!);
+      expect(css).toContain("background:var(--md-sys-color-surface); box-shadow:0 2px 6px rgba(0,0,0,.15); color:var(--md-sys-color-on-surface); }");
+      expect(css).toContain("font-size:var(--crowdpoll-hamburger-item-size); line-height:var(--crowdpoll-hamburger-item-line-height);");
+      expect(css).toContain(".actions-menu-icon{ width:24px; height:24px; flex:0 0 auto; }");
+      expect(sheet(phone!)).toContain(".actions-menu{ min-width:280px; max-width:400px; }");
+      expect(sheet(phone!)).toContain("min-height:44px; padding:10px 16px; font-size:var(--crowdpoll-hamburger-item-size);");
+    });
+  }
+});
+
+// TWEAK85: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details.
+describe("one hover highlight for the three menus (TWEAK85)", () => {
+  const css = readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8").replace(/\s+/g, " ");
+  const items = ".avatar-menu a, .avatar-menu button:not(.avatar-menu-close), .tab-menu-item, .actions-menu a, .actions-menu button";
+  it("draws a rounded band inside the menu's edges, raised by a mouse on hover and by a finger while pressed", () => {
+    expect(css).toContain(`:is(${items})::before{ content:''; position:absolute; inset:2px 8px; border-radius:var(--md-sys-shape-corner-small); background:currentColor; opacity:0;`);
+    expect(css).toContain(`@media (hover:hover){ :is(${items}):hover:not(:disabled, [aria-disabled="true"])::before{ opacity:var(--md-sys-state-hover-state-layer-opacity); } }`);
+    expect(css).toContain(`@media (hover:none){ :is(${items}):hover:not(:active)::before{ opacity:0; } }`);
+    expect(css).toContain(`:is(${items}):active:not(:disabled, [aria-disabled="true"])::before{ opacity:var(--md-sys-state-pressed-state-layer-opacity); }`);
+  });
+});

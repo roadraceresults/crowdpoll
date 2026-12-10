@@ -439,11 +439,28 @@
     return btn;
   }
 
-  function menuItem(text, label, onSelect) {
+  // TWEAK84: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The card menu's items carry a round icon, as the hamburger menu's: a disc in the item's
+  // colour with the glyph cut out in the page colour.
+  const MENU_GLYPHS = {
+    copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    retry: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v6h-6"/>',
+    hide: '<path d="M3 3l18 18"/><path d="M10.6 6.1Q11.3 6 12 6c5.5 0 9 6 9 6a17 17 0 0 1-2.6 3.3M6.4 6.6C3.9 8.3 3 12 3 12s3.5 6 9 6c1.7 0 3.2-.5 4.5-1.3"/>',
+    trash: '<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>'
+  };
+  function menuIcon(name) {
+    return '<svg class="actions-menu-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+      '<circle cx="12" cy="12" r="12" fill="currentColor"/>' +
+      '<g transform="translate(4 4) scale(.667)" fill="none" stroke="var(--paper)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+      MENU_GLYPHS[name] + '</g></svg>';
+  }
+
+  function menuItem(text, label, onSelect, icon) {
     const btn = el("button", null, text);
     btn.type = "button";
     btn.setAttribute("role", "menuitem");
     btn.setAttribute("aria-label", label);
+    if (icon) btn.insertAdjacentHTML("afterbegin", menuIcon(icon));
     btn.addEventListener("click", onSelect);
     return btn;
   }
@@ -2553,19 +2570,19 @@
       menu.setAttribute("role", "menu");
       menu.hidden = true;
       // TWEAK203: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
-      menu.append(menuItem("Duplicate This Poll", "Duplicate This Poll: " + current.title, () => deps.onDuplicate(current)));
+      menu.append(menuItem("Duplicate This Poll", "Duplicate This Poll: " + current.title, () => deps.onDuplicate(current), "copy"));
       if (current.canCopyLink) {
-        menu.append(menuItem("Copy Poll Link", "Copy Link To This Poll: " + current.title, () => { copyPollLink(); deps.onCopyLink(current); }));
+        menu.append(menuItem("Copy Poll Link", "Copy Link To This Poll: " + current.title, () => { copyPollLink(); deps.onCopyLink(current); }, "link"));
       }
       if (current.canRescreen) {
         menu.append(menuItem("Re-attempt Screening", "Re-attempt screening for poll: " + current.title,
-                             () => deps.onRescreen(current)));
+                             () => deps.onRescreen(current), "retry"));
       }
       if (current.canArchive) {
-        menu.append(menuItem("Hide Poll", "Hide Poll: " + current.title, () => deps.onArchive(current))); // TWEAK255: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
+        menu.append(menuItem("Hide Poll", "Hide Poll: " + current.title, () => deps.onArchive(current), "hide")); // TWEAK255: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details.
       }
       // TWEAK332: See specs/20261129-003702-VOTING-FACE-INSTRUCTIONS for details. Always offered; a poll that cannot be deleted says why.
-      menu.append(menuItem("Delete This Poll", "Delete This Poll: " + current.title, () => deps.onDelete(current)));
+      menu.append(menuItem("Delete This Poll", "Delete This Poll: " + current.title, () => deps.onDelete(current), "trash"));
       return menu;
     }
 

@@ -175,6 +175,33 @@
 .actions-menu a:hover,
 .actions-menu button:hover{ background:transparent; }
 
+/* TWEAK84: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The card menu styled as the hamburger menu (header-tab-bar-m3.css): a surface panel with an
+   outline and a medium corner; items in the title font at the hamburger's size, black, each after a 24px round icon. */
+.actions-menu{
+  min-width:240px;
+  max-width:280px;
+  padding:4px 0;
+  border:1px solid var(--md-sys-color-outline-variant);
+  border-radius:var(--md-sys-shape-corner-medium);
+  background:var(--md-sys-color-surface);
+  box-shadow:0 2px 6px rgba(0,0,0,.15);
+  color:var(--md-sys-color-on-surface);
+}
+.actions-menu--flip-up{ box-shadow:0 2px 6px rgba(0,0,0,.15); }
+.actions-menu a,
+.actions-menu button{
+  gap:12px;
+  height:auto;
+  min-height:44px;
+  padding:10px 16px;
+  font-weight:500;
+  font-size:var(--crowdpoll-hamburger-item-size);
+  line-height:var(--crowdpoll-hamburger-item-line-height);
+  letter-spacing:0.1px;
+  color:var(--md-sys-color-on-surface);
+}
+.actions-menu-icon{ width:24px; height:24px; flex:0 0 auto; }
+
 /* ---------- 3. Settings Summary ----------
    A tonal container. Its title and subtitle are the M3 Poll Card's
    (pollCard-m3.css, .card-face .poll-title / .poll-subtitle), restated because
