@@ -216,6 +216,7 @@ be entered; both are P1.
 - [X] T124 TWEAK91 (tweaks.md of 2026-12-10): #387000 named olivedrab in both palettes (pollCard.js, barPalette.ts), its text-on-fill entries in darkcyan's place, PALETTE_PREVIEW_FILL off and its guard renamed; poll-card-assets pins the new list; tests written, not run
 - [X] T125 TWEAK92 (tweaks.md of 2026-12-10): answered: only the three extractPolitico reference-page tests (D22) remain unfixed; the other 34 await a full run
 - [X] T126 TWEAK93 (tweaks.md of 2026-12-10): politicoGraph.ts dates month ticks by the year label to their left, so an axis running on to December extracts in full; politicoGraph unit test added, extractPolitico reference tests re-recorded; tests written, not run
+- [X] T127 TWEAK94 (tweaks.md of 2026-12-10): the six failures of the full run settled (1, 2a, 3a, 4, 5a, 6): Dark Yes #006120 in pollCard.js; client-admin-creator, polls-editing-eligibility, line-graph-ui, phone-sheets, client-phone-view updated; tests written, not run
 
 ---
 

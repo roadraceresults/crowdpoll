@@ -131,7 +131,7 @@ Each name is the nearest CSS named colour.
 The Dark scheme has its own palette, `RESULTS_PALETTE_ENTRIES_DARK` in `pollCard.js`, one entry for each entry of the
 Light list, in the same order: in Dark, a bar or graph line in Light entry *i* (automatic, or chosen by the creator) is
 drawn from Dark entry *i*, then through the same fill, track and text rules. Yes and No have their own Dark colours
-(`SEMANTIC_AFFIRMATIVE_COLOR_DARK` `#00872C`, `SEMANTIC_NEGATIVE_COLOR_DARK` `#EC0606`); any other colour (an older
+(`SEMANTIC_AFFIRMATIVE_COLOR_DARK` `#006120`, `SEMANTIC_NEGATIVE_COLOR_DARK` `#EC0606`, the Light colours since Dark is drawn as Light); any other colour (an older
 creator's) is drawn from itself. The colour stored is always the Light hex. `src/polls/barPalette.ts` holds the same Dark
 list and Dark Yes and No (`BAR_PALETTE_DARK`), sent to the creator's picker as each colour's `darkHex`, so in Dark the
 picker shows what Dark voters see (TWEAK26, TWEAK28). On the lighter Dark card (`#344534`) every Dark fill is lightened

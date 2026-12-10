@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261206-110940-LOGIN-VERIFICATION-CODE` |
 | Tweak file created | 2026-12-08 08:56 |
-| Last updated | 2026-12-10 12:30 |
+| Last updated | 2026-12-10 15:05 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -3806,13 +3806,109 @@ Done as recommended.
 - Artifacts: `tasks.md` (T126).  
 2026-12-10 12:30
 
-## TWEAK94 <short title here>  
+## TWEAK94 Settle The Six Remaining Test Failures  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+1,2a,3a,4,5a,6
+
+### RECOMMENDATION
+
+The six failures of the full run of 2026-12-10, with the choices given in the requirement:
+
+1. `client-admin-creator`: look for `current.canUnhide ? stateButton(…Un-hide…)` (TWEAK88's code).
+2. (a) `polls-editing-eligibility`: the test leaves out `rowStateWords` (the status words), which offers no action.
+3. (a) `pollCard.js` `SEMANTIC_AFFIRMATIVE_COLOR_DARK` `#00872C` → `#006120`, as `barPalette.ts` has it (Dark drawn as Light);  
+   `devScripts/COLOR-CONTRAST.md` says the same.
+4. `line-graph-ui`: blue's Dark line is `#4444FD`, not royalblue `#006EFE`.
+5. (a) `phone-sheets`: the three hand-set scales below 1 join the allowed list (`body-medium-size × 0.9`, `body-medium-line-height × 0.8`, `body-large-size × 0.9`).
+6. `client-phone-view`: settled from the code, without a debug run.  
+   The `Bare` poll is a tap poll, so `tabs.js` hides its Vote tab;  
+   the view stays on Poll Results, and the greyed Voters tab does not move it.  
+   The test now expects that.
+
+Tests written, not run (Run Tests not ticked).  
+2026-12-10 15:02
+
+### ACCEPTED RECOMMENDATION
+
+Done as recommended.
+
+- Code: `src/public/pollCard.js` (Dark Yes `#006120`), `devScripts/COLOR-CONTRAST.md`.
+- Tests: `client-admin-creator`, `polls-editing-eligibility`, `line-graph-ui`, `phone-sheets`, `client-phone-view`;  
+  `bar-palette` passes with the code change.
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.
+- Artifacts: `tasks.md` (T127).  
+2026-12-10 15:02
+
+## TWEAK95 Load The Regenerated Politico Polls  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+The three yaml files have been updated:  
+```
+- **Not done:** the three JSON files in `polldata/` (git-ignored) still hold the wrong Dec 8 output.  
+  `npm run extract-all-polldata` skips them, since their inputs are unchanged;  
+  regenerate each with `npm run extract-politico polldata/<name>.yaml`, and reload any poll loaded from them since Dec 8.
+- Artifacts: `tasks.md` (T126).  
+```
+What's next ? 
+
+### RECOMMENDATION
+
+The three Politico JSON files in `polldata/` were regenerated on 2026-12-10 and are now right:
+
+- France: 3,484 points, `05/17/17` to `11/29/26`.
+- Spain: 5,458 points, `12/15/11` to `11/23/26`.
+- UK: 6,053 points, `05/06/10` to `11/30/26`.
+- Dates strictly increasing in all three, the same as the extractor's check in TWEAK93.
+
+Next: load them into the database, replacing the Dec 8 polls.
+
+- Run `npm run populate-all-polls` with the development settings (it needs `ENV_DATABASE_URL`).  
+  It loads only JSON files that changed since its last run, so here the three Politico polls;  
+  each poll keeps its id and choices (matched by label) and its simulated votes are rewritten.
+- Without a shared cache (`ENV_VALKEY_URL`), restart the server afterwards to see the new counts.
+- No code, test or artifact changes.  
+2026-12-10 15:05
+
+### ACCEPTED RECOMMENDATION
+
+Verified the three JSON files;  
+the reload (`npm run populate-all-polls`) is the developer's step, since it writes to the development database with the developer's settings.
+
+- No code, test or artifact changes;  
+  no task line added.  
+2026-12-10 15:05
+
+## TWEAK96 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK95 <short title here>  
+## TWEAK97 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK98 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK99 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK100 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  

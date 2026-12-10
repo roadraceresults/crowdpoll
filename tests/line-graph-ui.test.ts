@@ -314,8 +314,8 @@ describe("line colours per theme (C2)", () => {
     page.document.documentElement.dataset.theme = "dark";
     setPanelSurface(page, "rgb(15, 21, 17)");
     const side = await maximize(page, "Switch");
-    // In Dark, blue is drawn from its Dark twin, royalblue, already 3:1 on the dark surface.
-    expect(lineStroke(side, "c3")).toBe("#006EFE");
+    // TWEAK94: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. In Dark, blue is its Light colour (Dark drawn as Light), lightened to 3:1 on the dark surface.
+    expect(lineStroke(side, "c3")).toBe("#4444FD");
     const dotBefore = legendDots(side)[2];
 
     side.style.backgroundColor = "rgb(255, 255, 255)";

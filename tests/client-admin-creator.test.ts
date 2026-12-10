@@ -584,7 +584,8 @@ describe("the state buttons and the Go Live date on Manage Your Polls (TWEAK255)
     const admin = readFileSync(path.resolve("src/public/adminCard.js"), "utf8");
     expect(admin).toContain('stateButton("ARCHIVED", "Hide poll", current.canArchive)');
     for (const js of [admin, readFileSync(path.resolve("src/public/manageCard.js"), "utf8")]) {
-      expect(js).toContain('current.pollState === "ARCHIVED"\n          ? stateButton("CLOSED", "Un-hide/Show poll", current.canUnhide');
+      // TWEAK94: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. Un-hide is chosen by the server's canUnhide.
+      expect(js).toContain('current.canUnhide\n          ? stateButton("CLOSED", "Un-hide/Show poll", current.canUnhide');
     }
     expect(admin).toContain('readOnlyField("Go Live date", formatLaunched(current.launchedAt))');
     expect(admin).toContain(': "not Live";');

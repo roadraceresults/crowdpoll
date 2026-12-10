@@ -165,10 +165,13 @@ describe("the extras tab bar of the maximized view", () => {
     }
     expect(shownExtra(page)).toBe("results");
 
-    expect(selected(page, "vote")).toBe(true);
-    expect(shownTab(page)).toBe("vote");
+    // TWEAK94: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. A tap poll has no ballot to turn to (tabs.js hides its Vote tab), so the view stays on Poll Results,
+    // and a greyed tab does not take it away.
+    expect(selected(page, "vote")).toBe(false);
+    expect(selected(page, "results")).toBe(true);
+    expect(shownTab(page)).toBe("results");
     await clickIn(page, extraTab(page, "voters"));
-    expect(shownExtra(page)).toBe("vote");
+    expect(shownExtra(page)).toBe("results");
     expect(votersRequests(page)).toBe(0);
   });
 

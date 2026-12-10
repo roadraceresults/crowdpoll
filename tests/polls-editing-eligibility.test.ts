@@ -431,7 +431,10 @@ describe("Action menu is rendered from the server's booleans (011 T095/T096)", (
 
   it("does not re-derive the action rules client-side", () => {
     // No state-name comparisons deciding what to offer.
-    for (const source of [js, cardJs]) {
+    // TWEAK94: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The status words (rowStateWords: "Poll setup incomplete. Last step: (Go Live)") offer nothing, so they may.
+    const withoutStatusWords = (source: string) => source.replace(/function rowStateWords\(poll\) \{[\s\S]*?\n  \}\n/, "");
+    expect(withoutStatusWords(cardJs)).not.toBe(cardJs);
+    for (const source of [js, cardJs].map(withoutStatusWords)) {
       expect(source).not.toMatch(/pollState === "ARCHIVED"/);
       expect(source).not.toMatch(/pollState === "INITIALIZED"/);
     }

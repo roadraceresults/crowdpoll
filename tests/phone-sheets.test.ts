@@ -84,9 +84,12 @@ describe("the phone sheets", () => {
       expect(css).not.toMatch(/\b(rgba?|hsla?)\(/);
       // Type is scaled up only, except the phone header's user name (Label Medium × 0.9) and its nav links
       // (Label Small × 0.7 on a × 0.9 line), set by hand; any other scale below 1 is a mistake.
+      // TWEAK94: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. And the three set by hand in tweaks 77–86: Body Medium × 0.9 on a × 0.8 line, Body Large × 0.9.
       const shrunk = [...css.matchAll(/var\(--md-sys-typescale-([a-z-]+)\)\s*\*\s*([\d.]+)/g)]
         .filter(([, , factor]) => Number(factor) < 1).map(([, role, factor]) => `${role} × ${Number(factor)}`);
-      expect(shrunk).toEqual(name === "phone-m3.css" ? ["label-medium-size × 0.9", "label-small-size × 0.7", "label-small-size × 0.9"] : []);
+      expect(shrunk).toEqual(name === "phone-m3.css"
+        ? ["label-medium-size × 0.9", "label-small-size × 0.7", "label-small-size × 0.9", "body-medium-size × 0.9", "body-medium-line-height × 0.8", "body-large-size × 0.9"]
+        : []);
     });
   }
 
