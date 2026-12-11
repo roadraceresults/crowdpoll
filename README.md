@@ -108,23 +108,28 @@ delivery network.
   shown, or the poll you have open) carries a short hint, "Click a choice to vote" ("Tap" on a touch screen). It goes
   when you vote or close it, and it is not kept in your browser: the site knows whether your account has ever voted.
 - **Keep voting** — after a vote, the message offers **Keep voting** when the tab shown has other polls you may still
-  vote in; a maximized poll has the same button. It shows those polls one at a time, in the tab's order from the poll
-  you were on, each as an ordinary card with every choice and its Voting Instructions button. Three seconds after a
-  vote the next poll takes its place; moving the pointer, touching or typing on the card starts the three seconds over,
-  an open panel holds them, and **Undo** stops them. **Skip** (it reads **Next** once you have voted) moves on at
-  once without voting, and a skipped poll does not come back. **Full view** opens the poll maximized, and closing that
-  view returns here. After the last poll it says "No more polls to vote on here." with a **Back** button; the
-  browser's Back, Escape, or a press on the tab also leave, to the list where you left it. It shows no count of
-  polls left and no countdown.
-- **Voting Instructions** — every card has a question-mark button beside its title. It opens the poll's Voting
-  Instructions in a panel floating over the card (on a phone as wide as the screen, elsewhere as wide as the card):
-  how to vote (once you have voted, how to change or remove your vote), when voting opens or closes, and who may vote.
-  The panel can be dragged up and down over its card and closes with its X, with Escape, with a press outside it or
-  with a second press of the button. A card in the grid itself shows a sentence only when you need it before you act:
-  "Log in to vote.", the reason you may not vote, "After voting you may not change your vote." on a poll whose vote is
-  final, and, to its owner, that a poll is not published yet. A maximized poll shows the instructions in full: in a box
-  on the card (up to two lines, with **read more...**) or, on a wide screen, in the first panel on the right, one
-  sentence a line; both sides read alike there.
+  vote in; a maximized poll has the same button. It shows those polls as a stack, in the tab's order from the poll
+  you were on: the top one is an ordinary card with every choice, and up to three of the polls that follow show the
+  first line of their titles behind it, each a step up and to the right. The stack's cards are as wide as the cards of
+  the tab's list (a little narrower on a phone, so the ones behind show beside it). Three seconds after a vote the
+  card spins away and the next poll takes its place; moving the pointer, touching or typing on the card starts the
+  three seconds over, an open panel or the share sheet holds them, and **Undo** stops them. A press on one of the
+  titles behind passes the top card over: it flips away (or spins away at once, if you had just voted on it) and that
+  poll comes to the top; the polls between them keep their places, and a poll passed over does not come back. The top
+  card has **Show Poll Details**, **Share** and **Follow** as any card does; closing the details returns to the stack.
+  When the last card has left, the tab's list is back where you left it; the browser's Back, Escape, or a press on
+  the tab also leave. With reduced motion asked for, a card fades instead of spinning or flipping. It shows no count
+  of polls left and no countdown.
+- **What a click on a bar does** — while you may vote, resting the pointer on a bar says **Click to vote**, **Click
+  to remove your vote** on your own choice, or **Click to select** on a poll whose vote is cast from its ballot. A bar
+  you cannot vote on keeps its name and percentage, shown when the name is cut off.
+- **Voting Instructions** — a card in the grid shows a sentence only when you need it before you act: "Log in to
+  vote.", the reason you may not vote, "After voting you may not change your vote." on a poll whose vote is final,
+  and, to its owner, that a poll is not published yet (that card also opens a panel with every sentence, which its X
+  closes). A card has no button for the instructions. A maximized poll shows them in full: in a box on the card (up
+  to two lines, with **read more...**) or, on a wide screen, in the first panel on the right, one sentence a line;
+  both sides read alike there. They say how to vote (once you have voted, how to change or remove your vote), when
+  voting opens or closes, and who may vote.
 - **Add your own choice** — on a Private poll whose creator lets voters add choices, both sides of
   the card show an **Add your own choice** button under the bars (at the left, beside More choices) while the poll is open
   and below its maximum number of choices. It opens a panel over the card, its bottom on the last bar: type a choice of up

@@ -229,49 +229,7 @@
 .card-face .poll-title-row.has-edit:is(.has-share, .has-bookmark) + .poll-subtitle{ padding-right:calc(2 * var(--title-icon-size) + 4px); }
 .card-face .poll-title-row.has-edit.has-share.has-bookmark + .poll-subtitle{ padding-right:calc(3 * var(--title-icon-size)); }
 .card-face .poll-title-row .edit-poll-link:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:-3px; border-radius:var(--md-sys-shape-corner-full); }
-/* The Voting Instructions button, on the subtitle's line inside Edit, Share and Follow: one step further in for each
-   of them shown; the subtitle keeps its width clear as well. The maximized view shows the instructions in full, so
-   its card has no button; the voting deck's card keeps it. */
-.card-face .poll-title-row{ --head-icons:0; --head-icon-step:calc(var(--title-icon-size) - 4px); --head-icon-right:0px; }
-.card-face .poll-title-row:is(.has-share, .has-bookmark, .has-edit){ --head-icons:1; }
-.card-face .poll-title-row:is(.has-share.has-bookmark, .has-share.has-edit, .has-bookmark.has-edit){ --head-icons:2; }
-.card-face .poll-title-row.has-share.has-bookmark.has-edit{ --head-icons:3; }
-.card-face .poll-title-row .instruction-help-btn{
-  position:absolute;
-  top:calc(100% + 4px + (var(--subtitle-line) - var(--title-icon-size)) / 2 + 6px);
-  right:calc(var(--head-icon-right) + var(--head-icons) * var(--head-icon-step));
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  width:var(--title-icon-size);
-  height:var(--title-icon-size);
-  margin:-6px -6px 0 0;
-  padding:0;
-  border:0;
-  border-radius:var(--md-sys-shape-corner-full);
-  background:transparent;
-  cursor:pointer;
-}
-.card-face{
-  --help-box-height:22px;
-  --help-icon-height:calc(var(--help-box-height) * 43 / 28.4);
-  --help-icon-width:calc(var(--help-icon-height) * 64 / 43);
-  --help-icon-extra:calc(var(--help-icon-width) - var(--help-box-height));
-}
-.card-face .poll-title-row .instruction-help-btn{ width:calc(var(--title-icon-size) + var(--help-icon-extra)); color:var(--crowdpoll-green-100-percent); }
-.card-face .poll-title-row .instruction-help-btn{ right:var(--head-icon-right); }
-.card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row :is(.bookmark-btn, .share-btn, .edit-poll-link){ translate:calc(-1 * (var(--head-icon-step) + var(--help-icon-extra))) 0; }
-.card-face .instruction-help-btn .voting-help-icon{ flex:none; width:var(--help-icon-width); height:var(--help-icon-height); margin-top:calc(var(--help-box-height) - var(--help-icon-height)); }
-.card-face .instruction-help-btn:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:-3px; }
-.maximized-card-viewport:not(.is-deck) .instruction-help-btn,
-.card-viewport.is-placeholder .instruction-help-btn{ display:none; }
-.card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row{ min-height:var(--title-icon-size); }
-.card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row + .poll-subtitle{ min-height:var(--subtitle-line); padding-right:calc(36px + var(--help-icon-extra)); }
-.card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row:is(.has-share, .has-bookmark, .has-edit) + .poll-subtitle{ padding-right:calc(68px + var(--help-icon-extra)); }
-.card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row:is(.has-share.has-bookmark, .has-share.has-edit, .has-bookmark.has-edit) + .poll-subtitle{ padding-right:calc(100px + var(--help-icon-extra)); }
-.card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row.has-share.has-bookmark.has-edit + .poll-subtitle{ padding-right:calc(132px + var(--help-icon-extra)); }
-/* The voting deck's card is only for voting: no Show Poll Details button on it. */
-.card-viewport.is-deck .maximize-btn,
+/* The voting deck's card lists every choice already, so the hint that invites a look at the details is not shown on it. */
 .card-viewport.is-deck .maximize-hint{ display:none; }
 
 /* The hint a first-time voter reads above the bars: its text, then its close button. */
@@ -966,6 +924,8 @@
   .card-flip:not(.maximized-card-flip) .card-face .maximize-btn:hover + .maximize-hint{ display:none; }
   .card-flip:not(.maximized-card-flip) .card-face .poll-title-row :is(button, a):hover ~ .maximize-hint,
   :root.m3-tooltip-open .card-flip:not(.maximized-card-flip) .card-face .maximize-hint{ display:none; }
+  /* A bar that takes a vote shows its own tooltip; the hint steps aside at once, before that tooltip's delay ends. */
+  .card-flip:not(.maximized-card-flip) .card-face:has(.result-row[data-vote-tip]:hover) .maximize-hint{ display:none; }
 }
 @keyframes maximize-pulse{
   0%{ box-shadow:0 0 0 0 color-mix(in srgb, var(--crowdpoll-color-control) 55%, transparent); }

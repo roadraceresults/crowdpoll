@@ -75,12 +75,16 @@ const boxText = (card: Card, face: ".card-front" | ".card-back") =>
 const floatText = (card: Card) => floatOf(card)!.querySelector(".voting-instruction-float-text")!.textContent;
 
 const floatLines = (card: Card) => Array.from(floatOf(card)!.querySelectorAll(".voting-instruction-line")).map((line) => line.textContent);
-const helpButton = (card: Card, face: ".card-front" | ".card-back" = ".card-front") =>
-  card.element.querySelector<HTMLButtonElement>(`${face} .poll-title-row button.instruction-help-btn`)!;
+// A card has no button for the panel. On a published poll it opens from the read more of a phone's maximized card.
+async function open(card: Card) {
+  card.setMaximized(true);
+  await home!.settle();
+  await readMore(card);
+}
 
-// The Voting Instructions button in the card's head: opens the panel, or closes the open one.
-async function help(card: Card, face: ".card-front" | ".card-back" = ".card-front") {
-  helpButton(card, face).click();
+// A maximized card's read more.
+async function readMore(card: Card, face: ".card-front" | ".card-back" = ".card-front") {
+  card.element.querySelector<HTMLButtonElement>(`${face} .voting-instruction-more`)!.click();
   await home!.settle();
 }
 
@@ -89,71 +93,44 @@ const PUBLIC = "This is a Public Poll: anybody may vote in or view this poll.";
 const FINAL = { voteMutability: "Final-Vote Poll" };
 const rect = (top: number, bottom: number) => ({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
 
-// A maximized card's read more.
-async function readMore(card: Card, face: ".card-front" | ".card-back" = ".card-front") {
-  card.element.querySelector<HTMLButtonElement>(`${face} .voting-instruction-more`)!.click();
-  await home!.settle();
-}
-
 describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
-  it("has a Voting Instructions button in the head of each face of every card", async () => {
+  it("has no Voting Instructions button on either face of any card", async () => {
     const cards = await mountCards([poll(3), poll(4, { choiceMode: "Multiple-Choice Poll" }), poll(3, FINAL), poll(3, { pollState: "CLOSED" })]);
     for (const card of cards) {
-      for (const face of [".card-front", ".card-back"] as const) {
-        const buttons = card.element.querySelectorAll<HTMLButtonElement>(`${face} button.instruction-help-btn`);
-        expect(buttons).toHaveLength(1);
-        expect(buttons[0]!.closest(".poll-title-row")).not.toBeNull();
-        expect(buttons[0]!.getAttribute("aria-label")).toBe("Voting Instructions");
-        expect(buttons[0]!.type).toBe("button");
-        expect(buttons[0]!.querySelectorAll("svg.voting-help-icon")).toHaveLength(1);
-        expect(buttons[0]!.querySelector("svg")!.getAttribute("viewBox")).toBe("0 0 64 43");
-        expect(buttons[0]!.querySelector(".voting-instruction-icon")).toBeNull();
-      }
+      expect(card.element.querySelector(".instruction-help-btn")).toBeNull();
+      expect(card.element.querySelector(".voting-help-icon")).toBeNull();
+      expect(Array.from(card.element.querySelectorAll("button")).filter((button) => button.getAttribute("aria-label") === "Voting Instructions")).toEqual([]);
+      // Nothing on a grid card opens the panel of a published poll.
+      expect(floatOf(card)).toBeNull();
     }
+    const js = readFileSync(path.resolve("src/public/pollCard.js"), "utf8");
+    expect(js).not.toContain("instruction-help-btn");
+    expect(js).not.toContain("voting-help-icon");
   });
 
-  it("opens the whole instruction from the help button, outside the flip, with no box on the card", async () => {
-    const [card] = await mountCards([poll(3)]);
-    expect(floatOf(card!)).toBeNull();
-    expect(card!.element.querySelector<HTMLElement>(".card-front .voting-instruction")!.hidden).toBe(true);
-    await help(card!);
-    expect(isOpen(card!)).toBe(true);
-    expect(floatOf(card!)!.parentElement).toBe(card!.element);
-    expect(floatOf(card!)!.getAttribute("role")).toBe("dialog");
-    expect(floatText(card!)).toContain("Voting Instructions:");
-    expect(floatLines(card!)).toEqual([TAP_HOW, PUBLIC]);
-    // The box stays as it was: hidden, never expanded, with no read more.
-    const box = card!.element.querySelector<HTMLElement>(".card-front .voting-instruction")!;
-    expect(box.hidden).toBe(true);
-    expect(box.classList.contains("is-expanded")).toBe(false);
-    expect(box.querySelector<HTMLElement>(".voting-instruction-more")!.hidden).toBe(true);
-    expect(card!.element.classList.contains("has-instruction-float")).toBe(true);
-    expect(card!.element.querySelector(".card-flip")!.classList.contains("is-flipped")).toBe(false);
-  });
-
-  it("holds every sentence where the card's box keeps only one: how, the dates and who", async () => {
-    const [card] = await mountCards([poll(3, FINAL)], true, false);
-    expect(boxText(card!, ".card-front")).toBe("Voting Instructions: Log in to vote.");
-    await help(card!);
-    expect(floatLines(card!)).toEqual(["Log in to vote.", PUBLIC]);
-    expect(boxText(card!, ".card-front")).toBe("Voting Instructions: Log in to vote.");
-  });
-
-  it("closes with a second click of the help button, and opens again with a third", async () => {
-    const [card] = await mountCards([poll(3)]);
-    await help(card!);
-    expect(isOpen(card!)).toBe(true);
-    await help(card!);
-    expect(isOpen(card!)).toBe(false);
-    expect(card!.element.classList.contains("has-instruction-float")).toBe(false);
-    await help(card!);
-    expect(isOpen(card!)).toBe(true);
-    expect(floatLines(card!)).toEqual([TAP_HOW, PUBLIC]);
+  it("opens by itself on its owner's poll that is not yet live, and stays closed after its X", async () => {
+    home = await openStubbedHome({ scripts: ["discardDialog.js", "pollCard.js"], phone: false, phoneLayout: true });
+    (home.window as unknown as { Session: object }).Session = { canCreatePolls: () => true, getSession: () => null, subscribe: () => () => {} };
+    const grid = home.document.querySelector('.tab-panel[data-panel="trending"] .card-grid')!;
+    const mount = (home.window as unknown as { PollCard: { mount(el: Element, pid: string, opts: object): Card } }).PollCard.mount;
+    const card = mount(grid, "pid-1", { isSignedIn: () => true, choiceBounds: { minChoices: 2, maxChoices: 50, choiceLabelMax: 35 }, onMaximize: () => {} });
+    const own = { ...poll(3), pollState: "INITIALIZED", ownPoll: true };
+    card.applyPoll(own);
+    await home.settle();
+    expect(isOpen(card)).toBe(true);
+    expect(floatOf(card)!.classList.contains("is-unpublished")).toBe(true);
+    expect(floatLines(card)[0]).toBe('Your Poll can not receive votes. It needs to "Go Live". Click here to finish setting up your poll.');
+    floatOf(card)!.querySelector<HTMLButtonElement>(".voting-instruction-float-close")!.click();
+    await home.settle();
+    expect(isOpen(card)).toBe(false);
+    card.applyPoll({ ...own, countsVersion: 2 });
+    await home.settle();
+    expect(isOpen(card)).toBe(false);
   });
 
   it("closes with its X", async () => {
     const [card] = await mountCards([poll(3)]);
-    await help(card!);
+    await open(card!);
     floatOf(card!)!.querySelector<HTMLButtonElement>(".voting-instruction-float-close")!.click();
     await home!.settle();
     expect(isOpen(card!)).toBe(false);
@@ -162,7 +139,7 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
 
   it("closes with Escape", async () => {
     const [card] = await mountCards([poll(3)]);
-    await help(card!);
+    await open(card!);
     const key = (name: string) => home!.document.dispatchEvent(new home!.window.KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
     key("Enter");
     expect(isOpen(card!)).toBe(true);
@@ -174,7 +151,7 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
 
   it("closes with a press outside it, not with a press on it", async () => {
     const [card, other] = await mountCards([poll(3), poll(4)]);
-    await help(card!);
+    await open(card!);
     const press = (target: Element) => target.dispatchEvent(new home!.window.MouseEvent("pointerdown", { bubbles: true, cancelable: true }));
     press(floatOf(card!)!.querySelector(".voting-instruction-float-text")!);
     expect(isOpen(card!)).toBe(true);
@@ -184,38 +161,18 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
     expect(card!.element.classList.contains("has-instruction-float")).toBe(false);
   });
 
-  it("closes when the card is maximized", async () => {
-    const [card] = await mountCards([poll(3)]);
-    await help(card!);
-    card!.setMaximized(true);
-    await home!.settle();
-    expect(isOpen(card!)).toBe(false);
-  });
-
   it("keeps one panel open at a time", async () => {
     const [first, second] = await mountCards([poll(3), poll(4)]);
-    await help(first!);
-    await help(second!);
+    await open(first!);
+    await open(second!);
     expect(isOpen(first!)).toBe(false);
     expect(isOpen(second!)).toBe(true);
-  });
-
-  it("follows the face shown: the grid voting face's instruction after a flip", async () => {
-    // A poll voted in on its ballot words its two faces differently.
-    const [card] = await mountCards([poll(3, { choiceMode: "Multiple-Choice Poll", myChoiceIds: ["c2"] })]);
-    await help(card!);
-    expect(floatLines(card!)[0]).toBe('You voted: "Choice 2". To change your vote, click a bar below. Then change your selections followed by "Cast this vote". You may change your vote any number of times until voting ends.');
-    card!.showVoteFace();
-    await home!.settle();
-    if (!card!.element.querySelector(".card-flip")!.classList.contains("is-flipped")) return;
-    expect(isOpen(card!)).toBe(true);
-    expect(floatLines(card!)[0]).toBe('Select one or more of the 3 Choices below. Then click "Cast these votes". You may select more than one Choice. You may change your vote any number of times until voting ends.');
   });
 
   it("moves its bottom to 4px above the voting face's box (TWEAK147) when the card turns, and again when the turn ends (TWEAK103)", async () => {
     // A final vote not yet cast keeps its warning in the box of both faces.
     const [card] = await mountCards([poll(3, FINAL)]);
-    await help(card!);
+    await open(card!);
     const panel = floatOf(card!)!;
     card!.element.getBoundingClientRect = () => rect(1000, 1400);
     card!.element.querySelector<HTMLElement>(".card-front .voting-instruction")!.getBoundingClientRect = () => rect(1110, 1150);
@@ -238,7 +195,7 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
 
   it("closes when the card returns from its voting face (TWEAK104)", async () => {
     const [card] = await mountCards([poll(3)]);
-    await help(card!);
+    await open(card!);
     card!.showVoteFace();
     await home!.settle();
     const flip = card!.element.querySelector<HTMLElement>(".card-flip")!;
@@ -252,7 +209,7 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
 
   it("follows a change of the vote", async () => {
     const [card] = await mountCards([poll(3)]);
-    await help(card!);
+    await open(card!);
     card!.applyPoll(poll(3, { myChoiceIds: ["c1"], countsVersion: 2 }));
     await home!.settle();
     expect(floatText(card!)).toContain('You voted: "Choice 1".');
@@ -260,7 +217,7 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
 
   it("is dragged up and down but never past the card's top or bottom", async () => {
     const [card] = await mountCards([poll(3)]);
-    await help(card!);
+    await open(card!);
     const panel = floatOf(card!)!;
     Object.defineProperty(card!.element, "offsetHeight", { configurable: true, value: 400 });
     Object.defineProperty(panel, "offsetHeight", { configurable: true, value: 100 });
@@ -277,17 +234,6 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
     press("pointermove", 200);
     expect(panel.style.top).toBe("0px");
     expect(moved).toBeGreaterThanOrEqual(0);
-  });
-
-  it("opens the panel from the help button outside the phone layout too, as wide as its card (TWEAK115)", async () => {
-    const [card] = await mountCards([poll(3)], false);
-    Object.defineProperty(card!.element, "offsetWidth", { configurable: true, value: 360 });
-    await help(card!);
-    const panel = floatOf(card!)!;
-    expect(panel.hidden).toBe(false);
-    expect(panel.style.left).toBe("0px");
-    expect(panel.style.width).toBe("360px");
-    expect(card!.element.querySelector(".card-front .voting-instruction")!.classList.contains("is-expanded")).toBe(false);
   });
 
   it("maximized outside the phone layout, opens the box in full with the X instead of read less (TWEAK115)", async () => {
@@ -336,20 +282,13 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
     const sheets = ["src/public/pollCard-m3.css", "src/public/phone-card-m3.css"].map((file) => readFileSync(path.resolve(file), "utf8"));
     const rules = sheets.flatMap((css) => css.split("}").filter((rule) => /\.voting-instruction-icon\{/.test(rule)));
     const card = sheets[0]!;
-    expect(rules.filter((rule) => rule.includes(".instruction-help-btn"))).toHaveLength(0);
-    expect(card).toContain("--help-box-height:22px;");
-    expect(card).toContain("--help-icon-height:calc(var(--help-box-height) * 43 / 28.4);");
-    expect(card).toContain("--help-icon-width:calc(var(--help-icon-height) * 64 / 43);");
-    expect(card).toContain(".card-face .poll-title-row .instruction-help-btn{ width:calc(var(--title-icon-size) + var(--help-icon-extra)); color:var(--crowdpoll-green-100-percent); }");
-    expect(card).toContain(".card-face .instruction-help-btn .voting-help-icon{ flex:none; width:var(--help-icon-width); height:var(--help-icon-height); margin-top:calc(var(--help-box-height) - var(--help-icon-height)); }");
-    expect(sheets[1]!).toContain(".card-face{ --help-box-height:28px; }");
-    expect(card).toContain(".card-face .poll-title-row .instruction-help-btn{ right:var(--head-icon-right); }");
-    expect(card).toContain(
-      ".card-viewport:is(:not(.maximized-card-viewport), .is-deck):not(.is-placeholder) .card-face .poll-title-row :is(.bookmark-btn, .share-btn, .edit-poll-link){ translate:calc(-1 * (var(--head-icon-step) + var(--help-icon-extra))) 0; }"
-    );
-    // The bubble tilts up to the right and its tail leaves its lower left corner.
-    const js = readFileSync(path.resolve("src/public/pollCard.js"), "utf8");
-    expect(js).toContain('<g transform="rotate(-14 46 17)"><path d="M36.5 5h19A2.5 2.5 0 0 1 58 7.5v19a2.5 2.5 0 0 1-2.5 2.5H40L31.5 33l2.5-6.5v-19A2.5 2.5 0 0 1 36.5 5z" fill="currentColor"/>');
+    // The head's button is gone, with the room the other buttons left for it.
+    for (const css of sheets) {
+      expect(css).not.toContain("instruction-help-btn");
+      expect(css).not.toContain("--help-");
+      expect(css).not.toContain("--head-icon");
+      expect(css).not.toMatch(/\.poll-title-row :is\(\.bookmark-btn, \.share-btn, \.edit-poll-link\)\{ translate:/);
+    }
     const colouring = rules;
     // The card's box, the notes' prefix, the maximized view's panel and the floating panel.
     expect(colouring).toHaveLength(4);
@@ -364,7 +303,7 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
     const boldIn = (root: Element, lines: string) => Array.from(root.querySelectorAll(`${lines} strong.voting-instruction-bold`)).map((el) => el.textContent);
     // A card that keeps a sentence in its box bolds it as the panel does.
     const [card] = await mountCards([poll(3, { ...FINAL, pollVisibility: "Private Poll" })], true, false);
-    await help(card!);
+    await open(card!);
     expect(boldIn(floatOf(card!)!, ".voting-instruction-line")).toEqual(["Private Poll", "vote", "view"]);
     home!.close();
     // The box of a maximized card holds the whole instruction, as the panel its read more opens.
@@ -378,13 +317,13 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
     home!.close();
     // Where a bar casts the vote, what to press is bold.
     const [tapped] = await mountCards([poll(3)]);
-    await help(tapped!);
+    await open(tapped!);
     expect(boldIn(floatOf(tapped!)!, ".voting-instruction-line")).toEqual(["Click a Choice", "Public Poll", "vote", "view"]);
   });
 
   it("marks the card's viewport while the panel is open, raising it over the cards below", async () => {
     const [card] = await mountCards([poll(3)]);
-    await help(card!);
+    await open(card!);
     expect(card!.element.classList.contains("has-instruction-float")).toBe(true);
     floatOf(card!)!.querySelector<HTMLButtonElement>(".voting-instruction-float-close")!.click();
     expect(card!.element.classList.contains("has-instruction-float")).toBe(false);
@@ -420,31 +359,14 @@ describe("the floating Voting Instructions on a phone (TWEAK86)", () => {
     // A guest's card keeps "Log in to vote." in its box.
     const [card] = await mountCards([poll(3)], true, false);
     expect(card!.element.querySelector<HTMLElement>(".card-front .voting-instruction")!.hidden).toBe(false);
-    await help(card!);
+    await open(card!);
     const panel = floatOf(card!)!;
     panel.querySelector<HTMLButtonElement>(".voting-instruction-float-close")!.click();
     card!.element.getBoundingClientRect = () => rect(1000, 1400);
     card!.element.querySelector<HTMLElement>(".card-front .voting-instruction")!.getBoundingClientRect = () => rect(1110, 1150);
     Object.defineProperty(card!.element, "offsetHeight", { configurable: true, value: 400 });
     Object.defineProperty(panel, "offsetHeight", { configurable: true, value: 100 });
-    await help(card!);
+    await open(card!);
     expect(panel.style.top).toBe("46px");
-  });
-
-  it("opens under the card's head where the card has no box", async () => {
-    const [card] = await mountCards([poll(3)]);
-    expect(card!.element.querySelector<HTMLElement>(".card-front .voting-instruction")!.hidden).toBe(true);
-    await help(card!);
-    const panel = floatOf(card!)!;
-    panel.querySelector<HTMLButtonElement>(".voting-instruction-float-close")!.click();
-    card!.element.getBoundingClientRect = () => rect(1000, 1400);
-    card!.element.querySelector<HTMLElement>(".card-front .poll-title-wrap")!.getBoundingClientRect = () => rect(1000, 1080);
-    // A hidden box has no place of its own; were it read, the panel would open far lower.
-    card!.element.querySelector<HTMLElement>(".card-front .voting-instruction")!.getBoundingClientRect = () => rect(1300, 1350);
-    Object.defineProperty(card!.element, "offsetHeight", { configurable: true, value: 400 });
-    Object.defineProperty(panel, "offsetHeight", { configurable: true, value: 100 });
-    await help(card!);
-    // Its top on the head's bottom (1080 - 1000).
-    expect(panel.style.top).toBe("80px");
   });
 });

@@ -441,27 +441,23 @@ describe("the voting instruction on a grid card with a More choices row", () => 
   const frontLines = (el: HTMLElement) => Array.from(frontBox(el).querySelectorAll(".voting-instruction-line")).map((line) => line.textContent);
   const float = (el: HTMLElement) => el.querySelector<HTMLElement>(".voting-instruction-float");
   const floatLines = (el: HTMLElement) => Array.from(el.querySelectorAll(".voting-instruction-float .voting-instruction-line")).map((line) => line.textContent);
-  const HELP = ".card-front .instruction-help-btn";
   const voter = { signedIn: true, mayVote: true, blockedReason: "", touchOnly: false };
   const CHANGE = "You may change your vote any number of times until voting ends.";
 
-  it("shows no box on a multiple-choice poll; the Voting Instructions button opens the usual wording, and closes it", async () => {
+  const first = (detail: object) => api().votingInstructionLines(detail, voter, "front")[0];
+
+  it("shows no box and no panel on a multiple-choice poll, whose wording the More choices row does not change", async () => {
     const detail = poll(37, { choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll" });
     const view = await mount(detail, { heights: fits });
     expect(view.moreRow()).not.toBeNull();
     expect(frontBox(view.el).hidden).toBe(true);
+    expect(view.el.querySelector(".instruction-help-btn")).toBeNull();
     expect(float(view.el)?.hidden ?? true).toBe(true);
     const how = 'Select one of the 37 Choices below. Then click "Cast this vote". You may select more than one Choice. ' + CHANGE;
-    await view.click(HELP);
-    expect(float(view.el)!.hidden).toBe(false);
-    expect(floatLines(view.el)[0]).toBe(how);
     // The More choices row changes no word of it: the sentence is the one a card showing every bar reads.
-    expect(api().votingInstructionLines(detail, voter, "front")[0]).toBe(how);
+    expect(first(detail)).toBe(how);
     expect(api().votingInstructionLines(detail, voter, "front", "hidden")[0]).toBe(how);
     expect(api().standingInstructionLines(detail, voter)).toEqual([]);
-    expect(view.el.querySelector(HELP)!.getAttribute("aria-label")).toBe("Voting Instructions");
-    await view.click(HELP);
-    expect(float(view.el)!.hidden).toBe(true);
     expect(view.maximizeCalls).toEqual([]);
   });
 
@@ -469,43 +465,38 @@ describe("the voting instruction on a grid card with a More choices row", () => 
     let view = await mount(poll(37, { voteMutability: "Dynamic-Vote Poll" }), { heights: fits });
     expect(view.moreRow()).not.toBeNull();
     expect(frontBox(view.el).hidden).toBe(true);
-    await view.click(HELP);
-    expect(floatLines(view.el)[0]).toBe("Click a Choice to vote. Click your Choice again to remove your vote.");
-    expect(floatLines(view.el).join(" ")).not.toContain("Cast this vote");
+    expect(first(poll(37, { voteMutability: "Dynamic-Vote Poll" }))).toBe("Click a Choice to vote. Click your Choice again to remove your vote.");
+    expect(api().votingInstructionLines(poll(37, { voteMutability: "Dynamic-Vote Poll" }), voter, "front").join(" ")).not.toContain("Cast this vote");
     home?.close();
     view = await mount(poll(37), { heights: fits });
     expect(frontBox(view.el).hidden).toBe(false);
     expect(frontLines(view.el)).toEqual(["After voting you may not change your vote."]);
     // The box of a card that is not maximized never offers read more.
     expect(frontBox(view.el).querySelector<HTMLElement>(".voting-instruction-more")!.hidden).toBe(true);
-    await view.click(HELP);
-    expect(floatLines(view.el)[0]).toBe('Select one of the 37 Choices below. Then click "Cast this vote".');
-    expect(floatLines(view.el).join(" ")).not.toContain("Click a bar below");
+    expect(first(poll(37))).toBe('Select one of the 37 Choices below. Then click "Cast this vote".');
+    expect(api().votingInstructionLines(poll(37), voter, "front").join(" ")).not.toContain("Click a bar below");
   });
 
   it("keeps the usual wording when every bar fits, and after a vote", async () => {
     let view = await mount(poll(5), { heights: fits });
     expect(view.moreRow()).toBeNull();
     expect(frontLines(view.el)).toEqual(["After voting you may not change your vote."]);
-    await view.click(HELP);
-    expect(floatLines(view.el)[0]).toBe('Select one of the 5 Choices below. Then click "Cast this vote".');
+    expect(first(poll(5))).toBe('Select one of the 5 Choices below. Then click "Cast this vote".');
     home?.close();
     view = await mount(poll(5, { voteMutability: "Dynamic-Vote Poll" }), { heights: fits });
     expect(frontBox(view.el).hidden).toBe(true);
-    await view.click(HELP);
-    expect(floatLines(view.el)[0]).toBe("Click a Choice to vote. Click your Choice again to remove your vote.");
+    expect(first(poll(5, { voteMutability: "Dynamic-Vote Poll" }))).toBe("Click a Choice to vote. Click your Choice again to remove your vote.");
     home?.close();
     view = await mount(poll(37, { voteMutability: "Dynamic-Vote Poll", myChoiceIds: ["c1"] }), { heights: fits });
     expect(view.moreRow()).not.toBeNull();
     expect(frontBox(view.el).hidden).toBe(true);
-    await view.click(HELP);
-    expect(floatLines(view.el)[0]).toBe('You voted: "Choice 1". Click another Choice to change it, or the same Choice to remove it.');
+    expect(first(poll(37, { voteMutability: "Dynamic-Vote Poll", myChoiceIds: ["c1"] }))).toBe('You voted: "Choice 1". Click another Choice to change it, or the same Choice to remove it.');
     home?.close();
-    view = await mount(poll(37, { choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll", myChoiceIds: ["c1"] }), { heights: fits });
+    const voted = poll(37, { choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll", myChoiceIds: ["c1"] });
+    view = await mount(voted, { heights: fits });
     expect(view.moreRow()).not.toBeNull();
     expect(frontBox(view.el).hidden).toBe(true);
-    await view.click(HELP);
-    expect(floatLines(view.el)[0]).toBe('You voted: "Choice 1". To change your vote, click a bar below. Then change your selections followed by "Cast this vote". ' + CHANGE);
+    expect(first(voted)).toBe('You voted: "Choice 1". To change your vote, click a bar below. Then change your selections followed by "Cast this vote". ' + CHANGE);
   });
 });
 

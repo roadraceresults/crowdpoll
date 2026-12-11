@@ -24,6 +24,7 @@
   let press = null;
   let swallowClick = false;
   let keyboard = false;
+  let pointerX = null;
 
   function adopt(el) {
     if (!(el instanceof Element) || !el.hasAttribute('title') || el === tip) return;
@@ -57,9 +58,16 @@
     return node.closest('[data-tooltip]');
   }
 
+  // A bar whose tooltip says what a click on it does ("Click to vote"): shown whether or not its label is cut
+  // short, and at the pointer rather than over the middle of the bar.
+  function isVoteTip(el) {
+    return el.dataset.voteTip !== undefined;
+  }
+
   function textFor(el) {
     const text = el.dataset.tooltip;
     if (!text) return '';
+    if (isVoteTip(el)) return text;
     for (const [rowClass, labelSelector] of ROW_LABELS) {
       if (!el.classList.contains(rowClass)) continue;
       const label = el.querySelector(labelSelector);
@@ -87,7 +95,8 @@
     }
     let top = box.top - GAP_PX - height;
     if (top < edge && box.bottom + GAP_PX + height <= viewHeight - EDGE_PX) top = box.bottom + GAP_PX;
-    const left = Math.max(EDGE_PX, Math.min(box.left + box.width / 2 - width / 2, viewWidth - EDGE_PX - width));
+    const centre = isVoteTip(anchor) && pointerX !== null && !keyboard ? Math.max(box.left, Math.min(pointerX, box.right)) : box.left + box.width / 2;
+    const left = Math.max(EDGE_PX, Math.min(centre - width / 2, viewWidth - EDGE_PX - width));
     top = Math.max(edge, Math.min(top, viewHeight - EDGE_PX - height));
     tip.style.left = left + 'px';
     tip.style.top = top + 'px';
@@ -126,6 +135,7 @@
 
   document.addEventListener('pointerover', (event) => {
     if (event.pointerType === 'touch') return;
+    pointerX = event.clientX;
     if (tip.contains(event.target)) {
       clearTimeout(hideTimer);
       return;
@@ -177,7 +187,7 @@
     if (!tip.contains(event.target)) hide();
     if (event.pointerType !== 'touch') return;
     const el = controlOf(event.target);
-    if (!el) return;
+    if (!el || isVoteTip(el)) return;
     press = {
       el: el,
       x: event.clientX,
@@ -192,6 +202,7 @@
   }, true);
 
   document.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'touch') pointerX = event.clientX;
     if (!press || event.pointerType !== 'touch') return;
     if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > TOUCH_SLOP_PX) {
       clearTimeout(press.timer);
