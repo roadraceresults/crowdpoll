@@ -1,5 +1,5 @@
 /**
- * The voting deck: the polls of one tab the viewer may still vote in, as a stack of up to four cards. A vote sends the
+ * The voting deck: the polls of one tab the viewer may still vote in, as a stack of cards. A vote sends the
  * top card away a short while after it; a press on a card underneath passes the top one over. First the deck by
  * itself, on a clock the test moves; then on the home page, where "Keep voting" opens it over the tab shown.
  */
@@ -36,6 +36,23 @@ interface VotingDeck {
 
 type ScrollCall = { top: number; behavior: string };
 
+/*
+  The deck's own settings, read from its script: a value retuned there needs no change here. The tests assume a stack
+  of four cards or more.
+*/
+const deckScript = readFileSync("src/public/votingDeck.js", "utf8");
+const setting = (name: string) => Number(new RegExp("const " + name + " = (\\d+);").exec(deckScript)![1]);
+const ADVANCE = setting("ADVANCE_MS");
+const SPIN = setting("SPIN_MS");
+const FLIP = setting("FLIP_MS");
+const FADE = setting("REDUCED_FADE_MS");
+const INSET = setting("SINGLE_COLUMN_INSET_PX");
+const GAP = setting("SCROLL_GAP_PX");
+/** How many polls wait under the top card of a full stack. */
+const UNDER = setting("STACK_SIZE") - 1;
+/** The polls shown waiting, of those that wait in this order. */
+const shownOf = <T>(waiting: T[]): T[] => waiting.slice(0, UNDER);
+
 describe("the deck by itself", () => {
   let home: StubbedHome | null = null;
 
@@ -65,6 +82,11 @@ describe("the deck by itself", () => {
       ["q5", detail(3, { title: "Five" })],
       ["q6", detail(3, { title: "Six" })]
     ];
+  }
+
+  /** That many polls the viewer may vote in, q1 "Poll 1" onwards. */
+  function pollsInARow(count: number): Array<[string, Detail]> {
+    return Array.from({ length: count }, (_, at) => ["q" + (at + 1), detail(3, { title: "Poll " + (at + 1) })] as [string, Detail]);
   }
 
   async function setUp(entries: Array<[string, Detail]> = sixPolls(), options: { reducedMotion?: boolean } = {}) {
@@ -242,7 +264,7 @@ describe("the deck by itself", () => {
 
   // ---- The stack ----
 
-  it("takes the grid's place with one card on the first poll and a button for each of the next three", async () => {
+  it("takes the grid's place with one card on the first poll and a button for each poll waiting behind it, as many as the stack shows", async () => {
     const view = await setUp();
     expect(view.open(null)).toBe(true);
     expect(view.deck.isOpen()).toBe(true);
@@ -253,8 +275,8 @@ describe("the deck by itself", () => {
     expect(view.title()).toBe("One");
     expect(view.deck.card()!.pid).toBe("q1");
 
-    expect(view.underPids()).toEqual(["q2", "q3", "q4"]);
-    for (const [button, title] of view.under().map((b, i) => [b, ["Two", "Three", "Four"][i]!] as const)) {
+    expect(view.underPids()).toEqual(shownOf(["q2", "q3", "q4", "q5", "q6"]));
+    for (const [button, title] of view.under().map((b, i) => [b, ["Two", "Three", "Four", "Five", "Six"][i]!] as const)) {
       expect(button.type).toBe("button");
       expect(button.getAttribute("aria-label")).toBe("Skip to: " + title);
       const titles = button.querySelectorAll(".deck-under-title");
@@ -262,11 +284,11 @@ describe("the deck by itself", () => {
       expect(titles[0]!.textContent).toBe(title);
       expect(button.textContent).toBe(title);
     }
-    expect(view.stack().style.getPropertyValue("--deck-under-count")).toBe("3");
+    expect(view.stack().style.getPropertyValue("--deck-under-count")).toBe(String(view.under().length));
     for (const gone of [".deck-actions", ".deck-skip", ".deck-full-view", ".deck-end", ".deck-back"]) expect(view.el()!.querySelector(gone), gone).toBeNull();
   });
 
-  it("shows as many buttons as polls wait, up to three, and none for the last poll", async () => {
+  it("shows as many buttons as polls wait, up to the stack's size, and none for the last poll", async () => {
     const two = await setUp(sixPolls().slice(0, 2));
     two.open(null);
     expect(two.underPids()).toEqual(["q2"]);
@@ -317,7 +339,7 @@ describe("the deck by itself", () => {
 
     // A poll the viewer may not follow has no Follow button on a grid card, and none here.
     await view.click(view.underOf("q2"));
-    await view.clock.advance(1000);
+    await view.clock.advance(FLIP);
     expect(view.title()).toBe("Two");
     expect(shown(".bookmark-btn")).toEqual([]);
     expect(shown(".share-btn")).toHaveLength(1);
@@ -325,17 +347,17 @@ describe("the deck by itself", () => {
 
   // ---- After a vote ----
 
-  it("shows the vote's message for 3000 ms, then spins the card away for 2000 ms and deals the next", async () => {
+  it("shows the vote's message for the Advance time, then spins the card away for the Spin time and deals the next", async () => {
     const view = await setUp();
     view.open(null);
     await view.click(view.bars()[1]!);
     expect(view.votes).toEqual([["q1", ["c2"]]]);
     expect(view.applied).toEqual(["q1"]);
-    expect(view.messageDurations).toEqual([3000]);
+    expect(view.messageDurations).toEqual([ADVANCE]);
     // The message of a vote cast in the deck offers Undo, never Keep voting.
     expect(view.snackbarActions().map((button) => button.textContent)).toEqual(["Undo"]);
 
-    await view.clock.advance(2999);
+    await view.clock.advance(ADVANCE - 1);
     expect(view.leaving()).toEqual([]);
     expect(view.stack().hasAttribute("inert")).toBe(false);
     await view.clock.advance(1);
@@ -343,13 +365,13 @@ describe("the deck by itself", () => {
     expect(view.stack().hasAttribute("inert")).toBe(true);
     expect(view.title()).toBe("One");
 
-    await view.clock.advance(1999);
+    await view.clock.advance(SPIN - 1);
     expect(view.title()).toBe("One");
     await view.clock.advance(1);
-    // The first button's poll is the card now, and the fifth poll has joined at the back.
+    // The first button's poll is the card now, and the next poll waiting has joined at the back.
     expect(view.title()).toBe("Two");
     expect(view.deck.card()!.pid).toBe("q2");
-    expect(view.underPids()).toEqual(["q3", "q4", "q5"]);
+    expect(view.underPids()).toEqual(shownOf(["q3", "q4", "q5", "q6"]));
     expect(view.leaving()).toEqual([]);
     expect(view.stack().hasAttribute("inert")).toBe(false);
     expect(view.cards()).toHaveLength(1);
@@ -359,18 +381,18 @@ describe("the deck by itself", () => {
     const view = await setUp();
     view.open(null);
     await view.click(view.bars()[0]!);
-    await view.clock.advance(2000);
+    await view.clock.advance(ADVANCE / 2);
     view.cards()[0]!.dispatchEvent(pointerEvent(view.page.window, "pointermove"));
-    await view.clock.advance(2999);
+    await view.clock.advance(ADVANCE - 1);
     expect(view.leaving()).toEqual([]);
     await view.clock.advance(1);
     expect(view.leaving()).toEqual(["is-leaving-spin"]);
-    await view.clock.advance(2000);
+    await view.clock.advance(SPIN);
     expect(view.title()).toBe("Two");
 
-    // No event at all, as with a pointer left where it was: the next vote's wait is the plain 3000 ms.
+    // No event at all, as with a pointer left where it was: the next vote's wait is the plain Advance time.
     await view.click(view.bars()[0]!);
-    await view.clock.advance(3000);
+    await view.clock.advance(ADVANCE);
     expect(view.leaving()).toEqual(["is-leaving-spin"]);
   });
 
@@ -379,9 +401,9 @@ describe("the deck by itself", () => {
       const view = await setUp();
       view.open(null);
       await view.click(view.bars()[0]!);
-      await view.clock.advance(2500);
+      await view.clock.advance(ADVANCE / 2);
       view.cards()[0]!.dispatchEvent(new view.page.window.Event(type, { bubbles: true }));
-      await view.clock.advance(2999);
+      await view.clock.advance(ADVANCE - 1);
       expect(view.leaving()).toEqual([]);
       await view.clock.advance(1);
       expect(view.leaving()).toEqual(["is-leaving-spin"]);
@@ -401,7 +423,7 @@ describe("the deck by itself", () => {
     expect(view.leaving()).toEqual([]);
     await view.click(panel!.querySelector<HTMLElement>(".voting-instruction-float-close"));
     expect(view.cards()[0]!.querySelector(".voting-instruction-float:not([hidden])")).toBeNull();
-    await view.clock.advance(2999);
+    await view.clock.advance(ADVANCE - 1);
     expect(view.leaving()).toEqual([]);
     await view.clock.advance(1);
     expect(view.leaving()).toEqual(["is-leaving-spin"]);
@@ -418,7 +440,7 @@ describe("the deck by itself", () => {
     expect(view.leaving()).toEqual([]);
     closeSheet();
     await view.page.settle();
-    await view.clock.advance(2999);
+    await view.clock.advance(ADVANCE - 1);
     expect(view.leaving()).toEqual([]);
     await view.clock.advance(1);
     expect(view.leaving()).toEqual(["is-leaving-spin"]);
@@ -434,7 +456,7 @@ describe("the deck by itself", () => {
     expect(view.title()).toBe("One");
     expect(view.leaving()).toEqual([]);
     await view.click(view.bars()[2]!);
-    await view.clock.advance(3000);
+    await view.clock.advance(ADVANCE);
     expect(view.leaving()).toEqual(["is-leaving-spin"]);
   });
 
@@ -442,7 +464,7 @@ describe("the deck by itself", () => {
     const view = await setUp();
     view.open(null);
     await view.click(view.bars()[0]!);
-    await view.clock.advance(1000);
+    await view.clock.advance(ADVANCE / 2);
     await view.click(view.bars().find((row) => row.classList.contains("is-mine"))!);
     expect(view.votes.at(-1)).toEqual(["q1", []]);
     await view.clock.advance(10_000);
@@ -454,11 +476,11 @@ describe("the deck by itself", () => {
     const view = await setUp();
     view.open(null);
     await view.click(view.bars()[0]!);
-    await view.clock.advance(2000);
+    await view.clock.advance(ADVANCE / 2);
     await view.click(view.bars().find((row) => !row.classList.contains("is-mine"))!);
     expect(view.votes).toHaveLength(2);
     expect(view.votes[1]![1]).toHaveLength(1);
-    await view.clock.advance(2999);
+    await view.clock.advance(ADVANCE - 1);
     expect(view.leaving()).toEqual([]);
     await view.clock.advance(1);
     expect(view.leaving()).toEqual(["is-leaving-spin"]);
@@ -482,7 +504,7 @@ describe("the deck by itself", () => {
     view.hold.on = true;
     await view.click(view.bars()[0]!);
     await view.click(view.underOf("q2"));
-    await view.clock.advance(1000);
+    await view.clock.advance(FLIP);
     expect(view.title()).toBe("Two");
     expect(view.applied).toEqual([]);
     await view.answer();
@@ -498,16 +520,16 @@ describe("the deck by itself", () => {
     const first = view.cards()[0]!;
     await view.click(view.bars()[0]!);
     expect(view.snackbarShown()).toBe(true);
-    await view.clock.advance(3000);
+    await view.clock.advance(ADVANCE);
     expect(view.leaving()).toEqual(["is-leaving-spin"]);
     expect(view.dismissed).toEqual([first]);
     expect(view.snackbarShown()).toBe(false);
-    await view.clock.advance(2000);
+    await view.clock.advance(SPIN);
 
     // An early press on a strip, while the message still has time left: it goes at once.
     const second = view.cards()[0]!;
     await view.click(view.bars()[0]!);
-    await view.clock.advance(500);
+    await view.clock.advance(ADVANCE / 2);
     expect(view.snackbarShown()).toBe(true);
     await view.click(view.underOf("q3"));
     expect(view.leaving()).toEqual(["is-leaving-spin"]);
@@ -515,19 +537,19 @@ describe("the deck by itself", () => {
     expect(view.snackbarShown()).toBe(false);
   });
 
-  it("gives its three durations to the stylesheet, which states no time of its own for them", async () => {
+  it("gives its durations to the stylesheet, which states no time of its own for them", async () => {
     const view = await setUp();
     view.open(null);
     const style = view.el()!.style;
-    expect(style.getPropertyValue("--deck-spin-ms")).toBe("2000ms");
-    expect(style.getPropertyValue("--deck-flip-ms")).toBe("1000ms");
-    expect(style.getPropertyValue("--deck-fade-ms")).toBe("200ms");
+    expect(style.getPropertyValue("--deck-spin-ms")).toBe(SPIN + "ms");
+    expect(style.getPropertyValue("--deck-flip-ms")).toBe(FLIP + "ms");
+    expect(style.getPropertyValue("--deck-fade-ms")).toBe(FADE + "ms");
 
     const css = readFileSync("src/public/voting-deck-m3.css", "utf8");
     const animations = css.match(/animation(?:-duration)?\s*:[^;}]*/g) ?? [];
     expect(animations.length).toBeGreaterThanOrEqual(3);
     for (const declaration of animations) {
-      expect(declaration, declaration).toMatch(/var\(--deck-(spin|flip|fade)-ms\)/);
+      expect(declaration, declaration).toMatch(/var\(--deck-(spin|flip|fade|leave)-ms\)/);
       expect(declaration, declaration).not.toMatch(/\d(ms|s)\b/);
     }
     expect(css).not.toMatch(/transition\s*:/);
@@ -539,9 +561,9 @@ describe("the deck by itself", () => {
     expect(view.title()).toBe("Two");
     expect(view.underPids()).toEqual([]);
     await view.click(view.bars()[0]!);
-    await view.clock.advance(3000);
+    await view.clock.advance(ADVANCE);
     expect(view.left()).toBe(0);
-    await view.clock.advance(2000);
+    await view.clock.advance(SPIN);
     expect(view.left()).toBe(1);
     expect(view.cards()).toHaveLength(0);
     expect(view.el()!.querySelector(".deck-end, .deck-end-text, .deck-back")).toBeNull();
@@ -556,8 +578,8 @@ describe("the deck by itself", () => {
     view.details.delete("q3");
     view.details.set("q4", { ...view.details.get("q4")!, pollState: "CLOSED" });
     view.deck.refresh();
-    expect(view.underPids()).toEqual(["q2", "q5", "q6"]);
-    expect(view.stack().style.getPropertyValue("--deck-under-count")).toBe("3");
+    expect(view.underPids()).toEqual(shownOf(["q2", "q5", "q6"]));
+    expect(view.stack().style.getPropertyValue("--deck-under-count")).toBe(String(view.under().length));
     expect(view.cards()[0]).toBe(top);
 
     // The top card's own poll closing leaves it where it is, showing its new state.
@@ -565,7 +587,7 @@ describe("the deck by itself", () => {
     view.deck.refresh("q1");
     expect(view.cards()[0]).toBe(top);
     expect(view.title()).toBe("One");
-    expect(view.underPids()).toEqual(["q2", "q5", "q6"]);
+    expect(view.underPids()).toEqual(shownOf(["q2", "q5", "q6"]));
   });
 
   // ---- Passing over ----
@@ -577,12 +599,12 @@ describe("the deck by itself", () => {
     expect(view.leaving()).toEqual(["is-leaving-flip"]);
     expect(view.stack().hasAttribute("inert")).toBe(true);
     expect(view.votes).toEqual([]);
-    await view.clock.advance(999);
+    await view.clock.advance(FLIP - 1);
     expect(view.title()).toBe("One");
     await view.clock.advance(1);
     expect(view.title()).toBe("Three");
-    // Two, which was passed by, is still waiting, nearest; Five has joined at the back.
-    expect(view.underPids()).toEqual(["q2", "q4", "q5"]);
+    // Two, which was passed by, is still waiting, nearest; the next poll waiting has joined at the back.
+    expect(view.underPids()).toEqual(shownOf(["q2", "q4", "q5", "q6"]));
     expect(view.leaving()).toEqual([]);
     expect(view.stack().hasAttribute("inert")).toBe(false);
 
@@ -590,7 +612,7 @@ describe("the deck by itself", () => {
     const seen = [view.title()];
     while (view.under().length > 0) {
       await view.click(view.under()[0]!);
-      await view.clock.advance(1000);
+      await view.clock.advance(FLIP);
       seen.push(view.title());
     }
     expect(seen).toEqual(["Three", "Two", "Four", "Five", "Six"]);
@@ -610,7 +632,7 @@ describe("the deck by itself", () => {
       button.dispatchEvent(new view.page.window.KeyboardEvent("keydown", { key, bubbles: true }));
       await view.click(button);
       expect(view.leaving()).toEqual(["is-leaving-flip"]);
-      await view.clock.advance(1000);
+      await view.clock.advance(FLIP);
       expect(view.title()).toBe("Two");
     });
   }
@@ -619,14 +641,14 @@ describe("the deck by itself", () => {
     const view = await setUp();
     view.open(null);
     await view.click(view.bars()[0]!);
-    await view.clock.advance(1000);
+    await view.clock.advance(ADVANCE / 2);
     await view.click(view.underOf("q4"));
     expect(view.leaving()).toEqual(["is-leaving-spin"]);
-    await view.clock.advance(1999);
+    await view.clock.advance(SPIN - 1);
     expect(view.title()).toBe("One");
     await view.clock.advance(1);
     expect(view.title()).toBe("Four");
-    expect(view.underPids()).toEqual(["q2", "q3", "q5"]);
+    expect(view.underPids()).toEqual(shownOf(["q2", "q3", "q5", "q6"]));
     expect(view.votes).toEqual([["q1", ["c1"]]]);
     expect(view.applied).toEqual(["q1"]);
     expect(view.details.get("q1")!.myChoiceIds).toEqual(["c1"]);
@@ -652,13 +674,13 @@ describe("the deck by itself", () => {
     expect(view.page.document.querySelector(".modal[role=alertdialog]")).toBeNull();
     await view.clock.advance(5000);
     expect(view.title()).toBe("One");
-    expect(view.underPids()).toEqual(["q2", "q3", "q4"]);
+    expect(view.underPids()).toEqual(shownOf(["q2", "q3", "q4", "q5", "q6"]));
     expect(view.cards()[0]!.querySelectorAll(".voting-list > .vote-row.is-selected")).toHaveLength(1);
 
     await view.click(view.underOf("q2"));
     await view.click(view.dialogAction("Discard vote"));
     expect(view.leaving()).toEqual(["is-leaving-flip"]);
-    await view.clock.advance(1000);
+    await view.clock.advance(FLIP);
     expect(view.title()).toBe("Two");
     expect(view.votes).toEqual([]);
   });
@@ -667,12 +689,12 @@ describe("the deck by itself", () => {
     const view = await setUp();
     view.open(null);
     await view.click(view.underOf("q2"));
-    await view.clock.advance(500);
+    await view.clock.advance(FLIP / 2);
     // `inert` keeps a real press away; a click that arrives anyway changes nothing.
     await view.click(view.underOf("q4"));
-    await view.clock.advance(500);
+    await view.clock.advance(FLIP / 2);
     expect(view.title()).toBe("Two");
-    expect(view.underPids()).toEqual(["q3", "q4", "q5"]);
+    expect(view.underPids()).toEqual(shownOf(["q3", "q4", "q5", "q6"]));
     await view.clock.advance(5000);
     expect(view.title()).toBe("Two");
   });
@@ -683,46 +705,50 @@ describe("the deck by itself", () => {
   const from = (el: HTMLElement) => [el.style.getPropertyValue("--deck-from-x"), el.style.getPropertyValue("--deck-from-rows")];
 
   it("mounts the poll taking the top when the top card starts to leave, and keeps that card as the new top", async () => {
-    const view = await setUp();
+    // One poll more than the stack shows, so the stack is as full after the press as before it and a new poll joins.
+    const view = await setUp(pollsInARow(UNDER + 2));
+    const step = Math.min(16, 48 / UNDER);
+    const waitingAfter = ["q2", ...Array.from({ length: UNDER - 1 }, (_, at) => "q" + (at + 4))];
+    const joining = "q" + (UNDER + 2);
     view.open(null);
     expect(incoming(view)).toBeNull();
     await view.click(view.underOf("q3"));
 
     const coming = incoming(view)!;
-    expect(coming.querySelector(".card-front .poll-title")!.textContent).toBe("Three");
+    expect(coming.querySelector(".card-front .poll-title")!.textContent).toBe("Poll 3");
     expect(view.stack().classList.contains("is-leaving")).toBe(true);
-    expect(view.el()!.style.getPropertyValue("--deck-leave-ms")).toBe("1000ms");
-    // The leaving card is still the deck's card, in the place it had above three waiting polls.
-    expect(view.title()).toBe("One");
+    expect(view.el()!.style.getPropertyValue("--deck-leave-ms")).toBe(FLIP + "ms");
+    // The leaving card is still the deck's card, in the place it had above the waiting polls.
+    expect(view.title()).toBe("Poll 1");
     expect(view.cards()).toHaveLength(1);
-    expect(view.holder().style.getPropertyValue("--deck-leave-rows")).toBe("3");
+    expect(view.holder().style.getPropertyValue("--deck-leave-rows")).toBe(String(UNDER));
     expect(view.holder().style.getPropertyValue("--deck-leave-x")).toBe("0px");
-    // Three starts from its strip, two places back; the strips already show the stack to come.
-    expect(from(coming)).toEqual(["32px", "-2"]);
-    expect(view.underPids()).toEqual(["q2", "q4", "q5"]);
+    // The third poll starts from its strip, two places back; the strips already show the stack to come.
+    expect(from(coming)).toEqual([2 * step + "px", "-2"]);
+    expect(view.underPids()).toEqual(waitingAfter);
     expect(from(view.underOf("q2"))).toEqual(["0px", "0"]);
-    expect(from(view.underOf("q4"))).toEqual(["16px", "-1"]);
+    expect(from(view.underOf("q4"))).toEqual([step + "px", "-1"]);
     expect(view.underOf("q4").classList.contains("is-stepping")).toBe(true);
-    expect(view.underOf("q5").classList.contains("is-arriving")).toBe(true);
-    expect(view.underOf("q5").classList.contains("is-stepping")).toBe(false);
+    expect(view.underOf(joining).classList.contains("is-arriving")).toBe(true);
+    expect(view.underOf(joining).classList.contains("is-stepping")).toBe(false);
 
     const viewport = coming.querySelector(".card-viewport");
-    await view.clock.advance(1000);
+    await view.clock.advance(FLIP);
     expect(incoming(view)).toBeNull();
     expect(view.el()!.querySelectorAll(".deck-stack > .deck-card")).toHaveLength(1);
     expect(view.cards()).toHaveLength(1);
     expect(view.cards()[0]).toBe(viewport);
     expect(view.holder()).toBe(coming);
-    expect(view.title()).toBe("Three");
+    expect(view.title()).toBe("Poll 3");
     expect(view.stack().classList.contains("is-leaving")).toBe(false);
     expect(from(view.holder())).toEqual(["", ""]);
-    expect(view.underPids()).toEqual(["q2", "q4", "q5"]);
+    expect(view.underPids()).toEqual(waitingAfter);
     expect(view.underOf("q4").classList.contains("is-stepping")).toBe(false);
     // The card that grew in is a working top card: a vote in it starts the advance.
     await view.click(view.bars()[0]!);
-    await view.clock.advance(3000);
+    await view.clock.advance(ADVANCE);
     expect(view.leaving()).toEqual(["is-leaving-spin"]);
-    expect(view.el()!.style.getPropertyValue("--deck-leave-ms")).toBe("2000ms");
+    expect(view.el()!.style.getPropertyValue("--deck-leave-ms")).toBe(SPIN + "ms");
   });
 
   it("starts the last waiting poll from where its strip stood when the stack loses a place", async () => {
@@ -735,7 +761,7 @@ describe("the deck by itself", () => {
     expect(view.holder().style.getPropertyValue("--deck-leave-x")).toBe("-8px");
     expect(from(incoming(view)!)).toEqual(["8px", "0"]);
     expect(view.underPids()).toEqual([]);
-    await view.clock.advance(1000);
+    await view.clock.advance(FLIP);
     expect(view.title()).toBe("Two");
     expect(view.left()).toBe(0);
   });
@@ -750,14 +776,14 @@ describe("the deck by itself", () => {
     expect(view.stack().classList.contains("is-leaving")).toBe(false);
     view.deck.resume();
     expect(view.title()).toBe("One");
-    expect(view.underPids()).toEqual(["q2", "q3", "q4"]);
+    expect(view.underPids()).toEqual(shownOf(["q2", "q3", "q4", "q5", "q6"]));
   });
 
   it("mounts no poll under the last card of the queue", async () => {
     const last = await setUp(sixPolls().slice(0, 1));
     last.open(null);
     await last.click(last.bars()[0]!);
-    await last.clock.advance(3000);
+    await last.clock.advance(ADVANCE);
     expect(last.leaving()).toEqual(["is-leaving-spin"]);
     expect(incoming(last)).toBeNull();
   });
@@ -779,11 +805,11 @@ describe("the deck by itself", () => {
 
   // ---- Size ----
 
-  it("makes its cards as wide as a column of the grid, and 50 px narrower where the grid has one column", async () => {
+  it("makes its cards as wide as a column of the grid, and narrower by the inset where the grid has one column", async () => {
     const view = await setUp();
     expect(view.deck.deckCardWidth(417, 3)).toBe(417);
     expect(view.deck.deckCardWidth(493, 2)).toBe(493);
-    expect(view.deck.deckCardWidth(612, 1)).toBe(562);
+    expect(view.deck.deckCardWidth(612, 1)).toBe(612 - INSET);
 
     Object.assign(view.ruler, { width: 352, columns: 1 });
     view.open(null);
@@ -792,7 +818,7 @@ describe("the deck by itself", () => {
     expect(ruler.getAttribute("aria-hidden")).toBe("true");
     expect(ruler.children).toHaveLength(1);
     expect(ruler.firstElementChild!.childNodes).toHaveLength(0);
-    expect(view.el()!.style.getPropertyValue("--deck-card-width")).toBe("302px");
+    expect(view.el()!.style.getPropertyValue("--deck-card-width")).toBe(352 - INSET + "px");
 
     Object.assign(view.ruler, { width: 417, columns: 3 });
     view.resize();
@@ -875,25 +901,25 @@ describe("the deck by itself", () => {
     expect(view.el()!.hidden).toBe(false);
     expect(view.gridEl.hidden).toBe(true);
     expect(view.title()).toBe("One");
-    expect(view.underPids()).toEqual(["q2", "q3", "q4"]);
+    expect(view.underPids()).toEqual(shownOf(["q2", "q3", "q4", "q5", "q6"]));
     // Not voted there: the card stays.
     await view.clock.advance(10_000);
     expect(view.title()).toBe("One");
     expect(view.leaving()).toEqual([]);
   });
 
-  it("sends the card away 3000 ms after the return when its poll was voted in the full view", async () => {
+  it("sends the card away the Advance time after the return when its poll was voted in the full view", async () => {
     const view = await setUp();
     view.open(null);
     view.deck.hide();
     view.details.set("q1", { ...view.details.get("q1")!, myChoiceIds: ["c2"] });
     view.deck.resume();
     expect(view.title()).toBe("One");
-    await view.clock.advance(2999);
+    await view.clock.advance(ADVANCE - 1);
     expect(view.leaving()).toEqual([]);
     await view.clock.advance(1);
     expect(view.leaving()).toEqual(["is-leaving-spin"]);
-    await view.clock.advance(2000);
+    await view.clock.advance(SPIN);
     expect(view.title()).toBe("Two");
   });
 
@@ -901,13 +927,13 @@ describe("the deck by itself", () => {
     const view = await setUp();
     view.open(null);
     await view.click(view.bars()[0]!);
-    await view.clock.advance(1000);
+    await view.clock.advance(ADVANCE / 2);
     await view.click(view.cards()[0]!.querySelector<HTMLElement>(".card-front .maximize-btn"));
     view.deck.hide();
     await view.clock.advance(10_000);
     view.deck.resume();
     expect(view.title()).toBe("One");
-    await view.clock.advance(3000);
+    await view.clock.advance(ADVANCE);
     expect(view.leaving()).toEqual(["is-leaving-spin"]);
   });
 
@@ -917,11 +943,11 @@ describe("the deck by itself", () => {
     const view = await setUp();
     view.open(null);
     const order = Array.from(view.stack().children).map((child) => (child.classList.contains("deck-card") ? "card" : (child as HTMLElement).dataset.pid));
-    expect(order).toEqual(["card", "q2", "q3", "q4"]);
+    expect(order).toEqual(["card", ...shownOf(["q2", "q3", "q4", "q5", "q6"])]);
     await view.click(view.underOf("q4"));
-    await view.clock.advance(1000);
+    await view.clock.advance(FLIP);
     const after = Array.from(view.stack().children).map((child) => (child.classList.contains("deck-card") ? "card" : (child as HTMLElement).dataset.pid));
-    expect(after).toEqual(["card", "q2", "q3", "q5"]);
+    expect(after).toEqual(["card", ...shownOf(["q2", "q3", "q5", "q6"])]);
   });
 
   it("moves focus to the new top card when focus was in the deck or on nothing, and leaves it elsewhere", async () => {
@@ -931,7 +957,7 @@ describe("the deck by itself", () => {
 
     view.underOf("q2").focus();
     await view.click(view.underOf("q2"));
-    await view.clock.advance(1000);
+    await view.clock.advance(FLIP);
     expect(view.title()).toBe("Two");
     expect(view.page.document.activeElement).toBe(view.cards()[0]);
     expect(view.cards()[0]!.getAttribute("tabindex")).toBe("-1");
@@ -939,34 +965,34 @@ describe("the deck by itself", () => {
     (view.page.document.activeElement as HTMLElement).blur();
     expect(view.page.document.activeElement).toBe(view.page.document.body);
     await view.click(view.under()[0]!);
-    await view.clock.advance(1000);
+    await view.clock.advance(FLIP);
     expect(view.page.document.activeElement).toBe(view.cards()[0]);
 
     const outside = view.page.document.createElement("button");
     view.page.document.body.prepend(outside);
     outside.focus();
     await view.click(view.under()[0]!);
-    await view.clock.advance(1000);
+    await view.clock.advance(FLIP);
     expect(view.title()).toBe("Four");
     expect(view.page.document.activeElement).toBe(outside);
   });
 
-  it("fades for 200 ms where reduced motion is asked for, after the same 3000 ms wait", async () => {
+  it("fades for the reduced time where reduced motion is asked for, after the same Advance time", async () => {
     const view = await setUp(sixPolls(), { reducedMotion: true });
     view.open(null);
     await view.click(view.bars()[0]!);
-    await view.clock.advance(2999);
+    await view.clock.advance(ADVANCE - 1);
     expect(view.leaving()).toEqual([]);
     await view.clock.advance(1);
     expect(view.leaving()).toEqual(["is-leaving-spin"]);
-    await view.clock.advance(199);
+    await view.clock.advance(FADE - 1);
     expect(view.title()).toBe("One");
     await view.clock.advance(1);
     expect(view.title()).toBe("Two");
 
     await view.click(view.underOf("q4"));
     expect(view.leaving()).toEqual(["is-leaving-flip"]);
-    await view.clock.advance(199);
+    await view.clock.advance(FADE - 1);
     expect(view.title()).toBe("Two");
     await view.clock.advance(1);
     expect(view.title()).toBe("Four");
@@ -990,7 +1016,7 @@ describe("the deck by itself", () => {
     view.open(null);
     Object.assign(view.layout, { chrome: 120, stackTop: 300 });
     await view.click(view.under()[0]!);
-    await view.clock.advance(1000);
+    await view.clock.advance(FLIP);
     expect(view.scrolls).toEqual([]);
 
     // Scrolled down a tall card: the stack's top is above the header's lower edge. The stack stands in the first
@@ -998,7 +1024,7 @@ describe("the deck by itself", () => {
     (view.page.window as unknown as { scrollY: number }).scrollY = 900;
     view.layout.stackTop = -768;
     await view.click(view.under()[0]!);
-    await view.clock.advance(1000);
+    await view.clock.advance(FLIP);
     expect(view.scrolls).toEqual([{ top: 0, behavior: "smooth" }]);
 
     // The same further down the page: the stack is put just under the header.
@@ -1006,16 +1032,16 @@ describe("the deck by itself", () => {
     (view.page.window as unknown as { scrollY: number }).scrollY = 2900;
     view.layout.stackTop = -400;
     await view.click(view.under()[0]!);
-    await view.clock.advance(1000);
-    expect(view.scrolls).toEqual([{ top: 2900 - 400 - 120 - 8, behavior: "smooth" }]);
+    await view.clock.advance(FLIP);
+    expect(view.scrolls).toEqual([{ top: 2900 - 400 - 120 - GAP, behavior: "smooth" }]);
 
     // Below the viewport's bottom edge.
     view.scrolls.length = 0;
     (view.page.window as unknown as { scrollY: number }).scrollY = 0;
     view.layout.stackTop = view.page.window.innerHeight + 50;
     await view.click(view.under()[0]!);
-    await view.clock.advance(1000);
-    expect(view.scrolls).toEqual([{ top: view.page.window.innerHeight + 50 - 120 - 8, behavior: "smooth" }]);
+    await view.clock.advance(FLIP);
+    expect(view.scrolls).toEqual([{ top: view.page.window.innerHeight + 50 - 120 - GAP, behavior: "smooth" }]);
   });
 
   it("opens with the top of the stack under the header, at once, wherever the tab was scrolled to", async () => {
@@ -1040,8 +1066,8 @@ describe("the deck by itself", () => {
     Object.assign(view.layout, { chrome: 100, stackTop: -50 });
     (view.page.window as unknown as { scrollY: number }).scrollY = 2500;
     await view.click(view.under()[0]!);
-    await view.clock.advance(200);
-    expect(view.scrolls).toEqual([{ top: 2500 - 50 - 100 - 8, behavior: "auto" }]);
+    await view.clock.advance(FADE);
+    expect(view.scrolls).toEqual([{ top: 2500 - 50 - 100 - GAP, behavior: "auto" }]);
   });
 
   // ---- The page around it ----
@@ -1051,7 +1077,7 @@ describe("the deck by itself", () => {
     view.open(null);
     expect(view.changes()).toBe(1);
     await view.click(view.under()[0]!);
-    await view.clock.advance(1000);
+    await view.clock.advance(FLIP);
     expect(view.changes()).toBe(2);
     view.deck.close();
     expect(view.deck.isOpen()).toBe(false);
@@ -1081,7 +1107,7 @@ describe("the deck by itself", () => {
     expect(outside()).toBe("");
     await view.click(view.bars()[0]!);
     expect(outside()).toBe("");
-    expect(view.under().map((button) => button.textContent)).toEqual(["Two", "Three", "Four"]);
+    expect(view.under().map((button) => button.textContent)).toEqual(shownOf(["Two", "Three", "Four", "Five", "Six"]));
   });
 });
 
@@ -1326,9 +1352,9 @@ describe("Keep voting on the home page", () => {
     expect(deckTitle(page)).toBe("Open two");
     const holder = deckEl(page)!.querySelector<HTMLElement>(".deck-card")!;
     expect(holder.classList.contains("is-leaving-spin")).toBe(false);
-    await page.settle(3100);
+    await page.settle(ADVANCE + 100);
     expect(holder.classList.contains("is-leaving-spin")).toBe(true);
-    await page.settle(2100);
+    await page.settle(SPIN + 100);
     // The last card has left: the deck closed itself, and the grid shows the vote.
     expect(deckEl(page)).toBeNull();
     expect(grid(page).hidden).toBe(false);

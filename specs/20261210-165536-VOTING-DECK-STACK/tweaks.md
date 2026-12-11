@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261210-165536-VOTING-DECK-STACK` |
 | Tweak file created | 2026-12-11 11:12 |
-| Last updated | 2026-12-11 16:31 |
+| Last updated | 2026-12-11 17:54 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -460,11 +460,37 @@ commit and push, do not run any tests yet.
 
 2026-12-11 16:31  
 
-## TWEAK12 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
+## TWEAK12 Run the New Deck Tests  
+[x] Ready for Implementation  
+[X] Resolved  
 [ ] Run Tests  
-tweak requirements...  
+
+Please run just the new tests:  
+```
+The tests added or changed by tweaks 1, 2, 5, 7 and 8 have never been run, and those written for four cards and a 50 px inset are expected to fail with the two values above.  
+```
+
+### RECOMMENDATION
+
+- Run `tests/client-voting-deck.test.ts`, the one file that holds every test added or changed by tweaks 1, 2, 5, 7 and 8, and no other suite.  
+- Where a test fails only because it states a value of the deck that the developer has since changed, have the test read that value from `src/public/votingDeck.js`.  
+- Fix whatever else fails.  
+
+2026-12-11 17:54  
+
+### ACCEPTED RECOMMENDATION
+
+- First run: 30 of the 64 tests failed.  
+  29 of them stated a value the developer has changed in `votingDeck.js`: `ADVANCE_MS` (3000 to 1500), `SPIN_MS` (2000 to 1000), `FLIP_MS` (1000 to 500), `SCROLL_GAP_PX` (8 to 4), `STACK_SIZE` (4 to 5) and `SINGLE_COLUMN_INSET_PX` (50 to 52).  
+- `tests/client-voting-deck.test.ts` now reads those six values, and `REDUCED_FADE_MS`, from the deck's script, so a value retuned there needs no change in the tests.  
+  The test of the poll taking the top uses one poll more than the stack shows, whatever the stack's size.  
+  The tests assume a stack of four cards or more.  
+- The one other failure was a test not brought along by TWEAK02: the test of the stylesheet's durations did not allow `--deck-leave-ms`. It does now.  
+- Second run: 64 of 64 pass. `npx tsc --noEmit` is clean. No file under `src/` was changed.  
+- Not run: every other test file.  
+- Not changed: the documents that still state 3000, 2000 and 1000 ms, an 8 px gap, four cards and 50 px (`contracts/ui.md`, `data-model.md`, `research.md`, `CLAUDE.md`, `README.md`).  
+
+2026-12-11 17:54  
 
 ## TWEAK13 <short title here>  
 [ ] Ready for Implementation  
