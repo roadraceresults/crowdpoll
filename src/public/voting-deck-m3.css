@@ -1,34 +1,63 @@
+/* The voting deck: one poll card on top of up to three waiting polls, each showing the first line of its title. */
 .voting-deck{
   display:flex;
   flex-direction:column;
   align-items:center;
-  gap:16px;
 }
-.voting-deck[hidden],
-.voting-deck > :is(.deck-card, .deck-actions, .deck-end)[hidden]{ display:none; }
-.voting-deck .deck-card{ width:100%; max-width:417px; }
+.voting-deck[hidden]{ display:none; }
+/* Laid out by the card grid's own rule, so its one cell is as wide as a card of the grid the deck stands in for. */
+.voting-deck .deck-ruler{ align-self:stretch; width:100%; height:0; overflow:hidden; visibility:hidden; }
+
+/* A waiting poll's strip is the card head's top padding and border, and one line of the title less its last 4px.
+   Each waiting poll sits one strip higher and 16px further right than the card in front of it. */
+.voting-deck .deck-stack{
+  --deck-title-line:var(--md-sys-typescale-title-large-line-height);
+  --deck-shift:calc(13px + var(--deck-title-line) - 4px);
+  position:relative;
+  box-sizing:content-box;
+  max-width:100%;
+  padding-top:calc(var(--deck-under-count, 0) * var(--deck-shift));
+  padding-right:calc(var(--deck-under-count, 0) * 16px);
+  perspective:1200px;
+}
+.voting-deck .deck-card{ position:relative; z-index:4; width:var(--deck-card-width, 100%); max-width:100%; }
 .voting-deck .deck-card > .card-viewport{ width:100%; min-width:0; }
-.voting-deck .deck-actions{
-  display:flex;
-  justify-content:center;
-  gap:12px;
-  width:100%;
-  max-width:417px;
-}
-.voting-deck .deck-end{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:16px;
-  padding:32px 0;
-}
-.voting-deck .deck-end-text{
+.voting-deck .deck-under{
+  position:absolute;
+  box-sizing:border-box;
+  width:var(--deck-card-width, 100%);
+  height:min(400px, calc(100% - var(--deck-under-count) * var(--deck-shift)));
   margin:0;
-  color:var(--md-sys-color-on-surface);
-  font:var(--md-sys-typescale-body-large-weight) var(--md-sys-typescale-body-large-size)/var(--md-sys-typescale-body-large-line-height) var(--crowdpoll-branding-labels-font);
-  letter-spacing:var(--md-sys-typescale-body-large-tracking);
+  padding:12px 20px 0;
+  border:1px solid var(--line);
+  border-radius:20px;
+  background:var(--card-head-background);
+  box-shadow:var(--shadow);
+  color:var(--card-head-text);
+  text-align:left;
+  cursor:pointer;
 }
-.voting-deck :is(.deck-skip, .deck-full-view, .deck-back),
+.voting-deck .deck-under:nth-of-type(1){ left:16px; top:calc((var(--deck-under-count) - 1) * var(--deck-shift)); z-index:3; }
+.voting-deck .deck-under:nth-of-type(2){ left:32px; top:calc((var(--deck-under-count) - 2) * var(--deck-shift)); z-index:2; }
+.voting-deck .deck-under:nth-of-type(3){ left:48px; top:calc((var(--deck-under-count) - 3) * var(--deck-shift)); z-index:1; }
+.voting-deck .deck-under:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:2px; z-index:5; }
+.voting-deck .deck-under-title{
+  display:block;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  font-family:var(--crowdpoll-card-title-font);
+  font-weight:var(--crowdpoll-card-title-weight);
+  font-size:var(--md-sys-typescale-title-large-size);
+  line-height:var(--deck-title-line);
+  letter-spacing:var(--crowdpoll-card-title-tracking);
+}
+@media (max-width:640px){
+  /* The phone card's title has no leading, and its face 18px at each side. */
+  .voting-deck .deck-stack{ --deck-title-line:var(--md-sys-typescale-title-large-size); }
+  .voting-deck .deck-under{ padding-left:18px; padding-right:18px; }
+}
+
 .maximized-keep-voting{
   box-sizing:border-box;
   min-width:96px;
@@ -42,12 +71,6 @@
   letter-spacing:var(--md-sys-typescale-label-large-tracking);
   cursor:pointer;
 }
-.voting-deck :is(.deck-skip, .deck-back){
-  border-color:transparent;
-  background:var(--crowdpoll-filled-button);
-  color:var(--crowdpoll-on-filled-button);
-}
-.voting-deck :is(.deck-skip, .deck-full-view, .deck-back):focus-visible,
 .maximized-keep-voting:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:2px; }
 
 .maximized-actions > button.maximized-keep-voting{ width:auto; height:auto; padding:0 16px; border:1px solid var(--crowdpoll-color-control); pointer-events:auto; }
@@ -57,10 +80,27 @@
   .maximized-actions:has(> .maximized-keep-voting:not([hidden])) > :not(.maximized-keep-voting){ display:none; }
 }
 
+/* A card leaving the top of the stack: a spin for one that holds a vote, a flip for one passed over. The deck's
+   script sets the three durations and ends each animation by a timer of the same length. */
 @media (prefers-reduced-motion: no-preference){
-  .voting-deck .deck-card > .card-viewport{ animation:voting-deck-in .3s var(--md-sys-motion-easing-emphasized-decelerate) both; }
+  .voting-deck .deck-card.is-leaving-spin{ animation:deck-spin var(--deck-spin-ms) ease-in both; }
+  .voting-deck .deck-card.is-leaving-flip{ transform-origin:left center; animation:deck-flip var(--deck-flip-ms) ease-in both; }
+  @keyframes deck-spin{
+    from{ opacity:1; transform:rotate(0) scale(1); }
+    70%{ opacity:1; }
+    to{ opacity:0; transform:rotate(360deg) scale(0); }
+  }
+  @keyframes deck-flip{
+    from{ opacity:1; transform:rotateY(0) scale(1); }
+    70%{ opacity:1; }
+    to{ opacity:0; transform:rotateY(-90deg) scale(0); }
+  }
 }
-@keyframes voting-deck-in{
-  from{ opacity:0; transform:translateX(24px); }
-  to{ opacity:1; transform:none; }
+/* https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions.html */
+@media (prefers-reduced-motion: reduce){
+  .voting-deck .deck-card:is(.is-leaving-spin, .is-leaving-flip){ animation:deck-fade var(--deck-fade-ms) linear both; }
+  @keyframes deck-fade{
+    from{ opacity:1; }
+    to{ opacity:0; }
+  }
 }

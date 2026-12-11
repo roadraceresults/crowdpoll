@@ -489,11 +489,13 @@ describe("the Voting Instruction on the card", () => {
     expect(linesIn(back(view))[0]).toBe(how);
     view.card.setMaximized(false);
     await view.home.settle();
-    // Back in the grid nothing stands for this voter, so the box goes; the grid's wording is behind the help button.
+    // Back in the grid nothing stands for this voter, so the box goes, and nothing on the card opens the panel.
     expect(front(view).hidden).toBe(true);
     expect(back(view).hidden).toBe(true);
-    await view.click(".card-front .instruction-help-btn");
-    expect(linesIn(view.el.querySelector<HTMLElement>(".voting-instruction-float")!)[0])
+    expect(view.el.querySelector(".instruction-help-btn")).toBeNull();
+    expect(view.el.querySelector(".voting-instruction-float:not([hidden])")).toBeNull();
+    const grid = (view.home.window as unknown as { PollCard: { votingInstructionLines(p: Detail, v: Viewer, f: Face): string[] } }).PollCard;
+    expect(grid.votingInstructionLines(detail(3, { choiceMode: "Multiple-Choice Poll", voteMutability: "Dynamic-Vote Poll", myChoiceIds: ["c1", "c2"] }), VOTER, "front")[0])
       .toBe('You voted: "Choice 1" and "Choice 2". To change your vote, click a bar below. Then change your selections followed by "Cast this vote". You may change your vote any number of times until voting ends.');
   });
 
@@ -506,10 +508,10 @@ describe("the Voting Instruction on the card", () => {
     expect(linesIn(back(view))[0]).toBe(how);
     view.card.setMaximized(false);
     await view.home.settle();
-    // In the grid the same sentence is behind the help button; the vote is cast, so nothing stands in the box.
+    // In the grid the vote is cast, so nothing stands in the box, and nothing on the card opens the panel.
     expect(back(view).hidden).toBe(true);
-    await view.click(".card-front .instruction-help-btn");
-    expect(linesIn(view.el.querySelector<HTMLElement>(".voting-instruction-float")!)[0]).toBe(how);
+    expect(view.el.querySelector(".instruction-help-btn")).toBeNull();
+    expect(view.el.querySelector(".voting-instruction-float:not([hidden])")).toBeNull();
   });
 
   it("words a single-choice poll alike on both faces while maximized, before and after a vote", async () => {
@@ -583,7 +585,7 @@ describe("the Voting Instruction on the card", () => {
     }
   });
 
-  it("offers read more only when the text overflows, on a maximized card; the grid's card opens the floating panel from its help button without turning (TWEAK115)", async () => {
+  it("offers read more only when the text overflows, on a maximized card; the grid's card has neither read more nor a button for the panel", async () => {
     view = await maximized(detail(3));
     const more = front(view).querySelector<HTMLButtonElement>(".voting-instruction-more")!;
     expect(more.hidden).toBe(true);
@@ -595,22 +597,13 @@ describe("the Voting Instruction on the card", () => {
     expect(more.hidden).toBe(false);
     expect(more.textContent).toBe("read more...");
     expect(text.classList.contains("is-clipped")).toBe(true);
-    // Back in the grid the box offers no read more: the whole instruction is behind the help button.
+    // Back in the grid the box offers no read more, and the card no button for the panel.
     view.card.setMaximized(false);
     await view.home.settle();
     expect(front(view).hidden).toBe(true);
-    const help = view.el.querySelector<HTMLButtonElement>(".card-front .poll-title-row .instruction-help-btn")!;
-    expect(help.getAttribute("aria-label")).toBe("Voting Instructions");
-    await view.click(help);
     expect(front(view).classList.contains("is-expanded")).toBe(false);
-    const panel = view.card.element.querySelector<HTMLElement>(".voting-instruction-float")!;
-    expect(panel.hidden).toBe(false);
-    expect(linesIn(panel)).toEqual(["Click a Choice to vote. Click your Choice again to remove your vote.", "This is a Public Poll: anybody may vote in or view this poll."]);
-    expect(view.isFlipped()).toBe(false);
-    expect(view.maximizeCalls).toEqual([]);
-    expect(view.vote.calls).toEqual([]);
-    panel.querySelector<HTMLButtonElement>(".voting-instruction-float-close")!.click();
-    expect(panel.hidden).toBe(true);
+    expect(view.el.querySelector(".instruction-help-btn")).toBeNull();
+    expect(view.el.querySelector(".voting-instruction-float:not([hidden])")).toBeNull();
   });
 
   it("follows the poll's state", async () => {

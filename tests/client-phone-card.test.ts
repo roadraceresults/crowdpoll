@@ -205,7 +205,12 @@ describe("the compact card in the phone layout", () => {
     detail.choices[0]!.label = "A label of exactly thirty-five char";
     expect(detail.choices[0]!.label).toHaveLength(35);
     const view = await mount(detail);
-    expect(view.resultRows()[0]!.title).toContain("A label of exactly thirty-five char");
+    // A bar that takes a vote keeps the label in its accessible name; its tooltip says what a click does.
+    const row = view.resultRows().find((bar) => bar.textContent!.includes("A label of exactly"))!;
+    expect(row.getAttribute("aria-label")).toContain("A label of exactly thirty-five char");
+    view.card.applyPoll({ ...detail, pollState: "CLOSED" });
+    await home!.settle();
+    expect(view.resultRows().find((bar) => bar.textContent!.includes("A label of exactly"))!.title).toContain("A label of exactly thirty-five char");
   });
 
   it("stays on its voting side when a seventh choice arrives", async () => {

@@ -6,21 +6,23 @@ The full description, every earlier feature's decisions and the settings table a
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/20261209-121846-STREAMLINE-VOTING/plan.md` (research R1–R16, `data-model.md` — one index, one derived field, page
-state; the contracts `contracts/ui.md` C1–C35 and `contracts/api.md`, and the quickstart live alongside it).
-The requirements report is `requirements/20261209-121846-streamline-voting/requirements-report.md`: 16 findings, all
-resolved; `requirements.md` beside it is the accurate record where the report's diagrams differ.
+`specs/20261210-165536-VOTING-DECK-STACK/plan.md` (research R1–R18, `data-model.md` — the deck's page state, constants
+and CSS properties; the contract `contracts/ui.md` C1–C45 and the quickstart live alongside it).
+The requirements report is `requirements/20261210-165536-voting-deck-stack/requirements-report.md`: 14 findings, all
+resolved; `requirements.md` beside it is the accurate record where the report's diagrams say 4 s.
 Decisions that are easy to get wrong:
-- **The vote gesture is decided once, by `voteGesture(poll)`**: `'tap'` only for a `Single-Choice Poll` that is a
-  `Dynamic-Vote Poll`; every other poll is `'select'` and keeps the card's ballot face, in place (R1, R4).
-- **A tap marks the bar at once but the counts are the server's**: they move when the vote's answer arrives; a refusal
-  puts the earlier choices back and says why on the card (R2).
-- **Votes wait in the page, never "please wait"**: `VoteClient.enqueue` sends one at a time after `nextAllowedAt`; the
-  server's vote floor is not changed or bypassed (R7).
-- **The first-vote hint comes from `everVoted` on `GET /api/me`**, never from browser storage, so `privacy.html` does not
-  change (R12).
-- **The voting deck sequences ordinary cards** (`PollCard.mount` with `deck: true`); only activity after the vote holds
-  its 3-second advance, a resting pointer or focus does not (R13).
+- **The deck is a queue with one mounted card**: `queue[0]` is the top `PollCard` (`deck: true`), `queue[1..3]` are
+  `button.deck-under` title strips; a press on one brings it to the top and discards only the top card (R1, R2).
+- **Three constants drive timers and CSS alike**: `ADVANCE_MS`, `SPIN_MS`, `FLIP_MS` in `votingDeck.js`; a leaving
+  animation ends by a timer, never `animationend` (R5).
+- **A card that holds the voter's vote spins away, one without it flips**, also when an under-card is pressed during
+  the Advance time; only activity holds the advance, a resting pointer or focus does not (R6, R7, R8).
+- **The deck's card width is the grid's own**, read from a `.card-grid` ruler, less 50 px in one column; never a
+  literal (R3).
+- **A bar's tooltip is its `title`, shown by `tooltip-m3.js`**, which adopts every `title`; a vote tooltip row carries
+  `data-vote-tip` (R13).
+- **The earlier voting decisions stand** (`voteGesture(poll)`, counts from the server, `VoteClient.enqueue`, the
+  first-vote hint from `everVoted`): see `CLAUDE_COMPLETE.md`.
 <!-- SPECKIT END -->
 
 ## Project Overview

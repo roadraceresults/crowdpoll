@@ -194,15 +194,8 @@
 
 <template id="votingDeckTemplate">
   <section id="votingDeck" class="voting-deck" aria-label="Keep voting">
-    <div class="deck-actions">
-      <button type="button" class="deck-skip">Skip</button>
-      <button type="button" class="deck-full-view">Full view</button>
-    </div>
-    <div class="deck-card"></div>
-    <div class="deck-end" hidden>
-      <p class="deck-end-text">No more polls to vote on here.</p>
-      <button type="button" class="deck-back">Back</button>
-    </div>
+    <div class="deck-stack"><div class="deck-card"></div></div>
+    <div class="deck-ruler card-grid" aria-hidden="true"><div></div></div>
   </section>
 </template>
 

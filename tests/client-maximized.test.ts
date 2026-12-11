@@ -161,7 +161,7 @@ describe("maximizing and restoring", () => {
     page = await open();
     const row = cardByTitle(page, "Alpha").querySelector(".poll-title-row")!;
     const buttons = Array.from(row.children).map((el) => el.className);
-    expect(buttons).toEqual(["poll-title", "edit-poll-link", "instruction-help-btn", "share-btn", "bookmark-btn", "maximize-btn", "maximize-hint"]);
+    expect(buttons).toEqual(["poll-title", "edit-poll-link", "share-btn", "bookmark-btn", "maximize-btn", "maximize-hint"]);
     const icon = row.querySelector(".maximize-btn")!;
     expect(icon.tagName).toBe("BUTTON");
     expect(icon.getAttribute("aria-label")).toBe("Show Poll Details");
@@ -1131,7 +1131,7 @@ describe("Follow on the maximized Voting Center", () => {
     await clickIn(page, card.querySelector(".card-front .maximize-btn"));
     await clickIn(page, card.querySelector(".result-row"));
     const order = Array.from(card.querySelectorAll(".card-back .poll-title-row > button")).map((el) => el.classList[0]);
-    expect(order).toEqual(["instruction-help-btn", "share-btn", "bookmark-btn", "maximize-btn"]);
+    expect(order).toEqual(["share-btn", "bookmark-btn", "maximize-btn"]);
     const back = card.querySelector(".card-back .bookmark-btn") as HTMLButtonElement;
     expect(back.getAttribute("aria-label")).toBe("Follow");
     expect(back.title).toBe("Follow this Poll");

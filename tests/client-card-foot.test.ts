@@ -193,9 +193,8 @@ describe("editing your own poll from its card (TWEAK179)", () => {
       const link = row.querySelector<HTMLAnchorElement>(".edit-poll-link")!;
       expect(link.hidden).toBe(false);
       expect(link.getAttribute("href")).toBe(editHref(card.pid));
-      // The pencil, the Voting Instructions button, then Share.
-      expect(link.nextElementSibling!.classList.contains("instruction-help-btn")).toBe(true);
-      expect(link.nextElementSibling!.nextElementSibling!.classList.contains("share-btn")).toBe(true);
+      // The pencil, then Share.
+      expect(link.nextElementSibling!.classList.contains("share-btn")).toBe(true);
       const icon = link.querySelector("svg.edit-poll-icon")!;
       expect(icon.querySelector("use")).toBeNull();
       const ring = icon.querySelector("circle.edit-poll-ring")!;
@@ -203,7 +202,7 @@ describe("editing your own poll from its card (TWEAK179)", () => {
       expect(ring.getAttribute("fill")).toBeNull();
       expect(icon.getAttribute("fill")).toBe("none");
       expect(icon.getAttribute("stroke")).toBe("currentColor");
-      expect(icon.getAttribute("stroke-width")).toBe(link.nextElementSibling!.nextElementSibling!.querySelector("svg")!.getAttribute("stroke-width"));
+      expect(icon.getAttribute("stroke-width")).toBe(link.nextElementSibling!.querySelector("svg")!.getAttribute("stroke-width"));
       expect(row.classList.contains("has-edit")).toBe(true);
     }
     const yours = card.element.querySelector<HTMLAnchorElement>(".card-front .poll-totals a.card-foot-link")!;

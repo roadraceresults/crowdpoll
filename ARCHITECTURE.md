@@ -91,7 +91,7 @@ flowchart TB
     Delta["deltaClient.js<br/>version map, merge, card detail"]
     Vote["voteClient.js<br/>the vote queue: enqueue, floor, retry once"]
     Card["pollCard.js<br/>render only: bars that vote or open the ballot, the vote's message, Live Results (add | remove), Bookmark, Share, Maximize; bar colours"]
-    Deck["votingDeck.js<br/>Keep voting: one card at a time from the tab's list, the 3 s advance"]
+    Deck["votingDeck.js<br/>Keep voting: a stack of the tab's votable polls, one mounted card, the 3 s advance"]
     Share["sharePoll.js<br/>the poll link: share sheet or clipboard, snackbar"]
     Graph["lineGraph.js<br/>maximized view's vote-history graph: SVG, scales, crosshair, refresh timer"]
     Voters["whoVoted.js<br/>maximized view's Who voted panel: two sorts, one retry"]
@@ -314,12 +314,20 @@ record it like any other.
 consumer has not yet written does not, and the page that cast it already knows. The home page uses it only to show a
 first-time voter a hint on one card (`placeHint` in `tabs.js`); nothing is kept in the browser for it.
 
-**The voting deck.** `votingDeck.js` (`window.VotingDeck`) is a client-only sequencer: it takes the tab's list as the
-page holds it (`state.order` through `DeltaClient.toPollDetail`), keeps the polls the viewer may still vote in, and
-mounts one ordinary poll card at a time in the grid's place (`PollCard.mount` with `deck: true`). Voting is the
-card's own, through the queue above; the deck only applies the outcome to the tab and shows the next poll 3 seconds
-later. It makes no request of its own. `tabs.js` opens it from **Keep voting**, gives it one step of the browser's
-history beside the maximized view's, and closes it on Back, Escape or a tab change.
+**The voting deck.** `votingDeck.js` (`window.VotingDeck`) is a client-only queue: it takes the tab's list as the
+page holds it (`state.order` through `DeltaClient.toPollDetail`) and keeps the polls the viewer may still vote in.
+The first of the queue is the one mounted poll card (`PollCard.mount` with `deck: true`); each of the next three is a
+`button.deck-under` showing the poll's title, drawn behind the card by `voting-deck-m3.css`. Voting is the card's
+own, through the queue above; the deck only applies the outcome to the tab. `leave(kind, nextPid)` sends the top card
+away: a spin `ADVANCE_MS` (3 s) after a vote, a flip when a button underneath is pressed, which also names the poll
+that takes the top. The three constants `ADVANCE_MS`, `SPIN_MS` and `FLIP_MS` drive the timers and, as custom
+properties on the deck's element, the stylesheet's animations; a leaving card is ended by its timer, never by
+`animationend`, and the stack is `inert` meanwhile. The cards' width is read from a hidden ruler laid out by the
+grid's own rule (`.deck-ruler.card-grid`, followed with a `ResizeObserver`), 50 px less where the grid has one
+column. A refresh drops waiting polls that no longer qualify and never the mounted card. The system share sheet holds
+the advance: `sharePoll.js` reports it (`SharePoll.isSharing()`, the `sharepoll:change` event). The deck makes no
+request of its own. `tabs.js` opens it from **Keep voting**, gives it one step of the browser's history beside the
+maximized view's, and closes it on Back, Escape, a tab change, or when its last card has left.
 
 **Removing a vote** goes through the same route: an empty selection on an open Dynamic-Vote poll from a voter who
 holds a vote. The emptiness rule runs last in `validateVoteChoicesAndState`, after the state gates and the Final-Vote
@@ -1036,7 +1044,10 @@ flowchart TB
 - **Tooltips.** `tooltip-m3.js` moves every `title`, present or added later, to `data-tooltip`, so
   the browser's own tooltip never shows. One `position:fixed` tooltip on `<body>` shows the text
   on hover (500 ms), on keyboard focus, and on a 500 ms touch press, which does not click. Result
-  and vote rows show theirs only while the label is cut off.
+  and vote rows show theirs only while the label is cut off, except a row carrying `data-vote-tip`:
+  the card writes "Click to vote", "Click to remove your vote" or "Click to select" as the `title` of
+  a row that takes the viewer's vote (`barTooltip` in `pollCard.js`), and that tooltip always shows,
+  centred on the pointer along the row, and not on a touch press.
 - **Dialogs.** `Tabs.modal` is named by its message and keeps Tab on OK. `discardDialog.js`
   (`window.DiscardDialog.ask`, loaded on the home and admin pages) builds one alert dialog from a
   headline, a text and its actions, and resolves the action chosen. The admin page's Not Saved

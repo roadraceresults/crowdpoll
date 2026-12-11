@@ -1,6 +1,5 @@
 {
-    "requirements_directory": "",
-    "template_path_and_filename": "requirements/new-20261210-121206/requirements.md",
+    "requirements_directory": "requirements/20261210-165536-voting-deck-stack",
     "last_written": {
         "requirements/20261119-144614-poll-admin-improvements/requirements.md": "5a632c9a791267982f804fd8a086dd1c546ec635bea608e1c4397b96722c39ca",
         "requirements/20261119-144614-poll-admin-improvements/requirements-report.md": "8b9fcf1024c584371f460914ab4d0782c030ab75f8e649fda873fe62e32c4420",
@@ -123,6 +122,8 @@
         "requirements/20261209-121846-streamline-voting/requirements.md": "21ea2ccee54939d7c2816f76711031dc2accdad31199310d72555a3ed3c44273",
         "requirements/20261209-121846-streamline-voting/requirements-report.md": "b9b2ca0a7c43db5bcd1362a91c153e05d8a15ed046b45e3fcbef884905998caf",
         "requirements/20261209-120539-remove-tracking-comments/requirements.md": "66efd83f702e58d5be385e06e613e337b50d145dd57ff90c030e79305f8835a3",
-        "requirements/20261209-120539-remove-tracking-comments/requirements-report.md": "3e547c147b4315df25791144017b19270a8c13eea0db833e6d1c37f8fe301317"
+        "requirements/20261209-120539-remove-tracking-comments/requirements-report.md": "3e547c147b4315df25791144017b19270a8c13eea0db833e6d1c37f8fe301317",
+        "requirements/20261210-165536-voting-deck-stack/requirements.md": "00c6238f256534e5b22b0c10d1d629d1b5e7a2a718f108b5c8b3eddfa0e4ca8e",
+        "requirements/20261210-165536-voting-deck-stack/requirements-report.md": "470c9b77cf5d465152a415c0090a6e4cfd72f5cfb2283219e1435ddad5579964"
     }
 }

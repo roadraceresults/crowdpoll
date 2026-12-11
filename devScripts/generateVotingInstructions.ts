@@ -139,7 +139,7 @@ export function buildVotingInstructions(lines: Lines = loadVotingInstructionLine
     "",
     "Sample poll: the choices \"Alpha\", \"Beta\" and \"Gamma\"; one vote is for \"Beta\", two votes are for \"Alpha\" and \"Gamma\".  ",
     "Dates are written in English and UTC. In the maximized panel each sentence is a line of its own.  ",
-    "A grid card shows these in the panel its Voting Instructions button opens.  ",
+    "A grid card keeps only the standing sentence in its box; the panel with every sentence opens by itself on its owner's poll that is not yet live.  ",
     "Bold and italics are as the card shows them: the bold words, and each voted choice's label in italics.",
     "",
     "## 1. How To Vote",

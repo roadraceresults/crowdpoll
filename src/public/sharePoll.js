@@ -88,19 +88,31 @@
     }
   }
 
+  // The system share sheet is not part of the page: a script that waits on the viewer (the voting deck) asks here
+  // whether it is open, and hears "sharepoll:change" on the document when it opens or closes.
+  let sheetsOpen = 0;
+
+  function noteSheet(change) {
+    sheetsOpen += change;
+    document.dispatchEvent(new Event("sharepoll:change"));
+  }
+
   // https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share
   async function share(pid, title) {
     if (typeof navigator.share !== "function") {
       await copy(pid);
       return;
     }
+    noteSheet(1);
     try {
       await navigator.share({ title: title, url: link(pid) });
     } catch (error) {
       if (error && error.name === "AbortError") return;
       await copy(pid);
+    } finally {
+      noteSheet(-1);
     }
   }
 
-  window.SharePoll = { link: link, copy: copy, share: share, snackbar: snackbar, dismiss: dismiss };
+  window.SharePoll = { link: link, copy: copy, share: share, snackbar: snackbar, dismiss: dismiss, isSharing: () => sheetsOpen > 0 };
 })();

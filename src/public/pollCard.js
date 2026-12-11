@@ -1230,7 +1230,7 @@ function votingInstructionSentences(poll, viewer, face, place){
 }
 
 // What a card that is not maximized keeps in view: only the sentences that change what the viewer can do. The rest
-// is behind the card's Voting Instructions button.
+// is shown by the maximized view.
 function standingInstructionSentences(poll, viewer){
   const sentences = [];
   if (viewer.ownsUnpublished) sentences.push(unpublishedSentence(viewer));
@@ -1449,8 +1449,8 @@ function initPollCard(viewport, opts){
   const cardFlip = viewport.querySelector('.card-flip');
   if (!cardFlip) return null;
   opts = opts || {};
-  // The voting deck's card has no Follow and no Live Results.
-  if (opts.deck) opts = Object.assign({}, opts, { showBookmark: false, showLive: false });
+  // The voting deck's card has no Live Results; its other header buttons are a grid card's.
+  if (opts.deck) opts = Object.assign({}, opts, { showLive: false });
 
   // ---- Face elements ----
   const resultsWrap = viewport.querySelector('.results-scroll-wrap');
@@ -1661,6 +1661,20 @@ function initPollCard(viewport, opts){
   function renderBallot(){
     const hexById = new Map(resultColors().map((c) => [c.id, c.hex]));
     renderVotingOptions(votingWrap, votingList, ballot(), votingLayoutFor, shownAddOwnItem('vote'), (item) => hexById.get(item.id), isMaximized);
+    if (votingList && mayVote()) votingList.querySelectorAll(':scope > .vote-row').forEach((row) => setVoteTip(row, 'Click to select'));
+  }
+
+  // What a click on a bar of the results does for this viewer, as its tooltip says it; null where it casts nothing.
+  function barTooltip(choiceId){
+    if (!mayVote()) return null;
+    if (voteGesture(poll) !== 'tap') return 'Click to select';
+    return recordedChoiceIds().indexOf(choiceId) !== -1 ? 'Click to remove your vote' : 'Click to vote';
+  }
+
+  // A row that carries data-vote-tip has its tooltip shown whether or not its label is cut short.
+  function setVoteTip(row, text){
+    row.title = text;
+    row.dataset.voteTip = '';
   }
 
   function rebuildData(selectedIds){
@@ -1942,7 +1956,7 @@ function initPollCard(viewport, opts){
   var SHAREABLE_STATES = ['WAITING TO OPEN', 'OPEN', 'CLOSED'];
 
   function syncShare(){
-    const shown = !opts.deck && Boolean(poll) && !poll.notPublished && SHAREABLE_STATES.indexOf(poll.pollState) !== -1;
+    const shown = Boolean(poll) && !poll.notPublished && SHAREABLE_STATES.indexOf(poll.pollState) !== -1;
     shareBtns.forEach((btn) => {
       btn.hidden = !shown;
       if (shown) btn.setAttribute('aria-label', 'Share poll: ' + poll.title);
@@ -2197,8 +2211,14 @@ function initPollCard(viewport, opts){
     const removable = voteGesture(poll) === 'tap' ? recordedChoiceIds() : [];
     resultsList.querySelectorAll(':scope > .result-row').forEach((row) => {
       row.classList.toggle('is-votable', votable);
+      const item = data.find((choice) => choice.id === row.dataset.choiceId);
+      const tip = item ? barTooltip(item.id) : null;
+      if (tip) setVoteTip(row, tip);
+      else if (row.dataset.voteTip !== undefined){
+        delete row.dataset.voteTip;
+        row.title = item ? item.label + ' — ' + item.pct + '%' : '';
+      }
       if (votable){
-        const item = data.find((choice) => choice.id === row.dataset.choiceId);
         const label = item ? item.label : '';
         row.setAttribute('role', 'button');
         row.tabIndex = 0;
@@ -2541,14 +2561,6 @@ function initPollCard(viewport, opts){
     placeInstructionFloat(headerBottom());
   }
 
-  viewport.querySelectorAll('.instruction-help-btn').forEach((button) => {
-    button.addEventListener('click', (event) => {
-      event.stopPropagation();
-      if (floatPanel && !floatPanel.hidden) closeInstructionFloat();
-      else openInstructionFloat();
-    });
-  });
-
   // The hint a first-time voter reads above the bars; its X tells the owner, which does not place it again.
   let voteHint = null;
   function setHint(shown){
@@ -2703,8 +2715,9 @@ function initPollCard(viewport, opts){
     });
   });
 
+  // The deck's card is laid out as the maximized one is, yet it is the deck that opens the full view from it.
   function requestMaximize(how){
-    if (isMaximized || !opts.onMaximize) return;
+    if ((isMaximized && !opts.deck) || !opts.onMaximize) return;
     dismissMaximizeHint();
     if (how) opts.onMaximize(opts.pid, how);
     else opts.onMaximize(opts.pid);
@@ -2843,7 +2856,7 @@ function initPollCard(viewport, opts){
 
   viewport.querySelectorAll('.maximize-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      if (isMaximized){
+      if (isMaximized && !opts.deck){
         if (!(await confirmLeave())) return;
         if (opts.onMinimize) opts.onMinimize(opts.pid);
       } else {
@@ -2862,12 +2875,13 @@ function initPollCard(viewport, opts){
     layoutFor = on ? (count) => maximizedBarLayout(count, opts.choiceBounds) : measuredBarLayout;
     viewport.classList.toggle('maximized-card-viewport', on);
     cardFlip.classList.toggle('maximized-card-flip', on);
-    const name = on ? 'Back to Polls' : 'Show Poll Details';
+    const leads = on && !opts.deck;
+    const name = leads ? 'Back to Polls' : 'Show Poll Details';
     viewport.querySelectorAll('.maximize-btn').forEach((maximizeBtn) => {
       maximizeBtn.setAttribute('aria-label', name);
-      maximizeBtn.title = on ? 'Back to Polls' : 'Show Poll Details';
-      maximizeBtn.querySelector('.maximize-icon').toggleAttribute('hidden', on);
-      maximizeBtn.querySelector('.minimize-icon').toggleAttribute('hidden', !on);
+      maximizeBtn.title = name;
+      maximizeBtn.querySelector('.maximize-icon').toggleAttribute('hidden', leads);
+      maximizeBtn.querySelector('.minimize-icon').toggleAttribute('hidden', !leads);
     });
     if (ballotOpensMaximized() && cardFlip.classList.contains('is-flipped')){
       pendingSelection = selectedIds();
@@ -2994,7 +3008,7 @@ function initPollCard(viewport, opts){
     const actions = [];
     if (poll.voteMutability === 'Dynamic-Vote Poll') actions.push({ label: 'Undo', onPress: () => undoVote(before, after) });
     if (opts.voteMessageActions) actions.push(...(opts.voteMessageActions(opts.pid) || []));
-    window.SharePoll.snackbar(voteMessage(after), { actions: actions, duration: VOTE_MESSAGE_MS, anchor: () => voteAnchor(after, before) });
+    window.SharePoll.snackbar(voteMessage(after), { actions: actions, duration: opts.voteMessageMs || VOTE_MESSAGE_MS, anchor: () => voteAnchor(after, before) });
   }
 
   function voteAnchor(ids, otherIds){
@@ -3014,7 +3028,7 @@ function initPollCard(viewport, opts){
     if (result.replaced) return;
     if (result.ok){
       applyOutcome(result.outcome);
-      window.SharePoll.snackbar(before.length === 0 ? 'Your vote was removed.' : 'Your vote was restored.', { duration: VOTE_MESSAGE_MS, anchor: () => voteAnchor(before, undone) });
+      window.SharePoll.snackbar(before.length === 0 ? 'Your vote was removed.' : 'Your vote was restored.', { duration: opts.voteMessageMs || VOTE_MESSAGE_MS, anchor: () => voteAnchor(before, undone) });
       return;
     }
     if (pendingVotes === 0) showOwnChoices(settledChoiceIds);
@@ -3376,12 +3390,6 @@ function renderCard(){
 }
 
 const VOTING_INSTRUCTION_ICON = '<svg class="voting-instruction-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="currentColor"/><path d="M24.5 25.5a7.5 7.5 0 1 1 11 6.6c-2.2 1.2-3.5 2.9-3.5 5.4v1.5" fill="none" stroke="var(--paper)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="46.5" r="3.2" fill="var(--paper)"/></svg>';
-const VOTING_HELP_ICON = '<svg class="voting-help-icon" viewBox="0 0 64 43" aria-hidden="true" focusable="false">' +
-  '<path d="M2 33.5h26V39a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" fill="currentColor"/>' +
-  '<path d="M2.6 33 6.6 28.2H9M27.4 33l-4-4.8H21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
-  '<path d="M15.8 13.8 24 22l-8.2 8.2L7.6 22z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>' +
-  '<g transform="rotate(-14 46 17)"><path d="M36.5 5h19A2.5 2.5 0 0 1 58 7.5v19a2.5 2.5 0 0 1-2.5 2.5H40L31.5 33l2.5-6.5v-19A2.5 2.5 0 0 1 36.5 5z" fill="currentColor"/>' +
-  '<g transform="translate(46 17) scale(.5) translate(-32 -34)"><path d="M24.5 25.5a7.5 7.5 0 1 1 11 6.6c-2.2 1.2-3.5 2.9-3.5 5.4v1.5" fill="none" stroke="var(--card-head-background)" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="46.5" r="3.2" fill="var(--card-head-background)"/></g></g></svg>';
 const VOTING_INSTRUCTION_MARKUP = '<div class="voting-instruction" hidden><div class="voting-instruction-frame"><div class="voting-instruction-text"><span class="voting-instruction-cut" aria-hidden="true"></span>' +
   VOTING_INSTRUCTION_ICON + '<strong>Voting Instructions:</strong> </div></div><button type="button" class="voting-instruction-more" hidden>read more...</button></div>';
 
@@ -3395,7 +3403,6 @@ const POLL_CARD_TEMPLATE = `
             <div class="poll-title-row">
               <p class="poll-title"></p>
               <a class="edit-poll-link" href="/admin" title="Edit poll" aria-label="Edit poll" hidden><svg class="edit-poll-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle class="edit-poll-ring" cx="12" cy="12" r="10.25" stroke-width="1.5"/><path d="M7.39 16.61l.69-2.65L14.07 7.97a1.15 1.15 0 0 1 1.61 0l.35.35a1.15 1.15 0 0 1 0 1.61L10.04 15.92z" stroke-width="1.5"/><path d="M13.15 8.89l1.96 1.96" stroke-width="1.5"/></svg></a>
-              <button class="instruction-help-btn" type="button" title="Voting Instructions" aria-label="Voting Instructions">${VOTING_HELP_ICON}</button>
               <button class="share-btn" type="button" title="Share poll" aria-label="Share poll" hidden>
                 <svg class="share-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
               </button>
@@ -3461,7 +3468,6 @@ const POLL_CARD_TEMPLATE = `
             <div class="poll-title-row">
               <p class="poll-title"></p>
               <a class="edit-poll-link" href="/admin" title="Edit poll" aria-label="Edit poll" hidden><svg class="edit-poll-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle class="edit-poll-ring" cx="12" cy="12" r="10.25" stroke-width="1.5"/><path d="M7.39 16.61l.69-2.65L14.07 7.97a1.15 1.15 0 0 1 1.61 0l.35.35a1.15 1.15 0 0 1 0 1.61L10.04 15.92z" stroke-width="1.5"/><path d="M13.15 8.89l1.96 1.96" stroke-width="1.5"/></svg></a>
-              <button class="instruction-help-btn" type="button" title="Voting Instructions" aria-label="Voting Instructions">${VOTING_HELP_ICON}</button>
               <button class="share-btn" type="button" title="Share poll" aria-label="Share poll" hidden>
                 <svg class="share-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
               </button>
