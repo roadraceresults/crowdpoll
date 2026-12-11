@@ -677,6 +677,106 @@ describe("the deck by itself", () => {
     expect(view.title()).toBe("Two");
   });
 
+  // ---- The poll taking the top ----
+
+  const incoming = (view: { stack: () => HTMLElement }) => view.stack().querySelector<HTMLElement>(":scope > .deck-incoming");
+  const from = (el: HTMLElement) => [el.style.getPropertyValue("--deck-from-x"), el.style.getPropertyValue("--deck-from-rows")];
+
+  it("mounts the poll taking the top when the top card starts to leave, and keeps that card as the new top", async () => {
+    const view = await setUp();
+    view.open(null);
+    expect(incoming(view)).toBeNull();
+    await view.click(view.underOf("q3"));
+
+    const coming = incoming(view)!;
+    expect(coming.querySelector(".card-front .poll-title")!.textContent).toBe("Three");
+    expect(view.stack().classList.contains("is-leaving")).toBe(true);
+    expect(view.el()!.style.getPropertyValue("--deck-leave-ms")).toBe("1000ms");
+    // The leaving card is still the deck's card, in the place it had above three waiting polls.
+    expect(view.title()).toBe("One");
+    expect(view.cards()).toHaveLength(1);
+    expect(view.holder().style.getPropertyValue("--deck-leave-rows")).toBe("3");
+    expect(view.holder().style.getPropertyValue("--deck-leave-x")).toBe("0px");
+    // Three starts from its strip, two places back; the strips already show the stack to come.
+    expect(from(coming)).toEqual(["32px", "-2"]);
+    expect(view.underPids()).toEqual(["q2", "q4", "q5"]);
+    expect(from(view.underOf("q2"))).toEqual(["0px", "0"]);
+    expect(from(view.underOf("q4"))).toEqual(["16px", "-1"]);
+    expect(view.underOf("q4").classList.contains("is-stepping")).toBe(true);
+    expect(view.underOf("q5").classList.contains("is-arriving")).toBe(true);
+    expect(view.underOf("q5").classList.contains("is-stepping")).toBe(false);
+
+    const viewport = coming.querySelector(".card-viewport");
+    await view.clock.advance(1000);
+    expect(incoming(view)).toBeNull();
+    expect(view.el()!.querySelectorAll(".deck-stack > .deck-card")).toHaveLength(1);
+    expect(view.cards()).toHaveLength(1);
+    expect(view.cards()[0]).toBe(viewport);
+    expect(view.holder()).toBe(coming);
+    expect(view.title()).toBe("Three");
+    expect(view.stack().classList.contains("is-leaving")).toBe(false);
+    expect(from(view.holder())).toEqual(["", ""]);
+    expect(view.underPids()).toEqual(["q2", "q4", "q5"]);
+    expect(view.underOf("q4").classList.contains("is-stepping")).toBe(false);
+    // The card that grew in is a working top card: a vote in it starts the advance.
+    await view.click(view.bars()[0]!);
+    await view.clock.advance(3000);
+    expect(view.leaving()).toEqual(["is-leaving-spin"]);
+    expect(view.el()!.style.getPropertyValue("--deck-leave-ms")).toBe("2000ms");
+  });
+
+  it("starts the last waiting poll from where its strip stood when the stack loses a place", async () => {
+    const view = await setUp(sixPolls().slice(0, 2));
+    view.open(null);
+    expect(view.underPids()).toEqual(["q2"]);
+    await view.click(view.underOf("q2"));
+    // One waiting poll becomes none: the centred stack moves half a step, and the top card's place one strip up.
+    expect(view.holder().style.getPropertyValue("--deck-leave-rows")).toBe("1");
+    expect(view.holder().style.getPropertyValue("--deck-leave-x")).toBe("-8px");
+    expect(from(incoming(view)!)).toEqual(["8px", "0"]);
+    expect(view.underPids()).toEqual([]);
+    await view.clock.advance(1000);
+    expect(view.title()).toBe("Two");
+    expect(view.left()).toBe(0);
+  });
+
+  it("drops the poll that is coming when the deck steps aside for the full view", async () => {
+    const view = await setUp();
+    view.open(null);
+    await view.click(view.underOf("q2"));
+    expect(incoming(view)).not.toBeNull();
+    view.deck.hide();
+    expect(incoming(view)).toBeNull();
+    expect(view.stack().classList.contains("is-leaving")).toBe(false);
+    view.deck.resume();
+    expect(view.title()).toBe("One");
+    expect(view.underPids()).toEqual(["q2", "q3", "q4"]);
+  });
+
+  it("mounts no poll under the last card of the queue", async () => {
+    const last = await setUp(sixPolls().slice(0, 1));
+    last.open(null);
+    await last.click(last.bars()[0]!);
+    await last.clock.advance(3000);
+    expect(last.leaving()).toEqual(["is-leaving-spin"]);
+    expect(incoming(last)).toBeNull();
+  });
+
+  it("grows the poll taking the top and steps the strips in the time the top card takes to leave, in the stylesheet", () => {
+    const css = readFileSync("src/public/voting-deck-m3.css", "utf8");
+    const moving = css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference){"), css.indexOf("@media (prefers-reduced-motion: reduce){"));
+    expect(moving).toContain(".voting-deck .deck-incoming{ animation:deck-step var(--deck-leave-ms) ease-in-out both; }");
+    expect(moving).toContain(".voting-deck .deck-incoming.is-growing{ overflow:hidden; border-radius:20px; animation-name:deck-step, deck-grow; }");
+    expect(moving).toContain(".voting-deck .deck-under.is-stepping{ animation:deck-step var(--deck-leave-ms) ease-in-out both; }");
+    expect(moving).toContain(".voting-deck .deck-under.is-arriving{ animation:deck-arrive var(--deck-leave-ms) ease-in both; }");
+    expect(moving).toContain("from{ transform:translate(var(--deck-from-x, 0px), calc(var(--deck-from-rows, 0) * var(--deck-shift))); }");
+    expect(moving).toContain("from{ height:var(--deck-from-height); }");
+    expect(moving).toContain("to{ height:var(--deck-to-height); }");
+    // The leaving card is out of the flow at the place it had, above the card that is coming.
+    expect(css).toContain("top:calc(var(--deck-leave-rows, 0) * var(--deck-shift));");
+    expect(css).toContain("left:var(--deck-leave-x, 0px);");
+  });
+
   // ---- Size ----
 
   it("makes its cards as wide as a column of the grid, and 50 px narrower where the grid has one column", async () => {
@@ -718,17 +818,44 @@ describe("the deck by itself", () => {
     expect(rule(".voting-deck .deck-under")).toContain("height:min(400px, calc(100% - var(--deck-under-count) * var(--deck-shift)))");
     expect(rule(".voting-deck .deck-under")).toContain("width:var(--deck-card-width");
     expect(rule(".voting-deck .deck-card")).toContain("width:var(--deck-card-width");
-    expect(rule(".voting-deck .deck-under:nth-of-type(1)")).toContain("left:16px;");
-    expect(rule(".voting-deck .deck-under:nth-of-type(2)")).toContain("left:32px;");
-    expect(rule(".voting-deck .deck-under:nth-of-type(3)")).toContain("left:48px;");
+    // Each strip's place comes from its slot, whatever the number of strips; no rule names a strip by its position.
+    expect(css).toContain("left:calc(var(--deck-slot, 1) * var(--deck-step, 16px));");
+    expect(css).toContain("top:calc((var(--deck-under-count) - var(--deck-slot, 1)) * var(--deck-shift));");
+    expect(css).toContain("z-index:calc(20 - var(--deck-slot, 1));");
+    expect(css).not.toContain("nth-of-type");
     // One strip: the head's 1px border and 12px top padding, and one line of the title less its last 4px.
     expect(rule(".voting-deck .deck-stack")).toContain("--deck-title-line:var(--md-sys-typescale-title-large-line-height);");
     expect(rule(".voting-deck .deck-stack")).toContain("--deck-shift:calc(13px + var(--deck-title-line) - 4px);");
     expect(rule(".voting-deck .deck-under-title")).toContain("line-height:var(--deck-title-line);");
     expect(rule(".voting-deck .deck-under")).toContain("padding:12px 20px 0;");
     expect(rule(".voting-deck .deck-stack")).toContain("padding-top:calc(var(--deck-under-count, 0) * var(--deck-shift));");
-    expect(rule(".voting-deck .deck-stack")).toContain("padding-right:calc(var(--deck-under-count, 0) * 16px);");
+    expect(rule(".voting-deck .deck-stack")).toContain("padding-right:calc(var(--deck-under-count, 0) * var(--deck-step, 16px));");
     expect(css).not.toContain("417px");
+  });
+
+  it("gives each strip its slot, and a step that keeps the strips within three full steps", async () => {
+    const view = await setUp();
+    view.open(null);
+    const count = view.under().length;
+    expect(view.under().map((button) => button.style.getPropertyValue("--deck-slot"))).toEqual(view.under().map((_, at) => String(at + 1)));
+    expect(view.stack().style.getPropertyValue("--deck-under-count")).toBe(String(count));
+    expect(view.stack().style.getPropertyValue("--deck-step")).toBe(Math.min(16, 48 / count) + "px");
+  });
+
+  it("keeps a waiting poll's title at the top of its strip, not centred in the button's height", () => {
+    const css = readFileSync("src/public/voting-deck-m3.css", "utf8");
+    const at = css.indexOf(".voting-deck .deck-under{");
+    const under = css.slice(at, css.indexOf("}", at));
+    expect(under).toContain("display:flex;");
+    expect(under).toContain("flex-direction:column;");
+    expect(under).toContain("justify-content:flex-start;");
+    expect(under).toContain("align-items:stretch;");
+  });
+
+  it("keeps the tab's hidden empty-state card out of sight under the deck", () => {
+    const css = readFileSync("src/public/empty-tab-line-m3.css", "utf8");
+    const hidden = css.indexOf(".tab-empty-card[hidden]{ display:none; }");
+    expect(hidden).toBeGreaterThan(css.indexOf(".tab-empty-card:not(.is-plain){"));
   });
 
   // ---- The full view ----
@@ -866,12 +993,21 @@ describe("the deck by itself", () => {
     await view.clock.advance(1000);
     expect(view.scrolls).toEqual([]);
 
-    // Scrolled down a tall card: the stack's top is above the header's lower edge.
+    // Scrolled down a tall card: the stack's top is above the header's lower edge. The stack stands in the first
+    // screen of the page, so the page goes to its top and keeps its own space under the header.
     (view.page.window as unknown as { scrollY: number }).scrollY = 900;
+    view.layout.stackTop = -768;
+    await view.click(view.under()[0]!);
+    await view.clock.advance(1000);
+    expect(view.scrolls).toEqual([{ top: 0, behavior: "smooth" }]);
+
+    // The same further down the page: the stack is put just under the header.
+    view.scrolls.length = 0;
+    (view.page.window as unknown as { scrollY: number }).scrollY = 2900;
     view.layout.stackTop = -400;
     await view.click(view.under()[0]!);
     await view.clock.advance(1000);
-    expect(view.scrolls).toEqual([{ top: 900 - 400 - 120 - 8, behavior: "smooth" }]);
+    expect(view.scrolls).toEqual([{ top: 2900 - 400 - 120 - 8, behavior: "smooth" }]);
 
     // Below the viewport's bottom edge.
     view.scrolls.length = 0;
@@ -882,14 +1018,30 @@ describe("the deck by itself", () => {
     expect(view.scrolls).toEqual([{ top: view.page.window.innerHeight + 50 - 120 - 8, behavior: "smooth" }]);
   });
 
+  it("opens with the top of the stack under the header, at once, wherever the tab was scrolled to", async () => {
+    const view = await setUp();
+    // Scrolled far down the grid: the deck takes the grid's place, whose top is far above the viewport.
+    Object.assign(view.layout, { chrome: 120, stackTop: -1767 });
+    (view.page.window as unknown as { scrollY: number }).scrollY = 1899;
+    view.open(null);
+    expect(view.scrolls).toEqual([{ top: 0, behavior: "auto" }]);
+
+    // Opened where the stack is already in view: nothing scrolls.
+    view.deck.close();
+    view.scrolls.length = 0;
+    view.layout.stackTop = 140;
+    view.open(null);
+    expect(view.scrolls).toEqual([]);
+  });
+
   it("scrolls at once, without animation, where reduced motion is asked for", async () => {
     const view = await setUp(sixPolls(), { reducedMotion: true });
     view.open(null);
     Object.assign(view.layout, { chrome: 100, stackTop: -50 });
-    (view.page.window as unknown as { scrollY: number }).scrollY = 500;
+    (view.page.window as unknown as { scrollY: number }).scrollY = 2500;
     await view.click(view.under()[0]!);
     await view.clock.advance(200);
-    expect(view.scrolls).toEqual([{ top: 500 - 50 - 100 - 8, behavior: "auto" }]);
+    expect(view.scrolls).toEqual([{ top: 2500 - 50 - 100 - 8, behavior: "auto" }]);
   });
 
   // ---- The page around it ----

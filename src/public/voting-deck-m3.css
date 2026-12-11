@@ -9,7 +9,8 @@
 .voting-deck .deck-ruler{ align-self:stretch; width:100%; height:0; overflow:hidden; visibility:hidden; }
 
 /* A waiting poll's strip is the card head's top padding and border, and one line of the title less its last 4px.
-   Each waiting poll sits one strip higher and 16px further right than the card in front of it. */
+   Each waiting poll sits one strip higher and one step further right than the card in front of it; the deck's
+   script gives each its place in the stack (--deck-slot, 1 the nearest) and the step. */
 .voting-deck .deck-stack{
   --deck-title-line:var(--md-sys-typescale-title-large-line-height);
   --deck-shift:calc(13px + var(--deck-title-line) - 4px);
@@ -17,13 +18,28 @@
   box-sizing:content-box;
   max-width:100%;
   padding-top:calc(var(--deck-under-count, 0) * var(--deck-shift));
-  padding-right:calc(var(--deck-under-count, 0) * 16px);
+  padding-right:calc(var(--deck-under-count, 0) * var(--deck-step, 16px));
   perspective:1200px;
 }
-.voting-deck .deck-card{ position:relative; z-index:4; width:var(--deck-card-width, 100%); max-width:100%; }
-.voting-deck .deck-card > .card-viewport{ width:100%; min-width:0; }
+.voting-deck .deck-card{ position:relative; z-index:20; width:var(--deck-card-width, 100%); max-width:100%; }
+.voting-deck .deck-card > .card-viewport,
+.voting-deck .deck-incoming > .card-viewport{ width:100%; min-width:0; }
+/* While the top card leaves it is out of the flow, at the place it had, and the poll taking the top is in the flow
+   under it: the stack is as tall as the card that is coming. */
+.voting-deck .deck-stack.is-leaving > .deck-card{
+  position:absolute;
+  z-index:21;
+  top:calc(var(--deck-leave-rows, 0) * var(--deck-shift));
+  left:var(--deck-leave-x, 0px);
+}
+.voting-deck .deck-incoming{ position:relative; z-index:20; width:var(--deck-card-width, 100%); max-width:100%; }
 .voting-deck .deck-under{
   position:absolute;
+  /* A button centres its content in its height, which would put the title behind the card in front. */
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  align-items:stretch;
   box-sizing:border-box;
   width:var(--deck-card-width, 100%);
   height:min(400px, calc(100% - var(--deck-under-count) * var(--deck-shift)));
@@ -37,10 +53,12 @@
   text-align:left;
   cursor:pointer;
 }
-.voting-deck .deck-under:nth-of-type(1){ left:16px; top:calc((var(--deck-under-count) - 1) * var(--deck-shift)); z-index:3; }
-.voting-deck .deck-under:nth-of-type(2){ left:32px; top:calc((var(--deck-under-count) - 2) * var(--deck-shift)); z-index:2; }
-.voting-deck .deck-under:nth-of-type(3){ left:48px; top:calc((var(--deck-under-count) - 3) * var(--deck-shift)); z-index:1; }
-.voting-deck .deck-under:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:2px; z-index:5; }
+.voting-deck .deck-under{
+  left:calc(var(--deck-slot, 1) * var(--deck-step, 16px));
+  top:calc((var(--deck-under-count) - var(--deck-slot, 1)) * var(--deck-shift));
+  z-index:calc(20 - var(--deck-slot, 1));
+}
+.voting-deck .deck-under:focus-visible{ outline:3px solid var(--crowdpoll-color-control); outline-offset:2px; z-index:22; }
 .voting-deck .deck-under-title{
   display:block;
   overflow:hidden;
@@ -85,6 +103,24 @@
 @media (prefers-reduced-motion: no-preference){
   .voting-deck .deck-card.is-leaving-spin{ animation:deck-spin var(--deck-spin-ms) ease-in both; }
   .voting-deck .deck-card.is-leaving-flip{ transform-origin:left center; animation:deck-flip var(--deck-flip-ms) ease-in both; }
+  /* The poll taking the top grows from its strip, and each waiting poll steps from the place it had; both take as
+     long as the top card takes to leave. */
+  .voting-deck .deck-incoming{ animation:deck-step var(--deck-leave-ms) ease-in-out both; }
+  .voting-deck .deck-incoming.is-growing{ overflow:hidden; border-radius:20px; animation-name:deck-step, deck-grow; }
+  .voting-deck .deck-under.is-stepping{ animation:deck-step var(--deck-leave-ms) ease-in-out both; }
+  .voting-deck .deck-under.is-arriving{ animation:deck-arrive var(--deck-leave-ms) ease-in both; }
+  @keyframes deck-step{
+    from{ transform:translate(var(--deck-from-x, 0px), calc(var(--deck-from-rows, 0) * var(--deck-shift))); }
+    to{ transform:translate(0, 0); }
+  }
+  @keyframes deck-grow{
+    from{ height:var(--deck-from-height); }
+    to{ height:var(--deck-to-height); }
+  }
+  @keyframes deck-arrive{
+    from{ opacity:0; }
+    to{ opacity:1; }
+  }
   @keyframes deck-spin{
     from{ opacity:1; transform:rotate(0) scale(1); }
     70%{ opacity:1; }

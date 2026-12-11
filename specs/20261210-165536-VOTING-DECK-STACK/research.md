@@ -5,7 +5,8 @@ Each entry is a decision the plan rests on, read from the code as it is on `voti
 
 ## R1. The stack is one mounted card and up to three buttons
 
-- **Decision**: only the top card is a `PollCard` (`PollCard.mount` with `deck: true`, as today). Each under-card is a
+- **Decision**: only the top card is a `PollCard` (`PollCard.mount` with `deck: true`, as today); while it leaves,
+  the poll that follows is mounted under it as a second one, so it can grow into place (TWEAK02). Each under-card is a
   `<button class="deck-under">` holding one `<span class="deck-under-title">` with the poll's title as `textContent`.
   DOM order inside `.deck-stack`: the top card's holder first, then the under-cards from nearest to farthest, so tab
   order and reading order are the stack's order (FR-023).

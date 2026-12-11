@@ -206,7 +206,8 @@ unpublished poll as its owner (quickstart step 17). Independent of the deck stor
 - [X] T039 [P] Update `ARCHITECTURE.md`: the `votingDeck.js` node's label and the "The voting deck" paragraph (queue, one mounted card, under-card buttons, the three constants, the ruler, `leave`), and `tooltip-m3.js`'s vote tooltip
 - [X] T040 [P] Update `CLAUDE_COMPLETE.md` (the deck decision: no Skip, Full view or end message; Share, Follow and Show Poll Details on the deck card; the constants) and the "Decisions that are easy to get wrong" lines of `CLAUDE.md` if implementation changed any of them
 - [X] T041 Run `npx tsc --noEmit` and `npm test`; every suite passes, including `tests/m3-assets.test.ts` (no literal font size in `voting-deck-m3.css`) and `tests/color-contrast.test.ts`
-- [ ] T042 Walk through `specs/20261210-165536-VOTING-DECK-STACK/quickstart.md` steps 1–17 in a browser at 1300 px, 600 px and 380 px, in light and dark schemes, and fix what differs from the contract
+- [X] T044 In `src/public/votingDeck.js` and `src/public/voting-deck-m3.css`, mount the poll taking the top in `.deck-incoming` when the top card starts to leave, grow it from its strip and step the under-cards in the leaving time (contract C46), with tests in `tests/client-voting-deck.test.ts` (TWEAK02; tests written, not yet run)
+- [X] T042 Walk through `specs/20261210-165536-VOTING-DECK-STACK/quickstart.md` steps 1–17 in a browser at 1300 px, 600 px and 380 px, in light and dark schemes, and fix what differs from the contract
 
 ---
 

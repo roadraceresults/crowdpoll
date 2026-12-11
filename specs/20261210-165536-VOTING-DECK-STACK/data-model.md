@@ -17,6 +17,7 @@ in the page, which lives from Keep Voting to the deck's closing.
 | `undone` | boolean | The next `onVoted` is the answer to an Undo, so it must not start the advance. |
 | `leaving` | boolean | A card is spinning, flipping or fading; the stack is `inert`. |
 | `leaveTimer` | timer id or null | Ends the leaving animation. |
+| `incoming` | `{ holder, card }` or null | The poll taking the top, mounted under the leaving card until it ends. |
 | `watcher` | MutationObserver or null | Sees the top card's panels open and close. |
 | `sizer` | ResizeObserver or null | Follows the ruler. |
 | `hidden` | boolean | The deck stepped aside for the full view. |
@@ -55,12 +56,18 @@ Under reduced motion `leaving(spin)` and `leaving(flip)` are both a 200 ms fade.
 | `SPIN_MS` | 2000 | A voted card's leaving |
 | `FLIP_MS` | 1000 | A passed-over card's leaving |
 | `REDUCED_FADE_MS` | 200 | Either leaving, under reduced motion |
-| `STACK_SIZE` | 4 | Cards on screen |
+| `STACK_SIZE` | 4 | Cards on screen; any larger number lays out the same way |
 
 ## CSS custom properties set by the deck
 
 | Property | On | Value |
 |---|---|---|
 | `--deck-card-width` | `.voting-deck` | The grid's column width, less 50 px when the grid has one column |
-| `--deck-under-count` | `.deck-stack` | Number of under-cards shown, 0 to 3 |
+| `--deck-under-count` | `.deck-stack` | Number of under-cards shown, 0 to `STACK_SIZE - 1` |
+| `--deck-step` | `.deck-stack` | Sideways step between cards: `min(16, 48 / under-cards)` px |
+| `--deck-slot` | each `.deck-under` | Its place behind the top card, 1 the nearest |
 | `--deck-spin-ms`, `--deck-flip-ms`, `--deck-fade-ms` | `.voting-deck` | The constants above, with `ms` |
+| `--deck-leave-ms` | `.voting-deck` | How long the card now leaving takes: one of the three above |
+| `--deck-leave-rows`, `--deck-leave-x` | the leaving `.deck-card` | The place it had: strips above it, and the stack's sideways move |
+| `--deck-from-x`, `--deck-from-rows` | `.deck-incoming`, `.deck-under` | Where the element starts its move from, in px and in strips |
+| `--deck-from-height`, `--deck-to-height` | `.deck-incoming` | The strip's height and the card's own |

@@ -12,7 +12,8 @@ The requirements report is `requirements/20261210-165536-voting-deck-stack/requi
 resolved; `requirements.md` beside it is the accurate record where the report's diagrams say 4 s.
 Decisions that are easy to get wrong:
 - **The deck is a queue with one mounted card**: `queue[0]` is the top `PollCard` (`deck: true`), `queue[1..3]` are
-  `button.deck-under` title strips; a press on one brings it to the top and discards only the top card (R1, R2).
+  `button.deck-under` title strips; a press on one brings it to the top and discards only the top card (R1, R2). While the top card leaves, the
+  next poll's card is already mounted under it in `.deck-incoming` and becomes the top card at the end (C46).
 - **Three constants drive timers and CSS alike**: `ADVANCE_MS`, `SPIN_MS`, `FLIP_MS` in `votingDeck.js`; a leaving
   animation ends by a timer, never `animationend` (R5).
 - **A card that holds the voter's vote spins away, one without it flips**, also when an under-card is pressed during

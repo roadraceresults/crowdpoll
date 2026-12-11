@@ -322,7 +322,9 @@ own, through the queue above; the deck only applies the outcome to the tab. `lea
 away: a spin `ADVANCE_MS` (3 s) after a vote, a flip when a button underneath is pressed, which also names the poll
 that takes the top. The three constants `ADVANCE_MS`, `SPIN_MS` and `FLIP_MS` drive the timers and, as custom
 properties on the deck's element, the stylesheet's animations; a leaving card is ended by its timer, never by
-`animationend`, and the stack is `inert` meanwhile. The cards' width is read from a hidden ruler laid out by the
+`animationend`, and the stack is `inert` meanwhile. The poll that takes the top is mounted under the leaving card
+when it starts to go (`.deck-incoming`), grows from its strip in the same time, and is the top card when the timer
+ends. The cards' width is read from a hidden ruler laid out by the
 grid's own rule (`.deck-ruler.card-grid`, followed with a `ResizeObserver`), 50 px less where the grid has one
 column. A refresh drops waiting polls that no longer qualify and never the mounted card. The system share sheet holds
 the advance: `sharePoll.js` reports it (`SharePoll.isSharing()`, the `sharepoll:change` event). The deck makes no

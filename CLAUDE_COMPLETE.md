@@ -49,7 +49,8 @@ Decisions that are easy to get wrong:
   There is no Skip, Full view or Back button and no end message: the deck returns to the tab when its last card has
   left. The queue is the tab's `state.order` rotated to start after the poll voted in, without it, kept to polls that
   are `OPEN`, published, votable and unvoted. `ADVANCE_MS` (3000), `SPIN_MS` (2000) and `FLIP_MS` (1000) drive the
-  timers and, as `--deck-*-ms` properties, the CSS; reduced motion fades for 200 ms. A card that holds the vote spins
+  timers and, as `--deck-*-ms` properties, the CSS; reduced motion fades for 200 ms. While the top card leaves, the
+  next poll's card is mounted under it in `.deck-incoming`, grows from its strip, and becomes `.deck-card` at the end. A card that holds the vote spins
   away, one passed over flips; a strip pressed during the advance spins the voted card at once. Only activity after
   the vote (`pointermove`, `pointerdown`, `touchstart`, `keydown`) restarts the advance; a resting pointer or focus
   does not; an open float or the share sheet (`SharePoll.isSharing()`) holds it; Undo cancels it. On return from the
