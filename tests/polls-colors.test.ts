@@ -29,7 +29,7 @@ const editSession = (pid: string, clientGuid: string) =>
 const save = (pid: string, body: Record<string, unknown>) =>
   request(ctx.app).post(`/api/admin/polls/${pid}/save`).set("Cookie", cookie).send(body);
 const publish = (pid: string, body: Record<string, unknown>) =>
-  request(ctx.app).post(`/api/admin/polls/${pid}/publish`).set("Cookie", cookie).send(body);
+  request(ctx.app).post(`/api/admin/polls/${pid}/publish`).set("Cookie", cookie).send({ stepsSeen: [1, 2, 3, 4, 5], ...body });
 
 async function draft(overrides: Parameters<typeof makePoll>[0] = {}) {
   const poll = makePoll({ pollState: "INITIALIZED", ...overrides });

@@ -61,7 +61,7 @@
           <li><strong>Your Google, Apple, Microsoft or Amazon account</strong>: if you log in with one of them, it tells us the name and email address you choose to share, and we use them as above. If you log in with Google, we keep a copy of the profile picture it shares, and show it to you where your avatar appears. We keep no contacts or anything else from your account there, and no picture from any other provider. The copy is kept on our content delivery network at an address that cannot be guessed and that we give only to you, though anyone holding that address could load it. If you <a href="/profile#delete-account">delete your account</a> it is removed within minutes, a cached copy can last up to a day, and the network may hold cached copies outside Canada. If you use Apple's Hide My Email, we store the relay address Apple gives us as your email address.</li>
           <li><strong>Your user name and avatar</strong>: shown with your polls and, on polls that do not hide voters, with your votes.</li>
           <li><strong>Your polls and votes</strong>: the polls you create, and the choices you make on polls, with the time. When you add a choice to a poll that does not hide voters, the poll keeps which account added it; only the poll's creator sees it, and it is removed when your account is deleted.</li>
-          <li><strong>Addresses other people give us</strong>: a poll's creator may type your address to invite you to a private poll, or to bar you from one. We use it only for that poll. If you have no account and want it removed, write to us.</li>
+          <li><strong>Addresses other people give us</strong>: a poll's creator may type your address to invite you to a private poll, or to bar you from one. We use it only for that poll. When they invite you, we also learn whether the invitation email reached you and whether it was opened; see <a href="#invitations">invitations</a> below. If you have no account and want it removed, write to us.</li>
           <li><strong>Your IP address</strong>: used for a few minutes to limit how many emails or requests one connection can make, which stops abuse. It is not stored with your account or your session.</li>
           <li><strong>Mail you send us</strong>: kept to answer you.</li>
         </ul>
@@ -70,6 +70,9 @@
         <p id="invitations"><strong>Invitations to a private poll</strong>: when a poll's creator invites you to an Invitation Only poll, we email you the invitation at their request, and at most one reminder if they re-send it.
           We use your address only for that poll, unless you accept: accepting gives you an ordinary CrowdPoll account, the same as anyone else's and not limited to that poll. The invitation's button can sign you in to CrowdPoll once, for up to 30 days or until the poll ends; after that, or once it has been used, it signs nobody in.
           If the creator removes you after you were emailed, the poll keeps your address, in a normalized form, only so that adding you back does not email you again; it goes when the poll is deleted.
+          For an invitation email, and for no other email we send, our mail service tells us whether it was delivered, whether it bounced, and whether it was opened: the email carries a small image that is loaded when it is opened. Its links are not tracked.
+          The poll's creator, and CrowdPoll's administrators, see this for each person invited, so that an address that does not work can be corrected.
+          If you report an invitation as spam, we keep your address, in a normalized form, so that no invitation is sent to it again, by anyone.
           If you have no account and want your address removed from a poll, write to <a href="mailto:privacy@crowdpoll.vote">privacy@crowdpoll.vote</a>; it is removed with the poll in any case.</p>
 
         <h2 id="basis">3. Why we are allowed to</h2>
@@ -153,6 +156,7 @@
 
         <h2 id="tracking">7. No tracking</h2>
         <p>We do not use analytics, advertising, or anything that follows you to other sites. We do not record which pages you look at.</p>
+        <p>One kind of email is the exception: an <a href="#invitations">invitation to a private poll</a> records whether it was delivered and whether it was opened. No other email we send does, and no link in any email is tracked.</p>
 
         <h2 id="retention">8. How long we keep it</h2>
         <table class="legal-table">
@@ -164,6 +168,8 @@
             <tr><td>Rate-limit records (with your IP address)</td><td>15 minutes</td></tr>
             <tr><td>Bot and AI agent detection measurements</td><td>in memory, one hour at most</td></tr>
             <tr><td>Device evidence</td><td>3 months, removed once a month, so about 4 months at most; deleted at once with your account, and a vote's record is deleted with its poll</td></tr>
+            <tr><td>Whether an invitation email was delivered and opened</td><td>as long as the invitation exists; deleted when you are removed from the poll, or with the poll</td></tr>
+            <tr><td>Addresses that reported an invitation as spam</td><td>until the address is erased on request: write to <a href="mailto:privacy@crowdpoll.vote">privacy@crowdpoll.vote</a></td></tr>
             <tr><td>Polls and votes</td><td>as long as the poll exists; deleted with the poll or with your account</td></tr>
             <tr><td>The history of changed votes</td><td>12 months</td></tr>
             <tr><td>Bookmarks</td><td>6 months after the poll closes</td></tr>

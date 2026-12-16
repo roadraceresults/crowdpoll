@@ -9,6 +9,7 @@ import {
   maskAddress,
   sendCreateAccountInvitation,
   sendEmailChangeNotice,
+  sendInvitation,
   sendLoginLink,
   setTransport
 } from "../src/email/mailer.js";
@@ -132,6 +133,47 @@ describe("SES transport (US1)", () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toBeInstanceOf(SendEmailCommand);
     expect(info.messageId).toBe("<abc@ca-central-1.amazonses.com>");
+  });
+
+  it("names the configuration set and the tag on an invitation's send command, and on no other email", async () => {
+    const commands: { input: Record<string, unknown> }[] = [];
+    const sesClient = {
+      config: { region: async () => "ca-central-1" },
+      send: async (command: { input: Record<string, unknown> }) => {
+        commands.push(command);
+        return { MessageId: "abc" };
+      }
+    };
+    const config = loadConfig({
+      ENV_BETTER_AUTH_SECRET: SECRET,
+      ENV_PUBLIC_ORIGIN: "http://localhost:8080",
+      ENV_EMAIL_TRANSPORT: "ses",
+      ENV_SES_REGION: "ca-central-1",
+      ENV_SES_ACCESS_KEY_ID: "key-id",
+      ENV_SES_SECRET_ACCESS_KEY: "secret-key"
+    });
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    setTransport(createTransportFor(config, sesClient));
+    const tag = "0123456789abcdef0123456789abcdef";
+    await sendInvitation("jsmith@example.org", { subject: "You are invited", text: "Hello", html: "<p>Hello</p>" }, {
+      ConfigurationSetName: "crowdpoll-invitations",
+      EmailTags: [{ Name: "invitation", Value: tag }]
+    });
+    await sendInvitation("jsmith@example.org", { subject: "You are invited", text: "Hello", html: "<p>Hello</p>" });
+    await sendLoginLink("jsmith@example.org", LINK, "a2b3");
+
+    expect(commands).toHaveLength(3);
+    for (const command of commands) expect(command).toBeInstanceOf(SendEmailCommand);
+    expect(commands[0]!.input.ConfigurationSetName).toBe("crowdpoll-invitations");
+    expect(commands[0]!.input.EmailTags).toEqual([{ Name: "invitation", Value: tag }]);
+    for (const command of commands.slice(1)) {
+      expect(command.input).not.toHaveProperty("ConfigurationSetName");
+      expect(command.input).not.toHaveProperty("EmailTags");
+    }
+    // The tag travels on the command only: no X-SES header is written into the message.
+    const raw = Buffer.from((commands[0]!.input.Content as { Raw: { Data: Uint8Array } }).Raw.Data).toString("utf8");
+    expect(raw).not.toMatch(/^X-SES-/im);
+    expect(raw).not.toContain(tag);
   });
 });
 

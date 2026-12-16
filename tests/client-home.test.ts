@@ -989,7 +989,7 @@ describe("the Live Results tab in a browser", () => {
 });
 
 describe("the date fields on an admin card", () => {
-  it("shows Created and Launched in the dates panel; the start and end read in the Settings Summary", async () => {
+  it("shows Created and Launched in the dates panel; the start and end read in the When row", async () => {
     const admin = await startTestContext({ ENV_ADMINS: "admin-start@example.com", ENV_POLL_ADMIN_PAGE_REFRESH_INTERVAL: "60000" });
     let adminPage: BrowserPage | null = null;
     try {
@@ -1001,7 +1001,7 @@ describe("the date fields on an admin card", () => {
         makePoll({ title: "Finished", pollState: "CLOSED", endAt: new Date() }),
         makePoll({ title: "Waiting", pollState: "WAITING TO OPEN", startAt: scheduled })
       ]);
-      adminPage = await openPage(admin, "admin.html", { cookie, scripts: ["app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"] });
+      adminPage = await openPage(admin, "admin.html", { cookie, scripts: ["app.js", "notesEditor.js", "discardDialog.js", "setupChecklist.js", "adminCard.js", "adminList.js"] });
       // Every admin list is rows: a poll's card is in its row's panel once the row is open.
       const cardOf = async (title: string) => {
         const result = Array.from(adminPage!.document.querySelectorAll<HTMLElement>("#pollList .admin-result")).find((el) =>
@@ -1023,10 +1023,11 @@ describe("the date fields on an admin card", () => {
       expect((await fieldsOf("Running"))[1]![1]).toBe(new Date(launchedAt).toLocaleString());
       expect((await fieldsOf("Finished"))[1]![1]).toBe("not Live");
       expect((await fieldsOf("Waiting"))[1]![1]).toBe("not Live");
-      // The start and end are the Settings Summary's when-line now
+      // The start and end are the When row's line now
       // (client-admin-wizard.test.ts covers its wording in each state).
-      expect((await cardOf("Running")).querySelector(".wizard-summary-when")!.textContent).toMatch(/^Voting (has )?started/);
-      expect((await cardOf("Waiting")).querySelector(".wizard-summary-when")!.textContent).toMatch(/^Voting starts (Sun|Mon|Tue|Wed|Thu|Fri|Sat), /);
+      const whenLine = async (title: string) => (await cardOf(title)).querySelector('.setup-row[data-step="5"] .setup-row-line')!.textContent;
+      expect(await whenLine("Running")).toMatch(/^Voting (has )?started/);
+      expect(await whenLine("Waiting")).toMatch(/^Voting starts (Sun|Mon|Tue|Wed|Thu|Fri|Sat), /);
     } finally {
       adminPage?.close();
       await admin.stop();
@@ -1041,7 +1042,7 @@ describe("the admin search form in a browser", () => {
     try {
       const { cookie } = await forgeSession(admin, "admin-search@example.com");
       await polls(admin).insertMany([makePoll({ title: "Kettle poll", pollState: "OPEN" }), makePoll({ title: "Teapot poll", pollState: "CLOSED" })]);
-      adminPage = await openPage(admin, "admin.html", { cookie, scripts: ["app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"] });
+      adminPage = await openPage(admin, "admin.html", { cookie, scripts: ["app.js", "notesEditor.js", "discardDialog.js", "setupChecklist.js", "adminCard.js", "adminList.js"] });
       const rows = () => adminPage!.document.querySelectorAll("#pollList .admin-result").length;
       const titles = () => Array.from(adminPage!.document.querySelectorAll("#pollList .admin-result-row")).map((el) => el.textContent ?? "");
       expect(rows()).toBe(2);
@@ -1079,7 +1080,7 @@ describe("the admin search form in a browser", () => {
         makePoll({ title: "Rejected one", pollState: "REJECTED", pollRejectionReason: "no" })
       ];
       await polls(admin).insertMany(seeded);
-      adminPage = await openPage(admin, "admin.html", { cookie, scripts: ["app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"] });
+      adminPage = await openPage(admin, "admin.html", { cookie, scripts: ["app.js", "notesEditor.js", "discardDialog.js", "setupChecklist.js", "adminCard.js", "adminList.js"] });
       adminPage.window.HTMLElement.prototype.scrollIntoView = () => {};
       const cards = () => adminPage!.document.querySelectorAll("#pollList .admin-result").length;
       const active = () => (adminPage!.document.querySelector("#adminTabBar .tab.is-active") as HTMLElement).dataset.tab;
@@ -1110,7 +1111,7 @@ describe("the admin search form in a browser", () => {
       const newCard = adminPage.document.querySelector(`#pollList .poll-admin-card[data-pid="${created.id}"]`);
       expect(newCard).not.toBeNull();
       expect(adminPage.requests.some((r) => r.url === `/api/admin/polls/${created.id}/edit-session` && r.method === "POST")).toBe(true);
-      expect(newCard!.querySelector(".wizard-panel-heading")!.textContent).toBe("Step 1 · Who can vote");
+      expect(newCard!.querySelector(".wizard-panel-heading")!.textContent).toBe("Who can vote?");
       // Back on Search, the search is still there.
       await adminPage.settle(200);
       const searchTab = adminPage.document.querySelector('#adminTabBar .tab[data-tab="search"]') as HTMLButtonElement;
@@ -1699,7 +1700,7 @@ describe("why a poll is listed in a personal tab (FIX020)", () => {
   });
 });
 
-describe("the header's Create Poll link and the vote grant (025)", () => {
+describe("the Tab Bar's Create Poll link and the vote grant (025)", () => {
   async function signedInWith(email: string, permissions?: string[]) {
     const forged = await forgeSession(ctx, email);
     if (permissions) {
@@ -1708,9 +1709,9 @@ describe("the header's Create Poll link and the vote grant (025)", () => {
     return openPage(ctx, "index.html", { cookie: forged.cookie, url: ON_TRENDING });
   }
 
-  const createPollLink = (p: BrowserPage) => p.document.querySelector(".header-nav-link") as HTMLAnchorElement | null;
+  const createPollLink = (p: BrowserPage) => p.document.querySelector(".tab-bar-wrap > .tab-create-poll") as HTMLAnchorElement | null;
 
-  function expectLive(link: HTMLAnchorElement | null, href = "/admin") {
+  function expectLive(link: HTMLAnchorElement | null, href = "/admin?create=1") {
     if (!link) throw new Error("no Create Poll link");
     expect(link.classList.contains("is-inert")).toBe(false);
     expect(link.hasAttribute("aria-disabled")).toBe(false);
@@ -1728,9 +1729,10 @@ describe("the header's Create Poll link and the vote grant (025)", () => {
     expect(createPollLink(page)).toBeNull();
   });
 
-  it("goes to /manage for a creator and to /admin for an administrator", async () => {
+  it("opens a new poll on /manage for a creator and on /admin for an administrator, and the header holds no link", async () => {
     page = await signedInWith("link-creator@example.com");
-    expectLive(createPollLink(page), "/manage");
+    expectLive(createPollLink(page), "/manage?create=1");
+    expect(page.document.querySelector(".header-nav, .header-nav-link")).toBeNull();
     page.close();
     page = await signedInWith(ctx.config.admins[0]!, []);
     expectLive(createPollLink(page));
@@ -1743,7 +1745,7 @@ describe("the header's Create Poll link and the vote grant (025)", () => {
     expect(menuLinks(page)).toEqual([
       ["Home", "/?tab=home"],
       ["Search", "/?tab=search"],
-      ["Create Poll", "/manage"],
+      ["Create Your Own Polls", "/manage?create=1"],
       ["Manage Your Polls", "/manage"],
       ["Edit Profile", "/profile"],
       ["Site Settings", "/settings"],
@@ -1753,7 +1755,7 @@ describe("the header's Create Poll link and the vote grant (025)", () => {
     ]);
     page.close();
     page = await signedInWith("menu-no-create@example.com", ["View Polls", "Vote on Polls"]);
-    expect(menuLinks(page).map(([text]) => text)).toEqual(["Home", "Search", "Create Poll", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
+    expect(menuLinks(page).map(([text]) => text)).toEqual(["Home", "Search", "Create Your Own Polls", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
     expect(page.document.querySelector(".avatar-menu-create-poll")!.getAttribute("aria-disabled")).toBe("true");
   });
 

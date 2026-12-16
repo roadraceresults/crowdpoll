@@ -1,6 +1,6 @@
 /**
  * The poll card on a phone: shown in a dialog under the site header (cardDialog.js), opened from a list row of
- * /admin or /manage, growing but never shrinking while open, and closed by Save, Go Live, Cancel, Delete,
+ * /admin or /manage, growing but never shrinking while open, and closed by Delete,
  * Duplicate, archiving, a tap outside, Escape or Back. Wider screens keep the card in its row.
  */
 import { readFileSync } from "node:fs";
@@ -66,7 +66,7 @@ async function open(which: Page = "admin", options: { phone?: boolean; url?: str
   const p = await openPage(ctx, which + ".html", {
     cookie: which === "admin" ? adminCookie : creatorCookie,
     url: options.url ?? "http://localhost/" + which,
-    scripts: ["app.js", "notesEditor.js", "discardDialog.js", "cardDialog.js", which + "Card.js", which + "List.js"],
+    scripts: ["app.js", "notesEditor.js", "discardDialog.js", "cardDialog.js", "setupChecklist.js", which + "Card.js", which + "List.js"],
     beforeScripts: (window) => {
       window.matchMedia = ((query: string) => ({
         get matches() { return query === PHONE && phone; },
@@ -166,12 +166,17 @@ async function back(h: Harness) {
 }
 
 async function startEditing(h: Harness) {
-  dialogCard(h.p)!.querySelector<HTMLElement>(".card-readonly .wizard-summary-link")!.click();
+  dialogCard(h.p)!.querySelector<HTMLElement>(".card-readonly button.setup-row-head")!.click();
   await h.p.settle(200);
   expect(dialogCard(h.p)!.classList.contains("poll-admin-card--new")).toBe(true);
 }
 
+/** Types into the title, moving on from the first step when the wizard stands there. */
 async function makeAnEdit(h: Harness) {
+  if (!dialogCard(h.p)!.querySelector(".wizard-fields .m3-field-input")) {
+    dialogCard(h.p)!.querySelector<HTMLButtonElement>(".wizard-primary")!.click();
+    await h.p.settle(200);
+  }
   const field = dialogCard(h.p)!.querySelector<HTMLInputElement>(".wizard-fields .m3-field-input")!;
   field.value = field.value + " changed";
   field.dispatchEvent(new h.p.window.Event("input", { bubbles: true }));
@@ -379,26 +384,40 @@ for (const which of ["admin", "manage"] as const) {
       }
     });
 
-    it("shows no X or Close on the editing face", async () => {
+    it("keeps the X and Close while a step is open", async () => {
       await seed(which, { title: "First poll", pollState: "INITIALIZED" });
       const h = await open(which);
       await tapRow(h, "First poll");
       expect(dialogCard(h.p)!.querySelector(".card-close")).not.toBeNull();
       expect(button(dialogCard(h.p)!, "Close")).toBeTruthy();
       await startEditing(h);
-      expect(dialogCard(h.p)!.querySelector(".card-close, .card-close-btn")).toBeNull();
+      expect(dialogCard(h.p)!.querySelectorAll(".card-close, .card-close-btn").length).toBe(2);
     });
 
-    it("closes after Save, with the row focused and the server's message in the snackbar", async () => {
+    it("stays open after OK and after Cancel, with the step closed, and Close then leaves for the list", async () => {
       await seed(which, { title: "First poll", pollState: "INITIALIZED" }, { title: "Second poll", pollState: "INITIALIZED" });
       const h = await open(which);
       await tapRow(h, "First poll");
       await startEditing(h);
-      button(dialogCard(h.p)!, "Save").click();
+      button(dialogCard(h.p)!, "OK").click();
       await h.p.settle(400);
+      expect(dialog(h.p)).not.toBeNull();
+      expect(dialogCard(h.p)!.classList.contains("poll-admin-card--new")).toBe(false);
+      expect(dialogCard(h.p)!.querySelector(".card-readonly")).not.toBeNull();
+      expect(dialogCard(h.p)!.textContent).not.toContain("Saved");
+      expect(dialogCard(h.p)!.querySelector(".card-status-line")?.textContent ?? "").toBe("");
+      expect(snackbar(h.p)).toBe("");
+
+      await startEditing(h);
+      button(dialogCard(h.p)!, "Cancel").click();
+      await h.p.settle(400);
+      expect(dialog(h.p)).not.toBeNull();
+      expect(dialogCard(h.p)!.classList.contains("poll-admin-card--new")).toBe(false);
+
+      button(dialogCard(h.p)!, "Close").click();
+      await h.p.settle(200);
       expect(dialog(h.p)).toBeNull();
       expect(h.p.document.activeElement).toBe(rowOf(h.p, "First poll"));
-      expect(snackbar(h.p)).toBe("Saved: you can finish later.");
     });
   });
 }
@@ -429,10 +448,10 @@ describe("editing in the dialog", () => {
     await startEditing(h);
     let scrolled = 0;
     rowOf(h.p, "Draft poll").scrollIntoView = () => { scrolled++; };
-    Array.from(dialogCard(h.p)!.querySelectorAll<HTMLButtonElement>(".wizard-step-btn"))[4]!.click();
-    await h.p.settle(100);
+    dialogCard(h.p)!.querySelector<HTMLButtonElement>(".wizard-primary")!.click();
+    await h.p.settle(200);
     expect(scrolled).toBe(0);
-    expect(dialogCard(h.p)!.querySelector(".is-current .wizard-step-btn")!.getAttribute("aria-label")).toContain("Step 5");
+    expect(dialogCard(h.p)!.querySelector<HTMLElement>(".setup-row.is-open")!.dataset.step).toBe("2");
   });
 });
 
@@ -465,29 +484,31 @@ describe("closing (/admin)", () => {
     expect(dialog(h.p)).not.toBeNull();
   });
 
-  it("asks before discarding changes on a tap outside, Escape, Back and Cancel; Keep editing keeps the dialog", async () => {
+  it("asks before Cancel discards changes; Keep editing keeps the dialog", async () => {
     const h = await editing(true);
-    for (const leave of [
-      () => scrim(h.p)!.click(),
-      () => key(h.p, "Escape"),
-      () => h.p.window.history.back(),
-      () => button(dialogCard(h.p)!, "Cancel").click()
-    ]) {
-      leave();
-      await h.p.settle(150);
-      expect(h.p.document.querySelector(".modal-backdrop .modal-headline")!.textContent).toBe("Discard changes?");
-      await answer(h, ".modal-keep");
-      expect(dialog(h.p)).not.toBeNull();
-      expect(dialogCard(h.p)!.classList.contains("poll-admin-card--new")).toBe(true);
-    }
-    // After a refused Back the dialog's history entry is there again.
-    expect(h.p.window.history.state.cardDialogPid).toBe(dialogCard(h.p)!.dataset.pid);
-
-    scrim(h.p)!.click();
+    button(dialogCard(h.p)!, "Cancel").click();
     await h.p.settle(150);
-    await answer(h, ".modal-discard");
-    expect(dialog(h.p)).toBeNull();
+    expect(h.p.document.querySelector(".modal-backdrop .modal-headline")!.textContent).toBe("Discard changes?");
+    await answer(h, ".modal-keep");
+    expect(dialog(h.p)).not.toBeNull();
+    expect(dialogCard(h.p)!.classList.contains("poll-admin-card--new")).toBe(true);
   });
+
+  for (const [name, leave] of [
+    ["a tap outside", (h: Harness) => scrim(h.p)!.click()],
+    ["Escape", (h: Harness) => key(h.p, "Escape")],
+    ["Back", (h: Harness) => h.p.window.history.back()],
+    ["the X", (h: Harness) => dialogCard(h.p)!.querySelector<HTMLButtonElement>(".card-close")!.click()]
+  ] as const) {
+    it(`saves the open step and closes the dialog on ${name}`, async () => {
+      const h = await editing(true);
+      leave(h);
+      await h.p.settle(400);
+      expect(h.p.document.querySelector(".modal-backdrop")).toBeNull();
+      expect(dialog(h.p)).toBeNull();
+      expect(h.sent.some((r) => r.method === "POST" && r.url.endsWith("/save"))).toBe(true);
+    });
+  }
 
   it("closes an unchanged edit at once on Escape, and lets the edit session go", async () => {
     const h = await editing(false);
@@ -498,44 +519,56 @@ describe("closing (/admin)", () => {
     expect(h.sent.some((r) => r.method === "DELETE" && r.url.endsWith("/edit-session"))).toBe(true);
   });
 
-  it("keeps the dialog open with the error on the card when Save fails", async () => {
+  it("keeps the dialog open with the error on the card when OK fails", async () => {
     const h = await editing(false);
     h.failures.set("/save", 500);
-    button(dialogCard(h.p)!, "Save").click();
+    button(dialogCard(h.p)!, "OK").click();
     await h.p.settle(300);
     expect(dialog(h.p)).not.toBeNull();
-    expect(dialogCard(h.p)!.querySelector(".card-status-line")!.textContent).toContain("The server failed.");
+    expect(dialogCard(h.p)!.querySelector(".wizard-footer-notice")!.textContent).toContain("The server failed.");
   });
 
-  it("closes on Go Live, from the button row and from the read-only face", async () => {
+  it("stays open on Go Live, after Finish set-up and from the read-only face, with the focus on the Go Live row", async () => {
     const choices = [{ id: "c1", label: "Red", position: 0 }, { id: "c2", label: "Blue", position: 1 }];
-    await seed("admin", { title: "Draft poll", pollState: "INITIALIZED", choices }, { title: "Other poll", pollState: "INITIALIZED", choices });
+    const passed = [1, 2, 3, 4, 5];
+    await seed("admin", { title: "Draft poll", pollState: "INITIALIZED", choices, setupStepsSeen: passed }, { title: "Other poll", pollState: "INITIALIZED", choices, setupStepsSeen: passed });
     const h = await open("admin");
     await tapRow(h, "Draft poll");
-    await startEditing(h);
-    button(dialogCard(h.p)!, "Go Live").click();
+    // The last step, then Finish set-up: with every row closed and Done, the list's last row offers Go Live.
+    const heads = dialogCard(h.p)!.querySelectorAll<HTMLButtonElement>(".card-readonly .setup-row > button.setup-row-head");
+    heads[heads.length - 1]!.click();
+    await h.p.settle(200);
+    button(dialogCard(h.p)!, "Finish set-up").click();
+    await h.p.settle(200);
+    dialogCard(h.p)!.querySelector<HTMLButtonElement>("button.setup-go-live")!.click();
     await h.p.settle(500);
-    expect(dialog(h.p)).toBeNull();
-    expect(h.p.document.activeElement).toBe(rowOf(h.p, "Draft poll"));
+    const liveRow = () => dialogCard(h.p)!.querySelector<HTMLElement>(".card-readonly .setup-final > .setup-row-head")!;
+    expect(dialog(h.p)).not.toBeNull();
+    expect(liveRow().querySelector(".setup-row-line")!.textContent).toBe("Your poll is live.");
+    expect(h.p.document.activeElement).toBe(liveRow());
 
+    button(dialogCard(h.p)!, "Close").click();
+    await h.p.settle(300);
+    expect(dialog(h.p)).toBeNull();
     await tapRow(h, "Other poll");
-    const publish = dialogCard(h.p)!.querySelector<HTMLButtonElement>(".card-publish-btn")!;
+    const publish = dialogCard(h.p)!.querySelector<HTMLButtonElement>("button.setup-go-live")!;
     publish.click();
     await h.p.settle(600);
-    expect(dialog(h.p)).toBeNull();
+    expect(dialog(h.p)).not.toBeNull();
+    expect(h.p.document.activeElement).toBe(liveRow());
   });
 
   it("closes on a confirmed Delete with a snackbar, and stays open when it is cancelled", async () => {
     await seed("admin", { title: "Draft poll", pollState: "INITIALIZED" }, { title: "Other poll", pollState: "INITIALIZED" });
     const h = await open("admin");
     await tapRow(h, "Draft poll");
-    await openMenu(h);
-    await choose(h, "Delete This Poll");
+    dialogCard(h.p)!.querySelector<HTMLButtonElement>(".card-state-buttons .card-delete-btn")!.click();
+    await h.p.settle(100);
     await answer(h, ".modal-keep");
     expect(dialog(h.p)).not.toBeNull();
 
-    await openMenu(h);
-    await choose(h, "Delete This Poll");
+    dialogCard(h.p)!.querySelector<HTMLButtonElement>(".card-state-buttons .card-delete-btn")!.click();
+    await h.p.settle(100);
     await answer(h, ".modal-discard");
     expect(dialog(h.p)).toBeNull();
     expect(rowOf(h.p, "Draft poll")).toBeUndefined();
@@ -625,19 +658,15 @@ describe("closing (/manage)", () => {
 });
 
 describe("the button row in the dialog", () => {
-  it("is the card's last element, and the dialog's sheet pins it to the bottom", async () => {
+  it("ends the open step, and is not pinned to the dialog's bottom edge", async () => {
     await seed("admin", { title: "Draft poll", pollState: "INITIALIZED" }, { title: "Other poll", pollState: "INITIALIZED" });
     const h = await open("admin");
     await tapRow(h, "Draft poll");
     await startEditing(h);
     const footers = dialogCard(h.p)!.querySelectorAll(".wizard-footer");
     expect(footers.length).toBe(1);
-    expect(dialogCard(h.p)!.lastElementChild).toBe(footers[0]);
-    expect(footers[0]!.matches(".card-dialog .poll-admin-card .wizard-footer")).toBe(true);
-    const sheet = readFileSync(path.resolve("src/public/card-dialog-m3.css"), "utf8");
-    const rule = sheet.match(/\.card-dialog \.poll-admin-card \.wizard-footer\{[^}]*\}/)![0];
-    expect(rule).toContain("position:sticky;");
-    expect(rule).toContain("bottom:0;");
+    expect(dialogCard(h.p)!.querySelector(".setup-row.is-open")!.lastElementChild).toBe(footers[0]);
+    expect(readFileSync(path.resolve("src/public/card-dialog-m3.css"), "utf8")).not.toContain("wizard-footer");
   });
 });
 
@@ -656,7 +685,7 @@ describe("other openings", () => {
     h.p.document.getElementById("createPollBtn")!.click();
     await h.p.settle(400);
     expect(dialogCard(h.p)!.classList.contains("poll-admin-card--new")).toBe(true);
-    expect(dialogCard(h.p)!.querySelector(".is-current .wizard-step-btn")!.getAttribute("aria-label")).toContain("Step 1");
+    expect(dialogCard(h.p)!.querySelector<HTMLElement>(".setup-row.is-open")!.dataset.step).toBe("1");
   });
 
   it("opens a linked poll in the dialog, and its editor with &edit=1", async () => {
@@ -684,7 +713,7 @@ describe("other openings", () => {
     await startEditing(h);
     await makeAnEdit(h);
     const element = dialogCard(h.p)!;
-    const step = () => element.querySelector(".is-current .wizard-step-btn")!.getAttribute("aria-label");
+    const step = () => element.querySelector<HTMLElement>(".setup-row.is-open")!.dataset.step;
     const before = step();
     const backs = h.backs;
 

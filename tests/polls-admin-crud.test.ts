@@ -171,7 +171,7 @@ describe("Admin poll CRUD (US4)", () => {
     const detail = await request(ctx.app).get(`/api/admin/polls/${created.body.pid}`).set("Cookie", cookie);
     expect(detail.body.title).toBe("");
     expect(detail.body.subtitle).toBe("");
-    expect(detail.body.choiceMode).toBe("Single-Choice Poll");
+    expect(detail.body.choiceMode).toBe("");
     expect(detail.body.voteMutability).toBe("Dynamic-Vote Poll");
     expect(detail.body.pollVisibility).toBe("Public Poll");
     expect(detail.body.pollSharingMode).toBe("Anyone With The Link");

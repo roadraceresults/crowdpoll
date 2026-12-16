@@ -311,7 +311,7 @@ describe("site.css fill boundary (009 FR-012)", () => {
 
 describe("Admin list icons are self-hosted SVG symbols (012 FR-039)", () => {
   // No pen: the Settings Summary's links open the editor.
-  const SYMBOLS = ["icon-copy", "icon-link", "icon-trash"];
+  const SYMBOLS = ["icon-copy", "icon-link"];
 
   // admin.html is served behind the admin gate rather than as a static file, so the
   // markup is read from disk — the same way the other page-shape tests read it.

@@ -63,10 +63,10 @@ describe("one row", () => {
   });
 });
 
-// A creator's row in the model: 849 px in full, 689 with the search icon, 609 with the label wrapped, 493 without the name.
+// A member's row in the model: 683 px in full, 523 with the search icon, 407 without the name.
 describe("the search box", () => {
   it("is the first to narrow, to its icon, and the avatar and its menu stay", async () => {
-    const home = await open(800, { user: MEMBER });
+    const home = await open(600, { user: MEMBER });
     expect(fit(home)).toBe("search-icon");
     expect(home.document.querySelector("#siteSearch .search-icon-btn")).not.toBeNull();
     expect(home.document.querySelector(".avatar-btn")).not.toBeNull();
@@ -74,13 +74,13 @@ describe("the search box", () => {
   });
 
   it("comes back when the window is wide enough", async () => {
-    const home = await open(800, { user: MEMBER });
+    const home = await open(600, { user: MEMBER });
     await resizeTo(home, 900);
     expect(fit(home)).toBeNull();
   });
 
   it("opens the Search tab when its icon is clicked", async () => {
-    const home = await open(800, { user: MEMBER });
+    const home = await open(600, { user: MEMBER });
     let opened = 0;
     home.document.getElementById("tab-search")!.addEventListener("click", () => opened++);
     const form = home.document.getElementById("siteSearch") as HTMLFormElement;
@@ -96,7 +96,7 @@ describe("the search box", () => {
     const field = home.document.getElementById("searchTabBox") as HTMLInputElement;
 
     site.set("senate");
-    await resizeTo(home, 800);
+    await resizeTo(home, 600);
     expect(fit(home)).toBe("search-icon");
     expect(field.value).toBe("senate");
     expect(inputs).toContain("searchTabBox");
@@ -119,15 +119,15 @@ describe("the search box", () => {
   });
 });
 
-describe("the user name, then the Create Poll label", () => {
-  it("wraps the label once the name can shrink no further", async () => {
-    const home = await open(650, { user: MEMBER });
-    expect(fit(home)).toBe("search-icon wrap-create");
+describe("the user name", () => {
+  it("stays while the row fits with the search box as an icon", async () => {
+    const home = await open(550, { user: MEMBER });
+    expect(fit(home)).toBe("search-icon");
   });
 
-  it("hides the name last", async () => {
-    const home = await open(550, { user: MEMBER });
-    expect(fit(home)).toBe("search-icon wrap-create no-name");
+  it("is hidden last", async () => {
+    const home = await open(500, { user: MEMBER });
+    expect(fit(home)).toBe("search-icon no-name");
     expect(home.document.querySelector(".avatar-btn")).not.toBeNull();
   });
 
@@ -141,7 +141,7 @@ describe("the user name, then the Create Poll label", () => {
     const home = await open(1400, { user: MEMBER });
     nameWidths(home, 150, 260);
     await resizeTo(home, 1400);
-    expect(fit(home)).toBe("search-icon wrap-create no-name");
+    expect(fit(home)).toBe("search-icon no-name");
   });
 
   it("lets a name be cut short at 200 px or wider", async () => {
@@ -152,7 +152,7 @@ describe("the user name, then the Create Poll label", () => {
   });
 });
 
-describe("the logo, and a Create Poll link that is only there for a creator", () => {
+describe("the logo, and a header without a Create Poll link", () => {
   it("is never given up: a guest's row keeps the search icon, however narrow", async () => {
     const home = await open(650);
     expect(fit(home)).toBe("search-icon");
@@ -178,16 +178,14 @@ describe("the logo, and a Create Poll link that is only there for a creator", ()
     expect(outline).not.toContain("L20 116");
   });
 
-  it("keeps the link for a user who may create polls", async () => {
-    const home = await open(500, { user: MEMBER });
-    expect(home.document.querySelector(".header-nav-link") !== null).toBe(true);
-    expect(fit(home)).toBe("search-icon wrap-create no-name");
-  });
-
-  it("has no link for a user without permission, and fits once the search box is an icon and the name is gone", async () => {
-    const home = await open(500, { user: PLAIN_MEMBER });
-    expect(home.document.querySelector(".header-nav-link")).toBeNull();
-    expect(fit(home)).toBe("search-icon wrap-create no-name");
+  it("has no link for a user who may create polls, nor for one who may not, and both rows fit alike", async () => {
+    for (const user of [MEMBER, PLAIN_MEMBER]) {
+      const home = await open(500, { user });
+      expect(home.document.querySelector(".header-nav, .header-nav-link")).toBeNull();
+      expect(fit(home)).toBe("search-icon no-name");
+      home.close();
+      page = null;
+    }
   });
 });
 
@@ -203,12 +201,12 @@ describe("re-measuring", () => {
   });
 
   it("measures the new header after a login or a sign-out", async () => {
-    const home = await open(740);
-    expect(fit(home)).toBeNull();
-    await signInAs(home, MEMBER);
+    const home = await open(700);
     expect(fit(home)).toBe("search-icon");
-    await signInAs(home, null);
+    await signInAs(home, MEMBER);
     expect(fit(home)).toBeNull();
+    await signInAs(home, null);
+    expect(fit(home)).toBe("search-icon");
   });
 
   it("measures again when the fonts have loaded", async () => {
@@ -265,7 +263,7 @@ describe("re-measuring", () => {
     expect(watching !== undefined).toBe(true);
     for (const child of Array.from(header.children)) expect(watching?.targets.has(child)).toBe(true);
 
-    model.setClientWidth(700);
+    model.setClientWidth(600);
     watching?.callback();
     await home.settle(30);
     expect(fit(home)).toBe("search-icon");

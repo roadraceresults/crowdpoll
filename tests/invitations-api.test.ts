@@ -91,9 +91,9 @@ describe("A2 add", () => {
     ]);
     expect(res.body.results[3].reason).toBe("Not a valid email address.");
     expect(res.body.invitees.map((i: { email: string; status: string }) => [i.email, i.status])).toEqual([
-      ["ann@example.com", "Not sent yet"],
-      ["bob@example.com", "Not sent yet"],
-      ["cara@example.com", "Not sent yet"]
+      ["ann@example.com", "Waiting"],
+      ["bob@example.com", "Waiting"],
+      ["cara@example.com", "Waiting"]
     ]);
     expect(res.body.invitationCount).toBe(3);
     expect(res.body.acceptedCount).toBe(0);
@@ -150,7 +150,7 @@ describe("A2 add", () => {
     }
   });
 
-  it("adds past the daily allowance on an OPEN poll, marked waiting, and keeps them Not sent yet", async () => {
+  it("adds past the daily allowance on an OPEN poll, marked waiting, and keeps them Waiting", async () => {
     const open = await seed({ pollState: "OPEN" });
     const res = await post(open._id, { add: "a@example.com b@example.com c@example.com d@example.com" });
     expect(outcomes(res.body)).toEqual([
@@ -163,7 +163,7 @@ describe("A2 add", () => {
     for (let i = 0; i < 50 && ctx.sent.length < 2; i += 1) await new Promise((r) => setTimeout(r, 20));
     expect(ctx.sent.map((m) => m.to).sort()).toEqual(["a@example.com", "b@example.com"]);
     const listed = (await get(open._id)).body.invitees.map((r: { email: string; status: string }) => [r.email, r.status]);
-    expect(listed.filter((r: string[]) => r[1] === "Not sent yet").map((r: string[]) => r[0])).toEqual(["c@example.com", "d@example.com"]);
+    expect(listed.filter((r: string[]) => r[1] === "Waiting").map((r: string[]) => r[0])).toEqual(["c@example.com", "d@example.com"]);
 
     const draft = await seed();
     const drafted = await post(draft._id, { add: "x@example.com y@example.com z@example.com" });
@@ -215,7 +215,7 @@ describe("A1 and the common refusals", () => {
     expect(res.status).toBe(200);
     expect(res.body.invitees.map((i: { email: string }) => i.email)).toEqual(["a@example.com", "b@example.com"]);
     expect(res.body.invitees[0]).toEqual(
-      expect.objectContaining({ userName: "", status: "Not sent yet", sentAt: null, remindedAt: null, canResend: false })
+      expect.objectContaining({ userName: "", status: "Waiting", sentAt: null, remindedAt: null, canResend: false })
     );
   });
 
@@ -234,12 +234,12 @@ describe("A1 and the common refusals", () => {
     expect((await post(poll._id, { add: "a@example.com" })).status).toBe(400);
   });
 
-  it("answers 400 unless exactly one of add, remove and resend is sent", async () => {
+  it("answers 400 unless exactly one of add, remove, resend and fix is sent", async () => {
     const poll = await seed();
     for (const body of [{}, { add: "a@example.com", resend: "a@example.com" }, { remove: "a@example.com" }, { add: 3 }]) {
       const res = await post(poll._id, body);
       expect(res.status).toBe(400);
-      expect(res.body.error).toBe("Send one of add, remove or resend.");
+      expect(res.body.error).toBe("Send one of add, remove, resend or fix.");
     }
   });
 
@@ -373,7 +373,7 @@ describe("A2 resend", () => {
     await emailed(poll, "ann@example.com", new Date(), { send_failed_at: new Date() });
     const res = await post(poll._id, { resend: "ann@example.com" });
     expect(res.status).toBe(200);
-    expect(res.body.invitees[0].status).toBe("Invited");
+    expect(res.body.invitees[0].status).toBe("Sent");
   });
 
   it("answers 429 daily-limit past the allowance, with retryAt and no time in the error", async () => {

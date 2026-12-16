@@ -15,7 +15,8 @@ export interface StoreDeps {
   cache: Cache;
 }
 
-export type ChoiceMode = "Single-Choice Poll" | "Multiple-Choice Poll";
+/** "" until a poll being set up has been given one; a poll that has gone live always has one. */
+export type ChoiceMode = "" | "Single-Choice Poll" | "Multiple-Choice Poll";
 export type VoteMutability = "Final-Vote Poll" | "Dynamic-Vote Poll";
 
 export const POLL_VISIBILITIES = ["Public Poll", "Private Poll"] as const;
@@ -153,6 +154,8 @@ export interface Poll {
   votersAddChoices: boolean;
   /** Whether voters see the choices in the order entered rather than by share. */
   choicesInEnteredOrder: boolean;
+  /** The set-up steps (1–5) the creator has passed; null until the poll is first saved. */
+  setupStepsSeen: number[] | null;
 }
 
 export interface PendingUpdate {
@@ -217,7 +220,8 @@ function rowToPoll(row: PollRow, invited: string[], banned: string[], votes: Vot
     pendingUpdate: (row.pending_update as PendingUpdate | null) ?? null,
     pendingRejectionReason: row.pending_rejection_reason,
     votersAddChoices: row.voters_add_choices,
-    choicesInEnteredOrder: row.choices_in_entered_order
+    choicesInEnteredOrder: row.choices_in_entered_order,
+    setupStepsSeen: row.setup_steps_seen
   };
 }
 
@@ -282,7 +286,8 @@ const FIELD_TO_COLUMN: Partial<Record<keyof Poll, keyof PollRowUpdate>> = {
   lineGraphEnabled: "line_graph_enabled",
   pendingRejectionReason: "pending_rejection_reason",
   votersAddChoices: "voters_add_choices",
-  choicesInEnteredOrder: "choices_in_entered_order"
+  choicesInEnteredOrder: "choices_in_entered_order",
+  setupStepsSeen: "setup_steps_seen"
 };
 
 /** Fields whose change is invisible to a voter and so leaves `content_version` alone. */
@@ -295,7 +300,8 @@ const NON_CONTENT_FIELDS: ReadonlySet<keyof Poll> = new Set<keyof Poll>([
   "pendingUpdate",
   "pendingRejectionReason",
   "invitationMessage",
-  "linkPreviewMessage"
+  "linkPreviewMessage",
+  "setupStepsSeen"
 ]);
 
 function columnsFor($set: Partial<Poll>): PollRowUpdate {
@@ -535,7 +541,8 @@ function newRow(poll: Poll, creator?: PollCreator): NewPollRow {
     pending_update: poll.pendingUpdate === null ? null : JSON.stringify(poll.pendingUpdate),
     pending_rejection_reason: poll.pendingRejectionReason,
     voters_add_choices: poll.votersAddChoices,
-    choices_in_entered_order: poll.choicesInEnteredOrder
+    choices_in_entered_order: poll.choicesInEnteredOrder,
+    setup_steps_seen: poll.setupStepsSeen
   };
 }
 

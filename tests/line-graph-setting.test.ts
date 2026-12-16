@@ -5,6 +5,7 @@
  */
 import { randomUUID } from "node:crypto";
 import pg from "pg";
+import { sql } from "kysely";
 import { Migrator } from "kysely/migration";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
@@ -62,7 +63,7 @@ function asUser(cookie: () => string) {
     save: (pid: string, body: Record<string, unknown>) =>
       request(ctx.app).post(`/api/admin/polls/${pid}/save`).set("Cookie", cookie()).send({ clientGuid: "tab-1", ...body }),
     publish: (pid: string, body: Record<string, unknown>) =>
-      request(ctx.app).post(`/api/admin/polls/${pid}/publish`).set("Cookie", cookie()).send({ clientGuid: "tab-1", ...body }),
+      request(ctx.app).post(`/api/admin/polls/${pid}/publish`).set("Cookie", cookie()).send({ clientGuid: "tab-1", stepsSeen: [1, 2, 3, 4, 5], ...body }),
     colors: (pid: string, body: Record<string, unknown>) =>
       request(ctx.app).post(`/api/admin/polls/${pid}/colors`).set("Cookie", cookie()).send({ clientGuid: "tab-1", ...body }),
     vote: (pid: string, choiceIds: string[]) =>
@@ -93,7 +94,7 @@ const storedSetting = async (pid: string) => (await storedRow(pid))!.line_graph_
 const withLineGraph = (pid: string) => request(ctx.app).get(`/api/polls/${pid}/line-graph`);
 
 describe("line_graph_enabled migration", () => {
-  it("a poll that existed before the migration, and a new poll, both read the setting as false", async () => {
+  it("a poll that existed before the migrations reads the setting as true, and true is the column's default", async () => {
     const adminUrl = inject("pgAdminUrl");
     const name = `linegraph_${randomUUID().replace(/-/g, "")}`;
     const adminClient = new pg.Client({ connectionString: adminUrl });
@@ -111,16 +112,16 @@ describe("line_graph_enabled migration", () => {
       expect(down.error).toBeUndefined();
       await migrateToLatest(db);
 
-      const created = makePoll({ _id: randomUUID() });
-      await insertPoll({ db, cache: ctx.cache }, created);
-
       const rows = await db
         .selectFrom("polls")
         .select(["id", "line_graph_enabled"])
-        .where("id", "in", [existing._id, created._id])
+        .where("id", "=", existing._id)
         .execute();
-      expect(rows).toHaveLength(2);
-      for (const row of rows) expect(row.line_graph_enabled).toBe(false);
+      expect(rows.map((row) => row.line_graph_enabled)).toEqual([true]);
+      const column = await sql<{ column_default: string }>`
+        select column_default from information_schema.columns
+        where table_name = 'polls' and column_name = 'line_graph_enabled'`.execute(db);
+      expect(column.rows[0]!.column_default).toBe("true");
     } finally {
       await closeDb(db);
       const dropper = new pg.Client({ connectionString: adminUrl });
@@ -295,5 +296,13 @@ describe("the admin search rows carry the setting", () => {
     const rowFor = (pid: string) => res.body.polls.find((p: { pid: string }) => p.pid === pid);
     expect(rowFor(on._id).lineGraphEnabled).toBe(true);
     expect(rowFor(off._id).lineGraphEnabled).toBe(false);
+  });
+});
+
+describe("a new poll", () => {
+  it("starts with the line graph on", async () => {
+    const made = await request(ctx.app).post("/api/admin/polls").set("Cookie", adminCookie);
+    expect(made.status).toBe(201);
+    expect(await storedSetting(made.body.pid)).toBe(true);
   });
 });

@@ -132,7 +132,7 @@ describe("the avatar menu (C1)", () => {
 
   it("offers Site Settings after Edit Profile to a user without permissions", async () => {
     home = await openStubbedHome({ scripts: ["app.js"], user: PLAIN });
-    expect(items(home)).toEqual(["Home", "Search", "Create Poll", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
+    expect(items(home)).toEqual(["Home", "Search", "Create Your Own Polls", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
     const settings = link(home, "Site Settings");
     expect(settings.getAttribute("href")).toBe("/settings");
     expect(settings.hasAttribute("aria-disabled")).toBe(false);
@@ -140,7 +140,7 @@ describe("the avatar menu (C1)", () => {
 
   it("lists Poll Administration after Create Poll for a creator", async () => {
     home = await openStubbedHome({ scripts: ["app.js"], user: CREATOR });
-    expect(items(home)).toEqual(["Home", "Search", "Create Poll", "Manage Your Polls", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
+    expect(items(home)).toEqual(["Home", "Search", "Create Your Own Polls", "Manage Your Polls", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
   });
 
   it("is not in a guest's menu", async () => {

@@ -23,6 +23,11 @@ import * as linkPreviewMessage from "./021-link-preview-message.js";
 import * as adminSearchFlags from "./022-admin-search-flags.js";
 import * as choicesInEnteredOrder from "./023-choices-in-entered-order.js";
 import * as votesEmailIndex from "./024-votes-email-index.js";
+import * as setupStepsSeen from "./025-setup-steps-seen.js";
+import * as invitationDelivery from "./026-invitation-delivery.js";
+import * as lineGraphOn from "./027-line-graph-on.js";
+import * as setupStepsFive from "./028-setup-steps-five.js";
+import * as choiceModeUnset from "./029-choice-mode-unset.js";
 
 /** Applied in key order; add a new migration by appending the next number. */
 export const migrations: Record<string, Migration> = {
@@ -49,5 +54,10 @@ export const migrations: Record<string, Migration> = {
   "021-link-preview-message": linkPreviewMessage,
   "022-admin-search-flags": adminSearchFlags,
   "023-choices-in-entered-order": choicesInEnteredOrder,
-  "024-votes-email-index": votesEmailIndex
+  "024-votes-email-index": votesEmailIndex,
+  "025-setup-steps-seen": setupStepsSeen,
+  "026-invitation-delivery": invitationDelivery,
+  "027-line-graph-on": lineGraphOn,
+  "028-setup-steps-five": setupStepsFive,
+  "029-choice-mode-unset": choiceModeUnset
 };

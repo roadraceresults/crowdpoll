@@ -158,3 +158,17 @@ variable "database_trusted_ips" {
   type    = list(string)
   default = []
 }
+
+# The key Terraform itself uses for the delivery reports of invitation emails (infra/email-events.tf): an IAM user
+# allowed to manage the SES configuration set and the SNS topic. Both empty: no delivery reports.
+variable "aws_admin_access_key_id" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
+variable "aws_admin_secret_access_key" {
+  type      = string
+  sensitive = true
+  default   = ""
+}

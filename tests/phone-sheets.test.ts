@@ -82,13 +82,13 @@ describe("the phone sheets", () => {
       expect(css).not.toContain("data-theme");
       expect(css).not.toMatch(/#[0-9A-Fa-f]{3,8}\b/);
       expect(css).not.toMatch(/\b(rgba?|hsla?)\(/);
-      // Type is scaled up only, except the phone header's user name (Label Medium × 0.9) and its nav links
-      // (Label Small × 0.7 on a × 0.9 line), set by hand; any other scale below 1 is a mistake.
+      // Type is scaled up only, except the phone header's user name (Label Medium × 0.9), set by hand; any other
+      // scale below 1 is a mistake.
       // TWEAK94: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. And the three set by hand in tweaks 77–86: Body Medium × 0.9 on a × 0.8 line, Body Large × 0.9.
       const shrunk = [...css.matchAll(/var\(--md-sys-typescale-([a-z-]+)\)\s*\*\s*([\d.]+)/g)]
         .filter(([, , factor]) => Number(factor) < 1).map(([, role, factor]) => `${role} × ${Number(factor)}`);
       expect(shrunk).toEqual(name === "phone-m3.css"
-        ? ["label-medium-size × 0.9", "label-small-size × 0.7", "label-small-size × 0.9", "body-medium-size × 0.9", "body-medium-line-height × 0.8", "body-large-size × 0.9"]
+        ? ["label-medium-size × 0.9", "body-medium-size × 0.9", "body-medium-line-height × 0.8", "body-large-size × 0.9"]
         : []);
     });
   }
@@ -242,7 +242,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(css).not.toContain(".maximized-notes");
   });
 
-  it("phone-m3.css: fits the header on one row, 8px edges, 10px gaps, 24px logo and avatar, Search beside Create Poll, the user name on up to two right-aligned lines in the spare width, each control a 64px-tall target", () => {
+  it("phone-m3.css: fits the header on one row, 8px edges, 10px gaps, 24px logo and avatar, no Create Poll link, the user name on up to two right-aligned lines in the spare width, each control a 64px-tall target", () => {
     const css = read("phone-m3.css");
     expect(declarationsOf(css, "#site-header")).toContain("padding-inline:8px");
     expect(declarationsOf(css, ".site-header")).toContain("gap:10px;");
@@ -251,7 +251,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(declarationsOf(css, ".header-search-tab-btn")).toContain("width:var(--header-search-icon-size);padding:0;");
     expect(declarationsOf(css, ".header-search-tab-btn .search-icon")).toBe("box-sizing:border-box;width:var(--header-search-icon-size);height:var(--header-search-icon-size);padding:calc((var(--header-search-icon-size)-var(--header-search-icon-glyph-size))/2);border-radius:50%;background:var(--header-search-icon-background);color:var(--header-search-icon-color);");
     expect(declarationsOf(css, ".site-header > .header-search-tab-btn")).toBe("margin-left:auto;");
-    expect(declarationsOf(css, ".header-search-tab-btn + .header-nav")).toBe("margin-left:0;");
+    expect(css).not.toMatch(/\.header-nav(?!-wordmark)/);
     expect(declarationsOf(css, ".header-user .avatar-btn .avatar")).toBe("width:24px;height:24px;");
     expect(declarationsOf(css, ".header-user .avatar-btn-chevron")).toBe("display:none;");
     expect(declarationsOf(css, ".header-user .avatar-btn-menu-icon")).toBe("display:block;width:20px;height:20px;color:var(--header-text);");
@@ -261,10 +261,9 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(css).toContain(".avatar-menu .avatar-menu-close{ width:36px; height:36px; min-height:0; }");
     expect(css.replace(/\s+/g, " ")).toContain(".header-actions .btn-header-primary{ position:relative; height:34px; padding:0 22px;");
     expect(declarationsOf(css, ".site-header > .header-actions")).toBe("flex-shrink:1;min-width:0;");
-    // A member's name takes the row's spare width, 5px after Create Poll, so Search and Create Poll stay beside the wordmark.
+    // A member's name takes the row's spare width, so Search stays beside the wordmark.
     expect(declarationsOf(css, ".site-header > .header-actions:has(#header-username)")).toBe("flex-grow:1;justify-content:flex-end;margin-left:-5px;");
     expect(declarationsOf(css, ".site-header > .header-actions:has(#header-username) > .header-user")).toBe("flex-grow:1;");
-    expect(declarationsOf(css, ".header-nav-icon")).toContain("width:22px;height:22px;");
     // The user name: 2px from the avatar, at most two right-aligned lines of 13.5px on 15px, then an ellipsis.
     expect(declarationsOf(css, ".header-user")).toBe("gap:2px;min-width:0;");
     expect(declarationsOf(css, "#header-username")).toBe(
@@ -274,10 +273,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
     );
     expect(declarationsOf(read("header-tab-bar-m3.css"), "#header-username")).toBe("font-family:var(--crowdpoll-user-name-font);letter-spacing:-0.04em;");
     expect(read("m3-tokens.css")).toContain("--crowdpoll-user-name-font:var(--crowdpoll-branding-labels-font);");
-    // "Create" over "Poll": Label Small x 0.7 (10.5px) on two 13.5px lines, 27px tall.
-    expect(declarationsOf(css, ".header-nav-link")).toContain("width:min-content;height:48px;padding:0;margin:0;white-space:normal;");
-    expect(declarationsOf(css, ".header-nav-link")).toContain("font-size:calc(var(--md-sys-typescale-label-small-size)*0.7);line-height:calc(var(--md-sys-typescale-label-small-size)*0.9);");
-    for (const selector of [".header-search-tab-btn", ".header-nav-link", ".header-user .avatar-btn"]) {
+    for (const selector of [".header-search-tab-btn", ".header-user .avatar-btn"]) {
       expect(declarationsOf(css, `${selector}::after`), selector).toContain("position:absolute;inset:-8px-5px;");
       expect(declarationsOf(css, selector), selector).toContain("height:48px");
     }
@@ -416,14 +412,16 @@ describe("touch targets in the phone layout (contract P3)", () => {
     }
   });
 
-  it("sets the card's text buttons at 70% of their height off a phone, not the Copy poll link (TWEAK326)", () => {
+  it("draws the card's filled buttons 32px tall off a phone, and its plain text buttons at 70% of their height", () => {
     for (const sheet of ["manage-card-m3.css", "admin-card-m3.css"]) {
       const css = read(sheet).replace(/\s+/g, "");
-      const start = css.lastIndexOf("@medianotalland(max-width:640px){", css.indexOf("{height:calc(40px*0.7);}"));
+      const start = css.lastIndexOf("@medianotalland(max-width:640px){", css.indexOf("{min-height:calc(40px*0.7);}"));
       const block = blockAt(css, css.indexOf("{", start));
-      expect(block, sheet).toContain(".poll-admin-card:is(.m3-filled-btn,.m3-tonal-btn,.btn-header-primary,.btn-header-ghost):not(.wizard-summary-copy-link,.card-publish-btn){height:calc(40px*0.7);}");
-      expect(block, sheet).toContain(".poll-admin-card:is(.admin-state-btn,.admin-rescreen-btn){height:calc(32px*0.7);}");
-      expect(block, sheet).toContain(".poll-admin-card:is(.notes-editor-actions button,.notes-editor-mark,.invitees-invite-btn,.invitee-confirm button){min-height:calc(40px*0.7);}".replace(/\s+/g, ""));
+      expect(block, sheet).toContain(".poll-admin-card:is(.m3-filled-btn,.m3-tonal-btn,.btn-header-primary,.btn-header-ghost):not(.card-copy-link,.card-publish-btn){height:32px;}");
+      expect(block, sheet).not.toContain(".admin-state-btn");
+      expect(declarationsOf(read(sheet), ".poll-admin-card .admin-state-btn"), sheet).toContain("height:32px;");
+      expect(block, sheet).toContain(".poll-admin-card:is(.notes-editor-mark,.invitees-invite-btn){min-height:32px;}");
+      expect(block, sheet).toContain(".poll-admin-card:is(.notes-editor-actions button,.invitee-confirm button){min-height:calc(40px*0.7);}".replace(/\s+/g, ""));
       expect(block, sheet).not.toContain("admin-create-btn");
     }
   });
@@ -450,7 +448,8 @@ describe("touch targets in the phone layout (contract P3)", () => {
       expect(declarationsOf(read(sheet), ".poll-admin-card .wizard-fields"), sheet).toBe("gap:12px;");
     }
     const admin = read("adminCard.js");
-    expect(admin).toContain('"Keywords are used by Search.\\nComma separates keywords (keyword1, keyword 2)."');
+    expect(admin).toContain('"Enter keywords, one per line." : "Keywords are used by Search."');
+    expect(admin).not.toContain("Comma separates keywords");
     expect(admin).not.toContain("Can include letters, numbers and spaces.");
   });
 
@@ -508,7 +507,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
     }
     expect(bar).not.toMatch(/(^|;)color:/);
     expect(declarationsOf(phone, ".admin-search-toggle::before")).toContain("border-radius:inherit");
-    expect(declarationsOf(phone, ".admin-search-toggle-row")).toBe("width:100%;margin:0;");
+    expect(declarationsOf(phone, ".admin-search-toggle-row")).toBe("width:auto;margin:8px-14px0;");
     expect(declarationsOf(phone, ".admin-search-toggle-row + .admin-search")).toContain("border-top:0;border-top-left-radius:0;border-top-right-radius:0;");
   });
 
@@ -519,25 +518,25 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(read("admin.css")).toMatch(/\.poll-admin-card,\s*\.admin-search\s*\{[^}]*border:\s*1px solid var\(--line\)/);
   });
 
-  it("rounds the collapsed control bar on every corner and keeps it clear of the results", () => {
+  it("keeps the collapsed control bar's bottom corners square, as when expanded, and the bar clear of the results", () => {
     const phone = read("phone-admin-m3.css");
-    expect(declarationsOf(phone, '.admin-search-toggle[aria-expanded="false"]')).toBe("border-radius:20px;");
+    expect(declarationsOf(phone, '.admin-search-toggle[aria-expanded="false"]')).toBe("");
+    expect(declarationsOf(phone, ".admin-search-toggle")).toContain("border-radius:20px20px00");
     expect(declarationsOf(phone, '.admin-search-toggle-row:has(.admin-search-toggle[aria-expanded="false"])')).toBe("margin-bottom:16px;");
   });
 
-  it("keeps the admin card's notes summary to one line ending in an ellipsis, on every screen (TWEAK214)", () => {
-    for (const card of ["admin-card-m3.css", "manage-card-m3.css"]) {
-      expect(declarationsOf(read(card), ".poll-admin-card .wizard-summary-notes")).toBe("overflow:hidden;white-space:nowrap;text-overflow:ellipsis;");
-    }
-    for (const phone of ["phone-admin-m3.css", "phone-manage-m3.css"]) {
-      expect(declarationsOf(read(phone), ".poll-admin-card .wizard-summary-notes")).toBe("");
+  it("keeps a settings row's Voting Notes to one line ending in an ellipsis, on every screen", () => {
+    expect(declarationsOf(read("setup-checklist-m3.css"), ".poll-admin-card .setup-row-notes-line")).toBe("display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;");
+    for (const sheet of ["admin-card-m3.css", "manage-card-m3.css", "phone-admin-m3.css", "phone-manage-m3.css"]) {
+      expect(read(sheet), sheet).not.toContain("wizard-summary");
     }
   });
 
   it("narrows the gap between the rows of the admin search form to 9px and keeps the gap inside a row", () => {
     const phone = read("phone-admin-m3.css");
     expect(read("admin-search-m3.css")).toMatch(/\.admin-search\{\s*display:flex;\s*flex-direction:column;\s*gap:16px;/);
-    expect(declarationsOf(phone, ".admin-search")).toContain("gap:9px;");
+    expect(declarationsOf(phone, ".admin-search")).toContain("gap:9px;width:auto;margin-inline:-14px;margin-bottom:16px;padding-block:9px;");
+    expect(declarationsOf(phone, ".admin-search-toggle::after")).toContain("inset:-8px0;");
     expect(declarationsOf(phone, ".admin-search .admin-field-pair")).toBe("gap:16px;");
     expect(declarationsOf(phone, ".admin-search .admin-search-actions")).toContain("gap:16px;");
   });
@@ -556,14 +555,12 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(declarationsOf(read("admin-search-m3.css"), ".admin-search .m3-outlined label")).toContain("background:var(--paper-raised);");
   });
 
-  it("sets the admin card's summary sentences in the small body size, on lines that still clear a link's padding", () => {
-    const phone = read("phone-admin-m3.css");
-    expect(read("admin-card-m3.css")).toMatch(/\.poll-admin-card \.wizard-summary-text\{\s*font-size:var\(--md-sys-typescale-body-medium-size\);/);
-    expect(declarationsOf(phone, ".poll-admin-card .wizard-summary-text")).toBe(
-      "margin-top:4px;font-size:var(--md-sys-typescale-body-small-size);line-height:24px;",
-    );
-    expect(declarationsOf(phone, ".poll-admin-card .wizard-summary-link")).toBe("padding-block:3px;");
-    expect(declarationsOf(phone, ".poll-admin-card .wizard-summary .poll-subtitle")).toBe("");
+  it("sets a settings row in the medium body size, its name in the small title size, on every screen", () => {
+    const sheet = read("setup-checklist-m3.css");
+    expect(declarationsOf(sheet, ".poll-admin-card .setup-row-head")).toContain("font-size:var(--md-sys-typescale-body-medium-size);");
+    expect(declarationsOf(sheet, ".poll-admin-card .setup-row-head")).toContain("min-height:48px;");
+    expect(declarationsOf(sheet, ".poll-admin-card .setup-row-name")).toContain("font-size:var(--md-sys-typescale-title-small-size);");
+    for (const phone of ["phone-admin-m3.css", "phone-manage-m3.css"]) expect(declarationsOf(read(phone), ".poll-admin-card .setup-row-head")).toBe("");
   });
 
   it("leaves the Banned Voter Count line off the admin card", () => {
@@ -607,24 +604,21 @@ describe("touch targets in the phone layout (contract P3)", () => {
       expect(declarationsOf(sheet, ".poll-admin-card .m3-chip-remove::after")).toContain("inset:-12px;");
       for (const field of ["pollTitle-", "pollSubtitle-"]) expect(declarationsOf(sheet, `.poll-admin-card textarea[id^="${field}"]`)).toContain("min-height:36px;padding-block:6px;");
     }
-    expect(declarationsOf(phone, ".poll-admin-card .wizard-step-circle")).toBe("width:40px;height:40px;");
-    expect(declarationsOf(phone, ".poll-admin-card .wizard-step-btn")).toBe("grid-template-rows:20px40px;");
-    expect(declarationsOf(phone, ".poll-admin-card .wizard-steps::before")).toBe("top:40px;");
-    expect(declarationsOf(phone, ".poll-admin-card--new")).toBe("gap:12px;");
+    for (const gone of ["wizard-step-circle", "wizard-step-btn", "wizard-steps"]) expect(phone).not.toContain(gone);
     expect(declarationsOf(phone, ".poll-admin-card .wizard-panel")).toBe("gap:12px;padding:12px16px;margin-inline:-20px;");
     expect(declarationsOf(read("phone-manage-m3.css"), ".poll-admin-card .wizard-panel")).toBe("gap:12px;padding:12px16px;margin-inline:-20px;");
     expect(declarationsOf(phone, ".poll-admin-card .wizard-fields")).toBe("gap:12px;");
-    expect(phone).toContain(".poll-admin-card :is(.m3-filled-btn, .m3-tonal-btn, .btn-header-primary, .btn-header-ghost){ height:24px; overflow:visible; }");
+    expect(phone).toContain(".poll-admin-card :is(.m3-filled-btn, .m3-tonal-btn, .btn-header-primary, .btn-header-ghost){ height:32px; overflow:visible; }");
   });
 
-  it("draws the poll management text buttons 24px tall on a phone, keeping their halo, and the icon buttons 48px (TWEAK272)", () => {
+  it("draws the poll management filled buttons 32px tall on a phone and the plain ones 24px, keeping their halo, and the icon buttons 48px (TWEAK272)", () => {
     for (const sheet of ["phone-admin-m3.css", "phone-manage-m3.css"]) {
       const phone = read(sheet);
       expect(declarationsOf(phone, ".admin-toolbar .admin-create-btn"), sheet).toContain("height:24px;");
-      expect(phone, sheet).toContain(".poll-admin-card :is(.admin-state-btn, .admin-rescreen-btn){ height:24px; padding:0 20px; overflow:visible; }");
-      expect(phone, sheet).toContain(".poll-admin-card :is(.m3-filled-btn, .m3-tonal-btn, .btn-header-primary, .btn-header-ghost){ height:24px; overflow:visible; }");
+      expect(phone, sheet).toContain(".poll-admin-card :is(.admin-state-btn, .admin-rescreen-btn){ height:32px; padding:0 20px; overflow:visible; }");
+      expect(phone, sheet).toContain(".poll-admin-card :is(.m3-filled-btn, .m3-tonal-btn, .btn-header-primary, .btn-header-ghost){ height:32px; overflow:visible; }");
       expect(phone, sheet).toContain(".poll-admin-card .notes-editor-actions button{ min-height:24px; }");
-      expect(declarationsOf(phone, ".poll-admin-card .invitees-invite-btn"), sheet).toContain("min-height:24px;");
+      expect(declarationsOf(phone, ".poll-admin-card .invitees-invite-btn"), sheet).toContain("min-height:32px;");
       expect(declarationsOf(phone, ".poll-admin-card .invitee-confirm button"), sheet).toContain("min-height:24px;");
       expect(phone, sheet).toContain(".modal .modal-ok{ height:24px; min-width:64px; padding:0 20px; overflow:visible; }");
       expect(phone, sheet).toContain("content:''; position:absolute; inset:-8px; }");
@@ -639,7 +633,6 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(declarationsOf(phone, ".poll-admin-card .card-readonly-header .card-actions")).toContain("gap:8px;");
     expect(declarationsOf(phone, ".poll-admin-card:has(> .card-readonly-header)")).toBe("padding-top:10px;");
     expect(declarationsOf(phone, ".poll-admin-card .card-readonly-header")).toContain("row-gap:8px;");
-    expect(declarationsOf(phone, ".poll-admin-card .card-publish-step-link")).toContain("text-underline-offset:3px;");
     expect(declarationsOf(phone, ".poll-admin-card .card-readonly")).toBe("gap:16px;margin-inline:-20px;");
     expect(declarationsOf(read("phone-m3.css"), ".poll-admin-card")).toContain("padding:20px;");
   });
@@ -653,7 +646,6 @@ describe("touch targets in the phone layout (contract P3)", () => {
       .filter((selectors) => selectors.startsWith(".poll-admin-card")); // the info dialog's example is not on the card
     expect(sized).toEqual([
       ".poll-admin-card .card-field-label",
-      ".poll-admin-card .is-current .wizard-step-label",
       ".poll-admin-card .invitees-field-label",
       ".poll-admin-card .invitee-chip",
       ".poll-admin-card .not-your-poll-chip"
@@ -679,12 +671,16 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(declarationsOf(phone, ".admin-search .admin-radio span")).toBe("min-width:0;overflow-wrap:anywhere;");
   });
 
-  it("sets the Reset control's text on three right-aligned lines 15px apart, with a 28px X after it", () => {
+  it("sets the Reset control's text on one line, with a 28px X after it, and draws both controls 32px tall", () => {
     const base = read("admin-search-m3.css");
     expect(base).toMatch(/\.admin-search \.admin-search-clear\{\s*display:inline-flex;\s*align-items:center;\s*gap:8px;\s*\}/);
     expect(base).toMatch(/\.admin-search \.admin-search-clear svg\{\s*flex:0 0 auto;\s*width:24px;\s*height:24px;\s*\}/);
     const phone = read("phone-admin-m3.css");
-    expect(declarationsOf(phone, ".admin-search .admin-search-clear-text")).toBe("width:min-content;line-height:15px;text-align:right;");
+    expect(declarationsOf(phone, ".admin-search .admin-search-clear-text")).toBe("white-space:nowrap;");
+    for (const control of [".admin-search .admin-search-btn", ".admin-search .admin-search-clear"]) {
+      expect(declarationsOf(phone, control), control).toContain("height:32px;min-height:32px;overflow:visible;");
+      expect(declarationsOf(phone, control + "::after"), control).toContain("inset:-8px;");
+    }
     expect(declarationsOf(phone, ".admin-search .admin-search-clear svg")).toBe("width:28px;height:28px;");
     const html = read("admin.html");
     expect(html.match(/<span class="admin-search-clear-text">Reset query fields<\/span>/g)).toHaveLength(2);
@@ -707,8 +703,8 @@ describe("touch targets in the phone layout (contract P3)", () => {
   it("keeps an admin search result a 64px row at every width and draws its chevron at the phone icon size", () => {
     expect(declarationsOf(read("admin-search-m3.css"), ".admin-result-row")).toContain("min-height:64px");
     const phone = read("phone-admin-m3.css");
-    expect(declarationsOf(phone, ".admin-result-row")).toContain("gap:16px");
-    expect(declarationsOf(phone, ".admin-result-chevron")).toBe("width:28px;height:28px;");
+    expect(declarationsOf(phone, ".admin-result-row")).not.toContain("gap:");
+    expect(declarationsOf(phone, ".admin-result-chevron")).toBe("width:56px;height:56px;margin-bottom:-14px;");
   });
 
   it("sets the admin search's text, but not its typed fields, in the small label size", () => {
@@ -1097,70 +1093,48 @@ describe("the message editor's bar, toolbar and text (TWEAK210)", () => {
   }
 });
 
-describe("the next step's link drawn as the Summary's links (TWEAK07)", () => {
-  for (const [card, phone] of [["admin-card-m3.css", "phone-admin-m3.css"], ["manage-card-m3.css", "phone-manage-m3.css"]]) {
-    it(`${card} and ${phone}`, () => {
-      const link = declarationsOf(read(card), ".poll-admin-card .card-publish-step-link");
-      for (const d of ["color:var(--md-sys-color-on-surface)", "text-decoration:underline", "text-decoration-color:var(--crowdpoll-color-control)",
-        "text-decoration-thickness:2px", "text-underline-offset:3px"]) expect(link, d).toContain(d);
-      for (const state of [":hover", ":focus-visible"]) expect(declarationsOf(read(card), ".poll-admin-card .card-publish-step-link" + state), state).toContain("color:var(--crowdpoll-color-control)");
-      expect(read(phone)).toContain(".poll-admin-card .card-publish-step-link{ font-size:var(--md-sys-typescale-body-small-size); line-height:18px; }");
-    });
-  }
-});
-
-describe("the next step and the summary's sentences in the labels font (TWEAK211, TWEAK46)", () => {
-  for (const card of ["admin-card-m3.css", "manage-card-m3.css"]) {
-    it(`${card} sets them, the Voting Notes line included, in crowdpoll-branding-labels-font`, () => {
-      const css = read(card);
-      expect(css).not.toContain(":not(.wizard-summary-notes)");
-      for (const selector of [".poll-admin-card .card-publish-step-text", ".poll-admin-card .wizard-summary-text"]) {
-        expect(declarationsOf(css, selector), selector).toContain("font-family:var(--crowdpoll-branding-labels-font)");
-      }
-    });
-  }
+describe("the settings rows and Continue set-up in the labels font", () => {
+  it("sets a row's head in crowdpoll-branding-labels-font, and draws no next-step link", () => {
+    expect(declarationsOf(read("setup-checklist-m3.css"), ".poll-admin-card .setup-row-head")).toContain("font-family:var(--crowdpoll-branding-labels-font)");
+    for (const sheet of ["admin-card-m3.css", "manage-card-m3.css", "phone-admin-m3.css", "phone-manage-m3.css", "admin.css", "manage.css"]) {
+      expect(read(sheet), sheet).not.toContain("card-publish-step-link");
+      expect(read(sheet), sheet).not.toContain("card-publish-step-text");
+    }
+  });
 });
 
 describe("the regular users' help text on a phone (TWEAK238, TWEAK54)", () => {
   it("sets the help and summary lines as /admin does", () => {
     const phone = readFileSync(path.resolve("src/public/phone-manage-m3.css"), "utf8");
-    expect(declarationsOf(phone, ".poll-admin-card .wizard-summary-text")).toBe(
-      "margin-top:4px;font-size:var(--md-sys-typescale-body-small-size);line-height:24px;",
-    );
     expect(phone).not.toContain("calc(0.75 * var(--md-sys-typescale-body-medium-line-height))");
     expect(phone).not.toContain("calc(0.75 * var(--md-sys-typescale-body-small-line-height))");
-    expect(declarationsOf(readFileSync(path.resolve("src/public/phone-admin-m3.css"), "utf8"), ".poll-admin-card .wizard-summary-text")).toContain("line-height:24px;");
   });
 });
 
 describe("the regular users' Create New Poll and Copy poll link (TWEAK239)", () => {
-  it("rounds Create New Poll on a phone, and sets Copy poll link in the summary's font in the sharing sentence's line", () => {
+  it("rounds Create New Poll on a phone, and sets Copy poll link in the card's font", () => {
     const phone = readFileSync(path.resolve("src/public/phone-manage-m3.css"), "utf8");
     expect(declarationsOf(phone, ".admin-toolbar .admin-create-btn")).toContain("border-radius:var(--md-sys-shape-corner-full);");
-    const copy = declarationsOf(phone, ".poll-admin-card .wizard-summary .wizard-summary-copy-link");
-    expect(declarationsOf(phone, ".poll-admin-card .wizard-summary-copy-link")).toBe("");
+    const copy = declarationsOf(phone, ".poll-admin-card .card-copy-link");
     expect(copy).toContain("display:inline-block;");
-    expect(copy).toContain("height:auto;");
+    expect(copy).toContain("height:32px;");
     expect(copy).toContain("font:inherit;");
     expect(copy).toContain("margin:0004px;");
     expect(copy).not.toContain("margin-top:6px;");
     const adminPhone = readFileSync(path.resolve("src/public/phone-admin-m3.css"), "utf8");
-    expect(declarationsOf(adminPhone, ".poll-admin-card .wizard-summary .wizard-summary-copy-link")).toBe(copy);
-    expect(declarationsOf(adminPhone, ".poll-admin-card .wizard-summary-copy-link")).toBe("");
-    const card = declarationsOf(readFileSync(path.resolve("src/public/manage-card-m3.css"), "utf8"), ".poll-admin-card .wizard-summary-copy-link");
+    expect(declarationsOf(adminPhone, ".poll-admin-card .card-copy-link")).toBe(copy);
+    const card = declarationsOf(readFileSync(path.resolve("src/public/manage-card-m3.css"), "utf8"), ".poll-admin-card .card-copy-link");
     expect(card).toContain("display:inline-block;");
     expect(card).toContain("margin:0004px;");
     expect(card).not.toContain("margin:4px00auto;");
   });
 
-  it("puts Copy poll link straight after the sharing sentence, before the link preview sentence", () => {
-    const js = readFileSync(path.resolve("src/public/manageCard.js"), "utf8");
-    const sharing = js.indexOf('" can vote in and view your poll.");', js.indexOf('part("Anyone you send the link to"'));
-    const copy = js.indexOf('who1.append(" ", copyLinkButton());', sharing);
-    const preview = js.indexOf('el("span", "wizard-summary-link-preview-message")', sharing);
-    expect(sharing).toBeGreaterThan(-1);
-    expect(copy).toBeGreaterThan(sharing);
-    expect(preview).toBeGreaterThan(copy);
+  it("puts Copy poll link on the Who row of a poll shared by link", () => {
+    for (const file of ["manageCard.js", "adminCard.js"]) {
+      const js = readFileSync(path.resolve("src/public", file), "utf8");
+      expect(js, file).toContain('if (current.canCopyLink && whoFromPoll(current) === "link") rows[0] = { ...rows[0], action: copyLinkButton() };');
+      expect(js.split("copyLinkButton()").length - 1, file).toBe(2);
+    }
   });
 });
 
@@ -1213,24 +1187,23 @@ describe("the Choices preview's lines on a phone (TWEAK55)", () => {
   });
 });
 
-describe("the header's CreatePoll mark (TWEAK58)", () => {
-  it("is half the wordmark's height: 18.25px wider than a phone, 13px on one", () => {
+describe("the CreatePoll mark (TWEAK58)", () => {
+  it("is 21.9px tall, in the brand's red and green", () => {
     const header = readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8");
     expect(declarationsOf(header, ".header-nav-wordmark")).toContain("display:block;flex:00auto;width:auto;height:21.9px;");
     expect(header).toContain('.header-nav-wordmark [fill="#EC0606" i]{ fill:var(--crowdpoll-red); }');
     expect(header).toContain('.header-nav-wordmark [fill="#006120" i]{ fill:var(--crowdpoll-green); }');
-    expect(declarationsOf(read("phone-m3.css"), ".header-nav-wordmark")).toContain("height:15.6px;");
+    expect(declarationsOf(read("phone-m3.css"), ".header-nav-wordmark")).toBe("width:84.19px;height:18.72px;");
   });
 });
 
 describe("the header on a phone of 480px or less (TWEAK59)", () => {
-  it("moves the brand 2px left, closes its gap and the Create Poll icon's by 2px, and narrows the CreatePoll mark to 95%", () => {
+  it("moves the brand 2px left, closes its gap by 2px, and narrows the CreatePoll mark to 95%", () => {
     const css = read("phone-m3.css");
     const start = css.indexOf("@media (max-width: 480px){");
     expect(start).toBeGreaterThan(-1);
     const inside = css.slice(start, css.indexOf("\n}\n", start));
     expect(inside).toContain(".brand{ margin-left:-2px; gap:3px; }");
-    expect(inside).toContain(".header-nav-icon{ margin-right:2px; }");
     expect(inside).toContain(".header-nav-wordmark{ width:84.19px; height:18.72px; }");
     expect(readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8")).toContain(
       ':root[data-theme="dark"] .header-nav-wordmark [fill="#000000" i]{ fill:var(--md-sys-color-on-surface); }',
@@ -1256,15 +1229,41 @@ describe("the main tab bar on a phone of 480px or less (TWEAK67)", () => {
   });
 });
 
-describe("Create Poll in the tab bar on a phone of 480px or less (TWEAK68)", () => {
-  it("shows the tab bar's link there only, with a 20px icon, and hides the header's on pages with a tab bar", () => {
-    const css = read("phone-m3.css");
-    const start = css.indexOf("@media (max-width: 480px){");
-    const inside = css.slice(start, css.indexOf("\n}\n", start));
-    expect(inside).toContain(".has-tab-bar .site-header .header-nav{ display:none; }");
-    expect(inside).toContain("#tabBar .tab-create-poll{ display:inline-flex;");
-    expect(inside).toContain("#tabBar .tab-create-poll .tab-icon{ width:20px; height:20px; }");
-    expect(readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8")).toContain(".tab-create-poll{ display:none; }");
+describe("Create Poll in the tab bar", () => {
+  it("shows the tab bar's link at every width, with a 20px icon, and no sheet hides or styles a header link", () => {
+    const header = readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8");
+    const outsideMedia = header.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "");
+    expect(outsideMedia).toContain(".tab-bar-wrap > .tab-create-poll{ display:inline-flex;");
+    expect(outsideMedia).toContain(".tab-bar-wrap > .tab-create-poll .tab-icon{ width:20px; height:20px; }");
+    expect(header).not.toMatch(/\.tab-create-poll\{[^}]*display:none/);
+    const phone = read("phone-m3.css");
+    expect(phone).not.toMatch(/\.tab-create-poll\{[^}]*display:/);
+    for (const name of ["header-tab-bar-m3.css", "header-single-row-m3.css", "phone-m3.css", "site.css"]) {
+      const css = readFileSync(path.resolve("src/public", name), "utf8");
+      expect(css, name).not.toContain(".has-tab-bar .site-header .header-nav");
+      expect(css, name).not.toMatch(/\.header-nav(?!-wordmark)/);
+    }
+  });
+});
+
+describe("Create Poll beside the tabs", () => {
+  it("stands 2px from the All tabs icon at every width, after the right scroll arrow, and outside the scrolling tabs", () => {
+    const header = readFileSync(path.resolve("src/public/header-tab-bar-m3.css"), "utf8");
+    const rule = /\.tab-bar-wrap > \.tab-create-poll\{([^}]*)\}/.exec(header)![1]!;
+    // The bar's gap is 8px and the icon is 8px inside its button: 8 + 8 - 14 = 2.
+    expect(rule).toContain("margin-right:-14px;");
+    expect(rule).toContain("padding:0 0 0 8px;");
+    expect(rule).toContain("order:1;");
+    expect(rule).toContain("align-self:center;");
+    const single = read("single-column-m3.css");
+    const start = single.indexOf(".tab-bar-wrap{ flex-wrap:nowrap; gap:2px; }");
+    // There the gap is 2px: 2 + 8 - 8 = 2.
+    expect(single.slice(start, start + 120)).toContain(".tab-bar-wrap > .tab-create-poll{ margin-right:-8px; }");
+    for (const name of ["header-tab-bar-m3.css", "single-column-m3.css", "phone-m3.css"]) {
+      expect(readFileSync(path.resolve("src/public", name), "utf8"), name).not.toContain("#tabBar .tab-create-poll");
+    }
+    const page = readFileSync(path.resolve("src/public/index.html"), "utf8");
+    expect(page.indexOf('id="tabScrollRightArrow"')).toBeLessThan(page.indexOf('id="tabMenuBtn"'));
   });
 });
 
@@ -1274,7 +1273,8 @@ describe("the tab bar on a phone of 480px or less (TWEAK69)", () => {
     const start = css.indexOf("@media (max-width: 480px){");
     const inside = css.slice(start, css.indexOf("\n}\n", start));
     expect(inside).toContain('#tabBar .tab[data-tab="home"] .tab-label{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);');
-    expect(inside).toContain("#tabBar :is(.tab, .tab-group-btn, .tab-more, .tab-create-poll){ gap:4px; }");
+    expect(inside).toContain("#tabBar :is(.tab, .tab-group-btn, .tab-more){ gap:4px; }");
+    expect(inside).toContain(".tab-bar-wrap > .tab-create-poll{ gap:4px; }");
     expect(readFileSync(path.resolve("src/public/index.html"), "utf8")).toContain('<span class="tab-label">Home</span>');
   });
 });

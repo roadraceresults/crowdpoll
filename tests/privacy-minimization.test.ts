@@ -83,6 +83,28 @@ describe("the Privacy Policy on invitations (C7, R12)", () => {
     expect(paragraph).toContain("an ordinary CrowdPoll account");
     expect(paragraph).toContain("privacy@crowdpoll.vote");
   });
+
+  it("says invitation emails record delivery and opening, who sees it, and that a spam report is kept", () => {
+    const html = readFileSync("src/public/privacy.html", "utf8");
+    const paragraph = /<p id="invitations">([\s\S]*?)<\/p>/.exec(html)?.[1] ?? "";
+    expect(paragraph).toContain("whether it was delivered, whether it bounced, and whether it was opened");
+    expect(paragraph).toContain("for no other email we send");
+    expect(paragraph).toContain("Its links are not tracked.");
+    expect(paragraph).toContain("The poll's creator, and CrowdPoll's administrators, see this for each person invited");
+    expect(paragraph).toContain("If you report an invitation as spam, we keep your address, in a normalized form, so that no invitation is sent to it again, by anyone.");
+    const collect = html.slice(html.indexOf('<h2 id="collect">'), html.indexOf('<p id="invitations">'));
+    expect(collect).toContain("whether the invitation email reached you and whether it was opened");
+  });
+
+  it("names the exception under No tracking, and how long both records are kept", () => {
+    const html = readFileSync("src/public/privacy.html", "utf8");
+    const tracking = html.slice(html.indexOf('<h2 id="tracking">'), html.indexOf('<h2 id="retention">'));
+    expect(tracking).toContain("records whether it was delivered and whether it was opened");
+    expect(tracking).toContain("no link in any email is tracked");
+    const retention = html.slice(html.indexOf('<h2 id="retention">'), html.indexOf('<h2 id="rights">'));
+    expect(retention).toContain("<tr><td>Whether an invitation email was delivered and opened</td><td>as long as the invitation exists; deleted when you are removed from the poll, or with the poll</td></tr>");
+    expect(retention).toContain('<tr><td>Addresses that reported an invitation as spam</td><td>until the address is erased on request: write to <a href="mailto:privacy@crowdpoll.vote">privacy@crowdpoll.vote</a></td></tr>');
+  });
 });
 
 // Last: a second context takes over the mail transport from the suites above.

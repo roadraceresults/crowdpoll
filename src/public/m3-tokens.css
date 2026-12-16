@@ -7,6 +7,7 @@
 
   /* CrowdPoll green: the brand green #2C6A46 lightened toward white; each shade is written here only.
      The server's copy, for the emails, is src/brandColors.ts. */
+  --crowdpoll-green-2-percent:#f6f7f7;
   --crowdpoll-green-5-percent:#F4F8F6;
   --crowdpoll-green-10-percent:#EAF0ED;
   --crowdpoll-green-20-percent:#D5E1DA;
@@ -67,7 +68,8 @@
   --crowdpoll-color-alternate-control-dark:var(--crowdpoll-tan-dark);
   --crowdpoll-color-on-alternate-control-dark:#FFFFFF;
 
-  --crowdpoll-color-light-control:var(--crowdpoll-green-10-percent);   /* tinted areas: panels, dialogs, even rows, fields */
+  --crowdpoll-color-light-control:var(--crowdpoll-green-20-percent);   /* tinted areas: panels, dialogs, even rows, fields */
+  --crowdpoll-color-light-control-alt-bg:var(--crowdpoll-green-5-percent); /* a paler tint beside it: an open set-up row's step */
   --crowdpoll-color-on-light-control:var(--crowdpoll-green-100-percent); /* text on them */
 
   --md-sys-color-error:var(--crowdpoll-red);
@@ -75,6 +77,14 @@
   --md-sys-color-surface:#FFFFFF;
   --admin-row-alternate:var(--crowdpoll-green-30-percent);              /* /admin: every other result, and an open one */
   --on-admin-row-alternate:#000000;                                     /* text on them */
+  --setup-tag-done-background:var(--crowdpoll-green-20-percent);                          /* a set-up row's status tag: Done */
+  --setup-tag-on-done:#1F4D33;
+  --setup-tag-default-background:#E5E6E5;                               /* Default */
+  --setup-tag-on-default:#282D28;
+  --setup-tag-needs-input-background:#FFF0C2;                           /* Needs input */
+  --setup-tag-on-needs-input:#4D3B00;
+  --setup-tag-problem-background:#F9D6D2;                               /* Problem */
+  --setup-tag-on-problem:#7A1212;
   --cookie-banner-background:#000000;                                   /* the cookie banner */
   --on-cookie-banner:#FFFFFF;                                           /* its text and Cookie Use link */
   
@@ -194,9 +204,18 @@
 
   --md-sys-color-surface:#000000;
   --crowdpoll-color-light-control:#1C211D;                              /* tinted areas: panels, dialogs, even rows, fields */
+  --crowdpoll-color-light-control-alt-bg:#1C211D;                             
   --crowdpoll-color-on-light-control:var(--crowdpoll-green-20-percent);  /* text on them */
   --admin-row-alternate:var(--crowdpoll-green-30-percent);              /* /admin: every other result, and an open one */
   --on-admin-row-alternate:#000000;                                     /* text on them */
+  --setup-tag-done-background:var(--crowdpoll-green-20-percent);                          /* a set-up row's status tag: Done */
+  --setup-tag-on-done:#1F4D33;
+  --setup-tag-default-background:#E5E6E5;                               /* Default */
+  --setup-tag-on-default:#282D28;
+  --setup-tag-needs-input-background:#FFF0C2;                           /* Needs input */
+  --setup-tag-on-needs-input:#4D3B00;
+  --setup-tag-problem-background:#F9D6D2;                               /* Problem */
+  --setup-tag-on-problem:#7A1212;
   --cookie-banner-background:#FFFFFF;                                   /* the cookie banner */
   --on-cookie-banner:#000000;                                           /* its text and Cookie Use link */
   --md-sys-color-on-surface:#FFFFFF;

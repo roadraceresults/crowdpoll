@@ -28,7 +28,7 @@
     { name: "search", label: "Search", icon: '<svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#8093a7"/><g color="#e8edf2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(12 12) scale(0.6) translate(-12.5 -12.5)"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></g></svg>' }
   ];
 
-  const CHEVRON = '<svg class="tab-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const CHEVRON = '<svg class="tab-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.1 6.9C6.6 7.6 10.2 10 12.1 13.3C14 10 17.5 7.6 21.9 6.9A0.45 0.45 0 0 1 22.1 7.7C17 11 13.9 13.8 12 17.8C10.1 13.8 7 11 1.9 7.7A0.45 0.45 0 0 1 2.1 6.9Z" fill="currentColor"/></svg>';
   const LAYOUT = [
     "home",
     { group: "yours", label: "Your Polls", icon: '<svg class="tab-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><circle cx="32" cy="32" r="32" fill="#8093a7"/><circle cx="32" cy="25" r="11" fill="#e8edf2"/><path d="M32 40c-11 0-19 6.5-19 14.5V64h38v-9.5C51 46.5 43 40 32 40z" fill="#e8edf2"/></svg>', tabs: ["your-votes", "your-polls", "shared-with-you", "watching", "live"] },

@@ -6,6 +6,7 @@
  * instance of the fleet performs it and the others return at once.
  * https://www.postgresql.org/docs/16/explicit-locking.html#ADVISORY-LOCKS
  */
+import { releaseOrDiscard } from "./editSession.js";
 import { sql } from "kysely";
 import type { AppConfig } from "../config.js";
 import type { Db } from "../db/client.js";
@@ -147,7 +148,8 @@ export function startSweeps(deps: SweepDeps, schedules: SweepSchedule[]): Runnin
 /**
  * `staleEditUpdateSweep` — releases editing sessions whose client stopped
  * signalling. A session is stale once its heartbeat is older than twice the
- * heartbeat interval; the poll returns to the state it held before editing began.
+ * heartbeat interval; the poll returns to the state it held before editing began, or is deleted
+ * when it was never saved.
  */
 export async function staleEditUpdateSweep(
   deps: SweepDeps,
@@ -158,18 +160,7 @@ export async function staleEditUpdateSweep(
   const stale = await staleEditingPolls(deps.db, cutoff);
   let released = 0;
   for (const poll of stale) {
-    const updated = await updatePoll(
-      deps,
-      poll._id,
-      {
-        pollState: poll.pollStateBeforeEditUpdate ?? "INITIALIZED",
-        pollStateBeforeEditUpdate: null,
-        pollEditUpdateHeartbeatTimestamp: null,
-        pollEditUpdateClientGUID: null
-      },
-      { pollEditUpdateClientGUID: poll.pollEditUpdateClientGUID }
-    );
-    if (updated) released += 1;
+    if (await releaseOrDiscard(deps, poll)) released += 1;
   }
   return released;
 }

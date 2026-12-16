@@ -214,9 +214,7 @@ delivery network.
   ends, Escape to hide the reading); a screen reader reads each point. Times are in your own time
   zone. The graph updates itself about once a minute while it is open. Anyone who may see a
   poll's results may see its graph, guests included on public polls. Choices with less than 1% of
-  the current vote are left off. The graph is drawn only on a poll whose creator or an administrator has turned on
-  **Show the line graph** (see the View step below); on every other poll the maximized view has no
-  graph.
+  the current vote are left off. The graph is drawn on every poll; the wizard has no setting for it.
 - **Result colours** — each result bar has a vivid colour of its own, on a pale tint of the same
   colour. Each poll takes its own run of colours from the palette, starting at a point set by the
   poll itself, so neighbouring cards look different, and a poll shows the same colours wherever
@@ -316,13 +314,12 @@ delivery network.
 - **Poll cards** — the admin page (`/admin`) lists each poll as a row (see *Poll rows* below); opening a row
   shows the poll's card: its state and actions,
   a panel with Open, Close and Archive, who created it (`Created By: <username> (<email>)`) and the dates it was created and launched, a panel of
-  counts, and a **Settings Summary** — a few plain sentences describing the poll ("Everyone on
-  CrowdPoll can vote in and view your poll."; "Users can see who voted for what." appears only when voters are shown,
-  before an invitation poll's sharing sentence and after a link poll's "Anyone you send the link to can vote in and
-  view your poll."; an open-ended poll "continues until you "End voting""). The underlined parts of the summary are links that
-  open the setting they describe. An *Anyone you send the link to* poll's summary ends with a small
-  **Copy poll link** button, the one place in the card's body to copy the link; Step 1 of the editor
-  has none, so a copied link always previews the poll as it was last saved.
+  counts, and the poll's five **settings rows** — Who, Title, Choices, How and When — each showing what is set
+  ("Everyone on CrowdPoll", the title, the choices, "Shown in the order entered", when voting starts and ends) and a
+  status tag. A row with something you may change is a button that opens the editor at that row; the others are plain
+  text. An *Anyone you send the link to* poll shows a small **Copy poll link** button at the end of its Who row, the one place in
+  the card's body to copy the link; Step 1 of the editor has none, so a copied link always previews the poll as it was
+  last saved.
 - **Search** — the Search view's filters sit in a panel the same width and look as a poll card, in the
   same centred column as the view tabs. Free text, state, created by, the date groups and the count groups
   are fields; visibility, choice mode and vote mutability are each one row of three radios (Any, then the
@@ -341,100 +338,130 @@ delivery network.
   many polls matched ("12 polls match."). Click a row, or press Enter or Space on it, to open that poll's card under
   it; click it again to close it. One card is open at a time, and a list with a single poll opens it for you. The
   list keeps itself current without opening, closing or moving anything. While you edit a poll, the rows, the view
-  tabs, **Search** and **Clear** are held ("Finish editing the open poll first") until you save or cancel. The
-  edited poll's own row is Cancel: clicking it ends the edit (asking first if you changed something) and closes it.
+  tabs, **Search** and **Clear** are held ("Finish editing the open poll first") until you close the step. The
+  edited poll's own row saves the step that is open and closes the card.
 - **On a phone** — on `/manage` and `/admin`, a tapped row's card opens over the page, just under the site header,
   which stays visible and usable; the rest of the page is dimmed and does not scroll. The card keeps its usual width,
   is as tall as its content, grows when a step needs more room (never shrinking while it is open) and scrolls inside
-  itself past the bottom of the screen, with **Cancel**, **Save** and **Go Live** kept at its bottom edge. It closes on
-  **Save**, **Go Live**, **Cancel**, a confirmed delete, **Duplicate This Poll** (the copy's row is then brought into
-  view), archiving or hiding it from its menu, a tap on the dimmed page, **Escape** or the phone's Back. While you edit
-  with unsaved changes, each of the last three asks "Discard changes?" first. After a save or Go Live, the poll's row is
-  shown and the server's message appears in a snackbar; the state buttons (**Start voting**, **End voting**, **Hide
-  poll**) and **Re-attempt screening** leave the card open with its new state. **Create new poll** and a `?PID=` link
+  itself past the bottom of the screen. It closes on its **X**, **Close**, a confirmed delete, **Duplicate This Poll** (the copy's row is then brought into
+  view), archiving or hiding it from its menu, a tap on the dimmed page, **Escape** or the phone's Back. With a
+  step open, each of these saves it first. **Go Live**, the state buttons (**Start voting**, **End voting**, **Hide
+  poll**) and **Re-attempt screening** leave the card open with its new state; after Go Live the focus is on the Go
+  Live row and the server's message is on the card. **Create new poll** and a `?PID=` link
   open the card the same way, and a list of one poll does not open its card by itself. Turning the phone or widening
   the window past 640 px moves an open card to its row, and back, with your changes kept.
 - **View Poll** — a round button at the left of a row opens the poll itself (`/?PID=…`), as a voter sees it. It
   shows only on a poll you can open from its link, so never on a poll that has not been published.
-- **Create new poll** opens the new poll's card, in its row of the Newest view, as a six-step wizard: Who can
-  vote, Title & Tags, Choices, View, How to vote, and When to vote; its numbered circles, all in the button colour, open
-  the steps in any order, and a check mark replaces the number of each step whose answers are complete (a title, at
-  least two different choices, and dates that work), whether or not you have visited it. **Cancel**, **Save** and
-  **Go Live** are in one row at the bottom of the card. **Save** keeps your answers so you can
-  finish later; **Go Live** (Publish), available once the poll is complete (its title names what is missing),
-  sends the poll to be reviewed. New polls are public and let voters change their vote unless
-  you choose otherwise.
+- **Create new poll** — the **CreatePoll** brandmark (its glyph and wordmark) starts a new poll from three places:
+  the Tab Bar, at every width, where it stays at the right, just before the ⋮ button, while the tabs scroll beside it
+  (the right scroll arrow is to its left), and the ⋮ menu, directly after Home, wherever that menu is
+  shown; the main menu, on every page; and the **Create new poll** button on `/manage` and `/admin`. No page's header
+  carries a Create Poll link. Each opens your page with a new poll already started; closing its card takes the page to the top, where the new poll is the first row. A guest who chooses it logs in
+  first and then lands there; a member who may not create polls sees the menu item greyed, with "Needs permission to
+  create polls".
+- **The checklist** — a new poll's card is a list of five rows: **Who**, **Title**, **Choices**, **How** and
+  **When**. Each row of a poll being set up starts with an icon for its status (a green ringed tick for Done, a red box for a
+  step still to do, crossed for a Problem). Each row shows what is set and, unless it is Done, a tag with its status: **Needs input** (nothing usable yet: a new poll's Title,
+  Choices and How, because you must choose how many choices a voter may select), **Default** (a value you have not looked at: Who and When start this way, and the tag goes once you open the step) or **Fix** (a Problem: the row then says what to fix, in red, in place of its value). A row is Done, with its tick and no tag, once you left the step with the step button or **OK** and it is valid. One row is open at a time; the
+  Who, Title and Choices steps have their question as a heading ("Who can vote?", "What is your poll called?", "What
+  are the choices?"), and How and When start with their first setting. While a row is open, each closed row shows
+  the first line of its value only. The card has no title above the rows: the Title row shows it. **OK**
+  saves without a message. On a first set-up any row opens when you select it, so the steps can be done in any order; the rows'
+  icons show which are left, and Go Live waits for all five.
+- **One forward button** — the card looks the same whether or not a step is open: pressing a row opens its step in place. At the foot of the open step are **Previous** at the left and the step button at the right, then, on a line of their own, **Cancel** and **OK**, which both close the step. The one prominent
+  button reads **Next Step: Title**, **Next Step: Choices**, **Next Step: How**, **Next Step: When** (its tooltip says the same), and on the last step
+  **Finish set-up**; each press saves the poll, marks the step as passed and opens the next row. If the save fails the
+  row stays open with your answers and a line above **OK** says the step was not saved. The list's last row leads
+  to the first row that is not Done, and reads **Go Live** only when all five are Done; Go Live
+  sends the poll to be reviewed. **Previous** goes back a row and is not shown on the first step (it and the Next Step button are drawn as arrows, pointing left and right; from the keyboard, **Tab** goes from a step's fields straight to its Next Step button, **Enter** on an option moves on, and **Ctrl+Enter** in the Choices box goes to the next step; the Choices box opens for typing when the focus reaches it and closes, keeping the text, when the focus leaves it), **OK** saves the step, marks it as passed and closes it, and **Cancel** takes back what you changed on it,
+  asking first. Selecting another row saves the open step and opens that one; **Close** and the **X** save it and close the
+  card; neither marks the step as passed. A new poll whose card or page is closed before any step was saved is discarded: it leaves no row in the list. New polls
+  are public (a creator's start as *Anyone you send the link to*) and let voters change their vote unless you choose
+  otherwise.
+- **Go Live, the last row** — under the five steps the list ends with a **Go Live** row, which is not a step and has no
+  page. While a step is not Done it shows the crossed box and "Complete all of the steps", and pressing it opens the
+  first row that is not Done. Once every row is Done it shows an empty green ring, 'Final step: Click "Go Live"' and
+  the Go Live mark, and the whole row goes live. On a poll that has gone live it shows the tick and "Your poll is
+  live." There is no **Continue set-up** button. A poll that was being set up
+  before the checklist existed opens with no row Done, so each step is confirmed once.
+- **Plain wording** — the subtitle and the notes say they
+  are optional in the help text under their label, and the Link Preview Message and the Custom Email Message are marked "Optional"; and the settings few polls change sit
+  under **More options**: in Who, the two messages and Users can see who voted for what; in Title, the Voting Notes
+  and (for an administrator, on a public poll) the Keywords, each with its label beside its box; in Choices, the display order
+  and Voters may add choices; in View, the colors. More options opens by itself when a setting inside it is not at its
+  default, and the row shows those settings either way.
 - **Yes / No settings** — the wizard has no switches: each on/off setting (Users can see who voted for what,
-  What order are the Choices displayed on the Poll Card, Voters may add choices, Show the line graph, Select colors for the poll
+  Select colors for the poll choices, Voters may add choices, What order are the Choices displayed on the Poll
+  Card
   choices) is its name over two radio buttons, **Yes: …** and **No: …**, each saying what that answer does, so
   both answers are in view. "On" below means Yes, "off" No.
-- **Who can vote** — Step 1's three answers are each in their own outlined box; Users can see who voted for what
-  appears, indented, inside the box of the private answer you chose (Anyone you send the link to, or Only people you
-  invite), and not for Everyone on CrowdPoll.
+- **Who can vote** — Step 1's three answers are each in their own outlined box. With *Only people you invite* chosen,
+  an **Invitees** row is added under the Go Live row, where you invite people (see *Inviting people*).
+  Users can see who voted for what is under **More options**, for the private answers (Anyone you send the link to, or
+  Only people you invite) and not for Everyone on CrowdPoll.
 - **Leaving while editing** — refreshing the page, closing the tab, Back or typing another address while the
   wizard is open frees the poll at once (after the usual "Leave site?" question when answers are unsaved), so the
   reloaded page can edit it again straight away; the answers not saved are lost.
 - **Help icons** — each option and Yes / No setting of the wizard, the Notes field and the When to vote questions carry a
-  green **?** (tooltip "Help") beside their label; it opens a dialog explaining the setting (one **Close** button, Escape or a click
+  green **?** (tooltip "Help") beside their label, also under More options; it opens a dialog explaining the setting (one **Close** button, Escape or a click
   outside closes it). Pressing it never changes the setting. The Who can vote, Choices, How to vote and When to vote
   steps each have one dialog: any of their icons opens it, with every entry of the step under its own heading. On the
   Choices step the icons follow each radio's label (Results order, Order entered above, Yes, No), not the settings' names.
 - **Choices** — the Choices step shows every choice, separated by commas and on as many lines as they need, between a line above and the
   underline (*Enter your choices here*, in italics, when there are none); clicking anywhere in the box opens the full
-  list, one choice per line, under **Done**. **Done**, **Next >>**, a step circle, **Save** or **Go Live** keeps what
+  list, one choice per line, with **Done** under it. **Done**, the step button, **OK** or **Go Live** keeps what
   you typed. Choices pasted into the list (Ctrl+V or a long press) drop repeats; there is no help text under the field
   and no **Paste choices** button.
-- **What order are the Choices displayed on the Poll Card** — at the end of the Choices step, two radios: **Results order** (first, the default), voters
+- **What order are the Choices displayed on the Poll Card** — under More options on the Choices step, two radios: **Results order** (first, the default), voters
   see the choices from most votes to least; **Order entered above**, in the order you entered them, on the results and the ballot
-  alike. Its help dialog explains both, with example lists in boxes: two in results order, and three natural orders (2020 to 2026, 5 Stars to 1 Star, income ranges). It can be changed at any time, even after votes, and the summary then says "Choices are shown in the
-  order entered."
+  alike. Its help dialog explains both, with example lists in boxes: two in results order, and three natural orders (2020 to 2026, 5 Stars to 1 Star, income ranges). It can be changed at any time, even after votes, and the Choices row then says "Shown in the
+  order entered".
 - **Notes** — Title & Tags has a **Notes** field after Subtitle: up to 6000 characters of text with
   **bold**, *italic* and underline (the toolbar, or Ctrl/⌘+B, I, U) and line breaks; pasted text
   keeps no formatting. **... edit ⌄** opens the editor in place; **Done** keeps the notes in the
-  wizard, **Cancel** or **Escape** drops the change (asking first), and **Next >>** or a step circle
-  keeps it. The notes are saved with **Save**, **Go Live** or **Save changes**, are screened with the
+  wizard, **Cancel** or **Escape** drops the change (asking first), and the step button
+  keeps it. The notes are saved with the step button, **OK** or **Go Live**, are screened with the
   title, subtitle and choices, and on a poll with votes wait for review like a changed subtitle.
-  The read-only card shows their first two lines after the summary. Duplicates carry them.
-- **View** — on the View step, an administrator (on `/admin`) can turn on **Select colors for
-  the poll choices** (off: colors are automatically assigned); a regular user's View step (`/manage`) has only
-  **Show the line graph**, and colors a poll already has are kept and then choose a color for one or more
+  The read-only card shows their first two lines. Duplicates carry them.
+- **Colors** — on the Choices step, first under More options, an administrator (on `/admin`) can turn on **Select
+  colors for the poll choices** (off: colors are automatically assigned); a regular user's Choices step (`/manage`)
+  has no such setting, and colors a poll already has are kept and then choose a color for one or more
   choices from a fixed palette of eighteen, shown as a grid of named swatches. Turning the switch off
   saves every choice on Automatic; saving it on with no color picked saves it off, and it opens on
-  for a poll that has a color. **Show the line graph** sits at the top of this step, for the poll's
-  creator and an administrator alike; it is off by default, on every poll,
-  new or existing, and the poll's summary says whether the graph is shown. Changing it on a poll with votes does not
-  send the poll to be reviewed, and it can be changed on a closed poll, but not while the poll is
-  awaiting approval. A choice left
+  for a poll that has a color. A choice left
   on **Automatic** is colored as before, and choosing a color for one choice never changes the
   color of another that was left on Automatic. Colors can also be changed after voting has
   started, while the choices themselves stay locked; changing only colors does not send the poll
-  to be reviewed again. With the switch on, the poll's summary says how many colors have
-  been set manually, with a swatch for each; with it off, the summary says nothing about colors.
-- **Voters may add choices** — on a Private poll, the Choices step ends with a **Voters may add
-  choices** Yes / No setting, No by default, which can be changed at any time, even after votes; the summary
-  says "Voters may add choices." when it is on, and nothing when it is off. A choice a voter adds is an ordinary choice: you can
+  to be reviewed again. With the switch on, the Choices row says how many colors have
+  been set manually; with it off, it says nothing about colors.
+- **Voters may add choices** — on a Private poll, More options on the Choices step holds a **Voters may add
+  choices** Yes / No setting, No by default, which can be changed at any time, even after votes; the Choices row
+  says so when it is on, and nothing when it is off. A choice a voter adds is an ordinary choice: you can
   rename, recolor or delete it. On a poll that shows who voted for what, the Choices step lists
   **Added by** with the voter's name for each choice a voter added; nothing is recorded on an
   anonymous poll, and the name goes when that account is deleted. Saving the wizard keeps any
   choice a voter added while it was open; only the choices you removed are deleted. A duplicate keeps
   the switch as it was, and its choices, but not who added them.
-- **Editing a poll** — select the part of the summary you want to change and the wizard opens
-  at that step, under the editing banner and its step circles (the summary itself is not repeated
-  in the editor, at any width). Only what the poll's state allows can change: everything until the poll has
+- **Editing a poll** — select the settings row you want to change and the editor opens at that row. A poll that has
+  gone live opens with all five rows Done and every row reachable; its open step has the same **Previous**, **Next**,
+  **Cancel** and **OK**. Moving between the rows sends nothing: your changes are kept in the card until **OK**, **Close** or the **X** sends
+  them all, since one save can send the poll to be reviewed. **OK** says why while a setting is invalid, and **Cancel** takes back every change not yet sent.
+  Only what the poll's state allows can change: everything until the poll has
   votes. Once it has votes, the title, subtitle, notes, choices, dates and bar colors stay editable,
   a private poll can switch between *Anyone you send the link to* and *Only people you
   invite* (both ways), a single-choice poll can become
   multiple-choice (never back), and whether voters may change their vote switches both ways.
   Visibility (public/private), anonymity and keywords stay frozen. Editing never interrupts an
-  open poll: voters keep voting while the wizard is open. **Save changes** applies everything
+  open poll: voters keep voting while the editor is open. **OK** applies everything
   except a changed title, subtitle, notes or choice list at once; those four wait as *changes pending
   review* — the poll stays open and unchanged until the review approves them — and the card says
   so until it resolves (or shows *changes rejected* with the reason). Choices change by label:
   a kept line keeps its votes, a new line is added, and a removed line's votes are released —
   the card asks before you delete a choice that has votes, and those voters may vote again.
   Changing only colors on a poll that has votes is applied without review.
-- **Keywords** — a public poll can carry search keywords (lower-case words separated by
-  commas); home search finds the poll by them. Only administrators add them, on `/admin`: `/manage` has no Keywords
+- **Keywords** — a public poll can carry search keywords (lower-case letters, digits and spaces, 200 characters in
+  all); home search finds the poll by them. They are edited like the choices: the box shows them with commas between,
+  and a click opens a plain list with one keyword on each line and a **Done** button. Only administrators add them, on `/admin`: `/manage` has no Keywords
   field, and a creator's edits keep a poll's keywords.
 - A poll's voter count limit and banned voter list keep their stored values, but cannot be
   changed on the admin page for now; the invitation list is managed from the Invitees panel.
@@ -445,18 +472,19 @@ Every account has three grants: **View Polls**, **Vote on Polls** and **Create P
 existing accounts hold all three. Administrators (`ENV_ADMINS`) hold every grant on every poll,
 whatever is stored for their account.
 
-- **Create Poll** — with both Create Poll and View Polls, the header's **Create Poll** link and the
+- **Create Poll** — with both Create Poll and View Polls, the **CreatePoll** brandmark (in the Tab Bar and the main menu) and the
   profile menu's **Manage Your Polls** entry open your own Manage Your Polls page, `/manage` (an administrator's entry reads **Poll Administration** and opens `/admin`, and each is sent to their own page from the other). There you see only the polls you created, with no views and no search form,
   and a poll's card shows neither Created By nor Banned Voter Count;
   and you can create, edit, publish, open, close, archive, duplicate and delete those polls.
-  An unpublished poll's card says, under its state, the next step to "Go Live" (the step's name opens it), or, once every
-  value is set, offers **Go Live** there, on `/manage` and `/admin` alike; the actions read **Duplicate This Poll** and **Delete This Poll**.
-  **Delete This Poll** (the ⋮ item and the trash icon) is always offered; on a poll that cannot be deleted yet it opens a
+  An unpublished poll's card ends its list of steps with the **Go Live** row, on `/manage` and `/admin` alike; the actions read **Duplicate This Poll** and **Delete This Poll**.
+  Deleting (the **Delete poll** button beside **Hide poll**; there is no trash icon and no ⋮ item for it) is always offered; on a poll that cannot be deleted yet it opens a
   dialog, with only **OK**, saying why and what to do first (e.g. "End voting" and then "Hide poll").
   On `/manage` and `/admin` the states and the messages about them are in words a voter would use:
-  *Poll setup incomplete* (INITIALIZED), *Setting up* (EDITING), *Being approved* (AWAITING APPROVAL), *Rejected*,
-  *Waiting for voting to start*, *Voting has started*, *Voting has ended* and *Hidden* (ARCHIVED), in the rows, the cards
-  and the search dialog's *Poll State* field; voting starts and ends rather than opens and closes, everywhere
+  *Poll setup incomplete* (INITIALIZED), *Setting up* (EDITING; on a card, *Setting up in another tab*), *Being approved* (AWAITING APPROVAL), *Rejected*,
+  *Waiting for voting to start*, *Voting has started*, *Voting has ended* and *Hidden* (ARCHIVED), in the cards
+  and the search dialog's *Poll State* field; a row of the list shows its state as a mark at the end of the title's line
+  (*Setting Up*, *Editing*, *Awaiting Approval*, *Rejected*, *Voting Not Started*, *Voting Started*, *Voting Ended*, *Hidden*),
+  and **Live** at its start once the poll has gone live, with the View Poll icon under it if you can open the poll; voting starts and ends rather than opens and closes, everywhere
   (*Voting starts …, and ends …*, *Voting ended …* on a closed poll's card). The state buttons read **Start voting**,
   **End voting** and **Hide poll**,
   and the card's Launched date reads *Go Live date* (*not Live* before it), on `/manage` and `/admin` alike.
@@ -473,24 +501,48 @@ whatever is stored for their account.
   still works. Nothing already followed is deleted. Signed out, public polls show as
   for any guest.
 
-**Inviting people.** On an *Only people you invite* poll, the admin card has an **Invitees** panel below its counts
-(and below the wizard once the new poll has been saved that way). Paste or type addresses, separated by commas, spaces or
-new lines, and choose **Invite** (or Ctrl+Enter); any address that could not be added stays in the field with the reason.
-Each person gets one email from CrowdPoll inviting them in your name, sent as soon as the poll is open; addresses added
-before then wait, as *Not sent yet*. Each row shows the person's status — *Not sent yet*, *Not delivered*, *Invited*,
-*Accepted* (they opened the poll) or *Voted* — and its menu can **Resend invitation** once, `ENV_INVITATION_RESEND_WAIT` (a day by default) or more after the last
-email, while the poll is open, or **Remove** them (and, after a confirmation, their vote). You can invite and remove at any
+**Inviting people.** On an *Only people you invite* poll, the list ends with an **Invitees** row, under
+the Go Live row, while setting the poll up and after it is live. Until somebody is invited it reads "Enter email addresses" and
+"Needs input"; after that it has a tick and one line per status that anybody holds ("3 Waiting", "2 Sent", "1 Voted").
+Select the row to open the **Invitees** panel in it, and select it again to close it; on the card of a poll that is not being edited it
+opens in place. Enter the email addresses, one per line (commas and
+spaces separate them too), and choose **Invite**; any address that could not be added stays in the field with the reason.
+Each person gets one email from CrowdPoll inviting them in your name, sent when voting starts — a line under the box
+says so, with the date for a poll that starts later — and people added before then wait. The **Go Live** row then reads
+'Final step: Click "Go Live" and invite N'; with nobody invited it first asks "Nobody is invited yet", offering **Invite people**, which opens the Invitees row, or
+**Go Live anyway**. On a live poll switched to *Only people you invite*, save that change first, then invite.
+
+Each row shows one of seven statuses:
+
+| Status | Meaning |
+|---|---|
+| *Waiting* | not emailed yet: voting has not started, or today's allowance is used up |
+| *Sent* | the email was handed to the mail service |
+| *Delivered* | the person's mail server accepted it |
+| *Seen* | the email was opened (not every mail program reports this, so the count is "at least") |
+| *Opened* | the person opened the poll |
+| *Voted* | the person voted |
+| *Couldn't deliver* | with the reason: "The email bounced.", "Marked as spam.", "Could not be sent." or "This address has asked not to receive invitations." |
+
+Above the list, a line of counts shows how many invitees hold each status, and while any are Waiting a line says when
+they will be sent. People who could not be reached are listed first. Their menu offers **Fix address**: type the
+corrected address and the invitation starts over on the same row, without using another place on the list; a refused
+address shows the reason and leaves the row as it was. A row's menu can also **Resend invitation** once, `ENV_INVITATION_RESEND_WAIT` (a day by default) or more after the last
+email, while the poll is open, or **Remove** the person (and, after a confirmation, their vote). An address whose owner
+marked an invitation as spam is not sent another invitation, by you or by anyone else. In the list of polls, an
+invitation poll's row shows its counts ("12 invited · 3 voted · 1 couldn't deliver"). Delivered and Seen need delivery
+reports to be set up for the site (see *Email*); without them an invitation stays Sent until the person opens the poll.
+You can invite and remove at any
 time until the poll closes, without pausing voting. You may send at most `ENV_MAX_INVITATIONS_PER_DAY` invitation emails a
 day across all your polls; the rest go out as the day's allowance frees up. Dates in the email are in your time zone. Someone
 who logs in with a differently written form of the invited address (a Gmail address with or without dots, or a `+tag`)
 is matched to their invitation.
 
 **Custom Email Message.** While Step 1 is set to *Only people you invite*, the wizard shows a **Custom Email Message**
-field directly under that answer. It works like the Notes field — "... edit" opens the same
+field, marked Optional, under More options. It works like the Notes field — "... edit" opens the same
 editor, with line breaks, bold, italic and underline — and holds up to 1000 characters, formatting marks included. The
 message appears in a shaded box under the "… invited you to vote …" paragraph of every invitation and reminder, as it
-stands when each email is sent, and the Settings Summary says *A Custom Invitation Email Message has been entered.*, a
-link back to the field. It is reviewed with the title, subtitle and notes: on a poll that already has votes a change
+stands when each email is sent, and the Who row says *A Custom Invitation Email Message has been entered*. It is reviewed with the title, subtitle and notes: on a poll that already has votes a change
 waits for approval, and emails carry the approved message until then. Switching the poll to another *Who can vote*
 answer hides the field and stops sending the message but keeps it, so switching back restores it. Only you and
 administrators see it; voters never do, and Duplicate copies it.
@@ -755,6 +807,15 @@ They share one branded layout (`src/email/templates.ts`), come from
   nothing; write `john*@gmail.com`. An entry without an `@` (`*.crowdpoll.vote`) stops the app. Start-up logs the count
   of each kind and of the administrators, who are always allowed,
   `[auth] Sign-up allowlist on (2 addresses, 1 pattern; 3 administrators always allowed)`.
+- **Delivery reports for invitations** are optional. With `ENV_SES_CONFIGURATION_SET` and `ENV_EMAIL_EVENTS_TOPIC_ARN`
+  set (both or neither), each invitation and reminder is sent with that SES configuration set and an opaque tag, and
+  SES reports what happened to it — delivered, bounced, marked as spam, opened — through an SNS topic to
+  `POST /api/email-events`, which accepts only signed messages of that topic. The poll's creator then sees Delivered,
+  Seen and Couldn't deliver per invitee. No other email is reported on, and click tracking is never turned on, since it
+  would rewrite the invitation link. An address whose owner marked an invitation as spam is remembered so no
+  invitation is sent to it again; logging in is not affected. Without the two settings invitations are sent as before
+  and the route answers `404`. In development, where no report arrives, `npm run email-event -- <pid> <address>
+  delivered|opened|bounced|complaint` (with the server's `ENV_*` variables) records one.
 - The three forms that send email carry a hidden field; a request that fills it sends nothing.
 - `privacy@crowdpoll.vote` is an ImprovMX alias set up by hand, like `support@`.
 - A new account or email change that is a `+tag` (or, for Gmail, dotted) variant of an existing address creates no
@@ -821,6 +882,16 @@ PostgreSQL full-text search.
 provider's `oauth_*` values are set together or left empty, and an empty one adds no setting. A required value left
 empty stops `terraform plan` with `<name> must be set in infra/secrets.auto.tfvars.` FCaptcha's two secrets are
 generated by Terraform. The cluster sizes default to `db-s-1vcpu-1gb` and can be set in the same file.
+
+**Delivery reports (optional).** To have invitation emails report delivery, set `aws_admin_access_key_id` and
+`aws_admin_secret_access_key` in the same file: the key of an IAM user allowed to manage one SES configuration set
+and one SNS topic in the sending region. It is the key Terraform itself uses, not the app's sending key, which stays
+able to send and nothing else. `infra/email-events.tf` then creates the configuration set, the topic, its
+subscription to `https://crowdpoll.vote/api/email-events` and the event destination (delivery, bounce, complaint and
+open, never click), and passes the app its two settings. With both left empty nothing is created and nothing is
+asked of AWS. On the first apply SNS asks the app to confirm the subscription before the app has been deployed with
+the topic's address, so after `npm run deploy` ask once more:
+`terraform -chdir=infra apply -replace="aws_sns_topic_subscription.email_events[0]"`.
 
 **Plan and apply.** In `infra/`: `terraform init`, `terraform fmt -check`, `terraform validate`, then `terraform plan`
 to review every change (secrets show as `(sensitive value)`), and `terraform apply` to make them. A second `plan` right
@@ -982,6 +1053,8 @@ provider settings only with `oauth` or `both`, and administrator addresses are m
 | `ENV_COUNTER_FLUSH_SWEEP_INTERVAL` | `10000` | How often live vote counters are written to poll rows |
 | `ENV_INVITATION_SWEEP_INTERVAL` | `30000` | How often pending invitation emails of open polls are picked up |
 | `ENV_INVITATION_RESEND_WAIT` | `86400000` | How long after an invitation email its one reminder may be sent (ms; 24 hours) |
+| `ENV_SES_CONFIGURATION_SET` | unset | The SES configuration set named on invitation emails, and on no other email, so their delivery is reported; set together with `ENV_EMAIL_EVENTS_TOPIC_ARN`, with the `ses` transport only |
+| `ENV_EMAIL_EVENTS_TOPIC_ARN` | unset | The only SNS topic whose messages `POST /api/email-events` accepts; unset → the route answers `404` and invitations are sent untagged |
 | `ENV_VOTE_BATCH_SIZE` | `500` | Votes written per batch |
 | `ENV_VOTE_QUEUE_LAG_NOTICE` | `2000` | Writer lag above which a vote is reported as queued |
 | `ENV_SEARCH_CACHE_TTL` | `10000` | How long identical searches are answered from the cache |

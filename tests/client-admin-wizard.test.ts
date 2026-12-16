@@ -1,5 +1,5 @@
 /**
- * The admin card in a browser: the six-step wizard for a new poll, the same
+ * The admin card in a browser: the five-step wizard for a new poll, the same
  * wizard for an existing poll, the Settings Summary and its Summary Text links,
  * the read-only face and its when-line.
  */
@@ -53,7 +53,7 @@ async function open(sessionCookie = cookie): Promise<BrowserPage> {
   const p = await openPage(ctx, "admin.html", {
     cookie: sessionCookie,
     url: "http://localhost/admin",
-    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "sharePoll.js", "discardDialog.js", "adminCard.js", "adminList.js"],
+    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "sharePoll.js", "discardDialog.js", "setupChecklist.js", "adminCard.js", "adminList.js"],
     beforeScripts: (window) => {
       if (phoneLayout) {
         window.matchMedia = ((query: string) => ({
@@ -99,17 +99,35 @@ function openRow(p: BrowserPage, title: string) {
 function cardWith(p: BrowserPage, title: string) {
   openRow(p, title);
   return Array.from(p.document.querySelectorAll<HTMLElement>("#pollList .poll-admin-card")).find((c) =>
-    (c.querySelector(".wizard-summary-title")?.textContent ?? "").includes(title)
+    (c.querySelector(".setup-heading-title")?.textContent ?? "").includes(title)
   )!;
 }
-const wizardCard = (p: BrowserPage) => p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
+/** The open card: one card at a time, and it looks the same whether a step is open in it or not. */
+const wizardCard = (p: BrowserPage) => p.document.querySelector<HTMLElement>(".poll-admin-card")!;
+const finalRow = (card: HTMLElement) => card.querySelector<HTMLButtonElement>(".setup-final > button.setup-row-head")!;
 const heading = (card: HTMLElement) => card.querySelector(".wizard-panel-heading")?.textContent ?? "";
-const links = (card: HTMLElement) => Array.from(card.querySelectorAll<HTMLElement>(".wizard-summary-link"));
-const link = (card: HTMLElement, text: string) => links(card).find((l) => l.textContent === text)!;
+/** The settings rows that open: a row is found by a text its head holds. */
+const links = (card: HTMLElement) => Array.from(card.querySelectorAll<HTMLElement>("button.setup-row-head"));
+const link = (card: HTMLElement, text: string) => links(card).find((l) => (l.textContent ?? "").includes(text))!;
 const footerButton = (card: HTMLElement, text: string) =>
-  Array.from(card.querySelectorAll<HTMLButtonElement>(".wizard-footer button")).find((b) => b.textContent === text)!;
-const circles = (card: HTMLElement) => Array.from(card.querySelectorAll<HTMLElement>(".wizard-step"));
+  Array.from(card.querySelectorAll<HTMLButtonElement>(".wizard-footer button, .wizard-step-nav button")).find((b) => b.textContent === text)!;
+const rows = (card: HTMLElement) => Array.from(card.querySelectorAll<HTMLElement>(".setup-row"));
+const statuses = (card: HTMLElement) => rows(card).map((row) => row.dataset.status);
+const rowOf = (card: HTMLElement, n: number) => card.querySelector<HTMLElement>(`.setup-row[data-step="${n}"]`)!;
+/** The value lines of row `n`. */
+const rowLines = (card: HTMLElement, n: number) => Array.from(rowOf(card, n).querySelectorAll(".setup-row-line")).map((l) => l.textContent);
+const openStep = (card: HTMLElement) => card.querySelector<HTMLElement>(".setup-row.is-open")?.dataset.step ?? "";
+/** The steps whose row opens the editor from the read-only face. */
+const openable = (card: HTMLElement) => rows(card).filter((row) => row.querySelector("button.setup-row-head")).map((row) => row.dataset.step);
+/** Every step passed: a seeded draft opens at the row that is tapped. */
+const PASSED = [1, 2, 3, 4, 5];
+const primary = (card: HTMLElement) => card.querySelector<HTMLButtonElement>(".wizard-primary")!;
+/** The list's last row once every step is Done: the one Go Live of a wizard. */
+const goLiveRow = (card: HTMLElement) => card.querySelector<HTMLButtonElement>(".setup-final > button.setup-go-live")!;
+const footerTexts = (card: HTMLElement) => Array.from(card.querySelectorAll<HTMLButtonElement>(".wizard-footer button, .wizard-step-nav button")).map((b) => b.textContent);
 const sent = (path: string) => bodies.filter((b) => b.method === "POST" && b.url.endsWith(path));
+/** The saves that closed a step (OK, Finish set-up, Close), not the ones made on the way to another step. */
+const finalSaves = () => sent("/save").filter((b) => b.body!.keepSession !== true);
 
 function type(p: BrowserPage, field: HTMLInputElement | HTMLTextAreaElement, value: string) {
   field.value = value;
@@ -122,8 +140,25 @@ function blur(p: BrowserPage, field: HTMLElement) {
 }
 
 async function next(p: BrowserPage) {
-  (wizardCard(p).querySelector(".wizard-next") as HTMLButtonElement).click();
-  await p.settle();
+  // How cannot be completed without an answer to its first question, which has no default.
+  const many = [...wizardCard(p).querySelectorAll<HTMLInputElement>('input[name^="howmany-"]')];
+  if (many.length && !many.some((input) => input.checked)) await pick(p, "howmany", "one");
+  (wizardCard(p).querySelector(".wizard-primary, .wizard-next") as HTMLButtonElement).click();
+  await p.settle(60);
+}
+
+/** Finishes a new poll's set-up from wherever it stands, then presses Go Live. */
+async function goLive(p: BrowserPage) {
+  await finishSetup(p);
+  expect(wizardCard(p).querySelector(".wizard-primary")).toBeNull();
+  goLiveRow(wizardCard(p)).click();
+  await p.settle(250);
+}
+
+/** Passes every step still open of a new poll, until all rows are closed. */
+async function finishSetup(p: BrowserPage) {
+  for (let i = 0; i < 7 && openStep(wizardCard(p)); i++) await next(p);
+  await p.settle(100);
 }
 
 async function pick(p: BrowserPage, name: string, value: string) {
@@ -197,13 +232,11 @@ describe("a new poll's wizard", () => {
     const p = await open();
     const card = await createPoll(p);
     expect(card).toBeTruthy();
-    expect(heading(card)).toBe("Step 1 · Who can vote");
+    expect(heading(card)).toBe("Who can vote?");
     expect(card.querySelector<HTMLInputElement>('input[name^="who-"]:checked')!.value).toBe("public");
-    const steps = circles(card);
-    expect(steps.map((s) => s.className.replace("wizard-step ", ""))).toEqual([
-      "is-current", "is-incomplete", "is-incomplete", "is-complete", "is-complete", "is-complete"
-    ]);
-    expect(steps.some((s) => s.querySelector("button")!.disabled)).toBe(false);
+    expect(openStep(card)).toBe("1");
+    expect(statuses(card)).toEqual(["default", "needs-input", "needs-input", "needs-input", "default"]);
+    expect(rows(card).some((row) => row.querySelector<HTMLButtonElement>("button.setup-row-head")!.disabled)).toBe(false);
     expect((p.document.getElementById("createPollBtn") as HTMLButtonElement).disabled).toBe(true);
     expect(card.querySelector(".card-pen")).toBeNull();
   });
@@ -240,89 +273,89 @@ describe("a new poll's wizard", () => {
     }
   });
 
-  it("opens any step from its circle, in any order, without visiting the steps between (TWEAK331)", async () => {
+  it("opens any row of a poll that has gone live, in any order, without visiting the rows between", async () => {
+    await seed(makePoll({ title: "Any order", pollState: "OPEN" }));
     const p = await open();
-    await createPoll(p);
-    (circles(wizardCard(p))[4]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
-    expect(heading(wizardCard(p))).toBe("Step 5 · How to vote");
-    expect(circles(wizardCard(p)).map((s) => s.className.replace("wizard-step ", ""))).toEqual([
-      "is-complete", "is-incomplete", "is-incomplete", "is-complete", "is-current", "is-complete"
-    ]);
-    (circles(wizardCard(p))[2]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
-    expect(heading(wizardCard(p))).toBe("Step 3 · Choices");
+    link(cardWith(p, "Any order"), "Voters select").click();
+    await p.settle(50);
+    expect(heading(wizardCard(p))).toBe("How do people vote?");
+    expect(openStep(wizardCard(p))).toBe("5");
+    expect(statuses(wizardCard(p))).toEqual(["done", "done", "done", "done", "done", "done"]);
+    rowOf(wizardCard(p), 3).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
+    expect(heading(wizardCard(p))).toBe("What are the choices?");
   });
 
-  it("moves forward with Next, which Step 6 does not have, and back through a visited circle", async () => {
+  it("moves forward with the step button, which reads Finish set-up on the last step, and back through a passed row", async () => {
     const p = await open();
     let card = await createPoll(p);
     await next(p);
     card = wizardCard(p);
-    expect(heading(card)).toBe("Step 2 · Title and Notes");
-    expect(circles(card)[0]!.classList.contains("is-complete")).toBe(true);
-    for (let i = 0; i < 4; i++) await next(p);
+    expect(heading(card)).toBe("What is your poll called?");
+    expect(statuses(card)[0]).toBe("done");
+    for (let i = 0; i < 3; i++) await next(p);
     card = wizardCard(p);
-    expect(heading(card)).toBe("Step 6 · When to vote");
+    expect(heading(card)).toBe("When can people vote?");
     expect(card.querySelector(".wizard-next")).toBeNull();
+    expect(primary(card).textContent).toBe("Finish set-up");
     expect(card.querySelector(".wizard-back, .btn-back")).toBeNull();
-    (circles(card)[0]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
-    expect(heading(wizardCard(p))).toBe("Step 1 · Who can vote");
+    rowOf(card, 1).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
+    expect(heading(wizardCard(p))).toBe("Who can vote?");
   });
 
-  it("blocks Publish with a reason until the poll is complete, without needing every step visited, then publishes", async () => {
+  it("offers Go Live only once every step is passed and valid, leading to the rows that are not, then publishes", async () => {
     const p = await open();
-    let card = await createPoll(p);
-    let publish = footerButton(card, "Go Live");
-    expect(publish.getAttribute("aria-disabled")).toBe("true");
-    expect(publish.disabled).toBe(false);
-    expect(publish.title).toBe('Give your poll a title to "Go Live".');
-    const before = bodies.length;
-    publish.click();
-    await p.settle(50);
-    expect(bodies.length).toBe(before);
-
+    await createPoll(p);
+    expect(footerTexts(wizardCard(p))).not.toContain("Go Live");
     for (let i = 0; i < 5; i++) await next(p);
-    expect(footerButton(wizardCard(p), "Go Live").title).toBe('Give your poll a title to "Go Live".');
-    (circles(wizardCard(p))[1]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    await p.settle(100);
+    expect(openStep(wizardCard(p))).toBe("");
+    expect(statuses(wizardCard(p))).toEqual(["done", "problem", "problem", "done", "done"]);
+    expect(rowOf(wizardCard(p), 2).querySelector(".setup-row-problem")!.textContent).toBe("Give your poll a title.");
+    // With no step open there is no step button: the list's last row leads to the first step that is not Done.
+    expect(primary(wizardCard(p))).toBeNull();
+    expect(wizardCard(p).querySelector(".card-state-value")!.textContent).toBe('NEXT: complete the "Title" step below');
+    expect(sent("/publish")).toHaveLength(0);
+    finalRow(wizardCard(p)).click();
+    await p.settle(150);
+    expect(openStep(wizardCard(p))).toBe("2");
     type(p, titleField(p), "Bake sale");
-    expect(footerButton(wizardCard(p), "Go Live").title).toBe('Add at least 2 choices to "Go Live".');
-    (circles(wizardCard(p))[2]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    await next(p);
     type(p, choicesBox(p), "Cakes\nCookies");
-    card = wizardCard(p);
-    publish = footerButton(card, "Go Live");
+    await finishSetup(p);
+    expect(statuses(wizardCard(p))).toEqual(["done", "done", "done", "done", "done"]);
+    const publish = goLiveRow(wizardCard(p));
+    expect(wizardCard(p).querySelector(".card-state-value")!.textContent).toBe('NEXT: complete the "Go Live" step below');
+    expect(footerTexts(wizardCard(p))).not.toContain("Go Live");
+    expect(publish.querySelector(".setup-row-line")!.textContent).toBe('Final step: Click "Go Live"');
     expect(publish.hasAttribute("aria-disabled")).toBe(false);
     publish.click();
-    await p.settle(100);
+    await p.settle(250);
     expect(sent("/publish")).toHaveLength(1);
     const pid = decodeURIComponent(sent("/publish")[0]!.url.split("/")[4]!);
-    expect(sent("/publish")[0]!.body).toMatchObject({ title: "Bake sale", labels: ["Cakes", "Cookies"], pollVisibility: "Public Poll" });
+    expect(sent("/publish")[0]!.body).toMatchObject({ title: "Bake sale", labels: ["Cakes", "Cookies"], pollVisibility: "Public Poll", stepsSeen: [1, 2, 3, 4, 5] });
     expect((await polls(ctx).findOne({ _id: pid }))!.pollState).toBe("AWAITING APPROVAL");
     expect(p.document.querySelector(".poll-admin-card--new")).toBeNull();
   });
 
-  it("has one Next, beside the step heading, on the phone layout, which moves on and is blocked (TWEAK328)", async () => {
+  it("has one step button, at the foot of the step, on the phone layout, which moves on and is blocked by a repeated choice", async () => {
     phoneLayout = true;
     const p = await open();
     await createPoll(p);
-    const nexts = () => Array.from(wizardCard(p).querySelectorAll<HTMLButtonElement>(".wizard-next"));
+    const nexts = () => Array.from(wizardCard(p).querySelectorAll<HTMLButtonElement>(".wizard-primary"));
     expect(nexts()).toHaveLength(1);
     expect(wizardCard(p).querySelector(".wizard-panel-actions")).toBeNull();
-    const top = wizardCard(p).querySelector(".wizard-panel-top")!;
-    expect(Array.from(top.children).map((c) => c.className)).toEqual(["wizard-panel-spacer", "wizard-panel-heading", "m3-filled-btn wizard-next"]);
-    nexts()[0]!.click();
-    await p.settle();
-    expect(heading(wizardCard(p))).toContain("Step 2");
-    nexts()[0]!.click();
-    await p.settle();
+    expect(wizardCard(p).querySelector(".wizard-panel-top")).toBeNull();
+    expect(nexts()[0]!.closest(".wizard-step-nav")).not.toBeNull();
+    await next(p);
+    expect(heading(wizardCard(p))).toBe("What is your poll called?");
+    await next(p);
     type(p, choicesBox(p), "Taco Town\ntaco  town ");
-    expect(nexts().map((b) => b.disabled)).toEqual([true]);
+    expect(nexts().map((b) => b.getAttribute("aria-disabled"))).toEqual(["true"]);
   });
 
-  it("has one button row, last in the card, on the phone layout and on wider screens", async () => {
+  it("keeps Cancel and OK in the open row, under its step, on the phone layout and on wider screens", async () => {
     for (const phone of [true, false]) {
       phoneLayout = phone;
       const p = await open();
@@ -330,29 +363,31 @@ describe("a new poll's wizard", () => {
       const card = wizardCard(p);
       const footers = card.querySelectorAll(".wizard-footer");
       expect(footers.length).toBe(1);
-      expect(card.lastElementChild).toBe(footers[0]);
-      expect(card.querySelector(".wizard-footer--top")).toBeNull();
+      expect(card.querySelector(".setup-row.is-open")!.lastElementChild).toBe(footers[0]);
       expect(Array.from(card.children).map((c) => c.classList[0])).toEqual([
-        "card-status-line", "wizard-summary", "wizard-steps", "wizard-panel", "wizard-footer"
+        "card-status-line", "card-header", "card-readonly", "card-readonly-footer"
       ]);
     }
   });
 
-  it("has Prev and Next beside the centred heading on wider screens too, Prev going back a step", async () => {
+  it("has Prev beside the step button, Prev going back a step", async () => {
     const p = await open();
     await createPoll(p);
-    const top = () => wizardCard(p).querySelector(".wizard-panel-top")!;
-    const kinds = () => Array.from(top().children).map((c) => c.className);
-    expect(kinds()).toEqual(["wizard-panel-spacer", "wizard-panel-heading", "m3-filled-btn wizard-next"]);
-    expect(wizardCard(p).querySelectorAll(".wizard-next")).toHaveLength(1);
+    expect(wizardCard(p).querySelector(".wizard-panel-top")).toBeNull();
+    expect(footerTexts(wizardCard(p))).toEqual(["Previous", "Next Step: Title", "Cancel", "OK"]);
+    // The first step's Previous is hidden, not shown disabled.
+    const first = wizardCard(p).querySelector<HTMLButtonElement>(".wizard-prev")!;
+    expect(first.hidden).toBe(true);
+    expect(first.disabled).toBe(false);
     await next(p);
-    expect(kinds()).toEqual(["m3-filled-btn wizard-prev", "wizard-panel-heading", "m3-filled-btn wizard-next"]);
-    const prev = top().querySelector<HTMLButtonElement>(".wizard-prev")!;
-    expect(prev.textContent).toBe("<< Prev");
+    expect(footerTexts(wizardCard(p))).toEqual(["Previous", "Next Step: Choices", "Cancel", "OK"]);
+    const prev = wizardCard(p).querySelector<HTMLButtonElement>(".wizard-step-nav .wizard-prev")!;
+    expect(prev.textContent).toBe("Previous");
+    expect(prev.hidden).toBe(false);
     expect(prev.getAttribute("aria-label")).toBe("Previous step");
     prev.click();
     await p.settle();
-    expect(heading(wizardCard(p))).toContain("Step 1");
+    expect(heading(wizardCard(p))).toBe("Who can vote?");
   });
 
   it("scrolls the poll's row back to the top on every step change on a phone, not on wider screens", async () => {
@@ -370,37 +405,39 @@ describe("a new poll's wizard", () => {
     }
   });
 
-  it("puts no Next beside Step 6's heading, a spacer keeping it centred", async () => {
+  it("reads Finish set-up on the last step, beside Prev", async () => {
     const p = await open();
     await createPoll(p);
-    for (let step = 1; step < 6; step++) await next(p);
-    expect(heading(wizardCard(p))).toContain("Step 6");
-    const top = wizardCard(p).querySelector(".wizard-panel-top")!;
-    expect(Array.from(top.children).map((c) => c.className)).toEqual(["m3-filled-btn wizard-prev", "wizard-panel-heading", "wizard-panel-spacer"]);
+    for (let step = 1; step < 5; step++) await next(p);
+    expect(heading(wizardCard(p))).toBe("When can people vote?");
+    expect(footerTexts(wizardCard(p))).toEqual(["Previous", "Finish set-up", "Cancel", "OK"]);
   });
 
-  it("blocks Next, Save and Publish while two choices differ only in capitals or spaces", async () => {
+  it("blocks the step button and OK while two choices differ only in capitals or spaces", async () => {
     const p = await open();
     await createPoll(p);
     await next(p);
     await next(p);
     type(p, choicesBox(p), "Taco Town\ntaco  town ");
     const card = wizardCard(p);
-    expect((card.querySelector(".wizard-next") as HTMLButtonElement).disabled).toBe(true);
-    for (const name of ["Save", "Go Live"]) {
-      expect(footerButton(card, name).getAttribute("aria-disabled"), name).toBe("true");
-      expect(footerButton(card, name).title, name).toBe("Remove the duplicate choice first.");
+    for (const button of [primary(card), footerButton(card, "OK")]) {
+      expect(button.getAttribute("aria-disabled"), button.textContent!).toBe("true");
+      expect(button.title, button.textContent!).toBe("Remove the duplicate choice first.");
     }
+    const before = finalSaves().length;
+    await next(p);
+    expect(finalSaves()).toHaveLength(before);
+    expect(openStep(wizardCard(p))).toBe("3");
     expect(footerButton(card, "Cancel").hasAttribute("aria-disabled")).toBe(false);
   });
 
-  it("saves to finish later, then reopens at the tapped step with its progress", async () => {
+  it("saves and closes the step with OK, then opens the tapped step with its progress", async () => {
     const p = await open();
     await createPoll(p);
     await answerFirstSteps(p);
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")).toHaveLength(1);
+    expect(finalSaves()).toHaveLength(1);
     expect(sent("/publish")).toHaveLength(0);
     expect(p.document.querySelector(".poll-admin-card--new")).toBeNull();
     const card = cardWith(p, "Bake sale");
@@ -408,10 +445,9 @@ describe("a new poll's wizard", () => {
     link(card, "Cakes, Cookies").click();
     await p.settle(50);
     const reopened = wizardCard(p);
-    expect(heading(reopened)).toBe("Step 3 · Choices");
-    expect(circles(reopened).slice(0, 4).map((s) => s.className.replace("wizard-step ", ""))).toEqual([
-      "is-complete", "is-complete", "is-current", "is-complete"
-    ]);
+    expect(heading(reopened)).toBe("What are the choices?");
+    expect(openStep(reopened)).toBe("3");
+    expect(statuses(reopened).slice(0, 4)).toEqual(["done", "done", "done", "needs-input"]);
   });
 
   for (const [label, away] of [["another admin view", "awaiting"], ["the Search view before a search", "search"]] as const) {
@@ -419,7 +455,7 @@ describe("a new poll's wizard", () => {
       const p = await open();
       await createPoll(p);
       await answerFirstSteps(p);
-      footerButton(wizardCard(p), "Save").click();
+      footerButton(wizardCard(p), "OK").click();
       await p.settle(100);
       await p.click(`#adminTabBar .tab[data-tab="${away}"]`);
       await p.settle(50);
@@ -428,9 +464,8 @@ describe("a new poll's wizard", () => {
       await p.settle(50);
       link(cardWith(p, "Bake sale"), "Cakes, Cookies").click();
       await p.settle(50);
-      expect(circles(wizardCard(p)).slice(0, 3).map((s) => s.className.replace("wizard-step ", ""))).toEqual([
-        "is-complete", "is-complete", "is-current"
-      ]);
+      expect(openStep(wizardCard(p))).toBe("3");
+      expect(statuses(wizardCard(p)).slice(0, 3)).toEqual(["done", "done", "done"]);
     });
   }
 
@@ -439,7 +474,7 @@ describe("a new poll's wizard", () => {
     await createPoll(p);
     await pick(p, "who", "link");
     await answerFirstSteps(p, "Picnic spot");
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
 
     p = await open();
@@ -447,7 +482,7 @@ describe("a new poll's wizard", () => {
     link(card, "Anyone you send the link to").click();
     await p.settle(50);
     const reopened = wizardCard(p);
-    expect(heading(reopened)).toBe("Step 1 · Who can vote");
+    expect(heading(reopened)).toBe("Who can vote?");
     expect(reopened.querySelector<HTMLInputElement>('input[name^="who-"]:checked')!.value).toBe("link");
     await next(p);
     expect(titleField(p).value).toBe("Picnic spot");
@@ -455,29 +490,87 @@ describe("a new poll's wizard", () => {
     expect(choicesBox(p).value).toBe("Cakes\nCookies");
   });
 
-  it("gives any unpublished poll the new-poll footer, whoever created it", async () => {
+  it("gives any unpublished poll the same Cancel and OK, whoever created it", async () => {
     await seed(makePoll({ title: "Seeded draft", pollState: "INITIALIZED" }));
     const p = await open();
     link(cardWith(p, "Seeded draft"), "Seeded draft").click();
     await p.settle(50);
     const card = wizardCard(p);
-    expect(heading(card)).toBe("Step 2 · Title and Notes");
+    expect(heading(card)).toBe("Who can vote?");
     const footers = Array.from(card.querySelectorAll<HTMLElement>(".wizard-footer"));
-    expect(footers.map((f) => Array.from(f.querySelectorAll("button")).map((b) => b.textContent))).toEqual([["Cancel", "Save", "Go Live"]]);
+    expect(footers.map((f) => Array.from(f.querySelectorAll("button")).map((b) => b.textContent))).toEqual([["Cancel", "OK"]]);
     expect(card.querySelector(".wizard-review-note")).toBeNull();
     expect(footerButton(card, "Cancel").classList.contains("wizard-cancel")).toBe(true);
-    expect(footerButton(card, "Save").classList.contains("wizard-save")).toBe(true);
-    expect(footerButton(card, "Go Live").classList.contains("wizard-save")).toBe(false);
+    expect(footerButton(card, "OK").classList.contains("wizard-finish-later")).toBe(true);
+    expect(card.querySelectorAll(".wizard-footer .btn-header-primary")).toHaveLength(0);
+    expect(primary(card).classList.contains("btn-header-primary")).toBe(true);
   });
 
-  it("colours an editing footer's Cancel the medium tan and its Save the light tan (TWEAK106)", () => {
+  it("colours a step's Cancel and OK the light tan, on both pages", () => {
     const sheet = readFileSync(path.resolve("src/public/admin-card-m3.css"), "utf8");
-    const cancel = sheet.slice(sheet.indexOf(".poll-admin-card .wizard-cancel,")).split("}")[0]!;
-    expect(cancel).toContain("background:var(--crowdpoll-color-alternate-control-medium);");
-    expect(cancel).toContain("color:var(--crowdpoll-color-on-alternate-control-medium);");
+    for (const name of ["admin-card-m3.css", "manage-card-m3.css"]) {
+      const css = readFileSync(path.resolve("src/public/" + name), "utf8");
+      const at = css.indexOf(".poll-admin-card :is(.wizard-cancel, .wizard-finish-later),");
+      expect(at, name).toBeGreaterThan(-1);
+      const cancel = css.slice(at).split("}")[0]!;
+      expect(cancel).toContain(".poll-admin-card :is(.wizard-cancel, .wizard-finish-later):hover{");
+      expect(cancel).toContain("background:var(--crowdpoll-color-alternate-control);");
+      expect(cancel).toContain("color:var(--crowdpoll-color-on-alternate-control);");
+    }
     const save = sheet.slice(sheet.indexOf(".poll-admin-card .wizard-save,")).split("}")[0]!;
     expect(save).toContain("background:var(--crowdpoll-color-alternate-control);");
     expect(save).toContain("color:var(--crowdpoll-color-on-alternate-control);");
+  });
+
+  for (const [name, press] of [
+    ["the X", (card: HTMLElement) => card.querySelector<HTMLButtonElement>(".card-close")!],
+    ["Close", (card: HTMLElement) => card.querySelector<HTMLButtonElement>(".card-close-btn")!]
+  ] as const) {
+    it(`saves the open step and closes the card with ${name}, without passing the step`, async () => {
+      const poll = makePoll({ title: "Draft", pollState: "INITIALIZED", setupStepsSeen: [1] });
+      await seed(poll);
+      const p = await open();
+      link(cardWith(p, "Draft"), "Draft").click();
+      await p.settle(80);
+      type(p, titleField(p), "Closed over");
+      press(wizardCard(p)).click();
+      await p.settle(250);
+      expect(p.document.querySelector(".modal")).toBeNull();
+      expect(p.document.querySelector(".poll-admin-card")).toBeNull();
+      const stored = (await polls(ctx).findOne({ _id: poll._id }))!;
+      expect(stored.title).toBe("Closed over");
+      expect(stored.setupStepsSeen).toEqual([1]);
+      expect(stored.pollState).toBe("INITIALIZED");
+    });
+  }
+
+  it("saves a draft's open step when another row is pressed, and keeps a live poll's changes in hand until OK", async () => {
+    const draft = makePoll({ title: "Draft", pollState: "INITIALIZED", setupStepsSeen: [1] });
+    await seed(draft);
+    let p = await open();
+    link(cardWith(p, "Draft"), "Draft").click();
+    await p.settle(80);
+    type(p, titleField(p), "Moved on");
+    rowOf(wizardCard(p), 5).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(150);
+    expect(openStep(wizardCard(p))).toBe("5");
+    expect(sent("/save")).toHaveLength(1);
+    expect(sent("/save")[0]!.body).toMatchObject({ title: "Moved on", keepSession: true, stepsSeen: [1] });
+
+    bodies = [];
+    await polls(ctx).deleteMany({});
+    await seed(makePoll({ title: "Live", pollState: "OPEN" }));
+    p = await open();
+    link(cardWith(p, "Live"), "Live").click();
+    await p.settle(80);
+    type(p, titleField(p), "Live renamed");
+    rowOf(wizardCard(p), 4).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(150);
+    expect(openStep(wizardCard(p))).toBe("4");
+    expect(sent("/publish")).toHaveLength(0);
+    footerButton(wizardCard(p), "OK").click();
+    await p.settle(250);
+    expect(sent("/publish")[0]!.body).toMatchObject({ title: "Live renamed" });
   });
 
   it("asks before Cancel discards edits, and never deletes the poll", async () => {
@@ -499,7 +592,7 @@ describe("a new poll's wizard", () => {
     await p.settle(100);
     expect(p.document.querySelector(".poll-admin-card--new")).toBeNull();
     expect(p.document.querySelectorAll("#pollList .poll-admin-card")).toHaveLength(1);
-    expect(sent("/save")).toHaveLength(0);
+    expect(finalSaves()).toHaveLength(0);
     const stored = (await request(ctx.app).get("/api/admin/polls").set("Cookie", cookie)).body.polls;
     expect(stored).toHaveLength(1);
     expect(stored[0].pollState).toBe("INITIALIZED");
@@ -521,10 +614,10 @@ describe("a new poll's wizard", () => {
     expect(yes.type).toBe("radio");
     expect(yes.checked).toBe(false);
     expect(card.querySelector<HTMLInputElement>('input[name^="voters-"][value="no"]')!.checked).toBe(true);
-    expect(card.querySelector(".wizard-summary-who")!.textContent).toBe("Anyone you send the link to can vote in and view your poll.");
+    expect(rowLines(card, 1)).toEqual(["Anyone you send the link to"]);
     yes.click();
     await p.settle();
-    expect(wizardCard(p).querySelector(".wizard-summary-who")!.textContent).toContain("Users can see who voted for what.");
+    expect(rowLines(wizardCard(p), 1)).toEqual(["Anyone you send the link to", "Users can see who voted for what"]);
     await pick(p, "who", "public");
     expect(wizardCard(p).querySelector(".m3-yesno--voters")).toBeNull();
   });
@@ -537,25 +630,25 @@ describe("a new poll's wizard", () => {
         await pick(p, "who", who);
         const card = wizardCard(p);
         expect(card.querySelector(".wizard-copy-link"), who).toBeNull();
-        expect(card.querySelector(".wizard-summary-copy-link"), who).toBeNull();
+        expect(card.querySelector(".card-copy-link"), who).toBeNull();
         expect(Array.from(card.querySelectorAll("button")).some((b) => /copy (poll )?link/i.test(b.textContent ?? "")), who).toBe(false);
       }
     });
 
-    it("puts an invitation poll's sharing sentence after the anonymity sentence (TWEAK03), a link poll's first and alone (TWEAK298)", async () => {
+    it("names who can vote first in the Who row, then that names are shown, when they are", async () => {
       const p = await open();
       await createPoll(p);
-      const who = () => wizardCard(p).querySelector(".wizard-summary-who")!.textContent;
+      const who = () => rowLines(wizardCard(p), 1);
       await pick(p, "who", "link");
-      expect(who()).toBe("Anyone you send the link to can vote in and view your poll.");
+      expect(who()).toEqual(["Anyone you send the link to"]);
       await pick(p, "voters", "yes");
-      expect(who()).toBe("Anyone you send the link to can vote in and view your poll. Users can see who voted for what.");
+      expect(who()).toEqual(["Anyone you send the link to", "Users can see who voted for what"]);
       await pick(p, "who", "invite");
-      expect(who()).toBe("Users can see who voted for what. Only people you invite by email can vote in or view your poll.");
+      expect(who()).toEqual(["Only people you invite", "Users can see who voted for what"]);
       await pick(p, "voters", "no");
-      expect(who()).toBe("Only people you invite by email can vote in or view your poll.");
+      expect(who()).toEqual(["Only people you invite"]);
       await pick(p, "who", "public");
-      expect(who()).toBe("Everyone on CrowdPoll can vote in and view your poll.");
+      expect(who()).toEqual(["Everyone on CrowdPoll"]);
     });
 
     it("cuts a choice to 35 characters, refuses an empty line and drops pasted repeats", async () => {
@@ -587,7 +680,7 @@ describe("a new poll's wizard", () => {
       expect(counter.textContent).toBe("2 / 50 choices");
     });
 
-    it("pre-fills the dates, names the time zone, and blocks Publish for an end in the past", async () => {
+    it("pre-fills the dates, names the time zone, and withholds Go Live for an end in the past", async () => {
       const p = await open();
       await createPoll(p);
       for (let i = 0; i < 5; i++) await next(p);
@@ -610,7 +703,11 @@ describe("a new poll's wizard", () => {
       endInput.dispatchEvent(new p.window.Event("change", { bubbles: true }));
       await p.settle();
       expect(wizardCard(p).querySelector(".wizard-error")!.textContent).toBe("The end must be in the future.");
-      expect(footerButton(wizardCard(p), "Go Live").getAttribute("aria-disabled")).toBe("true");
+      expect(footerTexts(wizardCard(p))).not.toContain("Go Live");
+      await finishSetup(p);
+      expect(statuses(wizardCard(p))[5]).toBe("problem");
+      expect(rowOf(wizardCard(p), 5).querySelector(".setup-row-problem")!.textContent).toBe("The end must be in the future.");
+      expect(footerTexts(wizardCard(p))).not.toContain("Go Live");
     });
 
     it("words an inverted schedule for the date changed last, and shows it under that date (TWEAK263)", async () => {
@@ -644,11 +741,12 @@ describe("a new poll's wizard", () => {
       seen = errorAfter("Start date and time");
       expect(seen.error.textContent).toBe("Start must be before end.");
       expect(seen.describes).toBe(true);
-      // Right after the "Poll starts on" field: before the end's question.
-      const endQuestion = Array.from(wizardCard(p).querySelectorAll(".wizard-question")).find((q) => q.textContent!.startsWith("When does voting end?"))!;
-      expect(seen.error.compareDocumentPosition(endQuestion) & p.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // Right after the "Poll starts on" field: before the end's options.
+      const endOptions = wizardCard(p).querySelector('[role="radiogroup"][aria-label="When does voting end?"]')!;
+      expect(seen.error.compareDocumentPosition(endOptions) & p.window.Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(seen.before).toBe(true);
-      expect(footerButton(wizardCard(p), "Go Live").getAttribute("aria-disabled")).toBe("true");
+      expect(statuses(wizardCard(p))[5]).toBe("needs-input");
+      expect(footerTexts(wizardCard(p))).not.toContain("Go Live");
     });
   });
 });
@@ -676,30 +774,29 @@ describe("the View step", () => {
     await p.settle();
   }
 
-  it("reads Who, Title, Choices, View, How, When, and Next on Choices leads to View", async () => {
+  it("reads Who, Title, Choices, How, When, and Next on Choices leads to How", async () => {
     const p = await open();
     const card = await createPoll(p);
-    expect(circles(card).map((c) => c.querySelector(".wizard-step-label")!.textContent)).toEqual([
-      "Who", "Title", "Choices", "View", "How", "When"
+    expect(rows(card).map((c) => c.querySelector(".setup-row-name")!.textContent)).toEqual([
+      "Who", "Title", "Choices", "How", "When"
     ]);
     await next(p);
     await next(p);
-    expect(heading(wizardCard(p))).toBe("Step 3 · Choices");
+    expect(heading(wizardCard(p))).toBe("What are the choices?");
     type(p, choicesBox(p), "Cakes\nCookies");
     blur(p, choicesBox(p));
     await next(p);
-    expect(heading(wizardCard(p))).toBe("Step 4 · View");
+    expect(heading(wizardCard(p))).toBe("How do people vote?");
+    expect(heading(wizardCard(p))).toBe("How do people vote?");
     await next(p);
-    expect(heading(wizardCard(p))).toBe("Step 5 · How to vote");
-    await next(p);
-    expect(heading(wizardCard(p))).toBe("Step 6 · When to vote");
+    expect(heading(wizardCard(p))).toBe("When can people vote?");
   });
 
   it("lists one row per choice, each on Automatic with an empty ring, under one line of help", async () => {
     const p = await open();
     await openColors(p);
     const card = wizardCard(p);
-    expect(heading(card)).toBe("Step 4 · View");
+    expect(heading(card)).toBe("How are the results shown?");
     expect(card.querySelector(".wizard-colors-help")!.textContent).toBe("Optional. Leave a choice on Automatic and an appropriate color is automatically assigned.");
     expect(rowsOf(p).map((r) => r.querySelector(".wizard-color-label")!.textContent)).toEqual(["Cakes", "Cookies"]);
     for (const choice of ["Cakes", "Cookies"]) {
@@ -760,19 +857,16 @@ describe("the View step", () => {
     const p = await open();
     await openColors(p);
     await choose(p, "Cakes", "red");
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")[0]!.body).toMatchObject({ labels: ["Cakes", "Cookies"], colors: ["#EC0606", null] });
+    expect(finalSaves()[0]!.body).toMatchObject({ labels: ["Cakes", "Cookies"], colors: ["#EC0606", null] });
     expect(sent("/publish")).toHaveLength(0);
 
     await createPoll(p);
     await answerFirstSteps(p, "Second sale");
     await colorsOn(p);
     await choose(p, "Cakes", "red");
-    await next(p);
-    await next(p);
-    footerButton(wizardCard(p), "Go Live").click();
-    await p.settle(100);
+    await goLive(p);
     expect(sent("/publish")[0]!.body).toMatchObject({ labels: ["Cakes", "Cookies"], colors: ["#EC0606", null] });
   });
 
@@ -780,13 +874,13 @@ describe("the View step", () => {
     let p = await open();
     await openColors(p);
     await choose(p, "Cookies", "teal");
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
     link(cardWith(p, "Bake sale"), "Cakes, Cookies").click();
     await p.settle(50);
-    (circles(wizardCard(p))[3]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
-    expect(heading(wizardCard(p))).toBe("Step 4 · View");
+    rowOf(wizardCard(p), 4).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
+    expect(heading(wizardCard(p))).toBe("How are the results shown?");
     expect(nameOf(colorButton(p, "Cookies"))).toBe("teal");
     expect(nameOf(colorButton(p, "Cakes"))).toBe("Automatic");
     footerButton(wizardCard(p), "Cancel").click();
@@ -796,7 +890,7 @@ describe("the View step", () => {
     link(cardWith(p, "Bake sale"), "Everyone on CrowdPoll").click();
     await p.settle(50);
     for (let i = 0; i < 3; i++) await next(p);
-    expect(heading(wizardCard(p))).toBe("Step 4 · View");
+    expect(heading(wizardCard(p))).toBe("How are the results shown?");
     expect(nameOf(colorButton(p, "Cookies"))).toBe("teal");
   });
 });
@@ -823,8 +917,8 @@ describe("colors on an existing poll", () => {
     const p = await open();
     link(cardWith(p, title), title).click();
     await p.settle(50);
-    (circles(wizardCard(p))[3]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    rowOf(wizardCard(p), 4).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
     await colorsOn(p);
     return { p, poll };
   }
@@ -833,13 +927,13 @@ describe("colors on an existing poll", () => {
   // textbox stays editable too, and its changes go to review through the merge.
   it("keeps Colors and Choices open on a poll that has votes, listing the stored choices", async () => {
     const { p } = await openExisting("Voted", true);
-    expect(heading(wizardCard(p))).toBe("Step 4 · View");
+    expect(heading(wizardCard(p))).toBe("How are the results shown?");
     expect(Array.from(wizardCard(p).querySelectorAll(".wizard-color-label")).map((l) => l.textContent)).toEqual(["Left", "Right"]);
     expect(colorButton(p, "Left").disabled).toBe(false);
     expect(wizardCard(p).querySelector(".wizard-locked")).toBeNull();
-    (circles(wizardCard(p))[2]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
-    expect(heading(wizardCard(p))).toBe("Step 3 · Choices");
+    rowOf(wizardCard(p), 3).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
+    expect(heading(wizardCard(p))).toBe("What are the choices?");
     expect(wizardCard(p).querySelector(".wizard-locked")).toBeNull();
     expect(choicesBox(p).disabled).toBe(false);
   });
@@ -849,8 +943,8 @@ describe("colors on an existing poll", () => {
     const { p } = await openExisting("Long choice", true, {
       choices: [{ id: "c1", label: long, position: 0 }, { id: "c2", label: "Right", position: 1 }]
     });
-    (circles(wizardCard(p))[2]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    rowOf(wizardCard(p), 3).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
     expect(choicesBox(p).value).toBe(`${long}\nRight`);
 
     type(p, choicesBox(p), `${long}!\nRight`);
@@ -868,7 +962,7 @@ describe("colors on an existing poll", () => {
   it("posts only to the colors route, with the session's guid, when colors are all that changed on a poll with votes", async () => {
     const { p, poll } = await openExisting("Voted", true);
     await chooseColor(p, "Left", "red");
-    const save = footerButton(wizardCard(p), "Save changes");
+    const save = footerButton(wizardCard(p), "OK");
     expect(save.hasAttribute("aria-disabled")).toBe(false);
     expect(save.classList.contains("wizard-save")).toBe(true);
     expect(footerButton(wizardCard(p), "Cancel").classList.contains("wizard-cancel")).toBe(true);
@@ -889,10 +983,10 @@ describe("colors on an existing poll", () => {
   it("publishes with both the title and the colors when more than colors changed", async () => {
     const { p } = await openExisting("Voted", true);
     await chooseColor(p, "Right", "blue");
-    (circles(wizardCard(p))[1]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    rowOf(wizardCard(p), 2).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
     type(p, titleField(p), "Voted, renamed");
-    footerButton(wizardCard(p), "Save changes").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
     expect(sent("/colors")).toHaveLength(0);
     expect(sent("/publish")).toHaveLength(1);
@@ -902,7 +996,7 @@ describe("colors on an existing poll", () => {
   it("publishes the colors of a poll without votes, as it does a change of title", async () => {
     const { p } = await openExisting("Unvoted", false);
     await chooseColor(p, "Left", "darkgreen");
-    footerButton(wizardCard(p), "Save changes").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
     expect(sent("/colors")).toHaveLength(0);
     expect(sent("/publish")[0]!.body).toMatchObject({ colors: ["#006120", null] });
@@ -918,10 +1012,10 @@ describe("colors on an existing poll", () => {
       if (url.endsWith("/colors")) return new Response(JSON.stringify({ error: "Colors can only be saved from the open edit session." }), { status: 409, headers: { "Content-Type": "application/json" } });
       return real(input, init);
     }) as typeof fetch;
-    footerButton(wizardCard(p), "Save changes").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
     expect(wizardCard(p)).toBeTruthy();
-    expect(wizardCard(p).querySelector(".card-status-line")!.textContent).toBe("Colors can only be saved from the open edit session.");
+    expect(wizardCard(p).querySelector(".wizard-footer-notice")!.textContent).toBe("Colors can only be saved from the open edit session.");
     expect(nameOf(colorButton(p, "Left"))).toBe("red");
   });
 });
@@ -1089,7 +1183,7 @@ describe("the color picker's keyboard, roles and look", () => {
     for (let i = 0; i < 3; i++) await next(p);
     await colorsOn(p);
     const card = wizardCard(p);
-    expect(heading(card)).toBe("Step 4 · View");
+    expect(heading(card)).toBe("How are the results shown?");
     expect(card.querySelector(".wizard-colors-empty")!.textContent).toBe("Add your choices first, then come back to choose their colors.");
     expect(card.querySelectorAll(".wizard-color-btn")).toHaveLength(0);
   });
@@ -1119,45 +1213,47 @@ describe("the color picker's keyboard, roles and look", () => {
   });
 });
 
-describe("the Settings Summary of a poll still being set up", () => {
-  const lineText = (card: HTMLElement, name: string) => card.querySelector(".wizard-summary-" + name)?.textContent ?? null;
+describe("the settings rows of a poll still being set up", () => {
+  const WHEN = 'Voting starts after "Go Live" and continues until you "End voting"';
 
-  it("says how and when to vote in the editor before Steps 5 and 6 are answered", async () => {
+  it("says how and when to vote in the editor before Steps 5 and 6 are passed", async () => {
     const p = await open();
     await createPoll(p);
-    expect(lineText(wizardCard(p), "how")).toBe("Each voter selects one choice, and can change their vote.");
-    expect(lineText(wizardCard(p), "when")).toBe('Voting starts after "Go Live" and continues until you "End voting".');
+    expect(rowLines(wizardCard(p), 4)).toEqual(["Choices per voter not chosen yet", "Voters can change their vote"]);
+    expect(rowLines(wizardCard(p), 5)).toEqual([WHEN]);
   });
 
-  it("shows every setting on the read-only face after a Save at Step 3, and again after a reload", async () => {
+  it("shows every setting on the read-only face after OK at Step 3, and again after a reload", async () => {
     const p = await open();
     await createPoll(p);
     await answerFirstSteps(p, "Half set up");
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(200);
     for (const page of [p, await open()]) {
       const card = cardWith(page, "Half set up");
       expect(card.classList.contains("poll-admin-card--new")).toBe(false);
-      expect(lineText(card, "choices")).toBe("Voters choose from Cakes, Cookies.");
-      expect(lineText(card, "how")).toBe("Each voter selects one choice, and can change their vote.");
-      expect(lineText(card, "when")).toBe('Voting starts after "Go Live" and continues until you "End voting".');
+      expect(rowLines(card, 3)).toEqual(["Cakes, Cookies"]);
+      expect(rowLines(card, 4)).toEqual(["Choices per voter not chosen yet", "Voters can change their vote"]);
+      expect(rowLines(card, 5)).toEqual([WHEN]);
+      expect(statuses(card)).toEqual(["done", "done", "done", "needs-input", "default"]);
     }
   });
 });
 
-describe("the Settings Summary's line for colors", () => {
-  const colorsLine = (card: HTMLElement) => card.querySelector<HTMLElement>(".wizard-summary-colors");
-  const swatchesIn = (line: HTMLElement) => Array.from(line.querySelectorAll<HTMLElement>(".wizard-summary-swatch"));
+describe("the View row's line for colors", () => {
+  const colorsLine = (card: HTMLElement) => card.querySelector<HTMLElement>(".setup-row-colors");
+  const swatchesIn = (line: HTMLElement) => Array.from(line.querySelectorAll<HTMLElement>(".setup-row-swatch"));
 
   it("has no line about colors while the switch is off, or on with no color picked", async () => {
     const p = await open();
     await createPoll(p);
     await answerFirstSteps(p);
     await next(p);
-    expect(wizardCard(p).querySelector(".wizard-summary-choices")).not.toBeNull();
+    expect(rowLines(wizardCard(p), 3)).toEqual(["Cakes, Cookies"]);
     expect(colorsLine(wizardCard(p))).toBeNull();
-    (circles(wizardCard(p))[3]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    expect(rowLines(wizardCard(p), 4)).toEqual(["Colors chosen automatically"]);
+    rowOf(wizardCard(p), 4).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
     await colorsOn(p);
     expect(colorsLine(wizardCard(p))).toBeNull();
   });
@@ -1172,9 +1268,9 @@ describe("the Settings Summary's line for colors", () => {
     wizardCard(p).querySelector<HTMLButtonElement>('.wizard-swatch[aria-label="red"]')!.click();
     await p.settle();
     await next(p);
-    (circles(wizardCard(p))[3]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
-    expect(colorsLine(wizardCard(p))!.textContent).toBe("1 color has been set manually: .");
+    rowOf(wizardCard(p), 4).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
+    expect(colorsLine(wizardCard(p))!.textContent).toBe("1 color set by hand ");
     expect(Array.from(wizardCard(p).querySelectorAll(".m3-yesno--colors .m3-radio-label")).map((l) => l.textContent))
       .toEqual(["Yes: manually select colors for one or more choices below.", "No: colors are automatically assigned."]);
     colorsRadio(p, "no").focus();
@@ -1187,12 +1283,12 @@ describe("the Settings Summary's line for colors", () => {
     expect(colorsLine(wizardCard(p))).toBeNull();
     await colorsOn(p);
     expect(colorsRadio(p, "yes").checked).toBe(true);
-    expect(colorsLine(wizardCard(p))!.textContent).toBe("1 color has been set manually: .");
+    expect(colorsLine(wizardCard(p))!.textContent).toBe("1 color set by hand ");
     colorsRadio(p, "no").click();
     await p.settle();
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")[0]!.body).toMatchObject({ colors: [null, null] });
+    expect(finalSaves()[0]!.body).toMatchObject({ colors: [null, null] });
   });
 
   it("saves the switch as off when it is on but no color was picked", async () => {
@@ -1200,12 +1296,12 @@ describe("the Settings Summary's line for colors", () => {
     await createPoll(p);
     await answerFirstSteps(p);
     await colorsOn(p);
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
     link(cardWith(p, "Bake sale"), "Cakes, Cookies").click();
     await p.settle(50);
-    (circles(wizardCard(p))[3]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    rowOf(wizardCard(p), 4).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
     expect(colorsRadio(p, "yes").checked).toBe(false);
   });
 
@@ -1217,8 +1313,8 @@ describe("the Settings Summary's line for colors", () => {
     const p = await open();
     link(cardWith(p, "Tinted"), "Tinted").click();
     await p.settle(50);
-    (circles(wizardCard(p))[3]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    rowOf(wizardCard(p), 4).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
     expect(colorsRadio(p, "yes").checked).toBe(true);
     expect(wizardCard(p).querySelectorAll(".wizard-color-row")).toHaveLength(2);
   });
@@ -1236,19 +1332,19 @@ describe("the Settings Summary's line for colors", () => {
     await colorsOn(p);
     await pickFor("Cakes", "red");
     await next(p);
-    (circles(wizardCard(p))[3]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    rowOf(wizardCard(p), 4).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
     let line = colorsLine(wizardCard(p))!;
-    expect(line.textContent).toBe("1 color has been set manually: .");
+    expect(line.textContent).toBe("1 color set by hand ");
     expect(swatchesIn(line).map((s) => [s.getAttribute("aria-label"), s.style.getPropertyValue("--swatch")])).toEqual([["Cakes: red", "#EC0606"]]);
 
     await pickFor("Cookies", "blue");
     line = colorsLine(wizardCard(p))!;
-    expect(line.textContent).toBe("2 colors have been set manually:  .");
+    expect(line.textContent).toBe("2 colors set by hand  ");
     expect(swatchesIn(line).map((s) => s.title)).toEqual(["Cakes: red", "Cookies: blue"]);
   });
 
-  it("is worded the same on an existing poll's read-only face, and the sentence opens Step 4", async () => {
+  it("is worded the same on an existing poll's read-only face, and the row opens Step 4", async () => {
     await seed(makePoll({
       title: "Painted", pollState: "OPEN",
       choices: [{ id: "a", label: "Left", position: 0, color: "#EC0606" }, { id: "b", label: "Right", position: 1 }]
@@ -1256,11 +1352,11 @@ describe("the Settings Summary's line for colors", () => {
     const p = await open();
     const card = cardWith(p, "Painted");
     const line = colorsLine(card)!;
-    expect(line.textContent).toBe("1 color has been set manually: .");
-    expect(line.previousElementSibling!.classList.contains("wizard-summary-choices")).toBe(true);
-    link(card, "1 color has been set manually").click();
+    expect(line.textContent).toBe("1 color set by hand ");
+    expect(line.closest<HTMLElement>(".setup-row")!.dataset.step).toBe("4");
+    link(card, "1 color set by hand").click();
     await p.settle(50);
-    expect(heading(wizardCard(p))).toBe("Step 4 · View");
+    expect(heading(wizardCard(p))).toBe("How are the results shown?");
   });
 });
 
@@ -1287,8 +1383,8 @@ describe("colors follow their labels", () => {
   }
 
   async function backToChoices(p: BrowserPage) {
-    (circles(wizardCard(p))[2]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    rowOf(wizardCard(p), 3).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
   }
 
   async function onToColors(p: BrowserPage) {
@@ -1314,14 +1410,14 @@ describe("colors follow their labels", () => {
     blur(p, choicesBox(p));
     await onToColors(p);
     expect([nameOf(colorButton(p, "Cake")), nameOf(colorButton(p, "Cookies"))]).toEqual(["Automatic", "darkgreen"]);
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")[0]!.body).toMatchObject({ labels: ["Cake", "Cookies"], colors: [null, "#006120"] });
+    expect(finalSaves()[0]!.body).toMatchObject({ labels: ["Cake", "Cookies"], colors: [null, "#006120"] });
   });
 
   it("opens a stored color the palette does not hold on Automatic, with no swatch of its own", async () => {
     await seed(makePoll({
-      title: "Old palette", pollState: "INITIALIZED",
+      title: "Old palette", pollState: "INITIALIZED", setupStepsSeen: PASSED,
       choices: [{ id: "o1", label: "Left", position: 0, color: "#123456" }, { id: "o2", label: "Right", position: 1, color: "#EC0606" }]
     }));
     const p = await open();
@@ -1340,15 +1436,15 @@ describe("colors follow their labels", () => {
 
   it("saves a stored color the palette does not hold as Automatic", async () => {
     await seed(makePoll({
-      title: "Old palette", pollState: "INITIALIZED",
+      title: "Old palette", pollState: "INITIALIZED", setupStepsSeen: PASSED,
       choices: [{ id: "o1", label: "Left", position: 0, color: "#123456" }, { id: "o2", label: "Right", position: 1, color: "#EC0606" }]
     }));
     const p = await open();
     link(cardWith(p, "Old palette"), "Old palette").click();
     await p.settle(50);
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")[0]!.body!.colors).toEqual([null, "#EC0606"]);
+    expect(finalSaves()[0]!.body!.colors).toEqual([null, "#EC0606"]);
   });
 
   it("shows a swatch for each palette colour, and one more in the grid, when the palette gains a color", async () => {
@@ -1373,7 +1469,7 @@ describe("the read-only face", () => {
     const p = await open();
     const card = cardWith(p, "Plain poll");
     const dates = card.querySelector(".card-dates-panel")!;
-    expect(Array.from(dates.querySelectorAll(".card-state-buttons button")).map((b) => b.textContent)).toEqual(["Start voting", "End voting", "Hide poll"]);
+    expect(Array.from(dates.querySelectorAll(".card-state-buttons button")).map((b) => b.textContent)).toEqual(["Start voting", "End voting", "Hide poll", "Delete poll"]);
     expect(Array.from(dates.querySelectorAll(".card-field-label")).map((l) => l.textContent)).toEqual(["Created", "Go Live date"]);
     expect(Array.from(card.querySelectorAll(".card-counts-panel .card-field-label")).map((l) => l.textContent)).toEqual([
       "Voter Count", "Banned Voter Count"
@@ -1423,7 +1519,7 @@ describe("the read-only face", () => {
     }
   });
 
-  it("shows the notes in the summary after the subtitle, opening Step 2 when the notes can change", async () => {
+  it("shows the notes in the Title row after the subtitle, the row opening Step 2 when the poll can change", async () => {
     await seed(
       makePoll({ title: "With notes", subtitle: "Sub", notes: "**Bring** a plate", pollState: "OPEN" }),
       makePoll({ title: "Archived notes", notes: "Kept", pollState: "ARCHIVED" }),
@@ -1431,29 +1527,26 @@ describe("the read-only face", () => {
     );
     const p = await open();
     const card = cardWith(p, "With notes");
-    const line = card.querySelector<HTMLElement>(".card-readonly .wizard-summary .wizard-summary-notes")!;
-    expect(line.previousElementSibling!.classList.contains("wizard-summary-subtitle")).toBe(true);
-    expect(line.textContent).toBe("Voting Notes: Bring a plate");
-    expect(line.querySelector(".wizard-summary-notes-text")!.innerHTML).toBe("<strong>Bring</strong> a plate");
-    const part = line.querySelector<HTMLElement>(".wizard-summary-link")!;
-    expect(part.getAttribute("aria-label")).toBe("Voting Notes: change in Step 2");
-    expect(part.textContent).toBe("Voting Notes");
-    expect(part.contains(line.querySelector(".wizard-summary-notes-text"))).toBe(false);
+    const line = card.querySelector<HTMLElement>(".card-readonly .setup-row-notes-line")!;
+    expect(line.closest<HTMLElement>(".setup-row")!.dataset.step).toBe("2");
+    expect(rowLines(card, 2)).toEqual(["With notes", "Sub", "Voting Notes: Bring a plate"]);
+    expect(line.querySelector(".setup-row-notes")!.innerHTML).toBe("<strong>Bring</strong> a plate");
+    expect(line.closest(".setup-row-head")!.tagName).toBe("BUTTON");
     expect(card.querySelector(".card-notes-preview")).toBeNull();
 
-    const archived = cardWith(p, "Archived notes").querySelector(".wizard-summary-notes")!;
-    expect(archived.querySelector(".wizard-summary-link")).toBeNull();
+    const archived = cardWith(p, "Archived notes").querySelector(".setup-row-notes-line")!;
+    expect(archived.closest(".setup-row-head")!.tagName).toBe("DIV");
     expect(archived.textContent).toBe("Voting Notes: Kept");
-    expect(cardWith(p, "No notes").querySelector(".wizard-summary-notes")).toBeNull();
+    expect(cardWith(p, "No notes").querySelector(".setup-row-notes-line")).toBeNull();
 
-    cardWith(p, "With notes").querySelector<HTMLElement>(".wizard-summary-notes .wizard-summary-link")!.click();
+    cardWith(p, "With notes").querySelector<HTMLElement>(".setup-row-notes-line")!.closest<HTMLElement>(".setup-row-head")!.click();
     await p.settle(50);
-    expect(heading(wizardCard(p))).toBe("Step 2 · Title and Notes");
+    expect(heading(wizardCard(p))).toBe("What is your poll called?");
   });
 
   describe("the when-line", () => {
     const hour = 3_600_000;
-    const whenOf = (p: BrowserPage, title: string) => cardWith(p, title).querySelector(".wizard-summary-when")!.textContent;
+    const whenOf = (p: BrowserPage, title: string) => rowLines(cardWith(p, title), 5).join(" ");
 
     it("words each state's dates by the state first", async () => {
       const future = new Date(Date.now() + 48 * hour);
@@ -1467,12 +1560,12 @@ describe("the read-only face", () => {
         makePoll({ title: "Being edited", pollState: "EDITING", pollStateBeforeEditUpdate: "OPEN", pollEditUpdateClientGUID: "other-tab" })
       );
       const p = await open();
-      expect(whenOf(p, "Awaiting")).toBe('Voting starts as soon as your poll is approved and continues until you "End voting".');
-      expect(whenOf(p, "Waiting")).toMatch(/^Voting starts (Sun|Mon|Tue|Wed|Thu|Fri|Sat), .+ at .+ and continues until you "End voting"\.$/);
-      expect(whenOf(p, "Running")).toBe('Voting has started and continues until you "End voting".');
-      expect(whenOf(p, "Finished")).toMatch(/^Voting ended (Sun|Mon|Tue|Wed|Thu|Fri|Sat), .+ at .+\.$/);
-      expect(whenOf(p, "Archived")).toMatch(/^Voting ended (Sun|Mon|Tue|Wed|Thu|Fri|Sat), .+ at .+\.$/);
-      expect(whenOf(p, "Being edited")).toBe('Voting has started and continues until you "End voting".');
+      expect(whenOf(p, "Awaiting")).toBe('Voting starts as soon as your poll is approved and continues until you "End voting"');
+      expect(whenOf(p, "Waiting")).toMatch(/^Voting starts (Sun|Mon|Tue|Wed|Thu|Fri|Sat), .+ at .+ and continues until you "End voting"$/);
+      expect(whenOf(p, "Running")).toBe('Voting has started and continues until you "End voting"');
+      expect(whenOf(p, "Finished")).toMatch(/^Voting ended (Sun|Mon|Tue|Wed|Thu|Fri|Sat), .+ at .+$/);
+      expect(whenOf(p, "Archived")).toMatch(/^Voting ended (Sun|Mon|Tue|Wed|Thu|Fri|Sat), .+ at .+$/);
+      expect(whenOf(p, "Being edited")).toBe('Voting has started and continues until you "End voting"');
     });
 
     it("words an unpublished poll's plans in the wizard", async () => {
@@ -1480,8 +1573,8 @@ describe("the read-only face", () => {
       await createPoll(p);
       for (let i = 0; i < 5; i++) await next(p);
       await pick(p, "ends", "none");
-      expect(wizardCard(p).querySelector(".wizard-summary-when")!.textContent).toBe(
-        'Voting starts after "Go Live" and continues until you "End voting".'
+      expect(rowLines(wizardCard(p), 5).join(" ")).toBe(
+        'Voting starts after "Go Live" and continues until you "End voting"'
       );
     });
   });
@@ -1493,9 +1586,7 @@ describe("an existing poll in the wizard", () => {
     await voteHistory(ctx).insertOne({ pid: poll._id, emailAddress: "v@example.com", userName: "v", choiceIds: ["c1"], votedAt: new Date() });
     return poll;
   }
-  const linkTexts = (card: HTMLElement) => links(card).map((l) => l.textContent);
-
-  it("links only what the poll's state lets change", async () => {
+  it("opens from a row only what the poll's state lets change", async () => {
     const future = new Date(Date.now() + 48 * 3_600_000);
     await seed(
       makePoll({ title: "Awaiting", pollState: "AWAITING APPROVAL" }),
@@ -1506,30 +1597,31 @@ describe("an existing poll in the wizard", () => {
     await voted(makePoll({ title: "Running", subtitle: "Sub", pollState: "OPEN" }));
     await voted(makePoll({ title: "Finished", subtitle: "Sub", pollState: "CLOSED", endAt: new Date(Date.now() - 3_600_000) }));
     const p = await open();
-    for (const title of ["Awaiting", "Archived", "Locked"]) expect(linkTexts(cardWith(p, title)), title).toEqual([]);
-    const scheduled = linkTexts(cardWith(p, "Scheduled"));
-    expect(scheduled.slice(0, 3)).toEqual(["Scheduled", "Sub", "Everyone on CrowdPoll"]);
-    expect(scheduled).toContain("Choice 1, Choice 2");
-    expect(scheduled).toContain("one choice");
-    expect(scheduled).toContain('continues until you "End voting"');
-    expect(scheduled.some((t) => / at /.test(t!) && !t!.startsWith("on "))).toBe(true);
-    // EDITING-POLL-AVAILABLE C1/C4: on an ever-voted poll the choices (the merge),
-    // the one-way choice mode and the vote mutability stay changeable, so their
-    // parts link in UPDATE too.
-    expect(linkTexts(cardWith(p, "Running"))).toEqual(["Running", "Sub", "Choice 1, Choice 2", "one choice", "their vote is final", 'continues until you "End voting"']);
-    expect(linkTexts(cardWith(p, "Finished"))).toEqual(["Finished", "Sub", "Choice 1, Choice 2", "one choice", "their vote is final"]);
+    for (const title of ["Awaiting", "Archived", "Locked"]) {
+      expect(openable(cardWith(p, title)), title).toEqual([]);
+      expect(rows(cardWith(p, title)), title).toHaveLength(6);
+    }
+    expect(openable(cardWith(p, "Scheduled"))).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(rowLines(cardWith(p, "Scheduled"), 2)).toEqual(["Scheduled", "Sub"]);
+    expect(rowLines(cardWith(p, "Scheduled"), 1)).toEqual(["Everyone on CrowdPoll"]);
+    expect(rowLines(cardWith(p, "Scheduled"), 3)).toEqual(["Choice 1, Choice 2"]);
+    expect(rowLines(cardWith(p, "Scheduled"), 5).join(" ")).toMatch(/ at .+continues until you "End voting"/);
+    // On an ever-voted poll every step keeps something that can change, but for an end already reached.
+    expect(openable(cardWith(p, "Running"))).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(rowLines(cardWith(p, "Running"), 4)).toEqual(["Voters select one choice", "A vote is final"]);
+    expect(openable(cardWith(p, "Finished"))).toEqual(["1", "2", "3", "4", "5"]);
   });
 
-  it("opens at the tapped step with every step visited, locks what cannot change and says saving re-screens only for a reviewed change", async () => {
+  it("opens at the tapped row with every step Done, locks what cannot change and says saving re-screens only for a reviewed change", async () => {
     await voted(makePoll({ title: "Running", subtitle: "Sub", pollState: "OPEN" }));
     const p = await open();
     link(cardWith(p, "Running"), "Running").click();
     await p.settle(50);
     let card = wizardCard(p);
-    expect(heading(card)).toBe("Step 2 · Title and Notes");
-    expect(circles(card).map((s) => s.className.replace("wizard-step ", ""))).toEqual([
-      "is-complete", "is-current", "is-complete", "is-complete", "is-complete", "is-complete"
-    ]);
+    expect(heading(card)).toBe("What is your poll called?");
+    expect(openStep(card)).toBe("2");
+    expect(statuses(card)).toEqual(["done", "done", "done", "done", "done", "done"]);
+    expect(rows(card).some((row) => row.querySelector(".setup-row-head")!.getAttribute("aria-disabled") === "true")).toBe(false);
     // EDITING-POLL-AVAILABLE C5: on an ever-voted poll only a title, subtitle or
     // choice change goes to review, so the note waits for one.
     expect(card.querySelector(".wizard-review-note")).toBeNull();
@@ -1538,26 +1630,26 @@ describe("an existing poll in the wizard", () => {
     type(p, titleField(p), "Running");
     expect(wizardCard(p).querySelector(".wizard-review-note")).toBeNull();
     card = wizardCard(p);
-    expect(Array.from(card.querySelectorAll<HTMLElement>(".wizard-footer")).map((f) => Array.from(f.querySelectorAll("button")).map((b) => b.textContent))).toEqual([["Cancel", "Save changes"]]);
-    (circles(card)[0]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    expect(Array.from(card.querySelectorAll<HTMLElement>(".wizard-footer")).map((f) => Array.from(f.querySelectorAll("button")).map((b) => b.textContent))).toEqual([["Cancel", "OK"]]);
+    expect(Array.from(card.querySelectorAll(".wizard-step-nav button")).map((b) => b.textContent![0] === "N" ? "Next" : b.textContent)).toEqual(["Previous", "Next"]);
+    rowOf(card, 1).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
     card = wizardCard(p);
     expect(card.querySelector(".wizard-locked")).not.toBeNull();
     expect(Array.from(card.querySelectorAll<HTMLInputElement>('input[name^="who-"]')).every((r) => r.disabled)).toBe(true);
   });
 
-  it("enables Save changes only after an edit, and sends just what changed", async () => {
+  it("sends with OK just what changed", async () => {
     // The starter choices, on purpose: a published poll is sent for review whatever its choices.
     await voted(makePoll({ title: "Running", subtitle: "Sub", pollState: "OPEN" }));
     const p = await open();
     link(cardWith(p, "Running"), "Sub").click();
     await p.settle(50);
-    let save = footerButton(wizardCard(p), "Save changes");
-    expect(save.getAttribute("aria-disabled")).toBe("true");
-    expect(save.title).toBe("Change something to save.");
+    let save = footerButton(wizardCard(p), "OK");
+    expect(save.hasAttribute("aria-disabled")).toBe(false);
     const subtitle = wizardCard(p).querySelector<HTMLInputElement>('[id^="pollSubtitle-"]')!;
     type(p, subtitle, "New sub");
-    save = footerButton(wizardCard(p), "Save changes");
+    save = footerButton(wizardCard(p), "OK");
     expect(save.hasAttribute("aria-disabled")).toBe(false);
     save.click();
     await p.settle(100);
@@ -1597,25 +1689,25 @@ describe("an existing poll in the wizard", () => {
     expect(p.document.querySelectorAll("#pollList .poll-admin-card")).toHaveLength(1);
   });
 
-  it("returns focus to the card's first link after Cancel and after Save", async () => {
+  it("returns focus to the row that was open after Cancel and after OK", async () => {
     await seed(makePoll({ title: "Focus me", pollState: "OPEN" }));
     const p = await open();
     link(cardWith(p, "Focus me"), "Focus me").click();
     await p.settle(50);
     footerButton(wizardCard(p), "Cancel").click();
     await p.settle(100);
-    expect(p.document.activeElement).toBe(links(cardWith(p, "Focus me"))[0]);
+    expect(p.document.activeElement).toBe(rowOf(cardWith(p, "Focus me"), 2).querySelector("button.setup-row-head"));
 
     // Save on a poll that has not been published keeps it editable, so it keeps its links.
-    // (Save changes sends a published poll for review, after which it has no link to focus.)
-    await seed(makePoll({ title: "Draft focus", pollState: "INITIALIZED" }));
+    // (OK sends a published poll for review, after which it has no row to focus.)
+    await seed(makePoll({ title: "Draft focus", pollState: "INITIALIZED", setupStepsSeen: PASSED }));
     const fresh = await open();
     link(cardWith(fresh, "Draft focus"), "Draft focus").click();
     await fresh.settle(50);
     type(fresh, titleField(fresh), "Draft focused");
-    footerButton(wizardCard(fresh), "Save").click();
+    footerButton(wizardCard(fresh), "OK").click();
     await fresh.settle(100);
-    expect(fresh.document.activeElement).toBe(links(cardWith(fresh, "Draft focused"))[0]);
+    expect(fresh.document.activeElement).toBe(rowOf(cardWith(fresh, "Draft focused"), 2).querySelector("button.setup-row-head"));
   });
 
   it("returns focus to the card's first link when the session is lost", async () => {
@@ -1637,7 +1729,7 @@ describe("notes in Step 2", () => {
   const previewHtml = (p: BrowserPage) => notesHost(p).querySelector(".wizard-notes-text")!.innerHTML;
 
   async function openAtStep2(title: string, notes: string, pollState: Poll["pollState"] = "INITIALIZED") {
-    await seed(makePoll({ title, subtitle: "Sub", notes, pollState }));
+    await seed(makePoll({ title, subtitle: "Sub", notes, pollState, setupStepsSeen: PASSED }));
     const p = await open();
     link(cardWith(p, title), title).click();
     await p.settle(50);
@@ -1669,13 +1761,14 @@ describe("notes in Step 2", () => {
     expect(editButton(p).getAttribute("aria-label")).toBe("Edit notes");
     const notesField = notesHost(p).closest(".m3-field")!;
     expect(notesField.querySelector(".m3-field-support")!.textContent).toBe("Optional notes to guide the voters");
-    expect(notesField.classList.contains("m3-field--support-above")).toBe(true);
-    expect(notesField.querySelector(".m3-field-support")!.parentElement!.classList.contains("m3-field-box")).toBe(true);
-    expect(notesField.querySelector(".m3-field-below .m3-field-support")).toBeNull();
+    // The label stands beside the box, and the help text under it, left of the counter.
+    expect(notesField.classList.contains("m3-field--side-label")).toBe(true);
+    expect(notesField.classList.contains("m3-field--support-above")).toBe(false);
+    expect(notesField.querySelector(".m3-field-below .m3-field-support")).not.toBeNull();
     expect(notesField.querySelector(".m3-field-counter")!.textContent).toBe("19 / 400");
   });
 
-  it("sets the Title and Subtitle beside their labels, with no Title help and \"Optional\" under the Subtitle (TWEAK321)", async () => {
+  it("sets the Title and Subtitle beside their labels, with no Title help and the Subtitle's help reading Optional (TWEAK321)", async () => {
     const p = await openAtStep2("Picnic", "");
     const fieldOf = (label: string) => Array.from(wizardCard(p).querySelectorAll<HTMLElement>(".wizard-fields .m3-field"))
       .find((f) => f.querySelector(".m3-field-label")?.textContent === label)!;
@@ -1683,48 +1776,51 @@ describe("notes in Step 2", () => {
       const field = fieldOf(label);
       expect(field.classList.contains("m3-field--inline"), label).toBe(true);
       const box = field.querySelector(".m3-field-box")!;
-      expect(Array.from(box.children).map((c) => c.className), label).toEqual(["m3-field-label", "m3-field-input"]);
+      expect(Array.from(box.children).map((c) => c.className), label)
+        .toEqual(["m3-field-label", "m3-field-input"]);
     }
     expect(fieldOf("Title").querySelector(".m3-field-support")!.textContent).toBe("");
-    expect(fieldOf("Subtitle").querySelector(".m3-field-support")!.textContent).toBe("Optional");
+    expect(fieldOf("Subtitle").querySelector(".setup-optional")).toBeNull();
+    expect(fieldOf("Subtitle").querySelector(".m3-field-below .m3-field-support")!.textContent).toBe("Optional");
+    expect(fieldOf("Voting Notes").querySelector(".setup-optional")).toBeNull();
     expect(fieldOf("Voting Notes").classList.contains("m3-field--inline")).toBe(false);
   });
 
-  it("puts the notes into the preview and the summary on Done, returns the focus to the preview, and Save sends them", async () => {
+  it("puts the notes into the preview and the Title row on Done, returns the focus to the preview, and Save sends them", async () => {
     const p = await openAtStep2("Picnic", "");
     await editNotes(p, "<b>Bring</b> two <i>plates</i>");
     expect(notesHost(p).querySelector(".wizard-notes-preview")).toBeNull();
     await editorButton(p, "done");
     expect(previewHtml(p)).toBe("<strong>Bring</strong> two <em>plates</em>");
     expect(p.document.activeElement).toBe(editButton(p));
-    const summaryNotes = wizardCard(p).querySelector(".wizard-summary .wizard-summary-notes")!;
-    expect(summaryNotes.textContent).toBe("Voting Notes: Bring two plates");
-    expect(summaryNotes.querySelector(".wizard-summary-notes-text")!.innerHTML).toBe("<strong>Bring</strong> two <em>plates</em>");
-    footerButton(wizardCard(p), "Save").click();
+    const rowNotes = rowOf(wizardCard(p), 2).querySelector(".setup-row-notes-line")!;
+    expect(rowNotes.textContent).toBe("Voting Notes: Bring two plates");
+    expect(rowNotes.querySelector(".setup-row-notes")!.innerHTML).toBe("<strong>Bring</strong> two <em>plates</em>");
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")[0]!.body!.notes).toBe("**Bring** two *plates*");
+    expect(finalSaves()[0]!.body!.notes).toBe("**Bring** two *plates*");
   });
 
   it("keeps an open editor's changes on Next and on a numbered step", async () => {
     const p = await openAtStep2("Picnic", "");
     await editNotes(p, "kept by next");
     await next(p);
-    expect(heading(wizardCard(p))).toBe("Step 3 · Choices");
-    (circles(wizardCard(p))[1]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    expect(heading(wizardCard(p))).toBe("What are the choices?");
+    rowOf(wizardCard(p), 2).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
     expect(previewHtml(p)).toBe("kept by next");
 
     await editNotes(p, "kept by a step");
-    (circles(wizardCard(p))[0]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
-    expect(heading(wizardCard(p))).toBe("Step 1 · Who can vote");
-    footerButton(wizardCard(p), "Save").click();
+    rowOf(wizardCard(p), 1).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
+    expect(heading(wizardCard(p))).toBe("Who can vote?");
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")[0]!.body!.notes).toBe("kept by a step");
+    expect(finalSaves()[0]!.body!.notes).toBe("kept by a step");
   });
 
   it("drops an open editor's changes with the card's Cancel, after asking", async () => {
-    const poll = makePoll({ title: "Picnic", notes: "Original", pollState: "INITIALIZED" });
+    const poll = makePoll({ title: "Picnic", notes: "Original", pollState: "INITIALIZED", setupStepsSeen: PASSED });
     await seed(poll);
     const p = await open();
     link(cardWith(p, "Picnic"), "Picnic").click();
@@ -1735,7 +1831,7 @@ describe("notes in Step 2", () => {
     (p.document.querySelector(".modal .modal-discard") as HTMLButtonElement).click();
     await p.settle(100);
     expect(p.document.querySelector(".poll-admin-card--new")).toBeNull();
-    expect(sent("/save")).toHaveLength(0);
+    expect(finalSaves()).toHaveLength(0);
     expect((await polls(ctx).findOne({ _id: poll._id }))!.notes).toBe("Original");
   });
 
@@ -1757,20 +1853,19 @@ describe("notes in Step 2", () => {
     await editorButton(p, "done");
     expect(notesHost(p).querySelector(".notes-editor")).not.toBeNull();
     await next(p);
-    expect(heading(wizardCard(p))).toBe("Step 2 · Title and Notes");
-    footerButton(wizardCard(p), "Save").click();
+    expect(heading(wizardCard(p))).toBe("What is your poll called?");
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")).toHaveLength(0);
+    expect(finalSaves()).toHaveLength(0);
   });
 
   it("sends only the changed notes from an existing poll, and says saving re-screens", async () => {
     const p = await openAtStep2("Running", "Before", "OPEN");
-    expect(footerButton(wizardCard(p), "Save changes").getAttribute("aria-disabled")).toBe("true");
     await editNotes(p, "After");
-    expect(footerButton(wizardCard(p), "Save changes").hasAttribute("aria-disabled")).toBe(false);
+    expect(footerButton(wizardCard(p), "OK").hasAttribute("aria-disabled")).toBe(false);
     await editorButton(p, "done");
     expect(wizardCard(p).querySelector(".wizard-review-note")).not.toBeNull();
-    footerButton(wizardCard(p), "Save changes").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
     const body = sent("/publish")[0]!.body!;
     expect(Object.keys(body).sort()).toEqual(["clientGuid", "notes", "timeZone"]);
@@ -1811,7 +1906,7 @@ describe("choice edits inside the wizard (EDITING-POLL-AVAILABLE US2)", () => {
     await votedPoll();
     const p = await open();
     const card = await openAtChoices(p);
-    expect(heading(card)).toBe("Step 3 · Choices");
+    expect(heading(card)).toBe("What are the choices?");
     const box = choicesBox(p);
     expect(box.disabled).toBe(false);
     expect(box.value).toBe("Choice 1\nChoice 2");
@@ -1834,7 +1929,7 @@ describe("choice edits inside the wizard (EDITING-POLL-AVAILABLE US2)", () => {
     dialogButton(p, "Cancel").click();
     await p.settle(50);
     expect(dialog(p)).toBeNull();
-    expect(heading(wizardCard(p))).toBe("Step 3 · Choices");
+    expect(heading(wizardCard(p))).toBe("What are the choices?");
     expect(choicesBox(p).value).toBe("Choice 1\nChoice 2");
     expect(sent("/publish")).toEqual([]);
   });
@@ -1848,13 +1943,13 @@ describe("choice edits inside the wizard (EDITING-POLL-AVAILABLE US2)", () => {
     await next(p);
     dialogButton(p, "Delete").click();
     await p.settle(50);
-    expect(heading(wizardCard(p))).toBe("Step 4 · View");
-    (circles(wizardCard(p))[2]!.querySelector("button") as HTMLButtonElement).click();
+    expect(heading(wizardCard(p))).toBe("How are the results shown?");
+    rowOf(wizardCard(p), 3).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
     await p.settle(50);
-    expect(heading(wizardCard(p))).toBe("Step 3 · Choices");
+    expect(heading(wizardCard(p))).toBe("What are the choices?");
     await next(p);
     expect(dialog(p)).toBeNull();
-    expect(heading(wizardCard(p))).toBe("Step 4 · View");
+    expect(heading(wizardCard(p))).toBe("How are the results shown?");
   });
 
   it("a zero-vote deletion never prompts (C2)", async () => {
@@ -1867,7 +1962,7 @@ describe("choice edits inside the wizard (EDITING-POLL-AVAILABLE US2)", () => {
     blur(p, choicesBox(p));
     await next(p);
     expect(dialog(p)).toBeNull();
-    expect(heading(wizardCard(p))).toBe("Step 4 · View");
+    expect(heading(wizardCard(p))).toBe("How are the results shown?");
   });
 
   it("a rename shows as a deletion of the old label (C2)", async () => {
@@ -1885,13 +1980,13 @@ describe("choice edits inside the wizard (EDITING-POLL-AVAILABLE US2)", () => {
     expect(choicesBox(p).value).toBe("Choice 1\nChoice 2");
   });
 
-  it("Save changes gates on the dialog too, and its payload carries labels with aligned colors (C2, C8)", async () => {
+  it("OK gates on the dialog too, and its payload carries labels with aligned colors (C2, C8)", async () => {
     await votedPoll();
     const p = await open();
     await openAtChoices(p);
     type(p, choicesBox(p), "Choice 2\nChoice 3");
     blur(p, choicesBox(p));
-    footerButton(wizardCard(p), "Save changes").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(50);
     expect(dialog(p)).not.toBeNull();
     expect(sent("/publish")).toEqual([]);
@@ -1927,9 +2022,9 @@ describe("sharing mode on a voted Private poll (EDITING-POLL-AVAILABLE US3)", ()
     const p = await open();
     link(cardWith(p, "Team outing"), "Team outing").click();
     await p.settle(50);
-    (circles(wizardCard(p))[0]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
-    expect(heading(wizardCard(p))).toBe("Step 1 · Who can vote");
+    rowOf(wizardCard(p), 1).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
+    expect(heading(wizardCard(p))).toBe("Who can vote?");
     expect(whoRadio(p, "link").disabled).toBe(false);
     expect(whoRadio(p, "invite").disabled).toBe(false);
     expect(whoRadio(p, "public").disabled).toBe(true);
@@ -1939,7 +2034,7 @@ describe("sharing mode on a voted Private poll (EDITING-POLL-AVAILABLE US3)", ()
     expect(wizardCard(p).querySelector(".wizard-locked")).not.toBeNull();
 
     await pick(p, "who", "invite");
-    footerButton(wizardCard(p), "Save changes").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(200);
     const body = sent("/publish")[0]!.body!;
     expect(Object.keys(body).sort()).toEqual(["clientGuid", "pollSharingMode", "timeZone"]);
@@ -1951,21 +2046,21 @@ describe("sharing mode on a voted Private poll (EDITING-POLL-AVAILABLE US3)", ()
     const p = await open();
     link(cardWith(p, "Town hall"), "Town hall").click();
     await p.settle(50);
-    (circles(wizardCard(p))[0]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    rowOf(wizardCard(p), 1).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
     for (const value of ["link", "invite", "public"]) expect(whoRadio(p, value).disabled, value).toBe(true);
   });
 });
 
-describe("Step 5 on a voted poll (EDITING-POLL-AVAILABLE US4/US5)", () => {
+describe("The How step on a voted poll (EDITING-POLL-AVAILABLE US4/US5)", () => {
   const stepRadio = (p: BrowserPage, name: string, value: string) =>
     wizardCard(p).querySelector<HTMLInputElement>(`input[name^="${name}-"][value="${value}"]`)!;
 
   async function openAtHow(p: BrowserPage, title: string) {
     link(cardWith(p, title), title).click();
     await p.settle(50);
-    (circles(wizardCard(p))[4]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    rowOf(wizardCard(p), 4).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
   }
 
   it("enables both count options on a voted Single-Choice poll and sends the widening (C4, C8)", async () => {
@@ -1978,7 +2073,7 @@ describe("Step 5 on a voted poll (EDITING-POLL-AVAILABLE US4/US5)", () => {
     expect(stepRadio(p, "howmany", "multi").disabled).toBe(false);
 
     await pick(p, "howmany", "multi");
-    footerButton(wizardCard(p), "Save changes").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(200);
     const body = sent("/publish")[0]!.body!;
     expect(Object.keys(body).sort()).toEqual(["choiceMode", "clientGuid", "timeZone"]);
@@ -2006,7 +2101,7 @@ describe("Step 5 on a voted poll (EDITING-POLL-AVAILABLE US4/US5)", () => {
     expect(stepRadio(p, "mutable", "final").disabled).toBe(false);
 
     await pick(p, "mutable", "change");
-    footerButton(wizardCard(p), "Save changes").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(200);
     const body = sent("/publish")[0]!.body!;
     expect(Object.keys(body).sort()).toEqual(["clientGuid", "timeZone", "voteMutability"]);
@@ -2091,38 +2186,39 @@ describe("the line graph switch on the View step", () => {
   async function openViewStep(p: BrowserPage, title: string) {
     link(cardWith(p, title), title).click();
     await p.settle(50);
-    (circles(wizardCard(p))[3]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    rowOf(wizardCard(p), 4).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
   }
 
   const manyChoices = (count: number) =>
     Array.from({ length: count }, (_, i) => ({ id: "c" + (i + 1), label: "Team " + (i + 1), position: i }));
-  const choicesText = (card: HTMLElement) => card.querySelector(".wizard-summary-choices")!.textContent;
+  const choicesText = (card: HTMLElement) => rowLines(card, 3)[0];
 
   it("names five choices at most on the card at rest and counts the rest", async () => {
     await seedPoll("Fifteen", { choices: manyChoices(15) });
     await seedPoll("Six", { choices: manyChoices(6) });
     await seedPoll("Five", { choices: manyChoices(5) });
     const p = await open();
-    expect(choicesText(cardWith(p, "Fifteen"))).toBe("Voters choose from Team 1, Team 2, Team 3, Team 4, Team 5... (10 more choices).");
-    expect(choicesText(cardWith(p, "Six"))).toBe("Voters choose from Team 1, Team 2, Team 3, Team 4, Team 5... (1 more choice).");
-    expect(choicesText(cardWith(p, "Five"))).toBe("Voters choose from Team 1, Team 2, Team 3, Team 4, Team 5.");
+    expect(choicesText(cardWith(p, "Fifteen"))).toBe("Team 1, Team 2, Team 3, Team 4, Team 5... (10 more choices)");
+    expect(choicesText(cardWith(p, "Six"))).toBe("Team 1, Team 2, Team 3, Team 4, Team 5... (1 more choice)");
+    expect(choicesText(cardWith(p, "Five"))).toBe("Team 1, Team 2, Team 3, Team 4, Team 5");
   });
 
   for (const phone of [false, true]) {
-    it(`shows no summary in an existing poll's wizard: the banner sits over the step circles (${phone ? "phone" : "wide"})`, async () => {
+    it(`shows the same rows in an existing poll's wizard as on the card at rest, under the banner (${phone ? "phone" : "wide"})`, async () => {
       await seedPoll("Brief", { choices: manyChoices(3) });
       phoneLayout = phone;
       const p = await open();
-      const atRest = cardWith(p, "Brief").querySelector(".wizard-summary")!;
-      expect(atRest.querySelectorAll(".wizard-summary-text").length).toBeGreaterThan(0);
+      const atRest = [1, 2, 3, 4, 5].map((n) => rowLines(cardWith(p, "Brief"), n));
+      expect(rows(cardWith(p, "Brief"))).toHaveLength(6);
       link(cardWith(p, "Brief"), "Brief").click();
       await p.settle(50);
       const card = wizardCard(p);
       expect(card.querySelector(".wizard-summary")).toBeNull();
-      expect(card.querySelector(".card-status-line")).not.toBeNull();
-      expect(circles(card).length).toBe(6);
-      if (!phone) expect(card.firstElementChild!.nextElementSibling!.classList.contains("wizard-steps")).toBe(true);
+      expect(card.querySelector(".wizard-steps")).toBeNull();
+      expect(rows(card)).toHaveLength(6);
+      expect([1, 2, 3, 4, 5].map((n) => rowLines(card, n))).toEqual(atRest);
+      expect(Array.from(card.children).slice(0, 3).map((c) => c.classList[0])).toEqual(["card-status-line", "setup-heading", "setup-list"]);
     });
   }
 
@@ -2130,7 +2226,7 @@ describe("the line graph switch on the View step", () => {
     await seedPoll("Graph off");
     const p = await open();
     await openViewStep(p, "Graph off");
-    expect(heading(wizardCard(p))).toBe("Step 4 · View");
+    expect(heading(wizardCard(p))).toBe("How are the results shown?");
     expect(lineGraphSwitch(p)).not.toBeNull();
     expect(wizardCard(p).querySelector(".wizard-colors")!.firstElementChild).toBe(lineGraphSwitch(p));
     expect(lineGraphInput(p).checked).toBe(false);
@@ -2151,7 +2247,7 @@ describe("the line graph switch on the View step", () => {
     lineGraphInput(p).dispatchEvent(new p.window.Event("change", { bubbles: true }));
     await p.settle();
 
-    footerButton(wizardCard(p), "Save changes").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
     const posts = sent("/colors");
     expect(posts).toHaveLength(1);
@@ -2170,9 +2266,9 @@ describe("the line graph switch on the View step", () => {
     lineGraphInput(p).checked = true;
     lineGraphInput(p).dispatchEvent(new p.window.Event("change", { bubbles: true }));
     await p.settle();
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")[0]!.body).toMatchObject({ lineGraphEnabled: true });
+    expect(finalSaves()[0]!.body).toMatchObject({ lineGraphEnabled: true });
   });
 
   it("an Administrator's switch with no choices sits first, and the note replaces the color pickers", async () => {
@@ -2192,7 +2288,7 @@ describe("the line graph switch on the View step", () => {
     const p = await open(creatorCookie);
     await openViewStep(p, "Creator's poll");
     await colorsOn(p);
-    expect(heading(wizardCard(p))).toBe("Step 4 · View");
+    expect(heading(wizardCard(p))).toBe("How are the results shown?");
     expect(lineGraphSwitch(p)).toBeNull();
     expect(wizardCard(p).querySelector('button[aria-label="Color for Left"]')).not.toBeNull();
   });
@@ -2208,20 +2304,19 @@ describe("the line graph switch on the View step", () => {
     await p.settle();
     wizardCard(p).querySelector<HTMLButtonElement>(`.wizard-swatch[aria-label="red"]`)!.click();
     await p.settle();
-    footerButton(wizardCard(p), "Save changes").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
     const posts = bodies.filter((b) => b.method === "POST");
     expect(posts.length).toBeGreaterThan(0);
     for (const post of posts) expect(post.body && "lineGraphEnabled" in post.body).toBe(false);
   });
 
-  it("the Settings Summary's View line says the graph is shown when it is on, for a creator", async () => {
+  it("the View row says the graph is shown when it is on, for a creator", async () => {
     await seedPoll("Shown", { lineGraphEnabled: true }, creatorId);
     await seedPoll("Hidden", { lineGraphEnabled: false }, creatorId);
     const p = await open(creatorCookie);
-    // The editor shows no summary, so the read-only card's says it.
-    const colorsOf = (title: string) => cardWith(p, title).querySelector(".wizard-summary-colors")?.textContent ?? "";
-    expect(colorsOf("Shown")).toContain("The line graph is shown.");
+    const colorsOf = (title: string) => rowLines(cardWith(p, title), 4).join(" ");
+    expect(colorsOf("Shown")).toContain("The line graph is shown");
     expect(colorsOf("Hidden")).not.toMatch(/graph/i);
   });
 });
@@ -2242,16 +2337,122 @@ describe("the editing banner on an existing poll's wizard (TWEAK01)", () => {
     expect(cardWith(p, "Banner poll").querySelector<HTMLElement>(".card-status-line")!.hidden).toBe(true);
   });
 
-  it("shows no banner on a new poll's wizard", async () => {
+  it("greets a poll that has just been created, and says nothing on a draft opened again", async () => {
     const p = await open();
     await createPoll(p);
-    expect(wizardCard(p).querySelector<HTMLElement>(".card-status-line")!.hidden).toBe(true);
+    const status = wizardCard(p).querySelector<HTMLElement>(".card-status-line")!;
+    expect(status.hidden).toBe(false);
+    expect(status.textContent).toBe("This is your new poll. Proceed through every step below to set it up.");
+    p.close();
+
+    await seed(makePoll({ title: "Old draft", pollState: "INITIALIZED", setupStepsSeen: [1] }));
+    const again = await open();
+    link(cardWith(again, "Old draft"), "Old draft").click();
+    await again.settle(50);
+    expect(wizardCard(again).querySelector<HTMLElement>(".card-status-line")!.hidden).toBe(true);
+  });
+
+  it("drops the new poll's greeting when its Next Step button is pressed", async () => {
+    const p = await open();
+    await createPoll(p);
+    const greeting = "This is your new poll. Proceed through every step below to set it up.";
+    expect(wizardCard(p).querySelector<HTMLElement>(".card-status-line")!.textContent).toBe(greeting);
+    primary(wizardCard(p)).click();
+    await p.settle(100);
+    expect(wizardCard(p).querySelector<HTMLElement>(".card-status-line")!.textContent).not.toBe(greeting);
+  });
+});
+
+describe("setting up a poll from the keyboard", () => {
+  const press = (p: BrowserPage, key: string, options: KeyboardEventInit = {}) => {
+    const event = new p.window.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...options });
+    p.document.activeElement!.dispatchEvent(event);
+    return event;
+  };
+  const panel = (p: BrowserPage) => wizardCard(p).querySelector<HTMLElement>(".wizard-panel")!;
+  const focused = (p: BrowserPage) => p.document.activeElement as HTMLElement;
+  const subtitleField = (p: BrowserPage) => wizardCard(p).querySelector<HTMLElement>('[id^="pollSubtitle-"]')!;
+  const kind = (e: Element) => e.matches(".m3-radio") ? "option" : e.matches(".m3-datetime") ? "date" : e.matches(".wizard-info") ? "help" :
+    e.matches(".wizard-prev") ? "previous" : e.matches(".wizard-primary") ? "next" : e.matches(".setup-more") ? "more" :
+    e.matches(".notes-editor-done") ? "done" : "field";
+  /** The stops Tab visits from the step's first one until it leaves the step; a date's own move is the browser's. */
+  const walk = (p: BrowserPage, step: number) => {
+    const { SetupChecklist } = p.window as unknown as { SetupChecklist: { tabStops(panel: Element, step: number): HTMLElement[] } };
+    return SetupChecklist.tabStops(panel(p), step).map(kind);
+  };
+
+  it("orders each step's Tab stops: what it asks, its button, then the rest", async () => {
+    const p = await open();
+    await createPoll(p);
+    expect(walk(p, 1).filter((k, i, all) => k !== all[i - 1])).toEqual(["option", "next", "more", "help"].filter((k) => k !== "more" || panel(p).querySelector(".setup-more")));
+    await next(p);
+    expect(walk(p, 2)).toEqual(["field", "field", "next", "more", "previous"]);
+    type(p, titleField(p), "Bake sale");
+    await next(p);
+    choicesBox(p);
+    expect(walk(p, 3)).toEqual(["field", "next", "previous", "more", "done"]);
+    type(p, choicesBox(p), "Cakes\nCookies");
+    await next(p);
+    expect(walk(p, 4)).toEqual(["option", "option", "next", "previous", "help", "help", "help", "help"]);
+    await next(p);
+    expect(walk(p, 5)).toEqual(["option", "option", "next", "previous", "date", "date", "help", "help", "help"]);
+  });
+
+  it("moves with Tab and Shift+Tab in that order, and on to the row after the step", async () => {
+    const p = await open();
+    await createPoll(p);
+    await next(p);
+    subtitleField(p).focus();
+    expect(press(p, "Tab").defaultPrevented).toBe(true);
+    expect(kind(focused(p))).toBe("next");
+    press(p, "Tab");
+    expect(kind(focused(p))).toBe("more");
+    press(p, "Tab");
+    expect(kind(focused(p))).toBe("previous");
+    press(p, "Tab");
+    expect(focused(p)).toBe(rowOf(wizardCard(p), 3).querySelector("button.setup-row-head"));
+    titleField(p).focus();
+    press(p, "Tab", { shiftKey: true });
+    expect(focused(p)).toBe(rowOf(wizardCard(p), 2).querySelector("button.setup-row-head"));
+  });
+
+  it("goes through the steps with Enter, and with Ctrl+Enter from the Choices box", async () => {
+    const p = await open();
+    await createPoll(p);
+    panel(p).querySelector<HTMLElement>(".m3-radio:checked")!.focus();
+    press(p, "Enter", { repeat: true });
+    await p.settle(60);
+    expect(openStep(wizardCard(p))).toBe("1");
+    press(p, "Enter");
+    await p.settle(60);
+    expect(openStep(wizardCard(p))).toBe("2");
+    type(p, titleField(p), "Bake sale");
+    titleField(p).focus();
+    press(p, "Enter");
+    expect(focused(p)).toBe(subtitleField(p));
+    press(p, "Enter");
+    expect(kind(focused(p))).toBe("next");
+    await next(p);
+    type(p, choicesBox(p), "Cakes\nCookies");
+    choicesBox(p).focus();
+    press(p, "Enter", { ctrlKey: true });
+    await p.settle(60);
+    expect(openStep(wizardCard(p))).toBe("4");
+    for (const [step, second, after] of [["4", "mutable-", "5"], ["5", "ends-", ""]] as const) {
+      expect(openStep(wizardCard(p))).toBe(step);
+      panel(p).querySelector<HTMLElement>(".m3-radio:checked")!.focus();
+      press(p, "Enter");
+      expect((focused(p) as HTMLInputElement).name.startsWith(second)).toBe(true);
+      press(p, "Enter");
+      await p.settle(60);
+      expect(openStep(wizardCard(p))).toBe(after);
+    }
   });
 });
 
 describe("voters may add choices (USER-ADD-CHOICES C5)", () => {
   const addSwitch = (p: BrowserPage) => wizardCard(p).querySelector<HTMLInputElement>('.m3-yesno--add-choices input[value="yes"]');
-  const summaryAdd = (card: HTMLElement) => card.querySelector(".wizard-summary-add-choices")?.textContent ?? null;
+  const summaryAdd = (card: HTMLElement) => rowLines(card, 3).find((line) => line === "Voters may add choices") ?? null;
 
   async function votedPrivate(overrides: Partial<Poll> = {}) {
     const poll = makePoll({ title: "Picnic", pollState: "OPEN", pollVisibility: "Private Poll", ...overrides });
@@ -2264,22 +2465,25 @@ describe("voters may add choices (USER-ADD-CHOICES C5)", () => {
     const p = await open();
     await createPoll(p);
     for (let i = 0; i < 2; i++) await next(p);
-    expect(heading(wizardCard(p))).toBe("Step 3 · Choices");
+    expect(heading(wizardCard(p))).toBe("What are the choices?");
     expect(addSwitch(p)).toBeNull();
-    (circles(wizardCard(p))[0]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    rowOf(wizardCard(p), 1).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
     await pick(p, "who", "link");
-    (circles(wizardCard(p))[2]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    rowOf(wizardCard(p), 3).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
     expect(addSwitch(p)!.checked).toBe(false);
     expect(summaryAdd(wizardCard(p))).toBeNull();
     addSwitch(p)!.click();
     await p.settle();
+    // The Choices row says so once the poll has choices.
+    type(p, choicesBox(p), "Cakes" + String.fromCharCode(10) + "Cookies");
+    blur(p, choicesBox(p));
     await next(p);
-    expect(summaryAdd(wizardCard(p))).toBe("Voters may add choices.");
-    footerButton(wizardCard(p), "Save").click();
+    expect(summaryAdd(wizardCard(p))).toBe("Voters may add choices");
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")[0]!.body!.votersAddChoices).toBe(true);
+    expect(finalSaves()[0]!.body!.votersAddChoices).toBe(true);
   });
 
   it("sends false when the poll is switched to public", async () => {
@@ -2289,27 +2493,27 @@ describe("voters may add choices (USER-ADD-CHOICES C5)", () => {
     for (let i = 0; i < 2; i++) await next(p);
     addSwitch(p)!.click();
     await p.settle();
-    (circles(wizardCard(p))[0]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    rowOf(wizardCard(p), 1).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
     await pick(p, "who", "public");
     expect(summaryAdd(wizardCard(p))).toBeNull();
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")[0]!.body!.votersAddChoices).toBe(false);
+    expect(finalSaves()[0]!.body!.votersAddChoices).toBe(false);
   });
 
-  it("is enabled on a voted private poll, links from the summary, and saves alone", async () => {
+  it("is enabled on a voted private poll, opens from the Choices row, and saves alone", async () => {
     await votedPrivate();
     const p = await open();
     const card = cardWith(p, "Picnic");
     expect(summaryAdd(card)).toBeNull();
-    card.querySelector<HTMLElement>(".wizard-summary-choices .wizard-summary-link")!.click();
+    rowOf(card, 3).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
     await p.settle(50);
-    expect(heading(wizardCard(p))).toBe("Step 3 · Choices");
+    expect(heading(wizardCard(p))).toBe("What are the choices?");
     expect(addSwitch(p)!.disabled).toBe(false);
     addSwitch(p)!.click();
     await p.settle();
-    footerButton(wizardCard(p), "Save changes").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
     const body = sent("/publish")[0]!.body!;
     expect(Object.keys(body).sort()).toEqual(["clientGuid", "timeZone", "votersAddChoices"]);
@@ -2325,13 +2529,13 @@ describe("voters may add choices (USER-ADD-CHOICES C5)", () => {
     expect(choicesBox(p).value).toHaveLength(35);
   });
 
-  it("sends baseChoiceIds, the session's choice ids, with the labels on Save and on Save changes", async () => {
+  it("sends baseChoiceIds, the session's choice ids, with the labels, on a draft and on a live poll", async () => {
     const p = await open();
     await createPoll(p);
     await answerFirstSteps(p);
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    const saved = sent("/save")[0]!.body!;
+    const saved = finalSaves()[0]!.body!;
     expect(saved.labels).toEqual(["Cakes", "Cookies"]);
     expect(Array.isArray(saved.baseChoiceIds)).toBe(true);
 
@@ -2343,7 +2547,7 @@ describe("voters may add choices (USER-ADD-CHOICES C5)", () => {
     await q.settle(50);
     type(q, choicesBox(q), "Choice 1\nChoice 2\nChoice 3");
     blur(q, choicesBox(q));
-    footerButton(wizardCard(q), "Save changes").click();
+    footerButton(wizardCard(q), "OK").click();
     await q.settle(200);
     expect(sent("/publish")[0]!.body!.baseChoiceIds).toEqual(["c1", "c2"]);
   });
@@ -2373,8 +2577,10 @@ describe("custom email message in Step 1", () => {
   const editButton = (p: BrowserPage) => messageField(p)!.querySelector<HTMLElement>(".wizard-notes-preview")!;
   const previewHtml = (p: BrowserPage) => messageField(p)!.querySelector(".wizard-notes-text")!.innerHTML;
   const counter = (p: BrowserPage) => messageField(p)!.querySelector(".m3-field-counter")!.textContent;
-  const summaryLine = (p: BrowserPage) => wizardCard(p).querySelector<HTMLElement>(".wizard-summary .wizard-summary-invitation-message");
   const SENTENCE = "A Custom Invitation Email Message has been entered";
+  /** The Who row's line saying a message was entered, when it has one. */
+  const summaryLine = (p: BrowserPage) =>
+    Array.from(rowOf(wizardCard(p), 1).querySelectorAll<HTMLElement>(".setup-row-line")).find((line) => line.textContent === SENTENCE) ?? null;
 
   async function openInvitePoll(invitationMessage: string, pollState: Poll["pollState"] = "INITIALIZED", voted = false) {
     const when = new Date();
@@ -2405,7 +2611,7 @@ describe("custom email message in Step 1", () => {
     await p.settle();
   }
 
-  it("shows the field for Only people you invite directly under its radio button, each answer in its own section (TWEAK349)", async () => {
+  it("shows the field for Only people you invite under its radio button's More options, each answer in its own section (TWEAK349)", async () => {
     const page = await open();
     await createPoll(page);
     expect(messageField(page)).toBeNull();
@@ -2417,8 +2623,12 @@ describe("custom email message in Step 1", () => {
     const inviteRow = group.querySelector('input[value="invite"]')!.closest(".m3-radio-item")!;
     const section = inviteRow.parentElement!;
     expect(section.classList.contains("wizard-who-section")).toBe(true);
-    expect(field.parentElement).toBe(section);
-    expect(inviteRow.nextElementSibling).toBe(field);
+    // Under the radio button: More options with the message. The invitees have their own row, after Go Live.
+    expect(section.querySelector(".setup-invite")).toBeNull();
+    const more = inviteRow.nextElementSibling!;
+    expect(more.classList.contains("setup-more-wrap")).toBe(true);
+    expect(more.parentElement).toBe(section);
+    expect(field.parentElement).toBe(more.querySelector(".setup-more-region"));
     expect(group.querySelector(".wizard-who-divider")).toBeNull();
     expect(Array.from(group.children).map((c) => c.className)).toEqual(["wizard-who-section", "wizard-who-section", "wizard-who-section"]);
     expect(Array.from(group.children).map((c) => (c.querySelector(".m3-radio-item input") as HTMLInputElement).value))
@@ -2447,9 +2657,9 @@ describe("custom email message in Step 1", () => {
     expect(previewHtml(p)).toBe("Hi <strong>all</strong>");
     expect(counter(p)).toBe("10 / 1000");
     expect(p.document.activeElement).toBe(editButton(p));
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")[0]!.body!.invitationMessage).toBe("Hi **all**");
+    expect(finalSaves()[0]!.body!.invitationMessage).toBe("Hi **all**");
   });
 
   it("refuses Done above 1000 characters", async () => {
@@ -2471,9 +2681,9 @@ describe("custom email message in Step 1", () => {
     await pick(p, "voters", "yes");
     expect(previewHtml(p)).toBe("kept by the switch");
     expect(wizardCard(p).querySelector<HTMLInputElement>('input[name^="voters-"][value="yes"]')!.checked).toBe(true);
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")[0]!.body!.invitationMessage).toBe("kept by the switch");
+    expect(finalSaves()[0]!.body!.invitationMessage).toBe("kept by the switch");
   });
 
   it("keeps the Who option and the voters switch as they were while an open editor is over its limit", async () => {
@@ -2496,10 +2706,10 @@ describe("custom email message in Step 1", () => {
     await pick(p, "who", "link");
     expect(messageField(p)).toBeNull();
     expect(summaryLine(p)).toBeNull();
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")[0]!.body!.invitationMessage).toBe("Kept **here**");
-    expect(sent("/save")[0]!.body!.pollSharingMode).toBe("Anyone With The Link");
+    expect(finalSaves()[0]!.body!.invitationMessage).toBe("Kept **here**");
+    expect(finalSaves()[0]!.body!.pollSharingMode).toBe("Anyone With The Link");
 
     const again = await openInvitePoll("Kept **here**");
     await pick(again.p, "who", "public");
@@ -2513,60 +2723,46 @@ describe("custom email message in Step 1", () => {
     await editMessage(p, "After");
     await done(p);
     expect(wizardCard(p).querySelector(".wizard-review-note")).not.toBeNull();
-    footerButton(wizardCard(p), "Save changes").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
     const body = sent("/publish")[0]!.body!;
     expect(Object.keys(body).sort()).toEqual(["clientGuid", "invitationMessage", "timeZone"]);
     expect(body.invitationMessage).toBe("After");
   });
 
-  it("adds the summary line after the who line, tappable once Step 1 is answered, opening Step 1 at the field", async () => {
+  it("adds the line to the Who row once a message is entered, and the row opens Step 1 again", async () => {
     const p = await open();
     await createPoll(p);
     await pick(p, "who", "invite");
     expect(summaryLine(p)).toBeNull();
     await editMessage(p, "Hello");
     await done(p);
-    let line = summaryLine(p)!;
-    expect(line.textContent).toBe(SENTENCE + ".");
-    expect(line.previousElementSibling!.classList.contains("wizard-summary-who")).toBe(true);
-    expect(line.querySelector(".wizard-summary-link")).toBeNull();
+    expect(rowLines(wizardCard(p), 1)).toEqual(["Only people you invite", SENTENCE]);
 
     await next(p);
-    line = summaryLine(p)!;
-    const tap = line.querySelector<HTMLElement>(".wizard-summary-link")!;
-    expect(tap.textContent).toBe(SENTENCE);
-    expect(tap.getAttribute("aria-label")).toBe("Custom Email Message: change in Step 1");
-    tap.click();
-    await p.settle();
-    expect(heading(wizardCard(p))).toBe("Step 1 · Who can vote");
-    expect(p.document.activeElement).toBe(editButton(p));
-
-    await next(p);
-    summaryLine(p)!.querySelector<HTMLElement>(".wizard-summary-link")!
-      .dispatchEvent(new p.window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    await p.settle();
-    expect(heading(wizardCard(p))).toBe("Step 1 · Who can vote");
-    expect(p.document.activeElement).toBe(editButton(p));
+    expect(heading(wizardCard(p))).toBe("What is your poll called?");
+    expect(summaryLine(p)).not.toBeNull();
+    summaryLine(p)!.closest<HTMLElement>("button.setup-row-head")!.click();
+    await p.settle(60);
+    expect(heading(wizardCard(p))).toBe("Who can vote?");
+    expect(previewHtml(p)).toBe("Hello");
   });
 
-  it("shows the summary line, with its period, on the read-only card of a poll with a message", async () => {
+  it("shows the line in the Who row on the read-only card of a poll with a message", async () => {
     await seed(
       makePoll({ title: "With message", pollVisibility: "Private Poll", pollSharingMode: "Invitation Only", pollState: "OPEN", invitationMessage: "Hi" }),
       makePoll({ title: "Without message", pollVisibility: "Private Poll", pollSharingMode: "Invitation Only", pollState: "OPEN" })
     );
     const p = await open();
-    const line = cardWith(p, "With message").querySelector(".wizard-summary-invitation-message")!;
-    expect(line.textContent).toBe(SENTENCE + ".");
-    expect(line.previousElementSibling!.classList.contains("wizard-summary-who")).toBe(true);
-    expect(cardWith(p, "Without message").querySelector(".wizard-summary-invitation-message")).toBeNull();
+    expect(rowLines(cardWith(p, "With message"), 1)).toEqual(["Only people you invite", SENTENCE]);
+    expect(rowLines(cardWith(p, "Without message"), 1)).toEqual(["Only people you invite"]);
   });
 
-  it("has no summary line for a blank message or another answer", async () => {
+  it("has no line in the Who row for a blank message or another answer", async () => {
     const { p } = await openInvitePoll("** **");
     expect(summaryLine(p)).toBeNull();
     const other = await openInvitePoll("Hello");
-    expect(summaryLine(other.p)!.textContent).toBe(SENTENCE + ".");
+    expect(summaryLine(other.p)!.textContent).toBe(SENTENCE);
     await pick(other.p, "who", "link");
     expect(summaryLine(other.p)).toBeNull();
     await pick(other.p, "who", "public");
@@ -2580,8 +2776,10 @@ describe("link preview message in Step 1", () => {
   const editButton = (p: BrowserPage) => messageField(p)!.querySelector<HTMLElement>(".wizard-notes-preview")!;
   const previewHtml = (p: BrowserPage) => messageField(p)!.querySelector(".wizard-notes-text")!.innerHTML;
   const counter = (p: BrowserPage) => messageField(p)!.querySelector(".m3-field-counter")!.textContent;
-  const summaryLine = (p: BrowserPage) => wizardCard(p).querySelector<HTMLElement>(".wizard-summary .wizard-summary-link-preview-message");
   const SENTENCE = "A Link Preview Message has been entered";
+  /** The Who row's line saying a message was entered, when it has one. */
+  const summaryLine = (p: BrowserPage) =>
+    Array.from(rowOf(wizardCard(p), 1).querySelectorAll<HTMLElement>(".setup-row-line")).find((line) => line.textContent === SENTENCE) ?? null;
 
   async function openLinkPoll(linkPreviewMessage: string, pollState: Poll["pollState"] = "INITIALIZED", voted = false, invitationMessage = "") {
     const when = new Date();
@@ -2612,7 +2810,7 @@ describe("link preview message in Step 1", () => {
     await p.settle();
   }
 
-  it("shows the field directly under Anyone you send the link to, and nowhere else", async () => {
+  it("shows the field under Anyone you send the link to, in its More options, and nowhere else", async () => {
     const page = await open();
     await createPoll(page);
     await pick(page, "who", "link");
@@ -2621,8 +2819,10 @@ describe("link preview message in Step 1", () => {
     expect(field).not.toBeNull();
     const group = card.querySelector(".wizard-step-body .m3-radio-list")!;
     const linkRow = group.querySelector('input[value="link"]')!.closest(".m3-radio-item")!;
-    expect(field.parentElement).toBe(linkRow.parentElement);
-    expect(linkRow.nextElementSibling).toBe(field);
+    const more = linkRow.nextElementSibling!;
+    expect(more.classList.contains("setup-more-wrap")).toBe(true);
+    expect(more.parentElement).toBe(linkRow.parentElement);
+    expect(field.parentElement).toBe(more.querySelector(".setup-more-region"));
     expect(field.nextElementSibling!.classList.contains("m3-yesno--voters")).toBe(true);
     expect(field.querySelector(".m3-field-label")!.textContent).toBe("Link Preview Message");
     expect(field.querySelector(".m3-field-support")!.textContent)
@@ -2646,9 +2846,9 @@ describe("link preview message in Step 1", () => {
     expect(previewHtml(p)).toBe("Vote <strong>today</strong>");
     expect(counter(p)).toBe("14 / 100");
     expect(p.document.activeElement).toBe(editButton(p));
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")[0]!.body!.linkPreviewMessage).toBe("Vote **today**");
+    expect(finalSaves()[0]!.body!.linkPreviewMessage).toBe("Vote **today**");
   });
 
   it("refuses Done above 100 characters", async () => {
@@ -2666,11 +2866,11 @@ describe("link preview message in Step 1", () => {
     expect(summaryLine(p)).toBeNull();
     const emailField = wizardCard(p).querySelector('[id^="pollInvitationMessage-"]')!.closest(".m3-field")!;
     expect(emailField.querySelector(".wizard-notes-text")!.innerHTML).toBe("Email <strong>text</strong>");
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
-    expect(sent("/save")[0]!.body!.linkPreviewMessage).toBe("Kept **here**");
-    expect(sent("/save")[0]!.body!.invitationMessage).toBe("Email **text**");
-    expect(sent("/save")[0]!.body!.pollSharingMode).toBe("Invitation Only");
+    expect(finalSaves()[0]!.body!.linkPreviewMessage).toBe("Kept **here**");
+    expect(finalSaves()[0]!.body!.invitationMessage).toBe("Email **text**");
+    expect(finalSaves()[0]!.body!.pollSharingMode).toBe("Invitation Only");
 
     const again = await openLinkPoll("Kept **here**");
     await pick(again.p, "who", "public");
@@ -2684,37 +2884,31 @@ describe("link preview message in Step 1", () => {
     await editMessage(p, "After");
     await done(p);
     expect(wizardCard(p).querySelector(".wizard-review-note")).not.toBeNull();
-    footerButton(wizardCard(p), "Save changes").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
     const body = sent("/publish")[0]!.body!;
     expect(Object.keys(body).sort()).toEqual(["clientGuid", "linkPreviewMessage", "timeZone"]);
     expect(body.linkPreviewMessage).toBe("After");
   });
 
-  it("adds the summary line after the who line, tappable once Step 1 is answered, opening Step 1 at the field", async () => {
+  it("adds the line to the Who row once a message is entered, and the row opens Step 1 again", async () => {
     const p = await open();
     await createPoll(p);
     await pick(p, "who", "link");
     expect(summaryLine(p)).toBeNull();
     await editMessage(p, "Hello");
     await done(p);
-    let line = summaryLine(p)!;
-    expect(line.textContent).toBe(SENTENCE + ".");
-    expect(line.parentElement!.classList.contains("wizard-summary-who")).toBe(true);
-    expect(line.querySelector(".wizard-summary-link")).toBeNull();
+    expect(rowLines(wizardCard(p), 1)).toEqual(["Anyone you send the link to", SENTENCE]);
 
     await next(p);
-    line = summaryLine(p)!;
-    const tap = line.querySelector<HTMLElement>(".wizard-summary-link")!;
-    expect(tap.textContent).toBe(SENTENCE);
-    expect(tap.getAttribute("aria-label")).toBe("Link Preview Message: change in Step 1");
-    tap.click();
-    await p.settle();
-    expect(heading(wizardCard(p))).toBe("Step 1 · Who can vote");
-    expect(p.document.activeElement).toBe(editButton(p));
+    expect(heading(wizardCard(p))).toBe("What is your poll called?");
+    summaryLine(p)!.closest<HTMLElement>("button.setup-row-head")!.click();
+    await p.settle(60);
+    expect(heading(wizardCard(p))).toBe("Who can vote?");
+    expect(previewHtml(p)).toBe("Hello");
   });
 
-  it("ends the read-only card's Who line of a link poll with Copy poll link, which copies without opening the editor (TWEAK03)", async () => {
+  it("puts Copy poll link on the Who row of a link poll's read-only card, beside its head, which copies without opening the editor", async () => {
     await seed(
       makePoll({ title: "Linked", pollVisibility: "Private Poll", pollSharingMode: "Anyone With The Link", pollState: "OPEN" }),
       makePoll({ title: "Invited", pollVisibility: "Private Poll", pollSharingMode: "Invitation Only", pollState: "OPEN" }),
@@ -2722,16 +2916,16 @@ describe("link preview message in Step 1", () => {
     );
     const p = await open();
     const linked = cardWith(p, "Linked");
-    const who = linked.querySelector<HTMLElement>(".card-readonly .wizard-summary-who")!;
-    const button = who.querySelector<HTMLButtonElement>("button.wizard-summary-copy-link")!;
+    const button = linked.querySelector<HTMLButtonElement>('.card-readonly li.setup-row[data-step="1"] > .setup-row-action > button.card-copy-link')!;
     expect(button).not.toBeNull();
+    expect(button.closest(".setup-row-head")).toBeNull();
+    expect(linked.querySelectorAll(".card-copy-link").length).toBe(1);
     expect(button.textContent).toBe("Copy poll link");
     expect(button.type).toBe("button");
     expect(button.classList.contains("m3-tonal-btn")).toBe(true);
     expect(button.getAttribute("aria-label")).toBe("Copy the link to your poll");
-    expect(who.lastElementChild).toBe(button);
-    expect(who.textContent!.replace("Copy poll link", "").trim())
-      .toBe("Anyone you send the link to can vote in and view your poll.");
+    expect(button.previousElementSibling!.classList.contains("setup-list")).toBe(true);
+    expect(rowLines(linked, 1)).toEqual(["Anyone you send the link to"]);
     button.click();
     await p.settle();
     expect(clipboardText).toMatch(/^http:\/\/localhost\/\?PID=/);
@@ -2741,20 +2935,19 @@ describe("link preview message in Step 1", () => {
     expect(sent("/edit-session")).toHaveLength(0);
     expect(linked.querySelector(".card-readonly")).not.toBeNull();
     for (const title of ["Invited", "Open to all"]) {
-      expect(cardWith(p, title).querySelector(".wizard-summary-copy-link"), title).toBeNull();
+      expect(cardWith(p, title).querySelector(".card-copy-link"), title).toBeNull();
     }
-    // The editor of the same poll shows no summary, so no button either.
+    // The editor of the same poll has no button either.
     link(cardWith(p, "Linked"), "Anyone you send the link to").click();
     await p.settle(50);
-    expect(wizardCard(p).querySelector(".wizard-summary")).toBeNull();
-    expect(wizardCard(p).querySelector(".wizard-summary-copy-link")).toBeNull();
+    expect(wizardCard(p).querySelector(".card-copy-link")).toBeNull();
   });
 
   it("offers no Copy control for an archived poll, whose link opens nothing, as a deleted poll's", async () => {
     await seed(makePoll({ title: "Archived link", pollVisibility: "Private Poll", pollSharingMode: "Anyone With The Link", pollState: "ARCHIVED" }));
     const p = await open();
     const card = cardWith(p, "Archived link");
-    expect(card.querySelector(".wizard-summary-copy-link")).toBeNull();
+    expect(card.querySelector(".card-copy-link")).toBeNull();
     expect(card.querySelector('.card-actions button[aria-label="Copy Link To This Poll: Archived link"]')).toBeNull();
     card.querySelector<HTMLButtonElement>(".actions-menu-trigger")!.click();
     await p.settle();
@@ -2817,30 +3010,23 @@ describe("link preview message in Step 1", () => {
     expect(p.document.querySelector(".m3-snackbar")!.textContent).toBe("Could not copy the link");
   });
 
-  it("ends the read-only card's sharing paragraph with the message sentence, before Copy poll link, never beside the email line", async () => {
+  it("says in the read-only card's Who row that a link preview message was entered, never beside the email line", async () => {
     await seed(
       makePoll({ title: "With message", pollVisibility: "Private Poll", pollSharingMode: "Anyone With The Link", pollState: "OPEN", linkPreviewMessage: "Hi", invitationMessage: "Hi" }),
       makePoll({ title: "Without message", pollVisibility: "Private Poll", pollSharingMode: "Anyone With The Link", pollState: "OPEN", invitationMessage: "Hi" })
     );
     const p = await open();
     const withCard = cardWith(p, "With message");
-    const line = withCard.querySelector(".wizard-summary-link-preview-message")!;
-    expect(line.textContent).toBe(SENTENCE + ".");
-    const who = line.parentElement!;
-    expect(who.classList.contains("wizard-summary-who")).toBe(true);
-    expect(who.textContent!.replace(/\s*Copy poll link\s*/, " ").trim())
-      .toBe("Anyone you send the link to can vote in and view your poll. " + SENTENCE + ".");
-    expect(line.previousElementSibling!.classList.contains("wizard-summary-copy-link")).toBe(true);
-    expect(withCard.querySelector(".wizard-summary-invitation-message")).toBeNull();
-    expect(cardWith(p, "Without message").querySelector(".wizard-summary-link-preview-message")).toBeNull();
-    expect(cardWith(p, "Without message").querySelector(".wizard-summary-invitation-message")).toBeNull();
+    expect(rowLines(withCard, 1)).toEqual(["Anyone you send the link to", SENTENCE]);
+    expect(withCard.querySelector('.card-readonly .setup-row[data-step="1"] > .setup-row-action > .card-copy-link')).not.toBeNull();
+    expect(rowLines(cardWith(p, "Without message"), 1)).toEqual(["Anyone you send the link to"]);
   });
 
-  it("has no summary line for a blank message or another answer", async () => {
+  it("has no line in the Who row for a blank message or another answer", async () => {
     const { p } = await openLinkPoll("** **");
     expect(summaryLine(p)).toBeNull();
     const other = await openLinkPoll("Hello");
-    expect(summaryLine(other.p)!.textContent).toBe(SENTENCE + ".");
+    expect(summaryLine(other.p)!.textContent).toBe(SENTENCE);
     await pick(other.p, "who", "invite");
     expect(summaryLine(other.p)).toBeNull();
     await pick(other.p, "who", "public");
@@ -2848,8 +3034,9 @@ describe("link preview message in Step 1", () => {
   });
 });
 
-describe("an unpublished poll's next step to publish (TWEAK203)", () => {
-  const step = (card: HTMLElement) => card.querySelector<HTMLElement>(".card-readonly-header .card-publish-step");
+describe("an unpublished poll's next step to Go Live", () => {
+  const onlyCard = (p: BrowserPage) => p.document.querySelector<HTMLElement>("#pollList .poll-admin-card")!;
+  const step = (card: HTMLElement) => card.querySelector<HTMLElement>(".card-readonly .setup-final > .setup-row-head");
 
   it("names the actions This Poll, in the menu and the tooltips", async () => {
     await seed(makePoll({ title: "Worded" }));
@@ -2858,56 +3045,84 @@ describe("an unpublished poll's next step to publish (TWEAK203)", () => {
     const labels = Array.from(card.querySelectorAll<HTMLElement>('.actions-menu [role="menuitem"]')).map((item) => item.getAttribute("aria-label"));
     expect(labels).toContain("Duplicate This Poll: Worded");
     expect(labels).toContain("Copy Link To This Poll: Worded");
-    expect(labels).toContain("Delete This Poll: Worded");
+    expect(labels).not.toContain("Delete This Poll: Worded");
+    const states = Array.from(card.querySelectorAll<HTMLButtonElement>(".card-state-buttons > button"));
+    expect(states.map((b) => b.textContent)).toEqual(["Start voting", "End voting", "Hide poll", "Delete poll"]);
+    expect(states[3]!.getAttribute("aria-label")).toBe("Delete This Poll: Worded");
+    expect(states[3]!.disabled).toBe(false);
     const items = Array.from(card.querySelectorAll<HTMLElement>('.actions-menu [role="menuitem"]')).map((item) => item.textContent);
-    expect(items).toContain("Delete This Poll");
+    expect(items).not.toContain("Delete This Poll");
     expect(items).toContain("Copy Poll Link");
   });
 
-  it("says the next step is Publish when every value is set, with the wizard's Publish button, which publishes", async () => {
+  it("offers Go Live when every step was passed and is valid, which publishes", async () => {
     // Choices of its own: the default "Choice 1, Choice 2" still has to be replaced before Go Live.
-    await seed(makePoll({ title: "Ready draft", pollState: "INITIALIZED", choices: [{ id: "c1", label: "Tea", position: 0 }, { id: "c2", label: "Coffee", position: 1 }] }));
+    await seed(makePoll({ title: "Ready draft", pollState: "INITIALIZED", setupStepsSeen: PASSED, choices: [{ id: "c1", label: "Tea", position: 0 }, { id: "c2", label: "Coffee", position: 1 }] }));
     const p = await open();
     const card = cardWith(p, "Ready draft");
     const line = step(card)!;
-    expect(line.querySelector(".card-publish-step-lead")!.textContent).toBe('Last step: Click "Go Live":');
-    const publish = line.querySelector<HTMLButtonElement>("button.card-publish-btn")!;
-    expect(publish.textContent).toBe("Go Live");
+    expect(statuses(card)).toEqual(["done", "done", "done", "done", "done"]);
+    expect(card.querySelector(".card-publish-step")).toBeNull();
+    expect(card.querySelector(".card-continue-setup")).toBeNull();
+    const publish = card.querySelector<HTMLButtonElement>("button.setup-go-live")!;
+    expect(publish).toBe(line);
+    expect(publish.querySelector(".setup-row-name")!.textContent).toBe("Go Live");
+    expect(publish.querySelector(".setup-row-line")!.textContent).toBe('Final step: Click "Go Live"');
+    expect(publish.querySelector("svg.go-live-mark")).not.toBeNull();
+    expect(publish.querySelector(".setup-row-icon")!.getAttribute("data-status")).toBe("ready");
     publish.click();
     await p.settle(300);
     const stored = (await request(ctx.app).get("/api/admin/polls").set("Cookie", cookie)).body.polls;
     expect(stored.find((one: { title: string }) => one.title === "Ready draft").pollState).not.toBe("INITIALIZED");
   });
 
-  it("names the first step with a missing value, and its name opens editing there", async () => {
-    await seed(makePoll({ title: "One choice", pollState: "INITIALIZED", choices: [{ id: "c1", label: "Only", position: 0 }] }));
+  it("offers Continue set-up, not Go Live, while a step with every value set was not passed yet", async () => {
+    await seed(makePoll({ title: "Unpassed draft", pollState: "INITIALIZED", choices: [{ id: "c1", label: "Tea", position: 0 }, { id: "c2", label: "Coffee", position: 1 }] }));
     const p = await open();
-    const line = step(cardWith(p, "One choice"))!;
-    expect(line.textContent).toBe('Next step to "Go Live":Step 3, Choices: add at least 2 choices.');
-    expect(line.querySelector(".card-publish-step-link")!.textContent).toBe("Choices");
-    line.querySelector<HTMLButtonElement>(".card-publish-step-link")!.click();
+    const card = cardWith(p, "Unpassed draft");
+    expect(statuses(card)).toEqual(["default", "default", "default", "default", "default"]);
+    expect(card.querySelector(".setup-go-live")).toBeNull();
+    expect(step(card)!.querySelector(".setup-row-problem")!.textContent).toBe("Complete all of the steps");
+    card.querySelector<HTMLButtonElement>("button.card-continue-setup")!.click();
     await p.settle(100);
-    expect(heading(wizardCard(p))).toBe("Step 3 · Choices");
+    expect(heading(wizardCard(p))).toBe("Who can vote?");
+  });
+
+  it("marks the first step with a missing value, and Continue set-up opens editing there", async () => {
+    await seed(makePoll({ title: "One choice", pollState: "INITIALIZED", setupStepsSeen: PASSED, choices: [{ id: "c1", label: "Only", position: 0 }] }));
+    const p = await open();
+    const card = cardWith(p, "One choice");
+    const line = step(card)!;
+    expect(line.querySelector(".setup-row-problem")!.textContent).toBe("Complete all of the steps");
+    expect(statuses(card)).toEqual(["done", "done", "problem", "done", "done"]);
+    expect(rowOf(card, 3).querySelector(".setup-row-problem")!.textContent).toBe("Add at least 2 choices.");
+    card.querySelector<HTMLButtonElement>("button.card-continue-setup")!.click();
+    await p.settle(100);
+    expect(heading(wizardCard(p))).toBe("What are the choices?");
   });
 
   it("asks for a title first, while the poll keeps its default one", async () => {
-    await seed(makePoll({ title: "New Poll 2026-12-03 10:00", pollState: "INITIALIZED" }));
+    await seed(makePoll({ title: "New Poll 2026-12-03 10:00", pollState: "INITIALIZED", setupStepsSeen: PASSED }));
     const p = await open();
-    const card = cardWith(p, "New Poll 2026-12-03 10:00");
-    expect(step(card)!.textContent).toContain("Step 2, Title and Notes: give your poll a title.");
+    const card = onlyCard(p);
+    expect(card.querySelector(".setup-heading-title")!.textContent).toBe("New poll");
+    expect(rowLines(card, 2)).toEqual(["No title yet"]);
+    expect(statuses(card)[1]).toBe("problem");
+    expect(rowOf(card, 2).querySelector(".setup-row-problem")!.textContent).toBe("Give your poll a title.");
+    expect(step(card)!.querySelector(".setup-row-problem")!.textContent).toBe("Complete all of the steps");
   });
 
   it("starts a new poll's Title empty, with a hint, and asks for a title first", async () => {
-    await seed(makePoll({ title: "", pollState: "INITIALIZED" }));
+    await seed(makePoll({ title: "", pollState: "INITIALIZED", setupStepsSeen: PASSED }));
     const p = await open();
-    // An untitled poll's card has no summary title to find it by: its row is the only one, and opens by itself.
+    // An untitled poll's card has no title to find it by: its row is the only one, and opens by itself.
     expect(p.document.querySelector("#pollList .admin-result-title")!.textContent).toBe("(untitled)");
-    expect(step(p.document.querySelector<HTMLElement>("#pollList .poll-admin-card")!)!.textContent).toContain("Step 2, Title and Notes: give your poll a title.");
-    p.document.querySelector<HTMLButtonElement>("#pollList .card-publish-step-link")!.click();
+    expect(rowOf(onlyCard(p), 2).querySelector(".setup-row-problem")!.textContent).toBe("Give your poll a title.");
+    p.document.querySelector<HTMLButtonElement>("#pollList .card-continue-setup")!.click();
     await p.settle(100);
     const field = p.document.querySelector<HTMLTextAreaElement>('[id^="pollTitle-"]')!;
     expect(field.value).toBe("");
-    expect(field.placeholder).toBe("enter your new poll title");
+    expect(field.placeholder).toBe("enter your new poll title here");
   });
 
   it("is not shown once the poll is published", async () => {
@@ -2941,38 +3156,21 @@ describe("the Custom Email Message editor closes on a press outside (TWEAK212)",
     text.innerHTML = "See you there";
     text.dispatchEvent(new p.window.Event("input", { bubbles: true }));
     await p.settle();
-    wizardCard(p).querySelector(".wizard-summary")!.dispatchEvent(new p.window.Event("pointerdown", { bubbles: true, cancelable: true }));
+    wizardCard(p).querySelector(".setup-heading")!.dispatchEvent(new p.window.Event("pointerdown", { bubbles: true, cancelable: true }));
     await p.settle();
     expect(field().querySelector(".notes-editor")).toBeNull();
     expect(field().querySelector(".wizard-notes-text")!.innerHTML).toBe("See you there");
   });
 });
 
-describe("the summary's Notes line (TWEAK214)", () => {
-  it("joins the notes' lines with spaces on one line, and links the Notes label", async () => {
+describe("the Title row's Notes line (TWEAK214)", () => {
+  it("joins the notes' lines with spaces on one line, in a row that opens the editor", async () => {
     await seed(makePoll({ title: "Lines", notes: "First line\nSecond line", pollState: "OPEN" }));
     const p = await open();
-    const line = cardWith(p, "Lines").querySelector<HTMLElement>(".card-readonly .wizard-summary .wizard-summary-notes")!;
+    const line = cardWith(p, "Lines").querySelector<HTMLElement>(".card-readonly .setup-row-notes-line")!;
     expect(line.querySelector("br")).toBeNull();
     expect(line.textContent).toBe("Voting Notes: First line Second line");
-    expect(line.querySelector(".wizard-summary-link")!.textContent).toBe("Voting Notes");
-  });
-});
-
-describe("the wizard's numbered circles (TWEAK03)", () => {
-  // POLL-CARD-MODAL replaced the is-unvisited rule this tweak drew in on-surface: every step is now in the control colour
-  // (complete or not), never greyed out; see "Step tabs: complete or not" below.
-  it("lets every circle but the current one open its step, in any order", async () => {
-    const p = await open();
-    const card = await createPoll(p);
-    const buttons = circles(card).map((s) => s.querySelector("button")!);
-    expect(buttons.every((b) => !b.disabled)).toBe(true);
-    buttons[4]!.click();
-    await p.settle();
-    expect(heading(card)).toMatch(/^Step 5 /);
-    circles(card)[1]!.querySelector("button")!.click();
-    await p.settle();
-    expect(heading(card)).toMatch(/^Step 2 /);
+    expect(line.closest(".setup-row-head")!.tagName).toBe("BUTTON");
   });
 });
 
@@ -2980,15 +3178,28 @@ describe("the questions of Steps 3, 5 and 6 (TWEAK12)", () => {
   it("draws each question and its answers in one bordered box (Steps 3 to 6, TWEAK13 adding Step 4 and the Choices field), and none on Step 1", async () => {
     const p = await open();
     const card = await createPoll(p);
-    const openStep = async (n: number) => { circles(card)[n - 1]!.querySelector("button")!.click(); await p.settle(); };
+    // Every row of a new poll opens once its six steps were passed.
+    await finishSetup(p);
+    const openStep = async (n: number) => { rowOf(card, n).querySelector<HTMLButtonElement>("button.setup-row-head")!.click(); await p.settle(); };
     const groups = () => Array.from(card.querySelectorAll<HTMLElement>(".wizard-step-body .wizard-option-group"));
     for (const [n, questions] of [
-      [5, ["How many choices can each voter select?", "Can voters change their vote?"]],
-      [6, ["When does voting start?", "When does voting end?"]]
+      [4, ["How many choices may a voter select?", "Can voters change their vote?"]],
+      [5, ["When does voting start?", "When does voting end?"]]
     ] as const) {
       await openStep(n);
       expect(groups(), `Step ${n}`).toHaveLength(2);
-      questions.forEach((q, k) => expect(groups()[k]!.querySelector(".wizard-question")!.textContent!.startsWith(q), `Step ${n}: ${q}`).toBe(true));
+      // The When step draws no question line: its question names the options, and the help button is on the first one.
+      questions.forEach((q, k) => {
+        const group = groups()[k]!;
+        if (n === 5) {
+          expect(group.querySelector(".wizard-question"), `Step ${n}: ${q}`).toBeNull();
+          expect(group.querySelector(".m3-radio-list")!.getAttribute("aria-label"), `Step ${n}: ${q}`).toBe(q);
+          expect(group.querySelectorAll(".m3-radio-item:first-child .m3-row-heading > .wizard-info"), `Step ${n}: ${q}`).toHaveLength(1);
+          expect(group.querySelectorAll(".wizard-info"), `Step ${n}: ${q}`).toHaveLength(1);
+        } else {
+          expect(group.querySelector(".wizard-question")!.textContent!.startsWith(q), `Step ${n}: ${q}`).toBe(true);
+        }
+      });
       for (const g of groups()) expect(g.querySelectorAll(":scope > .m3-radio-list .m3-radio-item").length, `Step ${n}`).toBe(2);
     }
     await openStep(3);
@@ -3031,14 +3242,17 @@ describe("the Choices field on Step 3 (TWEAK15)", () => {
 });
 
 describe("a poll whose last step is Go Live (TWEAK17)", () => {
-  it("reads 'Poll setup incomplete. Last step: (Go Live)' in its list row only when nothing else is missing", async () => {
+  it("reads 'Poll setup incomplete. Last step: (Go Live)' in its list row only when every step was passed and nothing is missing", async () => {
     const p = await open();
     const words = (poll: Record<string, unknown>) => (p.window as unknown as { AdminCard: { rowStateWords(poll: unknown): string } }).AdminCard.rowStateWords(poll);
     const choices = [{ label: "Red", position: 0 }, { label: "Blue", position: 1 }];
-    expect(words({ pollState: "INITIALIZED", title: "Lunch", choices })).toBe("Poll setup incomplete. Last step: (Go Live)");
-    expect(words({ pollState: "INITIALIZED", title: "", choices })).toBe("Poll setup incomplete");
-    expect(words({ pollState: "INITIALIZED", title: "Lunch", choices: choices.slice(0, 1) })).toBe("Poll setup incomplete");
-    expect(words({ pollState: "INITIALIZED", title: "Lunch", choices, endAt: "2001-01-01T00:00:00.000Z" })).toBe("Poll setup incomplete");
+    const setupStepsSeen = PASSED;
+    expect(words({ pollState: "INITIALIZED", title: "Lunch", choices, setupStepsSeen })).toBe("Poll setup incomplete. Last step: (Go Live)");
+    expect(words({ pollState: "INITIALIZED", title: "Lunch", choices, setupStepsSeen: [1, 2, 3] })).toBe("Poll setup incomplete");
+    expect(words({ pollState: "INITIALIZED", title: "Lunch", choices })).toBe("Poll setup incomplete");
+    expect(words({ pollState: "INITIALIZED", title: "", choices, setupStepsSeen })).toBe("Poll setup incomplete");
+    expect(words({ pollState: "INITIALIZED", title: "Lunch", choices: choices.slice(0, 1), setupStepsSeen })).toBe("Poll setup incomplete");
+    expect(words({ pollState: "INITIALIZED", title: "Lunch", choices, endAt: "2001-01-01T00:00:00.000Z", setupStepsSeen })).toBe("Poll setup incomplete");
     expect(words({ pollState: "OPEN", title: "Lunch", choices })).toBe("Voting has started");
   });
 
@@ -3046,18 +3260,17 @@ describe("a poll whose last step is Go Live (TWEAK17)", () => {
     for (const [sheet, phone] of [["admin-card-m3.css", "phone-admin-m3.css"], ["manage-card-m3.css", "phone-manage-m3.css"]]) {
       const css = readFileSync(path.join(process.cwd(), "src/public", sheet), "utf8");
       expect(css, sheet).toContain(".poll-admin-card .card-publish-step:has(> .card-publish-btn){ flex-wrap:nowrap; }");
-      expect(css, sheet).toContain(".poll-admin-card .card-publish-btn,\n.poll-admin-card .wizard-summary-copy-link{");
-      expect(css, sheet).toContain(":not(.wizard-summary-copy-link, .card-publish-btn){ height:calc(40px * 0.7); }");
+      expect(css, sheet).toContain(".poll-admin-card .card-publish-btn,\n.poll-admin-card .card-copy-link{");
+      expect(css, sheet).toContain(":not(.card-copy-link, .card-publish-btn){ height:32px; }");
       expect(readFileSync(path.join(process.cwd(), "src/public", phone), "utf8"), phone)
         .toContain(".poll-admin-card .card-readonly-header .card-publish-btn{ height:auto; padding:1px 8px; line-height:1.2; }");
     }
   });
 });
 
-describe("Step tabs: complete or not, all clickable, at every width", () => {
+describe("the steps' statuses: Done or not, every row opening its step", () => {
   const CHOICES = [{ id: "c1", label: "Red", position: 0 }, { id: "c2", label: "Blue", position: 1 }];
-  const classes = (card: HTMLElement) => circles(card).map((s) => s.className.replace("wizard-step ", ""));
-  const labels = (card: HTMLElement) => circles(card).map((s) => s.querySelector("button")!.getAttribute("aria-label"));
+  const head = (card: HTMLElement, n: number) => rowOf(card, n).querySelector<HTMLElement>(".setup-row-head")!;
 
   async function editAt(title: string, linkText = title) {
     const p = await open();
@@ -3066,65 +3279,65 @@ describe("Step tabs: complete or not, all clickable, at every width", () => {
     return p;
   }
 
-  it("ticks every step of a ready poll but the current one, without their being visited, and names each state", async () => {
-    await seed(makePoll({ title: "Ready poll", pollState: "INITIALIZED", choices: CHOICES }));
+  it("marks every step of a passed, ready poll Done, the open one too, and says which row is open", async () => {
+    await seed(makePoll({ title: "Ready poll", pollState: "INITIALIZED", choices: CHOICES, setupStepsSeen: PASSED }));
     const p = await editAt("Ready poll");
     const card = wizardCard(p);
-    expect(heading(card)).toBe("Step 2 · Title and Notes");
-    expect(classes(card)).toEqual(["is-complete", "is-current", "is-complete", "is-complete", "is-complete", "is-complete"]);
-    expect(circles(card).map((s) => s.querySelector(".wizard-step-circle")!.textContent)).toEqual(["✓", "2", "✓", "✓", "✓", "✓"]);
-    expect(labels(card)[0]).toBe("Step 1, Who can vote (complete)");
-    expect(labels(card)[1]).toBe("Step 2, Title and Notes (current)");
-    expect(circles(card)[1]!.querySelector("button")!.getAttribute("aria-current")).toBe("step");
-    expect(circles(card).some((s) => s.querySelector("button")!.disabled)).toBe(false);
+    expect(heading(card)).toBe("What is your poll called?");
+    expect(statuses(card)).toEqual(["done", "done", "done", "done", "done", "done"]);
+    expect(openStep(card)).toBe("2");
+    expect([1, 2, 3, 4, 5].map((n) => head(card, n).getAttribute("aria-expanded"))).toEqual(["false", "true", "false", "false", "false", "false"]);
+    expect([1, 2, 3, 4, 5].some((n) => head(card, n).getAttribute("aria-disabled") === "true")).toBe(false);
   });
 
-  it("takes the tick from Title once a cleared title is left, and from Choices for too few or a repeated choice", async () => {
-    await seed(makePoll({ title: "Ready poll", pollState: "INITIALIZED", choices: CHOICES }));
+  it("marks Title a problem once a cleared title is left, and Choices for too few or a repeated choice", async () => {
+    await seed(makePoll({ title: "Ready poll", pollState: "INITIALIZED", choices: CHOICES, setupStepsSeen: PASSED }));
     const p = await editAt("Ready poll");
     type(p, titleField(p), "");
-    (circles(wizardCard(p))[4]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
-    expect(classes(wizardCard(p))[1]).toBe("is-incomplete");
-    expect(labels(wizardCard(p))[1]).toBe("Step 2, Title and Notes (not complete)");
+    rowOf(wizardCard(p), 5).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
+    expect(statuses(wizardCard(p))[1]).toBe("problem");
+    expect(rowOf(wizardCard(p), 2).querySelector(".setup-row-problem")!.textContent).toBe("Give your poll a title.");
 
-    (circles(wizardCard(p))[2]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    rowOf(wizardCard(p), 3).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
     type(p, choicesBox(p), "Red");
     blur(p, choicesBox(p));
-    (circles(wizardCard(p))[3]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
-    expect(classes(wizardCard(p))[2]).toBe("is-incomplete");
+    rowOf(wizardCard(p), 4).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
+    expect(statuses(wizardCard(p))[2]).toBe("problem");
 
-    (circles(wizardCard(p))[2]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
+    rowOf(wizardCard(p), 3).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
     type(p, choicesBox(p), "Red\nGreen\nred");
-    (circles(wizardCard(p))[0]!.querySelector("button") as HTMLButtonElement).click();
-    await p.settle();
-    // A repeated choice keeps the editor on Step 3 (it cannot be left), and the circle names it not complete.
+    rowOf(wizardCard(p), 1).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle(60);
+    // A repeated choice keeps the editor on Step 3 (it cannot be left), and its row names the problem.
     const card = wizardCard(p);
-    expect(classes(card)[2] === "is-current" || classes(card)[2] === "is-incomplete").toBe(true);
+    expect(openStep(card)).toBe("3");
+    expect(statuses(card)[2]).toBe("problem");
   });
 
-  it("takes the tick from When for an end in the past on an unpublished poll, and keeps it for a closed poll's unchanged past end", async () => {
+  it("marks When a problem for an end in the past on an unpublished poll, and keeps it Done for a closed poll's unchanged past end", async () => {
     const past = new Date(Date.now() - 86_400_000);
     await seed(
-      makePoll({ title: "Late draft", pollState: "INITIALIZED", choices: CHOICES, endAt: past }),
+      makePoll({ title: "Late draft", pollState: "INITIALIZED", choices: CHOICES, endAt: past, setupStepsSeen: PASSED }),
       makePoll({ title: "Ended poll", pollState: "CLOSED", choices: CHOICES, startAt: new Date(Date.now() - 2 * 86_400_000), endAt: past })
     );
     let p = await editAt("Late draft");
-    expect(classes(wizardCard(p))[5]).toBe("is-incomplete");
+    expect(statuses(wizardCard(p))[5]).toBe("problem");
     p = await editAt("Ended poll");
-    expect(classes(wizardCard(p))[5]).toBe("is-complete");
+    expect(statuses(wizardCard(p))[5]).toBe("done");
   });
 
-  it("goes to any step from its circle", async () => {
-    await seed(makePoll({ title: "Ready poll", pollState: "INITIALIZED", choices: CHOICES }));
+  it("goes to any step from its row", async () => {
+    await seed(makePoll({ title: "Ready poll", pollState: "INITIALIZED", choices: CHOICES, setupStepsSeen: PASSED }));
     const p = await editAt("Ready poll");
-    for (const [i, name] of [[5, "Step 6"], [0, "Step 1"], [3, "Step 4"]] as const) {
-      (circles(wizardCard(p))[i]!.querySelector("button") as HTMLButtonElement).click();
-      await p.settle();
-      expect(heading(wizardCard(p))).toContain(name);
+    for (const [n, question] of [[6, "When can people vote?"], [1, "Who can vote?"], [4, "How are the results shown?"]] as const) {
+      rowOf(wizardCard(p), n).querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+      await p.settle(60);
+      expect(heading(wizardCard(p))).toBe(question);
+      expect(openStep(wizardCard(p))).toBe(String(n));
     }
   });
 });

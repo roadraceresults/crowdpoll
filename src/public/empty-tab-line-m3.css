@@ -29,7 +29,6 @@
 }
 .tab-empty:focus:not(:focus-visible){ outline:none; }
 
-.tab-empty-card[hidden]{ display:none; }
 .tab-empty-card:not(.is-plain){
   box-sizing:border-box;
   display:flex;
@@ -45,6 +44,8 @@
   box-shadow:var(--md-sys-elevation-2);
   text-align:center;
 }
+/* After the card's own display, which has the same weight and would otherwise show a hidden card. */
+.tab-empty-card[hidden]{ display:none; }
 .tab-empty-card:not(.is-plain) .tab-empty{ padding:0; }
 .tab-empty-icon[hidden],
 .tab-empty-title[hidden],

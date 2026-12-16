@@ -2,8 +2,8 @@
   "use strict";
 
   // In order: the search box becomes its icon (and the user name may then shrink, down to
-  // NAME_MIN_WIDTH), the Create Poll label wraps, the user name goes.
-  const LADDER = ["search-icon", "wrap-create", "no-name"];
+  // NAME_MIN_WIDTH), then the user name goes.
+  const LADDER = ["search-icon", "no-name"];
   const NAME_MIN_WIDTH = 200;
   const PHONE_QUERY = "(max-width: 640px)";
   const ATTRIBUTE = "data-header-fit";

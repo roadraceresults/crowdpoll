@@ -41,7 +41,7 @@ async function open(): Promise<BrowserPage> {
   const p = await openPage(ctx, "admin.html", {
     cookie,
     url: "http://localhost/admin",
-    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"],
+    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "setupChecklist.js", "adminCard.js", "adminList.js"],
     beforeScripts: (window) => {
       Object.defineProperty(window.navigator, "clipboard", {
         configurable: true,
@@ -64,7 +64,7 @@ async function open(): Promise<BrowserPage> {
 const wizardCard = (p: BrowserPage) => p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
 const sent = (path: string) => bodies.filter((b) => b.method === "POST" && b.url.endsWith(path));
 const footerButton = (card: HTMLElement, text: string) =>
-  Array.from(card.querySelectorAll<HTMLButtonElement>(".wizard-footer button")).find((b) => b.textContent === text)!;
+  Array.from(card.querySelectorAll<HTMLButtonElement>(".wizard-footer button, .wizard-step-nav button")).find((b) => b.textContent === text)!;
 
 /** Seeds one poll, opens the page (its only row opens by itself) and the wizard on step 3. */
 async function stepThree(overrides: Partial<Poll>, voted = false): Promise<BrowserPage> {
@@ -74,13 +74,13 @@ async function stepThree(overrides: Partial<Poll>, voted = false): Promise<Brows
   const p = await open();
   await p.settle(100);
   const card = p.document.querySelector<HTMLElement>("#pollList .admin-result-panel > .poll-admin-card")!;
-  card.querySelector<HTMLElement>(".card-readonly .wizard-summary-link")!.click();
+  card.querySelector<HTMLElement>(".card-readonly button.setup-row-head")!.click();
   await p.settle(150);
   const heading = () => wizardCard(p).querySelector(".wizard-panel-heading")!.textContent;
-  wizardCard(p).querySelectorAll<HTMLElement>(".wizard-step")[2]!.querySelector<HTMLButtonElement>("button")!.click();
+  wizardCard(p).querySelectorAll<HTMLElement>(".setup-row")[2]!.querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
   await p.settle(50);
-  while (heading() !== "Step 3 · Choices") {
-    wizardCard(p).querySelector<HTMLButtonElement>(".wizard-next")!.click();
+  while (heading() !== "What are the choices?") {
+    wizardCard(p).querySelector<HTMLButtonElement>(".wizard-primary, .wizard-next")!.click();
     await p.settle(50);
   }
   return p;
@@ -97,14 +97,16 @@ const checkedLine = (input: HTMLInputElement) =>
   input.closest(".m3-yesno")!.querySelector("input:checked")!.closest(".m3-radio-item")!.querySelector(".m3-radio-label")!.textContent;
 
 describe("U8: the display-order switch", () => {
-  it("follows the Choices field, off for a poll set to the ranking, described by its Off line", async () => {
+  it("follows the Choices field, under More options, off for a poll set to the ranking, described by its Off line", async () => {
     const p = await stepThree({ pollState: "INITIALIZED" });
     const input = orderSwitch(p)!;
     expect(input).not.toBeNull();
     expect(input.type).toBe("radio");
     expect(input.checked).toBe(false);
     const row = input.closest(".m3-yesno")!;
-    expect(row.previousElementSibling!.classList.contains("m3-field--choices")).toBe(true);
+    const more = row.closest(".setup-more-wrap")!;
+    expect(more.previousElementSibling!.classList.contains("m3-field--choices")).toBe(true);
+    expect(more.querySelector(".setup-more-region")!.firstElementChild).toBe(row);
     expect(checkedLine(input)).toBe(OFF);
     expect(Array.from(row.querySelectorAll(".m3-radio-label")).map((l) => l.textContent)).toEqual([OFF, ON]);
     expect(Array.from(row.querySelectorAll(".m3-radio-support")).map((l) => l.textContent)).toEqual([OFF_SUPPORT, ON_SUPPORT]);
@@ -143,7 +145,7 @@ describe("U8: the display-order switch", () => {
     (dialog.querySelector(".modal-keep") as HTMLButtonElement).click();
     await p.settle();
 
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(150);
     expect(sent("/save").at(-1)!.body!.choicesInEnteredOrder).toBe(true);
   });
@@ -158,11 +160,11 @@ const box = (p: BrowserPage) => wizardCard(p).querySelector<HTMLTextAreaElement>
 const previewLines = (p: BrowserPage) =>
   Array.from(preview(p)!.querySelectorAll(".wizard-choices-lines > div")).map((d) => d.textContent);
 const barButton = (p: BrowserPage, text: string) =>
-  Array.from(wizardCard(p).querySelectorAll<HTMLButtonElement>(".notes-editor-bar button")).find((b) => b.textContent === text)!;
+  Array.from(wizardCard(p).querySelectorAll<HTMLButtonElement>(".choices-done-row button")).find((b) => b.textContent === text)!;
 const snackbar = (p: BrowserPage) => p.document.querySelector(".m3-snackbar")?.textContent ?? "";
 const choicesField = (p: BrowserPage) => wizardCard(p).querySelector<HTMLElement>(".m3-field--choices")!;
-const circle = (p: BrowserPage, i: number) =>
-  wizardCard(p).querySelectorAll<HTMLElement>(".wizard-step")[i]!.querySelector<HTMLButtonElement>("button")!;
+const settingsRow = (p: BrowserPage, i: number) =>
+  wizardCard(p).querySelectorAll<HTMLElement>(".setup-row")[i]!.querySelector<HTMLButtonElement>("button.setup-row-head")!;
 const stepHeading = (p: BrowserPage) => wizardCard(p).querySelector(".wizard-panel-heading")!.textContent;
 
 async function openList(p: BrowserPage) {
@@ -198,7 +200,7 @@ describe("U13: the Choices field", () => {
   });
 
   for (const how of ["the lines", "the box around them", "Enter on the box"]) {
-    it(`opens the list from ${how}: every choice in a focused textarea under Done, with no Cancel (TWEAK299)`, async () => {
+    it(`opens the list from ${how}: every choice in a focused textarea over one Done, with no Cancel (TWEAK299)`, async () => {
       const p = await stepThree({ pollState: "INITIALIZED", choices: labels(7) });
       if (how === "the lines") preview(p)!.querySelector<HTMLElement>(".wizard-choices-lines")!.click();
       else if (how === "the box around them") preview(p)!.click();
@@ -207,9 +209,9 @@ describe("U13: the Choices field", () => {
       expect(preview(p)).toBeNull();
       expect(box(p)!.value).toBe(labels(7).map((c) => c.label).join("\n"));
       expect(p.document.activeElement).toBe(box(p));
-      expect(Array.from(wizardCard(p).querySelectorAll(".notes-editor-bar button")).map((b) => b.textContent)).toEqual(["Done"]);
+      expect(Array.from(choicesField(p).querySelectorAll("button")).map((b) => b.textContent)).toEqual(["Done"]);
       expect(wizardCard(p).querySelector(".m3-field--choices .notes-editor-heading")).toBeNull();
-      expect(wizardCard(p).querySelector(".m3-field--choices .notes-editor-bar")!.textContent).toBe("Done");
+      expect(wizardCard(p).querySelector(".m3-field--choices .notes-editor-bar")).toBeNull();
     });
   }
 
@@ -224,7 +226,7 @@ describe("U13: the Choices field", () => {
     expect(previewLines(p)).toEqual(["Option 1", "Option 2", "Option 3"]);
   });
 
-  it("puts a second Done row under the help line, which closes the list as the top Done does", async () => {
+  it("puts the Done row under the help line, which closes the list", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
     await openList(p);
     const field = wizardCard(p).querySelector<HTMLElement>(".m3-field--choices")!;
@@ -239,14 +241,65 @@ describe("U13: the Choices field", () => {
     expect(wizardCard(p).querySelector(".choices-done-row")).toBeNull();
   });
 
-  it("keeps the text on Done and returns focus to the preview", async () => {
+  it("keeps the text on Done and moves the focus to the step's button, so the list stays closed", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
     await openList(p);
     await typeChoices(p, "Red\nBlue\nGreen");
     barButton(p, "Done").click();
     await p.settle();
     expect(previewLines(p)).toEqual(["Red", "Blue", "Green"]);
-    expect(p.document.activeElement).toBe(editLink(p));
+    expect(box(p)).toBeNull();
+    expect(p.document.activeElement).toBe(wizardCard(p).querySelector(".wizard-step-nav > :is(.wizard-primary, .wizard-next)"));
+  });
+
+  it("opens the list when the focus reaches the box, and closes it, with its text, when the focus leaves", async () => {
+    const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
+    preview(p)!.focus();
+    expect(p.document.activeElement).toBe(box(p));
+    await typeChoices(p, "Red\nBlue");
+    const button = wizardCard(p).querySelector<HTMLButtonElement>(".wizard-step-nav > :is(.wizard-primary, .wizard-next)")!;
+    button.focus();
+    await p.settle();
+    expect(box(p)).toBeNull();
+    expect(previewLines(p)).toEqual(["Red", "Blue"]);
+    expect(p.document.activeElement).toBe(button);
+  });
+
+  it("keeps the list open while the focus is on Done, and when another window takes it", async () => {
+    const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
+    await openList(p);
+    box(p)!.dispatchEvent(new p.window.FocusEvent("focusout", { bubbles: true }));
+    await p.settle();
+    expect(box(p)).not.toBeNull();
+    barButton(p, "Done").focus();
+    await p.settle();
+    expect(box(p)).not.toBeNull();
+  });
+
+  it("waits for a press to end before closing, and leaves the opening to the click when the box is pressed", async () => {
+    const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
+    const mouse = (target: HTMLElement, type: string) => target.dispatchEvent(new p.window.MouseEvent(type, { bubbles: true, cancelable: true }));
+    mouse(preview(p)!, "mousedown");
+    preview(p)!.focus();
+    expect(box(p)).toBeNull();
+    mouse(preview(p)!, "mouseup");
+    preview(p)!.click();
+    expect(p.document.activeElement).toBe(box(p));
+    const more = wizardCard(p).querySelector<HTMLButtonElement>(".setup-more")!;
+    mouse(more, "mousedown");
+    more.focus();
+    await p.settle();
+    expect(box(p)).not.toBeNull();
+    mouse(more, "mouseup");
+    await p.settle();
+    expect(box(p)).toBeNull();
+  });
+
+  it("does not open on focus while the box is disabled", async () => {
+    const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
+    preview(p)!.setAttribute("aria-disabled", "true");
+    preview(p)!.focus();
+    expect(box(p)).toBeNull();
   });
 
   it("shows a repeated choice's message under the preview after Done", async () => {
@@ -279,29 +332,29 @@ describe("U13: the Choices field", () => {
     }
   });
 
-  it("keeps the text and closes the list before Next, a step circle and Save", async () => {
+  it("keeps the text and closes the list before Next, a settings row and Finish later", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
     await openList(p);
     await typeChoices(p, "Red\nBlue");
-    wizardCard(p).querySelector<HTMLButtonElement>(".wizard-next")!.click();
+    wizardCard(p).querySelector<HTMLButtonElement>(".wizard-primary, .wizard-next")!.click();
     await p.settle(50);
-    expect(stepHeading(p)).not.toBe("Step 3 · Choices");
-    circle(p, 2).click();
+    expect(stepHeading(p)).not.toBe("What are the choices?");
+    settingsRow(p, 2).click();
     await p.settle(50);
     expect(previewLines(p)).toEqual(["Red", "Blue"]);
 
     await openList(p);
     await typeChoices(p, "Red\nBlue\nGreen");
-    circle(p, 1).click();
-    await p.settle(50);
-    expect(stepHeading(p)).toBe("Step 2 · Title and Notes");
+    settingsRow(p, 1).click();
+    await p.settle(150);
+    expect(stepHeading(p)).toBe("What is your poll called?");
 
-    circle(p, 2).click();
+    settingsRow(p, 2).click();
     await p.settle(50);
     expect(previewLines(p)).toEqual(["Red", "Blue", "Green"]);
     await openList(p);
     await typeChoices(p, "Red\nBlue\nGreen\nGold");
-    footerButton(wizardCard(p), "Save").click();
+    footerButton(wizardCard(p), "OK").click();
     await p.settle(150);
     expect(sent("/save").at(-1)!.body!.labels).toEqual(["Red", "Blue", "Green", "Gold"]);
   });
@@ -328,9 +381,9 @@ describe("U9 and U10: Voters may add choices on step 3, and the summary", () => 
   const switchIds = (p: BrowserPage) =>
     Array.from(wizardCard(p).querySelectorAll<HTMLElement>(".wizard-step-body .m3-yesno")).map((g) => g.querySelector("input")!.name.replace(/-.*/, ""));
 
-  it("ends a private poll's step 3 with the order switch then the add-choices switch; step 5 has none", async () => {
+  it("ends a private poll's step 3 with the colors, add-choices and order switches; the How step has none", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", pollVisibility: "Private Poll" });
-    expect(switchIds(p)).toEqual(["enteredOrder", "addChoices"]);
+    expect(switchIds(p)).toEqual(["colors", "addChoices", "enteredOrder"]);
     expect(checkedLine(addSwitch(p)!)).toBe("No");
     expect(Array.from(addSwitch(p)!.closest(".m3-yesno")!.querySelectorAll(".m3-radio-support")).map((s) => s.textContent))
       .toEqual(["voters can add a choice until voting ends.", "only you set the choices."]);
@@ -339,8 +392,8 @@ describe("U9 and U10: Voters may add choices on step 3, and the summary", () => 
     await p.settle();
     expect(p.document.activeElement).toBe(addSwitch(p));
     expect(checkedLine(addSwitch(p)!)).toBe("Yes");
-    while (stepHeading(p) !== "Step 5 · How to vote") {
-      wizardCard(p).querySelector<HTMLButtonElement>(".wizard-next")!.click();
+    while (stepHeading(p) !== "How do people vote?") {
+      wizardCard(p).querySelector<HTMLButtonElement>(".wizard-primary, .wizard-next")!.click();
       await p.settle(50);
     }
     expect(wizardCard(p).querySelector(".wizard-step-body .m3-yesno")).toBeNull();
@@ -357,22 +410,19 @@ describe("U9 and U10: Voters may add choices on step 3, and the summary", () => 
     expect(addSwitch(p)!.disabled).toBe(false);
   });
 
-  it("says whether voters may add choices, and the entered order when it is on, with parts going to step 3", async () => {
+  it("says whether voters may add choices, and the entered order when it is on, in the Choices row, which opens step 3", async () => {
     await polls(ctx).insertOne(makePoll({
       title: "Summary poll", pollState: "OPEN", pollVisibility: "Private Poll", votersAddChoices: true, choicesInEnteredOrder: true
     }));
     const p = await open();
     await p.settle(100);
     const card = p.document.querySelector<HTMLElement>("#pollList .poll-admin-card")!;
-    const add = card.querySelector(".card-readonly .wizard-summary-add-choices")!;
-    expect(add.textContent).toBe("Voters may add choices.");
-    expect(add.previousElementSibling!.classList.contains("wizard-summary-choices")).toBe(true);
-    const order = card.querySelector(".card-readonly .wizard-summary-entered-order")!;
-    expect(order.textContent).toBe("Choices are shown in the order entered.");
-    expect(order.previousElementSibling).toBe(add);
-    order.querySelector<HTMLElement>(".wizard-summary-link")!.click();
+    const row = card.querySelector<HTMLElement>('.card-readonly .setup-row[data-step="3"]')!;
+    const lines = Array.from(row.querySelectorAll(".setup-row-line")).map((line) => line.textContent);
+    expect(lines).toEqual(["Choice 1, Choice 2", "Voters may add choices", "Shown in the order entered"]);
+    row.querySelector<HTMLElement>("button.setup-row-head")!.click();
     await p.settle(150);
-    expect(stepHeading(p)).toBe("Step 3 · Choices");
+    expect(stepHeading(p)).toBe("What are the choices?");
   });
 
   it("has no entered-order line when the setting is off", async () => {
@@ -380,7 +430,7 @@ describe("U9 and U10: Voters may add choices on step 3, and the summary", () => 
     const p = await open();
     await p.settle(100);
     const card = p.document.querySelector<HTMLElement>("#pollList .poll-admin-card")!;
-    expect(card.querySelector(".wizard-summary-add-choices")).toBeNull();
-    expect(card.querySelector(".wizard-summary-entered-order")).toBeNull();
+    const lines = Array.from(card.querySelectorAll('.setup-row[data-step="3"] .setup-row-line')).map((line) => line.textContent);
+    expect(lines).toEqual(["Choice 1, Choice 2"]);
   });
 });

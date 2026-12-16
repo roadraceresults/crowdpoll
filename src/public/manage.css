@@ -267,54 +267,16 @@
    Only the arrangement of the wizard and the read-only face: containers, grids,
    gaps, sizes and the 320px floor. How every control looks is admin-card-m3.css. */
 
-/* The wizard: Settings Summary, Named Circles, step panel, footer. */
-.poll-admin-card--new { display: flex; flex-direction: column; gap: 16px; }
-.poll-admin-card--new .card-status-line { margin: 0; }
 
-.wizard-summary { padding: 12px 14px; }
-.wizard-summary > :first-child { margin-top: 0; }
-.wizard-summary-text { margin: 6px 0 0; }
-.wizard-summary-title + .wizard-summary-text,
-.wizard-summary-subtitle + .wizard-summary-text { margin-top: 8px; }
 
-/* Named Circles: six equal columns, the short name above each circle, a line
-   joining the circles. */
-.wizard-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  position: relative;
-}
-.wizard-steps::before {
-  content: "";
-  position: absolute;
-  left: 8.333%;
-  right: 8.333%;
-  top: 36px;                 /* label row (18px) + half the circle (18px) */
-  height: 2px;
-}
-.wizard-step { position: relative; }
-.wizard-step-btn {
-  width: 100%;
-  display: grid;
-  grid-template-rows: 18px 36px;
-  justify-items: center;
-  align-items: center;
-  padding: 0;
-}
-.wizard-step-label { grid-row: 1; white-space: nowrap; }
-.wizard-step-circle {
-  grid-row: 2;
-  box-sizing: border-box;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;        /* above the joining line */
-}
+
+
+
+
+
+
+
+
 
 /* Step panel */
 .wizard-panel { padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 12px; }
@@ -352,9 +314,8 @@
 .m3-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 8px 4px; }
 .m3-switch-text { display: flex; flex-direction: column; gap: 2px; }
 
-/* Footer: [Cancel] on the left, [Save] [Publish] on the right. */
-.wizard-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.wizard-footer-right { display: flex; gap: 8px; }
+/* The open step's last line: [Cancel] [OK], at the right. */
+.wizard-footer { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 
 /* The read-only face, one column at every width. */
 .card-readonly { display: flex; flex-direction: column; gap: 12px; }
@@ -376,12 +337,4 @@
   align-items: center;
   gap: 4px 8px;
 }
-.card-publish-step-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
+

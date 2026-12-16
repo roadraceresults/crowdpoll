@@ -964,3 +964,49 @@ describe("ENV_DEFAULT_LINK_PREVIEW_MESSAGE", () => {
     expect(() => loadConfig(baseEnv({ ENV_DEFAULT_LINK_PREVIEW_MESSAGE: "x".repeat(301) }))).toThrow(/ENV_DEFAULT_LINK_PREVIEW_MESSAGE.*300/);
   });
 });
+
+describe("delivery reports for invitation emails", () => {
+  const SES = { ENV_EMAIL_TRANSPORT: "ses", ENV_SES_REGION: "ca-central-1", ENV_SES_ACCESS_KEY_ID: "key-id", ENV_SES_SECRET_ACCESS_KEY: "secret-key" };
+  const SET = "crowdpoll-invitations";
+  const TOPIC = "arn:aws:sns:ca-central-1:123456789012:crowdpoll-email-events";
+
+  it("loads with both settings, and with neither", () => {
+    expect(loadConfig(baseEnv({ ...SES, ENV_SES_CONFIGURATION_SET: SET, ENV_EMAIL_EVENTS_TOPIC_ARN: TOPIC })).emailEvents).toEqual({
+      configurationSet: SET,
+      topicArn: TOPIC
+    });
+    expect(loadConfig(baseEnv(SES)).emailEvents).toBeUndefined();
+    const plain = loadConfig(baseEnv());
+    expect(plain.emailEvents).toBeUndefined();
+    expect(plain.defaultsUsed.map((entry) => entry.name)).toEqual(expect.arrayContaining(["ENV_SES_CONFIGURATION_SET", "ENV_EMAIL_EVENTS_TOPIC_ARN"]));
+  });
+
+  it("stops the app when exactly one of the two is set, naming the missing one", () => {
+    expect(() => loadConfig(baseEnv({ ...SES, ENV_SES_CONFIGURATION_SET: SET }))).toThrow(/ENV_EMAIL_EVENTS_TOPIC_ARN/);
+    expect(() => loadConfig(baseEnv({ ...SES, ENV_EMAIL_EVENTS_TOPIC_ARN: TOPIC }))).toThrow(/ENV_SES_CONFIGURATION_SET/);
+    expect(() => loadConfig(baseEnv({ ...SES, ENV_SES_CONFIGURATION_SET: SET, ENV_EMAIL_EVENTS_TOPIC_ARN: "" }))).toThrow(ConfigError);
+  });
+
+  it("stops the app when either is set while the transport is not ses", () => {
+    expect(() => loadConfig(baseEnv({ ENV_SES_CONFIGURATION_SET: SET, ENV_EMAIL_EVENTS_TOPIC_ARN: TOPIC }))).toThrow(/ENV_EMAIL_TRANSPORT=ses/);
+    expect(() => loadConfig(baseEnv({ ENV_EMAIL_TRANSPORT: "smtp", ENV_SES_CONFIGURATION_SET: SET }))).toThrow(ConfigError);
+    expect(() => loadConfig(baseEnv({ ENV_EMAIL_TRANSPORT: "smtp", ENV_EMAIL_EVENTS_TOPIC_ARN: TOPIC }))).toThrow(ConfigError);
+  });
+
+  it("stops the app for a value that is not a configuration set name or an SNS topic", () => {
+    expect(() => loadConfig(baseEnv({ ...SES, ENV_SES_CONFIGURATION_SET: "has spaces", ENV_EMAIL_EVENTS_TOPIC_ARN: TOPIC }))).toThrow(/ENV_SES_CONFIGURATION_SET/);
+    expect(() => loadConfig(baseEnv({ ...SES, ENV_SES_CONFIGURATION_SET: SET, ENV_EMAIL_EVENTS_TOPIC_ARN: "https://example.com/topic" }))).toThrow(/ENV_EMAIL_EVENTS_TOPIC_ARN/);
+  });
+
+  it("is listed in the settings table and, unset, in both development templates", () => {
+    const table = readFileSync(new URL("../.claude/rules/environment.md", import.meta.url), "utf8");
+    const launchJson = readFileSync(new URL("../launch.json.example", import.meta.url), "utf8");
+    const launchScript = readFileSync(new URL("../devScripts.example/launch-dev.ps1", import.meta.url), "utf8");
+    for (const name of ["ENV_SES_CONFIGURATION_SET", "ENV_EMAIL_EVENTS_TOPIC_ARN"]) {
+      expect(table, name).toContain("| `" + name + "` | unset |");
+      expect(launchJson, name).toMatch(new RegExp('^\\s*// "' + name + '":', "m"));
+      expect(launchJson, name).not.toMatch(new RegExp('^\\s*"' + name + '":', "m"));
+      expect(launchScript, name).toMatch(new RegExp("^# \\$env:" + name + " = ", "m"));
+    }
+  });
+});

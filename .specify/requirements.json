@@ -1,6 +1,8 @@
 {
-    "requirements_directory": "requirements/20261209-121846-streamline-voting",
+    "requirements_directory": "requirements/20261210-220626-streamline-poll-creation",
     "last_written": {
+        "requirements/20261210-220626-streamline-poll-creation/requirements.md": "a5da464009cb1c8790fef34141439a03072be643a74c2d25f8243ababc441dc5",
+        "requirements/20261210-220626-streamline-poll-creation/requirements-report.md": "217a615b47b62c88efc4210beaaff2ae2be37ba3ffaae7ecb79a45504e9f4327",
         "requirements/20261119-144614-poll-admin-improvements/requirements.md": "5a632c9a791267982f804fd8a086dd1c546ec635bea608e1c4397b96722c39ca",
         "requirements/20261119-144614-poll-admin-improvements/requirements-report.md": "8b9fcf1024c584371f460914ab4d0782c030ab75f8e649fda873fe62e32c4420",
         "requirements/20261118-160304-client-code-obfuscation/requirements.md": "daea5fe788c9bd9f71d12d20a8c23d8c44c866618f508aa57ce15ea620f3d793",

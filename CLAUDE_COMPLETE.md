@@ -5,6 +5,59 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
+`specs/20261210-220626-STREAMLINE-POLL-CREATION/plan.md` (research R1–R24, `data-model.md` — two migrations, the derived
+statuses, two settings; the contracts `contracts/ui.md` C1–C47 and `contracts/api.md` A1–A10, and the quickstart live
+alongside it).
+The requirements report is `requirements/20261210-220626-streamline-poll-creation/requirements-report.md`: 19 findings,
+all resolved; `requirements.md` beside it is the accurate record where the report's diagrams differ.
+Decisions that are easy to get wrong:
+- **A step is Done only when it was left with the primary button or OK, or closed by its own row, and is valid**; a default is not Done. Status is
+  derived from `polls.setup_steps_seen` and today's validity checks, never stored (R6).
+- **`setup_steps_seen` NULL means "never saved"**: such a poll is deleted when its edit session ends; polls that existed
+  before the migration hold `{}` and are never discarded (R4).
+- **The server holds the Go Live gate**: `/publish` of a never-published poll answers 409 `setup-incomplete` unless
+  steps 1–5 are all seen (R6) and `choice_mode` is chosen (`''` on a new poll: it has no default); step 5 is left with "Finish set-up" (R9).
+- **Next saves with `/save` and `keepSession`** only for a never-published poll; on a live poll moving between rows
+  sends nothing, and OK, Close or the X is the one write (R5, R10). A press on another row, Close and the X save without passing the step.
+- **Invitation status is derived by `statusOf`**, first match wins: Voted, Opened, Couldn't deliver, Seen, Delivered,
+  Sent, Waiting; the mail service never lowers the site's own Opened or Voted (R14).
+- **Only invitation emails name the SES configuration set and tag** (the message's `ses` option, an opaque
+  `delivery_ref`, no header); click tracking is never enabled,
+  because the invitation link carries a token (R15, R16).
+- **An address that complained gets no invitation again, from anyone** (`invitation_declines`, keyed by `emailKey`);
+  sign-in email never consults it (R18).
+- **New shared wizard code goes in `setupChecklist.js`**; the twin card files are changed alike, not merged (R7).
+<!-- SPECKIT END -->
+- **`setupChecklist.js` draws the six rows on both faces** (R7): `window.SetupChecklist` (`statusOf`, `reachable`,
+  `firstNotDone`, `render`, `refresh`, `reveal`); `setup-checklist-m3.css` holds its styles and the `--setup-tag-*`
+  tokens. The Settings Summary, the Named Circles and the header's Create Poll link are gone; the CreatePoll
+  brandmark (`a.tab-create-poll`, the menus, `#createPollBtn`) links to `/manage?create=1` (`/admin?create=1`).
+- **A step save that answers 404 restarts the poll** (R4): the poll was discarded while its wizard stood open, so the
+  card creates a new one with the same answers (`restartDiscarded`, the list's `onReplace`) and says so in the footer.
+- **Invitees are in step 1** (R11–R13): `buildInviteBlock` under the invite option; a draft whose stored audience is
+  not yet "invite" is saved first (`saveBeforeInviting`, `/save` with `keepSession`); Go Live reads
+  "Go Live and invite N", and with nobody invited asks first.
+- **`delivery_ref` is written by the claim** (R15): 32 hex characters, unique among rows by a partial index; a
+  resend and a Fix write a new one. The claim selects through a materialized CTE, because a subquery with
+  `for update skip locked` is otherwise re-evaluated inside the update and overruns the daily allowance.
+- **`POST /api/email-events` is mounted before `express.json()` and the terms gate** (R17): 404 without
+  `ENV_EMAIL_EVENTS_TOPIC_ARN`, then the rate limit, the body limit, the topic comparison, and only then the
+  signature (`verifySnsMessage`; certificates only from `sns.<region>.amazonaws.com`). Tests inject
+  `AppDeps.emailEvents` (`verify`, `fetch`).
+- **`pendingSend` is absent on an open poll whose creator still has allowance**: those invitations are going out
+  now, so there is nothing to tell the creator to wait for.
+- **Fix replaces the address in place** (R19): `fixInvitee` keeps the row's position and the invitation count, clears
+  its send, delivery and token state, and on an open poll the route awaits the send before answering.
+- **`npm run email-event`** (`devScripts/email-event.ts`) records a delivery report in development;
+  `infra/email-events.tf` creates the AWS side only when `aws_admin_access_key_id` and
+  `aws_admin_secret_access_key` are set, with a key of Terraform's own, never the app's sending key.
+- **The privacy page changed** (`PRIVACY_UPDATED`): it says invitation emails record delivery and opening, that the
+  creator sees it per invitee, and that a complained address is kept.
+
+Two migrations (`025-setup-steps-seen`, `026-invitation-delivery`), one new route, one new table
+(`invitation_declines`), two settings, no new cookie or storage key.
+
+The preceding feature is
 `specs/20261209-121846-STREAMLINE-VOTING/plan.md` (research R1–R16, `data-model.md` — one index, one derived field, page
 state; the contracts `contracts/ui.md` C1–C35 and `contracts/api.md`, and the quickstart live alongside it).
 The requirements report is `requirements/20261209-121846-streamline-voting/requirements-report.md`: 16 findings, all
@@ -1868,6 +1921,8 @@ All runtime configuration comes from `ENV_*` environment variables:
 | `ENV_SHED_RETRY_AFTER` | `2000` | `Retry-After` handed out with a `503` (ms) |
 | `ENV_COUNTER_FLUSH_SWEEP_INTERVAL` | `10000` | How often live vote counters are written to poll rows (ms); nothing a visitor sees reads them, the tabs read the live counters |
 | `ENV_INVITATION_SWEEP_INTERVAL` | `30000` | How often pending invitation emails of open polls are picked up (ms); saving an open poll sends its new invitations at once |
+| `ENV_SES_CONFIGURATION_SET` | unset | The SES configuration set named on invitation emails (and on no other email), so their delivery is reported; set together with `ENV_EMAIL_EVENTS_TOPIC_ARN`, `ses` transport only |
+| `ENV_EMAIL_EVENTS_TOPIC_ARN` | unset | The only SNS topic whose messages `POST /api/email-events` accepts; unset → the route answers `404` and invitation emails are sent untagged |
 | `ENV_INVITATION_RESEND_WAIT` | `86400000` | How long after an invitation email its one reminder may be sent (ms; 24 hours); a failed delivery may be resent at once. Lower it (e.g. `60000`) to try reminders while testing |
 | `ENV_VOTE_BATCH_SIZE` | `500` | Votes the consumer inserts per batch |
 | `ENV_VOTE_QUEUE_LAG_NOTICE` | `2000` | Consumer lag (ms) above which a vote response says `queued` |

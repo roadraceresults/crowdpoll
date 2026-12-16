@@ -18,7 +18,7 @@ afterAll(async () => {
   await ctx.stop();
 });
 
-const SCRIPTS = ["app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"];
+const SCRIPTS = ["app.js", "notesEditor.js", "discardDialog.js", "setupChecklist.js", "adminCard.js", "adminList.js"];
 
 async function openAdmin(
   options: { as?: string; storage?: Record<string, string>; beforeScripts?: (window: BrowserPage["window"]) => void } = {}
@@ -560,22 +560,24 @@ describe("the search results list", () => {
       expect(row.getAttribute("aria-controls")).toBe(panel.id);
       expect(row.getAttribute("aria-expanded")).toBe("false");
       const classes = (parent: Element) => Array.from(parent.children).map((child) => child.getAttribute("class"));
-      expect(classes(row)).toEqual(["admin-result-main", "admin-result-chevron"]);
-      expect(classes(row.firstElementChild!)).toEqual(["admin-result-heading", "admin-result-facts"]);
-      expect(classes(row.querySelector(".admin-result-heading")!)).toEqual(["admin-result-title", "admin-result-subtitle"]);
+      expect(classes(row)).toEqual(["admin-result-row-heading", "admin-result-row-content", "admin-result-row-icon-column", "admin-result-row-controls"]);
+      expect(classes(row.querySelector(".admin-result-row-heading")!)).toEqual(["admin-result-title", "admin-result-state"]);
+      expect(classes(row.querySelector(".admin-result-row-content")!)).toEqual(["admin-result-subtitle", "admin-result-facts"]);
       expect(classes(row.querySelector(".admin-result-facts")!)).toEqual([
-        "admin-result-state", "admin-result-visibility", "admin-result-creator", "admin-result-voters"
+        "admin-result-visibility", "admin-result-creator", "admin-result-voters", "admin-result-invitations"
       ]);
-      expect(row.lastElementChild!.getAttribute("aria-hidden")).toBe("true");
+      expect(row.lastElementChild!.lastElementChild!.getAttribute("class")).toBe("admin-result-chevron");
+      expect(row.lastElementChild!.lastElementChild!.getAttribute("aria-hidden")).toBe("true");
     }
 
     const date = (poll: { createdAt: Date }) => poll.createdAt.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
     const cells = (result: HTMLElement) =>
-      Array.from(result.querySelectorAll(".admin-result-heading > span, .admin-result-facts > span")).map((cell) => cell.textContent);
+    // The last cell is the invitation counts, empty for a poll that is not invitation-only.
+      Array.from(result.querySelectorAll(".admin-result-title, .admin-result-state, .admin-result-subtitle, .admin-result-facts > span")).map((cell) => cell.textContent);
     expect(results(page).map(cells)).toEqual([
-      ["Kettle with a name", "", "Voting has started", "Everyone on CrowdPoll", `Created by: Olive Owner on ${date(named)}`, (1204).toLocaleString() + " voters"],
-      ["(untitled)", "kettle spare", "Voting has ended", "Shared link", `Created by: row-owner@example.com on ${date(emailOnly)}`, "1 voter"],
-      ["Kettle alone", "", "Voting has started", "Everyone on CrowdPoll", `Created on ${date(ownerless)}`, "0 voters"]
+      ["Kettle with a name", "Voting has started", "", "Everyone on CrowdPoll", `Created by: Olive Owner on ${date(named)}`, (1204).toLocaleString() + " voters", ""],
+      ["(untitled)", "Voting has ended", "kettle spare", "Shared link", `Created by: row-owner@example.com on ${date(emailOnly)}`, "1 voter", ""],
+      ["Kettle alone", "Voting has started", "", "Everyone on CrowdPoll", `Created on ${date(ownerless)}`, "0 voters", ""]
     ]);
     expect(results(page).map((result) => result.querySelector(".admin-result-row")!.getAttribute("title"))).toEqual(["Kettle with a name", "(untitled)", "Kettle alone"]);
   });
@@ -627,7 +629,7 @@ describe("the search results list", () => {
     const card = cardIn(resultOf(page, "Kettle one"))!;
     expect(card.querySelector(".card-readonly")).not.toBeNull();
     expect(card.querySelector(".card-state-buttons")).not.toBeNull();
-    card.querySelector<HTMLElement>(".card-readonly .wizard-summary-link")!.click();
+    card.querySelector<HTMLElement>(".card-readonly button.setup-row-head")!.click();
     await page.settle(100);
     expect(cardIn(resultOf(page, "Kettle one"))!.classList.contains("poll-admin-card--new")).toBe(true);
   });
@@ -720,7 +722,7 @@ describe("the results list while a card is being edited", () => {
 
   async function startEditing(p: BrowserPage, title: string) {
     await clickRow(p, title);
-    cardIn(resultOf(p, title))!.querySelector<HTMLElement>(".card-readonly .wizard-summary-link")!.click();
+    cardIn(resultOf(p, title))!.querySelector<HTMLElement>(".card-readonly button.setup-row-head")!.click();
     await p.settle(150);
     expect(p.document.querySelector(".poll-admin-card--new")).not.toBeNull();
   }
@@ -740,7 +742,7 @@ describe("the results list while a card is being edited", () => {
       expect(control.getAttribute("title")).toBe(HELD);
     }
     expect(editingRow.disabled).toBe(false);
-    expect(editingRow.getAttribute("title")).toBe("Cancel editing");
+    expect(editingRow.getAttribute("title")).toBe("Save and close");
 
     const other = results(page).find((result) => result !== editing)!;
     other.querySelector<HTMLButtonElement>(".admin-result-row")!.click();
@@ -861,7 +863,7 @@ describe("the results list on a refresh", () => {
     await search(page, { state: "OPEN" });
     await clickRow(page, "Kettle two");
     const editing = resultOf(page, "Kettle two");
-    cardIn(editing)!.querySelector<HTMLElement>(".card-readonly .wizard-summary-link")!.click();
+    cardIn(editing)!.querySelector<HTMLElement>(".card-readonly button.setup-row-head")!.click();
     await page.settle(150);
     const card = cardIn(editing)!;
     expect(card.classList.contains("poll-admin-card--new")).toBe(true);

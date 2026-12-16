@@ -505,6 +505,12 @@ describe("the Tab Bar's dropdowns", () => {
     expect(css).toMatch(/\.tab-menu-group-title\{[^}]*font-family:var\(--crowdpoll-branding-title-font\)/);
     const tabsCss = readFileSync(path.resolve("src/public/tabs.css"), "utf8");
     expect(tabsCss).toMatch(/\.tab-chevron\{[^}]*transition:transform var\(--crowdpoll-tab-bar-menu-close-duration, 150ms\)/);
+    // The dropdowns' chevron is the poll list's drawing, 20px wide at every width, in the page and in the bar built by script.
+    const drawing = '<path d="M2.1 6.9C6.6 7.6 10.2 10 12.1 13.3C14 10 17.5 7.6 21.9 6.9A0.45 0.45 0 0 1 22.1 7.7C17 11 13.9 13.8 12 17.8C10.1 13.8 7 11 1.9 7.7A0.45 0.45 0 0 1 2.1 6.9Z" fill="currentColor"/>';
+    expect(readFileSync(path.resolve("src/public/index.html"), "utf8").split(drawing).length - 1).toBe(2);
+    expect(readFileSync(path.resolve("src/public/pageTabBar.js"), "utf8").split(drawing).length - 1).toBe(1);
+    expect(tabsCss).toContain(".tab-chevron{ width:20px; height:20px;");
+    expect(readFileSync(path.resolve("src/public/phone-m3.css"), "utf8")).toContain("#tabBar .tab-chevron{ width:20px; height:20px;");
     expect(tabsCss).toContain('.tab-group-btn[aria-expanded="true"] .tab-chevron{ transform:rotate(180deg); transition:transform var(--crowdpoll-tab-bar-menu-open-duration, 800ms)');
     expect(tabsCss).toMatch(/prefers-reduced-motion: reduce\)\{\s*\.tab-chevron,\s*\.tab-group-btn\[aria-expanded="true"\] \.tab-chevron\{ transition:none; \}/);
     expect(tabsCss).toContain("#tabBar .tab-group > .tab{ display:none; }");

@@ -62,6 +62,21 @@ export function sharedLinkQuery(pid: string, tab: unknown): string {
   return valid ? `PID=${pid}&tab=${valid}` : `PID=${pid}`;
 }
 
+/** Whether a sign-in was started from Create Poll, so that it should end in the wizard on a new poll. */
+export function parseCreate(raw: unknown): boolean {
+  return raw === true || raw === "1";
+}
+
+/**
+ * Where a completed sign-in lands: the shared poll when the visitor came by one, else the wizard on a new poll when
+ * they came by Create Poll, else home. The wizard is reached through `/admin`, a page the terms gate covers, so a new
+ * account comes back to it after accepting the Terms; it passes a creator who is not an administrator on to their page.
+ */
+export function signedInPath(pid: string | null, tab: unknown, create: boolean): string {
+  if (pid) return `/?${sharedLinkQuery(pid, tab)}&signedIn=1`;
+  return create ? "/admin?create=1&signedIn=1" : "/?signedIn=1";
+}
+
 function tabFits(tab: TabName, facts: PollFacts, request: LinkRequest): boolean {
   switch (tab) {
     case "your-polls":

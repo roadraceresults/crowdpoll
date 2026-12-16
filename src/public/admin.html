@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="/discard-dialog-m3.css">
   <link rel="stylesheet" href="/admin-card-m3.css">
   <link rel="stylesheet" href="/admin-search-m3.css">
+  <link rel="stylesheet" href="/setup-checklist-m3.css">
   <link rel="stylesheet" href="/single-column-m3.css">
   <link rel="stylesheet" href="/tab-bar-scroll-arrows-m3.css">
   <link rel="stylesheet" href="/snackbar-m3.css">
@@ -46,12 +47,6 @@
             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/>
       <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>
-    </symbol>
-    <symbol id="icon-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/>
-      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-      <path d="M10 11v6"/><path d="M14 11v6"/>
     </symbol>
   </svg>
 
@@ -73,7 +68,7 @@
                 <path d="M12 19l-7-7 7-7"/>
               </svg>
             </a>
-            <button class="btn-primary admin-create-btn" type="button" id="createPollBtn">Create new poll</button>
+            <button class="admin-create-btn create-poll-mark" type="button" id="createPollBtn" aria-label="Create new poll"></button>
           </div>
 
           <nav class="tab-bar admin-tab-bar" id="adminTabBar" aria-label="Admin views">
@@ -87,7 +82,7 @@
           <div class="admin-search-toggle-row" hidden>
             <button class="admin-search-toggle" id="adminSearchToggle" type="button" aria-expanded="true" aria-controls="adminSearchForm">
               <span>Collapse query form</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 15 6-6 6 6"/></svg>
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path transform="rotate(180 12 12)" d="M2.1 6.9C6.6 7.6 10.2 10 12.1 13.3C14 10 17.5 7.6 21.9 6.9A0.45 0.45 0 0 1 22.1 7.7C17 11 13.9 13.8 12 17.8C10.1 13.8 7 11 1.9 7.7A0.45 0.45 0 0 1 2.1 6.9Z"/></svg>
             </button>
           </div>
 
@@ -209,6 +204,8 @@
   <script src="/sharePoll.js" defer></script>
   <script src="/discardDialog.js" defer></script>
   <script src="/cardDialog.js" defer></script>
+  <script src="/setupChecklist.js" defer></script>
+  <script src="/stateMarks.js" defer></script>
   <script src="/adminCard.js" defer></script>
   <script src="/adminList.js" defer></script>
   <script src="/tabBarScroll.js" defer></script>

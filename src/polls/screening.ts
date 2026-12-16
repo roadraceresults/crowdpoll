@@ -36,7 +36,7 @@ export const localScreener: Screener = async ({ title, subtitle, notes, invitati
   const found = offendingTerms([title, subtitle, notes, invitationMessage, linkPreviewMessage, ...choiceLabels].join(" \n "));
   if (found.length === 0) return "";
   const unique = [...new Set(found)].sort();
-  return `Acceptability Screening rejected this poll for unacceptable language (${unique.length} term${unique.length === 1 ? "" : "s"}). Please revise the title, subtitle, notes${invitationMessage ? ", custom email message" : ""}${linkPreviewMessage ? ", link preview message" : ""} and choices.`;
+  return `Acceptability Screening rejected this poll for unacceptable language (${unique.length} term${unique.length === 1 ? "" : "s"}). Please revise the title, subtitle, notes${invitationMessage ? ", custom email message" : ""}${linkPreviewMessage ? ", link preview message" : ""} and choices, as necessary and try again.`;
 };
 
 export class ScreeningTimeoutError extends Error {}

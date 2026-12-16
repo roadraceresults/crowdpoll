@@ -128,6 +128,7 @@ export interface PollTable {
   pending_rejection_reason: ColumnType<string | null, string | null | undefined, string | null>;
   voters_add_choices: Generated<boolean>;
   choices_in_entered_order: Generated<boolean>;
+  setup_steps_seen: ColumnType<number[] | null, number[] | null | undefined, number[] | null>;
 }
 
 export interface PendingUpdateJson {
@@ -196,6 +197,18 @@ export interface PollInvitationTable {
   token_hash: string | null;
   token_expires_at: NullableTimestamp;
   token_used_at: NullableTimestamp;
+  /** The opaque tag the invitation's latest send carried; the mail service's reports name it. */
+  delivery_ref: string | null;
+  delivery_result: "Delivered" | "Bounced" | "Complaint" | null;
+  delivery_reason: string | null;
+  delivery_at: NullableTimestamp;
+  seen_at: NullableTimestamp;
+}
+
+/** Addresses whose owners reported an invitation as spam: no invitation is sent to them again. */
+export interface InvitationDeclineTable {
+  email_key: string;
+  declined_at: Generated<Date>;
 }
 
 export interface InvitationEmailTable {
@@ -259,6 +272,7 @@ export interface Database {
   poll_invitations: PollInvitationTable;
   invitation_emails: InvitationEmailTable;
   invitation_history: InvitationHistoryTable;
+  invitation_declines: InvitationDeclineTable;
   poll_bans: PollBanTable;
   bookmarks: BookmarkTable;
   user_polls: UserPollTable;

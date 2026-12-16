@@ -55,9 +55,9 @@ const VOTERS_HELP = [
   "Yes: a list of the voters and which choice(s) they voted for, will be available on the Poll Details page."
 ];
 const NOTES_HELP = [
-  "You can give the voters guidance beyond just the basic site-wide instructions on how to cast a vote.",
-  "Such as, why the poll was created or how the results will be used.",
-  "You could also provide background information or where to find more details related to the topic.",
+  "When the Title, Subtitle and Choices aren't explanatory enough, you can give the voters the information they need to be able to cast their vote.",
+  "This could be an explanation of what each choice represents.",
+  "This could also be an explanation of why the Poll Creator launched the poll and how the results can give them feedback on the topic.",
   "The Voting Notes appear on the Poll Details view."
 ];
 const ORDER_BLOCKS = [
@@ -86,13 +86,13 @@ const ADD_CHOICES_HELP = [
 ];
 const HOW_LABELS = ["One choice", "One or more choices", "Yes, as often as they like until voting ends", "No, their first vote is final"];
 const HOW_HELP: Record<string, string[]> = {
-  "How many choices may each voter select?": [
-    "One choice: each voter may select exactly one of the choices.",
-    "One or more choices: each voter may select one or more of the choices."
+  "How many choices may a voter select?": [
+    "One choice: a voter may select exactly one choice.",
+    "One or more choices: a voter may select one or more choices."
   ],
   "Can voters change their vote?": [
-    "Yes: each voter may change their vote as often as they like until voting ends. Only their latest vote counts.",
-    "No: a voter's first vote is final. A voter's first vote counts, and cannot be changed."
+    "Yes: a voter may change their vote as often as they like until voting ends. The latest vote counts.",
+    "No: the first vote is final and cannot be changed."
   ]
 };
 const WHEN_HELP: [string, string[]][] = [
@@ -107,7 +107,7 @@ async function open(): Promise<BrowserPage> {
   const p = await openPage(ctx, "admin.html", {
     cookie,
     url: "http://localhost/admin",
-    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"]
+    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "setupChecklist.js", "adminCard.js", "adminList.js"]
   });
   p.window.HTMLElement.prototype.scrollIntoView = () => {};
   page = p;
@@ -130,16 +130,17 @@ async function step(n: number, overrides: Partial<Poll> = {}, voted = false): Pr
   if (voted) await voteHistory(ctx).insertOne({ pid: poll._id, emailAddress: "v@example.com", userName: "v", choiceIds: ["c1"], votedAt: new Date() });
   const p = await open();
   await p.settle(100);
-  p.document.querySelector<HTMLElement>("#pollList .poll-admin-card .card-readonly .wizard-summary-link")!.click();
+  p.document.querySelector<HTMLElement>("#pollList .poll-admin-card .card-readonly button.setup-row-head")!.click();
   await p.settle(150);
   await goTo(p, n);
   return p;
 }
 
 async function goTo(p: BrowserPage, n: number) {
-  wizardCard(p).querySelectorAll<HTMLElement>(".wizard-step")[n - 1]!.querySelector<HTMLButtonElement>("button")!.click();
-  await p.settle(50);
-  expect(heading(p)).toMatch(new RegExp(`^Step ${n} `));
+  const head = wizardCard(p).querySelectorAll<HTMLElement>(".setup-row")[n - 1]!.querySelector<HTMLButtonElement>("button.setup-row-head")!;
+  if (head.getAttribute("aria-expanded") !== "true") head.click();
+  await p.settle(100);
+  expect(wizardCard(p).querySelector<HTMLElement>(".setup-row.is-open")!.dataset.step).toBe(String(n));
 }
 
 async function press(p: BrowserPage, label: string) {
@@ -160,7 +161,7 @@ function isDirty(p: BrowserPage): Promise<boolean> {
 describe("U11: the icons", () => {
   it("leaves no What does this mean? on any step", async () => {
     const p = await step(1, PRIVATE);
-    for (const n of [1, 2, 3, 4, 5, 6]) {
+    for (const n of [1, 2, 3, 4, 5]) {
       await goTo(p, n);
       expect(wizardCard(p).querySelector("details.wizard-help"), `step ${n}`).toBeNull();
       expect(wizardCard(p).textContent, `step ${n}`).not.toContain("What does this mean?");
@@ -171,8 +172,8 @@ describe("U11: the icons", () => {
     [1, ["Anyone you send the link to", "Users can see who voted for what", "Only people you invite", "Everyone on CrowdPoll"]],
     [2, ["Voting Notes"]],
     [3, ["Results order", "Order entered above", "Voters may add choices: Yes", "Voters may add choices: No"]],
-    [5, ["One choice", "One or more choices", "Yes, as often as they like until voting ends", "No, their first vote is final"]],
-    [6, ["When does voting start?", "When does voting end?", "Time zone"]]
+    [4, ["One choice", "One or more choices", "Yes, as often as they like until voting ends", "No, their first vote is final"]],
+    [5, ["When does voting start?", "When does voting end?", "Time zone"]]
   ];
 
   it("puts one icon, outside any label, beside each label of a private poll's steps", async () => {
@@ -199,7 +200,7 @@ describe("U11: the icons", () => {
   });
 
   it("changes no control and leaves the wizard unchanged when pressed", async () => {
-    const p = await step(5, PRIVATE);
+    const p = await step(4, PRIVATE);
     const before = checkedState(p);
     await press(p, "One or more choices");
     dialogs(p)[0]!.querySelector<HTMLButtonElement>("button")!.click();
@@ -209,7 +210,7 @@ describe("U11: the icons", () => {
   });
 
   it("still switches a row's control from its label and its support line", async () => {
-    const p = await step(5, PRIVATE);
+    const p = await step(4, PRIVATE);
     const radio = (value: string) => wizardCard(p).querySelector<HTMLInputElement>(`input[name^="mutable-"][value="${value}"]`)!;
     const [from, to] = radio("change").checked ? ["change", "final"] : ["final", "change"];
     radio(to).closest(".m3-radio-item")!.querySelector<HTMLElement>(".m3-radio-label")!.click();
@@ -296,10 +297,10 @@ describe("U12: the dialog", () => {
     expect(rows[1]!.previousElementSibling!.textContent).toBe("Here are some examples of Order entered in Choices: ");
   });
 
-  it("says select, never pick, in Step 5 and its help (TWEAK348)", async () => {
-    const p = await step(5, PRIVATE);
+  it("says select, never pick, in the How step and its help (TWEAK348)", async () => {
+    const p = await step(4, PRIVATE);
     const body = wizardCard(p).textContent!;
-    expect(body).toContain("How many choices can each voter select?");
+    expect(body).toContain("How many choices may a voter select?");
     expect(body).toContain("Voters select a single choice.");
     expect(body).not.toMatch(/\bpicks?\b/i);
     await press(p, "One choice");
@@ -308,7 +309,7 @@ describe("U12: the dialog", () => {
   });
 
   it("gives every How icon one dialog of the two questions' help", async () => {
-    const p = await step(5, PRIVATE);
+    const p = await step(4, PRIVATE);
     for (const label of HOW_LABELS) {
       await press(p, label);
       expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("How to vote");
@@ -318,7 +319,7 @@ describe("U12: the dialog", () => {
   });
 
   it("gives the three When icons one dialog of five entries", async () => {
-    const p = await step(6);
+    const p = await step(5);
     for (const label of ["When does voting start?", "When does voting end?", "Time zone"]) {
       await press(p, label);
       expect(dialogs(p)[0]!.querySelector(".modal-headline")!.textContent).toBe("When to vote");
@@ -329,7 +330,7 @@ describe("U12: the dialog", () => {
   });
 
   it("has one Close button with the focus, keeps the focus there, and closes by Close, Escape or the backdrop", async () => {
-    const p = await step(5);
+    const p = await step(4);
     const opener = icon(p, "One choice")!;
     for (const how of ["close", "escape", "backdrop"]) {
       opener.focus();
@@ -374,18 +375,18 @@ describe("U12: the dialog", () => {
 
 describe("U14: wording", () => {
   const COLORS_HELP = "Optional. Leave a choice on Automatic and an appropriate color is automatically assigned.";
-  const LINE_GRAPH_ON = "Yes: the line graph is shown on the Poll Details view.";
 
   it("says how Automatic colors are assigned when the colors are set by hand", async () => {
-    const p = await step(4, { choices: [{ id: "c1", label: "Red", position: 0, color: "#ec0606" }] });
+    const p = await step(3, { choices: [{ id: "c1", label: "Red", position: 0, color: "#ec0606" }] });
     expect(wizardCard(p).querySelector(".wizard-colors-help")!.textContent).toBe(COLORS_HELP);
   });
 
-  it("says where the line graph is drawn, to an administrator with the line graph on", async () => {
-    const p = await step(4, { lineGraphEnabled: true });
-    const group = wizardCard(p).querySelector<HTMLElement>(".m3-yesno--line-graph")!;
-    expect(group.querySelector(".m3-yesno-label")!.textContent).toBe("Show the line graph");
-    expect(group.querySelector("input:checked")!.closest(".m3-radio-item")!.querySelector(".m3-radio-label")!.textContent).toBe(LINE_GRAPH_ON);
+  it("has no line graph setting on any step", () => {
+    for (const name of ["adminCard.js", "manageCard.js"]) {
+      const js = readFileSync(path.join(process.cwd(), "src", "public", name), "utf8");
+      expect(js, name).not.toContain("Show the line graph");
+      expect(js, name).not.toContain("m3-yesno--line-graph");
+    }
   });
 
   it("leaves neither replaced sentence in any file of src/public", () => {

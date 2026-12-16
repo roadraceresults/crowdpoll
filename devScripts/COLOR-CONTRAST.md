@@ -70,15 +70,20 @@ These colours are the brand: their values never change, in either scheme.
 | `--md-sys-color-outline` | `--paper-raised` | 3 | both | the admin search field's border; the verification code boxes |
 | `--crowdpoll-color-on-light-control` | `--crowdpoll-color-light-control` | 4.5 | both | text on a tinted area: panels, dialogs, tables; the glyph on a filled icon button (Refresh, back arrow, phone vote bar) |
 | `--on-admin-row-alternate` | `--admin-row-alternate` | 4.5 | both | the text of every other admin result, and of an open one |
-| `--crowdpoll-color-on-alternate-control` | `--crowdpoll-color-alternate-control` | 4.5 | both | an open admin list row's text; an editing footer's Save |
+| `--crowdpoll-color-on-alternate-control` | `--crowdpoll-color-alternate-control` | 4.5 | both | an open admin list row's text; an editing footer's Save, Cancel and Finish later |
 | `--crowdpoll-color-on-control` | `--crowdpoll-color-control` | 4.5 | both | a card's More choices, Show all and Show fewer button |
-| `--crowdpoll-color-on-alternate-control-medium` | `--crowdpoll-color-alternate-control-medium` | 4.5 | both | an editing footer's Cancel (10.64:1) |
+| `--crowdpoll-color-on-alternate-control-medium` | `--crowdpoll-color-alternate-control-medium` | 4.5 | both | text on the medium tan (10.64:1), not used since an editing footer's Cancel took the light tan |
 | `--crowdpoll-color-on-alternate-control-dark` | `--crowdpoll-color-alternate-control-dark` | 4.5 | both | text on the dark tan (5.83:1), not yet used |
 | `--crowdpoll-color-control-on-card` | `--paper-raised` | 3 | both | the focus outline and green icons on a poll card; the current verification code box |
 | `--crowdpoll-on-filled-button` | `--crowdpoll-filled-button` | 4.5 | both | every filled button's label (Cast, Save, Send, a card-shell action) |
 | `--on-first-vote-hint` | `--first-vote-hint-background` | 4.5 | both | the first-vote hint's text and X on a poll card (21:1) |
 | `--header-search-icon-color` | `--header-search-icon-background` | 3 | both | the header's folded search magnifier |
 | `--crowdpoll-color-control` | `--admin-row-alternate` | 3 | both | the focus outline on an even or open admin row |
+| `--crowdpoll-green-100-percent` | `--admin-row-alternate` | 3 | both | the chevron of an even or open row, and the state's mark (white letters on this green) of an even or open row of the poll list (4.08:1) |
+| `--setup-tag-on-done` | `--setup-tag-done-background` | 4.5 | both | a set-up row's status tag |
+| `--setup-tag-on-default` | `--setup-tag-default-background` | 4.5 | both | a set-up row's status tag |
+| `--setup-tag-on-needs-input` | `--setup-tag-needs-input-background` | 4.5 | both | a set-up row's status tag |
+| `--setup-tag-on-problem` | `--setup-tag-problem-background` | 4.5 | both | a set-up row's status tag |
 | `--card-lift-edge` | `--paper-raised` | 3 | both | a lifted card's growing edge |
 | `--md-sys-color-on-surface` | `--poll-notes-background` | 4.5 | both | a card's notes and Voting Instruction; in Dark, their read more (TWEAK114) |
 | `--crowdpoll-color-control-on-card` | `--poll-notes-background` | 4.5 | both | the notes' Read more button |
@@ -210,6 +215,16 @@ The brand green `#2C6A46` lightened toward white. Each shade is written once, as
 | `#56886B` | `--crowdpoll-green-80-percent` | `CROWDPOLL_GREEN_80_PERCENT` |
 | `#417959` | `--crowdpoll-green-90-percent` | `CROWDPOLL_GREEN_90_PERCENT` |
 | `#2C6A46` | `--crowdpoll-green-100-percent` | `CROWDPOLL_GREEN_100_PERCENT` |
+
+To work out a shade, paste this into the browser's console. `percent` is how much of the colour is kept, as in the
+property names; for "N% lighter", pass `100 - N`. From `#2C6A46` it gives every shade in the table above.
+
+```js
+const lighter = (hex, percent) => '#' + hex.replace('#', '').match(/../g)
+  .map((c) => Math.round(255 - (255 - parseInt(c, 16)) * percent / 100).toString(16).padStart(2, '0'))
+  .join('').toUpperCase();
+lighter('#2C6A46', 10);   // "#EAF0ED": 10% of the colour, 90% white
+```
 
 The brand's second colour, CrowdPoll tan, has three tones, kept the same way (written once in the same `:root` block,
 copied in `src/brandColors.ts`, its hex spelled nowhere else). The result bars' palettes are not brand colours and do
@@ -520,6 +535,13 @@ A poll admin card's invitee chips are the CrowdPoll tans, the same in both schem
 with white text (5.83:1; black would be 3.60:1), Accepted `--crowdpoll-tan-medium` with black (10.64:1), Voted
 `--crowdpoll-tan-light` with black (14.10:1). They were the secondary, tertiary and primary containers.
 `tests/color-contrast.test.ts` reads the three rules and checks each label at 4.5:1.
+
+### 2026-12-11 — seven invitation statuses
+
+The chips follow the seven statuses with the same three tans and the same ratios: Sent and Delivered take Invited's
+`--crowdpoll-tan-dark` with white text, Seen and Opened take Accepted's `--crowdpoll-tan-medium` with black, Voted
+keeps `--crowdpoll-tan-light` with black. Waiting stays outlined and Couldn't deliver stays in the error colour.
+`tests/color-contrast.test.ts` reads the five rules and checks each label at 4.5:1.
 
 ### 2026-11-25 — CrowdPoll red and green
 

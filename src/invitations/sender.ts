@@ -1,16 +1,32 @@
+import { randomBytes } from "node:crypto";
 import { sql, type Kysely, type Transaction } from "kysely";
 import type { AppConfig } from "../config.js";
 import type { Db } from "../db/client.js";
 import type { Database } from "../db/schema.js";
-import { emailLogoOrigin, maskAddress, sendInvitation } from "../email/mailer.js";
+import { emailKey } from "../auth/emailKey.js";
+import { emailLogoOrigin, maskAddress, sendInvitation, type SesSendOptions } from "../email/mailer.js";
 import { invitationMessage, type EmailMessage } from "../email/templates.js";
 import { notesPlainText, renderNotesHtml } from "../polls/notes.js";
 import { issueInvitationToken } from "./tokens.js";
 
 export interface SenderDeps {
   db: Db;
-  config: Pick<AppConfig, "maxInvitationsPerDay" | "publicOrigin" | "nativeSignin">;
+  config: Pick<AppConfig, "maxInvitationsPerDay" | "publicOrigin" | "nativeSignin" | "emailEvents">;
 }
+
+/** The opaque tag one send of an invitation carries: 32 hex characters that name neither the poll nor the address. */
+export function newDeliveryRef(): string {
+  return randomBytes(16).toString("hex");
+}
+
+/** Names the configuration set and the tag on an invitation's send command, when delivery reports are set up. */
+function sesOptions(config: SenderDeps["config"], deliveryRef: string | null): SesSendOptions | undefined {
+  if (!config.emailEvents || !deliveryRef) return undefined;
+  return { ConfigurationSetName: config.emailEvents.configurationSet, EmailTags: [{ Name: "invitation", Value: deliveryRef }] };
+}
+
+const NOT_DECLINED = (email: string) =>
+  sql<boolean>`not exists (select 1 from invitation_declines d where d.email_key = ${emailKey(sql.ref(email))})`;
 
 type Executor = Kysely<Database> | Transaction<Database>;
 
@@ -114,9 +130,9 @@ async function renderFor(
   return build.render(`${config.publicOrigin}/invite?PID=${pid}&token=${token}`, email);
 }
 
-async function deliver(db: Db, pid: string, email: string, message: EmailMessage): Promise<boolean> {
+async function deliver(db: Db, pid: string, email: string, message: EmailMessage, ses?: SesSendOptions): Promise<boolean> {
   try {
-    await sendInvitation(email, message);
+    await sendInvitation(email, message, ses);
     return true;
   } catch {
     await db
@@ -139,6 +155,7 @@ export async function sendPendingInvitations({ db, config }: SenderDeps, pid?: s
     .distinct()
     .where("i.sent_at", "is", null)
     .where("i.send_failed_at", "is", null)
+    .where(NOT_DECLINED("i.email"))
     .where("p.poll_state", "=", "OPEN")
     .where("p.poll_visibility", "=", "Private Poll")
     .where("p.poll_sharing_mode", "=", "Invitation Only");
@@ -151,35 +168,48 @@ export async function sendPendingInvitations({ db, config }: SenderDeps, pid?: s
       await lockCreator(trx, poll.created_by_id);
       const { remaining } = await allowance(trx, poll.created_by_id, config.maxInvitationsPerDay, now);
       if (remaining === 0) return [];
+      // The rows are picked once, in a materialized step: a pick that ran again inside the update would skip the
+      // rows this statement has just changed and claim more than the allowance.
       const rows = await trx
-        .updateTable("poll_invitations")
-        .set({ sent_at: now })
-        .where("poll_id", "=", poll.id)
-        .where("email", "in", (eb) =>
-          eb
-            .selectFrom("poll_invitations as c")
-            .innerJoin("polls as p", "p.id", "c.poll_id")
-            .select("c.email")
-            .where("c.poll_id", "=", poll.id)
-            .where("c.sent_at", "is", null)
-            .where("c.send_failed_at", "is", null)
-            .where("p.poll_state", "=", "OPEN")
-            .orderBy("c.added_at")
-            .orderBy("c.position")
-            .limit(remaining)
-            .modifyEnd(sql`for update of c skip locked`)
+        .with(
+          (cte) => cte("picked").materialized(),
+          (qb) =>
+            qb
+              .selectFrom("poll_invitations as c")
+              .innerJoin("polls as p", "p.id", "c.poll_id")
+              .select("c.email")
+              .where("c.poll_id", "=", poll.id)
+              .where("c.sent_at", "is", null)
+              .where("c.send_failed_at", "is", null)
+              .where(NOT_DECLINED("c.email"))
+              .where("p.poll_state", "=", "OPEN")
+              .orderBy("c.added_at")
+              .orderBy("c.position")
+              .limit(remaining)
+              .modifyEnd(sql`for update of c skip locked`)
         )
-        .returning("email")
+        .updateTable("poll_invitations")
+        .set({
+          sent_at: now,
+          delivery_ref: sql<string>`replace(gen_random_uuid()::text, '-', '')`,
+          delivery_result: null,
+          delivery_reason: null,
+          delivery_at: null,
+          seen_at: null
+        })
+        .where("poll_id", "=", poll.id)
+        .where("email", "in", (eb) => eb.selectFrom("picked").select("picked.email"))
+        .returning(["email", "delivery_ref"])
         .execute();
       await countSends(trx, poll.created_by_id, rows.length, now);
-      return rows.map((r) => r.email);
+      return rows;
     });
     if (claimed.length === 0) continue;
     const build = await buildInvitation(db, config, poll.id, false);
     if (!build) continue;
-    for (const email of claimed) {
+    for (const { email, delivery_ref: ref } of claimed) {
       const message = await renderFor(db, config, poll.id, email, build, now);
-      if (await deliver(db, poll.id, email, message)) sent += 1;
+      if (await deliver(db, poll.id, email, message, sesOptions(config, ref))) sent += 1;
     }
     console.log(`[invitations] Sent ${claimed.length} invitation(s) for poll ${poll.id}`);
   }
@@ -189,6 +219,7 @@ export async function sendPendingInvitations({ db, config }: SenderDeps, pid?: s
 export async function sendReminder(deps: SenderDeps, pid: string, email: string): Promise<void> {
   const build = await buildInvitation(deps.db, deps.config, pid, true);
   if (!build) return;
+  const row = await deps.db.selectFrom("poll_invitations").select("delivery_ref").where("poll_id", "=", pid).where("email", "=", email).executeTakeFirst();
   const message = await renderFor(deps.db, deps.config, pid, email, build, new Date());
-  await deliver(deps.db, pid, email, message);
+  await deliver(deps.db, pid, email, message, sesOptions(deps.config, row?.delivery_ref ?? null));
 }

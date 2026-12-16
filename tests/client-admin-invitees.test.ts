@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { forgeSession, startTestContext, type TestContext } from "./helpers/setup.js";
 import { makePoll, polls, voteHistory } from "./helpers/poll-fixtures.js";
@@ -38,7 +39,7 @@ async function open(): Promise<BrowserPage> {
   const p = await openPage(ctx, "admin.html", {
     cookie,
     url: "http://localhost/admin",
-    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"]
+    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "setupChecklist.js", "adminCard.js", "adminList.js"]
   });
   p.window.HTMLElement.prototype.scrollIntoView = () => {};
   const send = p.window.fetch;
@@ -50,7 +51,16 @@ async function open(): Promise<BrowserPage> {
   }) as typeof fetch;
   page = p;
   await p.settle();
+  await openInvitees(p);
   return p;
+}
+
+/** The Invitees panel is inside the row after Go Live: opens that row of every card on the page. */
+async function openInvitees(p: BrowserPage): Promise<void> {
+  const heads = p.document.querySelectorAll<HTMLButtonElement>('.setup-row--after > button.setup-row-head[aria-expanded="false"]');
+  if (!heads.length) return;
+  heads.forEach((head) => head.click());
+  await p.settle();
 }
 
 function invitationPoll(overrides: Partial<Poll> = {}): Poll {
@@ -79,6 +89,7 @@ async function openRow(p: BrowserPage, title: string): Promise<void> {
   )!;
   if (row.getAttribute("aria-expanded") !== "true") row.click();
   await p.settle();
+  await openInvitees(p);
 }
 
 async function invite(p: BrowserPage, text: string): Promise<void> {
@@ -89,23 +100,49 @@ async function invite(p: BrowserPage, text: string): Promise<void> {
 }
 
 describe("where the panel shows", () => {
-  it("sits below the counts panel of an Invitation Only poll, with the four counts", async () => {
+  it("sits in the row after Go Live of an Invitation Only poll, with its invitations counted in one line", async () => {
     await polls(ctx).insertOne(invitationPoll({ invitedVoterList: ["a@example.com"] }));
     const p = await open();
     const panel = panelOf(p)!;
     expect(panel).not.toBeNull();
-    expect(panel.previousElementSibling!.classList.contains("card-counts-panel")).toBe(true);
-    expect(panel.parentElement!.firstElementChild!.classList.contains("wizard-summary")).toBe(true);
-    expect(panel.nextElementSibling).toBeNull();
+    const row = panel.closest<HTMLElement>("li.setup-row")!;
+    expect(row.classList.contains("setup-row--after")).toBe(true);
+    expect(row.classList.contains("is-open")).toBe(true);
+    expect(row.previousElementSibling!.classList.contains("setup-final")).toBe(true);
+    expect(row.nextElementSibling).toBeNull();
+    expect(row.querySelector(".setup-row-name")!.textContent).toBe("Invitees");
+    expect(Array.from(row.querySelectorAll(".setup-row-head .setup-row-line")).map((line) => line.textContent)).toEqual(["1 Waiting"]);
+    expect(row.querySelector(".setup-row-icon")!.getAttribute("data-status")).toBe("done");
+    expect(row.querySelector(".setup-tag")).toBeNull();
+    expect(p.document.querySelectorAll(".card-invitees-panel").length).toBe(1);
+    // Its own head closes it again, with no request to edit the poll.
+    const before = bodies.length;
+    row.querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle();
+    expect(panelOf(p)).toBeNull();
+    expect(bodies.slice(before).filter((b) => b.method !== "GET")).toEqual([]);
+    await openInvitees(p);
     const labels = Array.from(p.document.querySelectorAll(".card-counts-panel .card-field-label")).map((n) => n.textContent);
-    expect(labels).toEqual(["Voter Count", "Invitation Count", "Accepted Count", "Banned Voter Count"]);
+    expect(labels).toEqual(["Voter Count", "Invitations", "Banned Voter Count"]);
+    expect(p.document.querySelector('.card-counts-panel [data-count="invitation-summary"]')!.textContent).toBe("1 invited");
     expect(panel.querySelector(".invitees-title")!.textContent).toBe("Invitees");
-    expect(panel.querySelector(".invitees-capacity")!.textContent).toBe("1 of 20");
+    expect(panel.querySelector(".invitees-capacity")!.textContent).toBe("1 of 20 per poll");
     for (const cls of ["invitees-input", "invitees-invite-btn", "invitees-results", "invitee-list"]) {
       expect(panel.querySelector("." + cls), cls).not.toBeNull();
     }
-    expect(panel.querySelector(".invitees-field-label")!.textContent).toBe("Invite by email");
-    expect(rows(p)).toEqual([["a@example.com", "", "Not sent yet"]]);
+    // The box has no visible label; its name is kept for assistive technology.
+    expect(panel.querySelector(".invitees-field-label")).toBeNull();
+    expect(panel.querySelector(".invitees-input")!.getAttribute("aria-label")).toBe("Invite by email");
+    expect(rows(p)).toEqual([["a@example.com", "", "Waiting"]]);
+  });
+
+  it("says nothing about when the emails go out once voting is open", async () => {
+    await polls(ctx).insertOne(invitationPoll({ pollState: "OPEN", invitedVoterList: ["a@example.com"] }));
+    const p = await open();
+    const timing = panelOf(p)!.querySelector<HTMLElement>(".invitees-timing")!;
+    expect(timing.textContent).toBe("");
+    expect(timing.hidden).toBe(true);
+    expect(panelOf(p)!.textContent).not.toContain("as soon as you invite");
   });
 
   it("is absent for any other poll", async () => {
@@ -113,21 +150,32 @@ describe("where the panel shows", () => {
     await polls(ctx).insertOne(makePoll({ pollState: "WAITING TO OPEN", pollVisibility: "Private Poll" }));
     const p = await open();
     expect(panelOf(p)).toBeNull();
+    expect(p.document.querySelector(".setup-row--after")).toBeNull();
     const labels = Array.from(p.document.querySelectorAll(".card-counts-panel .card-field-label")).map((n) => n.textContent);
     expect(labels).not.toContain("Accepted Count");
   });
 
-  it("sits below the wizard's step panel of a saved Invitation Only poll, above its one button row", async () => {
+  it("sits in the row after Go Live of a saved Invitation Only poll's wizard, and not in step 1", async () => {
     await polls(ctx).insertOne(invitationPoll({ pollState: "INITIALIZED", title: "Saved invite" }));
     const p = await open();
-    p.document.querySelector<HTMLElement>(".wizard-summary-link")!.click();
+    p.document.querySelector<HTMLElement>("button.setup-row-head")!.click();
     await p.settle();
     const wizard = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
     expect(wizard).not.toBeNull();
-    expect(wizard.querySelectorAll(".wizard-footer").length).toBe(1);
-    expect(wizard.lastElementChild!.classList.contains("wizard-footer")).toBe(true);
-    expect(wizard.lastElementChild!.previousElementSibling!.classList.contains("card-invitees-panel")).toBe(true);
-    expect(wizard.querySelector(".card-invitees-panel")!.previousElementSibling!.classList.contains("wizard-panel")).toBe(true);
+    expect(wizard.querySelector(".card-invitees-panel")).toBeNull();
+    const row = wizard.querySelector<HTMLElement>("li.setup-row--after")!;
+    expect(row.dataset.step).toBe("6");
+    expect(row.dataset.status).toBe("needs-input");
+    expect(row.querySelector(".setup-row-line")!.textContent).toBe("Enter email addresses");
+    expect(row.querySelector(".setup-tag")!.textContent).toBe("Needs input");
+    row.querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
+    await p.settle();
+    // The invitees row saves its invitations itself, so it has no Cancel and OK until something else is unsaved.
+    expect(wizard.querySelectorAll(".wizard-footer").length).toBe(0);
+    const panel = wizard.querySelector<HTMLElement>(".card-invitees-panel")!;
+    expect(wizard.querySelectorAll(".card-invitees-panel").length).toBe(1);
+    expect(panel.closest(".setup-row")!.getAttribute("data-step")).toBe("6");
+    expect(wizard.querySelector(".wizard-step-nav")).toBeNull();
   });
 });
 
@@ -141,7 +189,7 @@ describe("adding", () => {
     expect(p.document.querySelector<HTMLTextAreaElement>(".invitees-input")!.value).toBe("bad@\ndup@example.com\neve@example.com");
     const summary = p.document.querySelector(".invitees-summary")!;
     expect(summary.getAttribute("role")).toBe("status");
-    expect(summary.textContent).toBe("Invited Emails: 2.\nEmails that could not be added: 3");
+    expect(summary.textContent).toBe("Invitation Count: 2.\nEmails that could not be added: 3");
     const lines = Array.from(p.document.querySelectorAll(".invitees-refusals li")).map((n) => n.textContent);
     expect(lines).toEqual([
       "bad@ — Not a valid email address.",
@@ -150,6 +198,16 @@ describe("adding", () => {
     ]);
     expect(rows(p).map((r) => r[0])).toEqual(["dup@example.com", "ann@example.com", "bob@example.com"]);
     expect(p.document.querySelector<HTMLTextAreaElement>(".invitees-input")!.disabled).toBe(false);
+  });
+
+  it("asks for one address per line, and names no keyboard shortcut beside Invite", async () => {
+    for (const card of ["manageCard.js", "adminCard.js"]) {
+      const js = readFileSync("src/public/" + card, "utf8");
+      expect(js, card).toContain('input.placeholder = "Enter the email addresses, one per line.";');
+      expect(js, card).not.toContain("Paste or type addresses");
+      expect(js, card).not.toContain('"Ctrl+Enter"');
+      expect(js, card).not.toContain("invitees-hint");
+    }
   });
 
   it("invites on Ctrl+Enter", async () => {
@@ -166,14 +224,14 @@ describe("adding", () => {
     await polls(ctx).insertOne(invitationPoll({ pollState: "OPEN" }));
     const p = await open();
     await invite(p, "ann@example.com bob@example.com");
-    expect(p.document.querySelector(".invitees-summary")!.textContent).toBe("Invited Emails: 2.\n1 Email will be sent when your daily limit allows.\nDaily Limit: 1 Email");
+    expect(p.document.querySelector(".invitees-summary")!.textContent).toBe("Invitation Count: 2.\n1 Email will be sent when your daily limit allows.\nDaily Limit: 1 Email");
     expect(p.document.querySelectorAll(".invitees-refusals li")).toHaveLength(0);
     expect(p.document.querySelector<HTMLTextAreaElement>(".invitees-input")!.value).toBe("");
     expect(rows(p).map((r) => r[0])).toEqual(["ann@example.com", "bob@example.com"]);
 
     await ctx.db.updateTable("poll_invitations").set({ sent_at: new Date() }).where("email", "=", "bob@example.com").execute();
     await p.settle(REFRESH_MS + 200);
-    expect(p.document.querySelector(".invitees-summary")!.textContent).toBe("Invited Emails: 2.");
+    expect(p.document.querySelector(".invitees-summary")!.textContent).toBe("Invitation Count: 2.");
   });
 
   it("moves the pager to the page the added rows land on", async () => {
@@ -207,15 +265,15 @@ describe("rows", () => {
     await set("invited@x.com", { sent_at: now });
     const p = await open();
     expect(rows(p)).toEqual([
+      ["failed@x.com", "", "Couldn't deliver"],
       ["voted@x.com", "", "Voted"],
-      ["accepted@x.com", "Acey", "Accepted"],
-      ["failed@x.com", "", "Not delivered"],
-      ["invited@x.com", "", "Invited"],
-      ["pending@x.com", "", "Not sent yet"]
+      ["accepted@x.com", "Acey", "Opened"],
+      ["invited@x.com", "", "Sent"],
+      ["pending@x.com", "", "Waiting"]
     ]);
     const chips = Array.from(p.document.querySelectorAll<HTMLElement>(".invitee-chip")).map((c) => c.dataset.status);
-    expect(chips).toEqual(["Voted", "Accepted", "Not delivered", "Invited", "Not sent yet"]);
-    expect(p.document.querySelector('[data-count="accepted"]')!.textContent).toBe("2");
+    expect(chips).toEqual(["Couldn't deliver", "Voted", "Opened", "Sent", "Waiting"]);
+    expect(p.document.querySelector('[data-count="invitation-summary"]')!.textContent).toBe("5 invited · 1 voted · 1 couldn't deliver");
   });
 
   it("offers Resend and Remove, Resend disabled with its reason", async () => {
@@ -298,7 +356,7 @@ describe("refresh", () => {
     await p.settle(REFRESH_MS + 200);
     expect(bodies.filter((b) => b.url.endsWith("/invitees")).length).toBeGreaterThan(before);
     expect(p.document.querySelector<HTMLTextAreaElement>(".invitees-input")!.value).toBe("draft@example.com");
-    expect(rows(p)[1]).toEqual(["bob@example.com", "", "Invited"]);
+    expect(rows(p)[1]).toEqual(["bob@example.com", "", "Sent"]);
 
     const trigger = p.document.querySelector<HTMLElement>(".invitee-row .actions-menu-trigger")!;
     trigger.click();
@@ -324,11 +382,11 @@ describe("the time zone on every write", () => {
     await openRow(p, "Draft one");
     Array.from(p.document.querySelectorAll<HTMLElement>(".poll-admin-card"))
       .find((c) => c.textContent!.includes("Draft one"))!
-      .querySelector<HTMLElement>(".wizard-summary-link")!
+      .querySelector<HTMLElement>("button.setup-row-head")!
       .click();
     await p.settle();
     Array.from(p.document.querySelectorAll<HTMLElement>(".poll-admin-card--new .btn-header-ghost"))
-      .find((b) => b.textContent === "Save")!
+      .find((b) => b.textContent === "OK")!
       .click();
     await p.settle();
     const writes = bodies.filter((b) => ["POST", "PATCH"].includes(b.method) && !/edit-session/.test(b.url));

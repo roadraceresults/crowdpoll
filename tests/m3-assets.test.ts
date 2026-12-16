@@ -33,6 +33,7 @@ const LAYER_ORDER = [
   "admin-search-m3.css",
   "manage-card-m3.css",
   "manage-search-m3.css",
+  "setup-checklist-m3.css",
   "single-column-m3.css",
   "tab-bar-scroll-arrows-m3.css",
   "snackbar-m3.css",
@@ -122,13 +123,13 @@ const PAGES: Record<string, PageAssets> = {
   },
   "admin.html": {
     sheets: ["styles.css", "tabs.css", "pollCard.css", "admin.css", "site.css"],
-    scripts: ["app.js", "pageTabBar.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "notesEditor.js", "deviceEvidence.js", "sharePoll.js", "discardDialog.js", "cardDialog.js", "adminCard.js", "adminList.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
-    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "tabs-modal-m3.css", "discard-dialog-m3.css", "admin-card-m3.css", "admin-search-m3.css", "single-column-m3.css", "tab-bar-scroll-arrows-m3.css", "snackbar-m3.css", "card-dialog-m3.css", "footer-m3.css", "phone-m3.css", "phone-admin-m3.css"]
+    scripts: ["app.js", "pageTabBar.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "notesEditor.js", "deviceEvidence.js", "sharePoll.js", "discardDialog.js", "cardDialog.js", "setupChecklist.js", "stateMarks.js", "adminCard.js", "adminList.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
+    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "tabs-modal-m3.css", "discard-dialog-m3.css", "admin-card-m3.css", "admin-search-m3.css", "setup-checklist-m3.css", "single-column-m3.css", "tab-bar-scroll-arrows-m3.css", "snackbar-m3.css", "card-dialog-m3.css", "footer-m3.css", "phone-m3.css", "phone-admin-m3.css"]
   },
   "manage.html": {
     sheets: ["styles.css", "tabs.css", "pollCard.css", "manage.css", "site.css"],
-    scripts: ["app.js", "pageTabBar.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "notesEditor.js", "deviceEvidence.js", "sharePoll.js", "discardDialog.js", "cardDialog.js", "manageCard.js", "manageList.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
-    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "tabs-modal-m3.css", "discard-dialog-m3.css", "manage-card-m3.css", "manage-search-m3.css", "single-column-m3.css", "tab-bar-scroll-arrows-m3.css", "snackbar-m3.css", "card-dialog-m3.css", "footer-m3.css", "phone-m3.css", "phone-manage-m3.css"]
+    scripts: ["app.js", "pageTabBar.js", "headerFit.js", "fixedChrome.js", "backArrow.js", "notesEditor.js", "deviceEvidence.js", "sharePoll.js", "discardDialog.js", "cardDialog.js", "setupChecklist.js", "stateMarks.js", "manageCard.js", "manageList.js", "tabBarScroll.js", "tabBarScrollArrows.js", "backToTopFab.js"],
+    layers: ["tooltip-m3.css", "header-tab-bar-m3.css", "header-single-column-m3.css", "header-single-row-m3.css", "header-fixed-m3.css", "back-to-top-m3.css", "back-arrow-m3.css", "tabs-modal-m3.css", "discard-dialog-m3.css", "manage-card-m3.css", "manage-search-m3.css", "setup-checklist-m3.css", "single-column-m3.css", "tab-bar-scroll-arrows-m3.css", "snackbar-m3.css", "card-dialog-m3.css", "footer-m3.css", "phone-m3.css", "phone-manage-m3.css"]
   }
 };
 
@@ -426,26 +427,19 @@ describe("Material 3 page assets", () => {
     expect(css).toContain(".poll-admin-card .m3-radio:checked::before{ transform:scale(1); }");
   });
 
-  it("rules the Settings Summary under the Public/Private paragraph as it is ruled above it", () => {
-    const css = read("admin-card-m3.css");
-    const selector = ".poll-admin-card .wizard-summary-who + .wizard-summary-text:not(.wizard-summary-invitation-message),\n" +
-      ".poll-admin-card .wizard-summary-invitation-message + .wizard-summary-text{";
-    const start = css.indexOf(selector);
-    expect(start).toBeGreaterThan(-1);
-    const body = css.slice(start + selector.length, css.indexOf("}", start));
-    for (const declaration of ["margin-top:8px;", "padding-top:8px;", "border-top:1px solid var(--md-sys-color-outline-variant);"]) {
-      expect(body).toContain(declaration);
-    }
+  it("rules each settings row off from the one above it", () => {
+    const css = read("setup-checklist-m3.css");
+    expect(css).toContain(".poll-admin-card .setup-row + .setup-row{ border-top:1px solid var(--md-sys-color-outline-variant); }");
   });
 
-  it("draws the Settings Summary's Copy poll link in the summary's own font, in the sharing sentence's line (TWEAK245)", () => {
+  it("draws Copy poll link in the card's own font, outlined like the state buttons", () => {
     for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
       const css = read(sheet);
-      const rule = /\.poll-admin-card \.wizard-summary-copy-link\{([^}]*)\}/.exec(css);
+      const rule = /\.poll-admin-card \.card-copy-link\{([^}]*)\}/.exec(css);
       expect(rule, sheet).not.toBeNull();
       const body = rule![1];
       expect(body).toContain("display:inline-block;");
-      expect(body).toContain("height:auto;");
+      expect(body).toContain("height:32px;");
       expect(body).toContain("padding:1px 8px;");
       expect(body).toContain("margin:0 0 0 4px;");
       expect(body).toContain("font:inherit;");
@@ -539,7 +533,7 @@ describe("Material 3 page assets", () => {
     const pollLabels = "font-family:var(--crowdpoll-branding-poll-labels-font);";
     const flatSheet = (name: string) => read(name).replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
     const header = flatSheet("header-tab-bar-m3.css");
-    expect(header).toContain(".site-header, .tab-bar-wrap, .tab-notice, .header-nav-link, .header-user{ " + title + " }");
+    expect(header).toContain(".site-header, .tab-bar-wrap, .tab-notice, .header-user{ " + title + " }");
     expect(header).toContain("#cookie-banner, .header-search input, .btn-header-ghost, .btn-header-primary, .search-kbd{ " + labels + " }");
     const card = flatSheet("pollCard-m3.css");
     expect(card).toContain(".card-face .vote-label{ " + pollLabels);
@@ -663,6 +657,13 @@ describe("Material 3 page assets", () => {
   // LOGIN-VERIFICATION-CODE C19.
   it("holds only M3 tokens in the code entry sheet", () => {
     const css = read("code-entry-m3.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(css).not.toMatch(/#[0-9A-Fa-f]{3,8}\b/);
+    expect(css).not.toMatch(/\b(rgba?|hsla?)\(/);
+    for (const [, value] of css.matchAll(/font-size:\s*([^;}]+)/g)) expect(value!.trim()).toMatch(/^var\(--md-sys-typescale-/);
+  });
+
+  it("holds only M3 tokens in the set-up checklist sheet", () => {
+    const css = read("setup-checklist-m3.css").replace(/\/\*[\s\S]*?\*\//g, "");
     expect(css).not.toMatch(/#[0-9A-Fa-f]{3,8}\b/);
     expect(css).not.toMatch(/\b(rgba?|hsla?)\(/);
     for (const [, value] of css.matchAll(/font-size:\s*([^;}]+)/g)) expect(value!.trim()).toMatch(/^var\(--md-sys-typescale-/);
@@ -902,7 +903,7 @@ describe("Material 3 page assets", () => {
     expect(shell).toContain(".card-viewport.card-shell-viewport .card-shell-face :is(.poll-title, .poll-subtitle){ color:var(--md-sys-color-on-surface); }");
     expect(shell).toContain("#card-root:is(.profile-page, .settings-page) .card-shell-body :is(.card-shell-group > label, .settings-group-label){ color:var(--md-sys-color-on-surface); }");
     expect(read("pollCard-m3.css")).toMatch(/\n\.card-face \.poll-subtitle\{[^}]*color:var\(--md-sys-color-on-surface\);/);
-    expect(read("admin-card-m3.css")).toMatch(/\.poll-admin-card \.wizard-summary \.poll-subtitle\{[^}]*color:var\(--md-sys-color-on-surface\);/);
+    expect(read("setup-checklist-m3.css")).toMatch(/\.poll-admin-card \.setup-heading \.poll-subtitle\{[^}]*color:var\(--md-sys-color-on-surface\);/);
   });
 
   it("sets the Profile and Site Settings cards' title a size up, their labels in the title font, and their icon centred in the title row", () => {
@@ -1077,10 +1078,10 @@ describe("the editors' Done bar in the phone card dialog (TWEAK40)", () => {
   });
 });
 
-describe("the Choices editor's second Done row (TWEAK41)", () => {
-  it("is hidden off a phone and a flex row on one", () => {
+describe("the Choices editor's Done row", () => {
+  it("is a flex row at every width, roomier on a phone", () => {
     for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
-      expect(readFileSync(path.join(publicDir, sheet), "utf8"), sheet).toContain(".poll-admin-card .choices-done-row{ display:none; }");
+      expect(readFileSync(path.join(publicDir, sheet), "utf8"), sheet).toContain(".poll-admin-card .choices-done-row{ display:flex; justify-content:flex-end; padding:2px 4px 2px 12px; }");
     }
     for (const sheet of ["phone-admin-m3.css", "phone-manage-m3.css"]) {
       const css = readFileSync(path.join(publicDir, sheet), "utf8");
@@ -1090,7 +1091,7 @@ describe("the Choices editor's second Done row (TWEAK41)", () => {
   });
 });
 
-describe("the Choices editor's second Done row, tinted (TWEAK43)", () => {
+describe("the Choices editor's Done row, tinted", () => {
   it("takes the top bar's background and text colour on a phone", () => {
     for (const [phone, card] of [["phone-admin-m3.css", "admin-card-m3.css"], ["phone-manage-m3.css", "manage-card-m3.css"]]) {
       const css = readFileSync(path.join(publicDir, phone), "utf8");
@@ -1119,12 +1120,12 @@ describe("the poll list's title and subtitle (TWEAK44)", () => {
 });
 
 describe("the poll list's title and subtitle sizes (TWEAK45)", () => {
-  it("sizes the title label-large at 400 and the subtitle body-small at 300, on every device", () => {
+  it("sizes the title body-large at 400 and the subtitle one size smaller at 300, on every device", () => {
     for (const sheet of ["admin-search-m3.css", "manage-search-m3.css"]) {
       const css = readFileSync(path.join(publicDir, sheet), "utf8");
       const after44 = css.indexOf(".admin-result-title,\n.admin-result-subtitle{\n  font-family:var(--crowdpoll-card-subtitle-font);");
-      const title = css.indexOf(".admin-result-title{\n  font-size:var(--md-sys-typescale-label-large-size);");
-      const subtitle = css.indexOf(".admin-result-subtitle{\n  font-size:var(--md-sys-typescale-body-small-size);");
+      const title = css.indexOf(".admin-result-title{\n  font-size:var(--md-sys-typescale-body-large-size);\n  line-height:var(--md-sys-typescale-body-large-line-height);");
+      const subtitle = css.indexOf(".admin-result-subtitle{\n  font-size:var(--md-sys-typescale-body-medium-size);\n  line-height:var(--md-sys-typescale-body-medium-line-height);");
       expect(title, sheet).toBeGreaterThan(after44);
       expect(subtitle, sheet).toBeGreaterThan(title);
       expect(css.slice(title, css.indexOf("}", title)), sheet).toContain("font-weight:400;");

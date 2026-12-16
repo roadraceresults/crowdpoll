@@ -146,7 +146,7 @@
   }
 
   function createPollItem() {
-    const link = tabBar.querySelector(".tab-create-poll");
+    const link = tabBar.parentElement.querySelector(".tab-create-poll");
     if (!link) return null;
     const item = document.createElement("a");
     item.className = "tab-menu-item tab-menu-create-poll";

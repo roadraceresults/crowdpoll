@@ -1,5 +1,5 @@
 /**
- * Poll administration card: the read-only face and the six-step wizard that
+ * Poll administration card: the read-only face and the five-step wizard that
  * sets up a new poll and edits an existing one. Its look is admin-card-m3.css.
  * Choices box behaviour ported from designDocs/smart-textbox.html
  */
@@ -287,10 +287,32 @@
     if (start && end && start >= end) return false;
     return !(end && end <= new Date());
   }
+  // The state of a card that is not being edited here: a poll being edited is being edited somewhere else.
+  function cardStateWords(state) {
+    return state === "EDITING" ? "Setting up in another tab" : stateWords(state);
+  }
   function rowStateWords(poll) {
-    if (poll.pollState === "INITIALIZED" && readyToGoLive(poll)) return "Poll setup incomplete. Last step: (Go Live)";
+    const passed = (poll.setupStepsSeen || []).length >= window.SetupChecklist.STEP_COUNT;
+    if (poll.pollState === "INITIALIZED" && passed && readyToGoLive(poll)) return "Poll setup incomplete. Last step: (Go Live)";
     return stateWords(poll.pollState);
   }
+  // An invitation-only poll's invitees in one line: how many, how many voted, how many could not be reached.
+  function invitationSummary(total, counts) {
+    const invited = Number(total) || 0;
+    const parts = [invited.toLocaleString() + " invited"];
+    if (counts && counts.voted) parts.push(counts.voted.toLocaleString() + " voted");
+    if (counts && counts.failed) parts.push(counts.failed.toLocaleString() + " couldn't deliver");
+    return parts.join(" · ");
+  }
+  // The invitation statuses in the order an invitation moves through them, each with the key of its count.
+  const INVITEE_STATUSES = [["Waiting", "waiting"], ["Sent", "sent"], ["Delivered", "delivered"], ["Seen", "seen"],
+    ["Opened", "opened"], ["Voted", "voted"], ["Couldn't deliver", "failed"]];
+  const INVITEE_REASONS = {
+    bounced: "The email bounced.",
+    complaint: "Marked as spam.",
+    "send-failed": "Could not be sent.",
+    declined: "This address has asked not to receive invitations."
+  };
   const STATE_ACTIONS = { "OPEN": "Voting may not start", "CLOSED": "Voting may not end", "ARCHIVED": "This poll may not be hidden" };
   const STATE_BUTTON_TITLES = { "OPEN": "Start voting on your poll", "CLOSED": "End voting on your poll", "ARCHIVED": "Hide your poll" };
 
@@ -480,9 +502,21 @@
     status.hidden = true;
     status.setAttribute("role", "status");
 
+    let statusTimer = null;
+
+    // A status that only confirms a save, or greets a new poll, leaves by itself; any other stays until it is replaced.
     function showStatus(message) {
+      clearTimeout(statusTimer);
+      statusTimer = null;
       status.textContent = message || "";
       status.hidden = !message;
+      const passingMs = window.SetupChecklist.statusPassingMs(message);
+      if (passingMs) statusTimer = setTimeout(() => showStatus(""), passingMs);
+    }
+
+    // The greeting of a new poll has done its work once its creator moves on to the next step.
+    function dropGreeting() {
+      if (status.textContent === window.SetupChecklist.NEW_POLL_STATUS) showStatus("");
     }
 
     function pollUrl(suffix) {
@@ -491,19 +525,19 @@
 
     // ── new-poll wizard ───────────────────────────────────────────────────────
     // A poll that has not been published (worded state INITIALIZED) is set up
-    // through a six-step wizard inside the card. Top to bottom: the Settings
-    // Summary, the Named Circles, the current step's panel, and the Cancel / Save /
-    // Publish footer. The wizard holds an edit session, so the one-card-at-a-time
-    // rule applies.
+    // through five steps inside the card: the card looks the same while it is edited, and
+    // the row that is pressed opens its step in place, with Cancel and OK at its foot.
+    // The wizard holds an edit session, so the one-card-at-a-time rule applies.
 
     const WIZARD_STEPS = [
-      { n: 1, name: "Who can vote", short: "Who" },
-      { n: 2, name: "Title and Notes", short: "Title" },
-      { n: 3, name: "Choices", short: "Choices" },
-      { n: 4, name: "View", short: "View" },
-      { n: 5, name: "How to vote", short: "How" },
-      { n: 6, name: "When to vote", short: "When" }
+      { n: 1, name: "Who can vote", short: "Who", question: "Who can vote?" },
+      { n: 2, name: "Title and Notes", short: "Title", question: "What is your poll called?", implied: true },
+      { n: 3, name: "Choices", short: "Choices", question: "What are the choices?", implied: true },
+      { n: 4, name: "How to vote", short: "How", question: "How do people vote?", implied: true },
+      { n: 5, name: "When to vote", short: "When", question: "When can people vote?", implied: true }
     ];
+    // The invitees row stands after Go Live, on an invitation-only poll. It is not a step: it is never saved as seen.
+    const INVITE_STEP = WIZARD_STEPS.length + 1;
 
     const WHO_OPTIONS = [
       {
@@ -538,12 +572,15 @@
       }
     ];
 
-    let wizard = null;       // the open wizard: answers, current step, visited/answered
-    let wizardSaved = null;  // what the last Save kept, reopened from the Summary Text
+    let wizard = null;        // the open wizard: answers, the open row (0 for none), the steps passed
+    let savedAnswers = null;  // the answers as a step button last saved them: what Cancel goes back to
+    let fresh = false;        // the poll was created for this edit session and has not been saved: it goes when the session ends
+    let lastStep = 0;         // the row that was open when the editing ended, which takes the focus back
+    let wentLive = false;     // Go Live was just pressed: its row takes the focus back instead
     const richEditors = {};
     // The wizard is also open on a poll that is not in its new-poll wizard (anything
-    // published). It then starts from the poll, with every step answered, and its
-    // footer is Cancel / Save changes.
+    // published). It then starts from the poll, with every step passed, and what is
+    // changed on any step is kept until OK or Close sends it.
     let existing = false;
 
     function isWizardPoll() {
@@ -622,12 +659,13 @@
       return holdsOnlyDefaultChoices(text) ? "" : text;
     }
 
-    // Step 5. "One or more choices" is Multiple-Choice Poll, 1 to every choice: the
+    // The How step. "One or more choices" is Multiple-Choice Poll, 1 to every choice: the
     // server has no range or exact count yet, so the range's state stays at its
     // defaults.
     function storedHow() {
       return {
-        multi: current.choiceMode === "Multiple-Choice Poll",
+        // null until one of the two is chosen: a new poll has no default.
+        multi: current.choiceMode ? current.choiceMode === "Multiple-Choice Poll" : null,
         rangeKind: "range",
         from: 1,
         to: null,
@@ -636,7 +674,7 @@
       };
     }
 
-    // Step 6: "now" / "none" are no date (startAt / endAt null);
+    // The When step: "now" / "none" are no date (startAt / endAt null);
     // the dates are kept as datetime-local strings, in the browser's time zone.
     function storedWhen() {
       return {
@@ -647,11 +685,11 @@
       };
     }
 
-    // An existing poll's answers, in the wizard's shape: every step answered, and
+    // An existing poll's answers, in the wizard's shape: every step passed, and
     // every choice it has.
     function pollAnswers() {
       return {
-        who: whoFromPoll(current), step: 1, visited: [1, 2, 3, 4, 5, 6], answered: [1, 2, 3, 4, 5, 6],
+        who: whoFromPoll(current), step: 0, seen: [1, 2, 3, 4, 5],
         title: current.title,
         subtitle: current.subtitle || "",
         ...storedNotes(),
@@ -671,8 +709,8 @@
 
     function wizardBase() {
       if (existing) return pollAnswers();
-      return wizardSaved || {
-        who: whoFromPoll(current), step: 1, visited: [1], answered: [],
+      return savedAnswers || {
+        who: whoFromPoll(current), step: 0, seen: current.setupStepsSeen || [],
         title: current.title, subtitle: current.subtitle || "", ...storedNotes(), keywords: keywordsFromPoll(current),
         choicesText: storedChoicesText(),
         colors: storedColors(),
@@ -691,8 +729,9 @@
       wizard = {
         who: from.who,
         step: from.step,
-        visited: new Set(from.visited),
-        answered: new Set(from.answered),
+        seen: new Set(from.seen),
+        notice: "",
+        moreOpen: {},
         title: from.title,
         subtitle: from.subtitle,
         notes: from.notes,
@@ -772,16 +811,17 @@
     }
 
     // Why the choices cannot be published yet, or "" when they can.
-    function choicesProblem() {
-      if (choiceLines().length < runtime.minChoices) return `Add at least ${runtime.minChoices} choices.`;
+    function choicesProblem(s = wizard) {
+      if (choiceLines(s).length < runtime.minChoices) return `Add at least ${runtime.minChoices} choices.`;
       return "";
     }
 
-    // What Step 5's answers mean for the current number of choices: always 1 to
+    // What the How step's answers mean for the current number of choices: always 1 to
     // every choice. "One or more choices" needs 2 choices. It never makes the poll
     // unpublishable.
     function howPlan(s = wizard) {
       const n = choiceLines(s).length;
+      if (s.multi === null) return { multi: false, kind: "unset", min: 0, max: 0, n };
       if (!s.multi || n < 2) return { multi: false, kind: "one", min: 1, max: 1, n };
       return { multi: true, kind: "range", min: 1, max: n, n };
     }
@@ -792,7 +832,7 @@
       return "from " + plan.min + " to " + plan.max + " choices";
     }
 
-    // Step 6's dates as Date objects, or null for "immediately" / "no end date".
+    // the When step's dates as Date objects, or null for "immediately" / "no end date".
     function startDate(s = wizard) {
       return s.startMode === "on" && s.startLocal ? new Date(s.startLocal) : null;
     }
@@ -805,17 +845,17 @@
 
     // Why the schedule cannot be published, or "": Start before End, plus, in the
     // wizard, an end that is already past.
-    function scheduleProblem() {
+    function scheduleProblem(s = wizard) {
       // On an existing poll, only a date that was changed is checked, so a CLOSED
       // poll's past end does not block saving its title.
-      if (existing) {
+      if (s === wizard && existing) {
         const base = wizardBase();
         const changed = ["startMode", "startLocal", "endMode", "endLocal"].some((k) => wizard[k] !== base[k]);
         if (!changed) return "";
       }
-      const start = startDate();
-      const end = endDate();
-      if (start && end && start >= end) return wizard.lastDateEdited === "start" ? START_AFTER_END : END_BEFORE_START;
+      const start = startDate(s);
+      const end = endDate(s);
+      if (start && end && start >= end) return s.lastDateEdited === "start" ? START_AFTER_END : END_BEFORE_START;
       if (end && end <= new Date()) return "The end must be in the future.";
       return "";
     }
@@ -845,14 +885,14 @@
       return [opening, closing];
     }
 
-    // A repeated choice blocks leaving Step 3, Save and Publish.
-    function duplicateMessage() {
-      const dup = firstDuplicateChoice(wizard.choicesText);
+    // A repeated choice blocks leaving Step 3 and Go Live.
+    function duplicateMessage(s = wizard) {
+      const dup = firstDuplicateChoice(s.choicesText);
       return dup ? "\u201C" + dup + "\u201D is already a choice." : "";
     }
 
-    function titleIsSet() {
-      return wizard.title.trim() !== "" && !DEFAULT_TITLE.test(wizard.title);
+    function titleIsSet(s = wizard) {
+      return s.title.trim() !== "" && !DEFAULT_TITLE.test(s.title);
     }
 
     function syncWizardDirty() {
@@ -861,8 +901,18 @@
       else disarmExitGuards();
     }
 
+    // The open step's fields, taken into the answers. False when one of them cannot be kept as it stands.
+    function takeFields() {
+      if (!commitNotes() || !commitChoices()) return false;
+      syncWizardDirty();
+      return true;
+    }
+
+    // Opens row `n`: Prev, a tap on a row, and Next on a poll that has gone live. On a poll being set up, what was
+    // changed on the open step is saved first, without passing that step. A poll that has gone live keeps its changes
+    // in hand until OK or Close, since one save may send it to be reviewed, which ends the editing.
     async function goToStep(n) {
-      if (!commitNotes() || !commitChoices()) return;
+      if (!takeFields()) return;
       if (wizard.step === 3 && n !== 3) {
         if (duplicateMessage()) {
           const box = card.querySelector('[id^="pollChoices-"]');
@@ -871,10 +921,14 @@
         }
         if (!(await confirmChoiceDeletions())) return;
       }
+      if (!existing && dirty && n !== wizard.step) {
+        await once(() => leaveStep(n, false));
+        return;
+      }
       wizard.step = n;
-      wizard.visited.add(n);
+      wizard.notice = "";
       renderWizard();
-      if (isPhoneLayout() && deps.onStepChange) deps.onStepChange(current.pid);
+      revealOpenRow();
     }
 
     function sessionChoicesText() {
@@ -908,35 +962,10 @@
       return false;
     }
 
-    // ── Settings Summary ──
-    // A part is tappable only once its step has been answered (Next pressed on it).
-    // A tappable part is inline text with a button's role: a real <button> is an
-    // inline block, so a long part could not wrap with the sentence.
-    function summaryPart(text, step, field, label = text) {
-      if (!wizard.answered.has(step)) return plainPart(text);
-      return tappablePart(text, label + ": change in Step " + step, () => goToStep(step));
-    }
-
-    function plainPart(text) {
-      const span = el("span", "wizard-summary-part", typeof text === "string" ? text : undefined);
-      if (typeof text !== "string") span.appendChild(text);
-      return span;
-    }
-
-    function tappablePart(text, label, onActivate) {
-      const link = el("span", "wizard-summary-part wizard-summary-link", typeof text === "string" ? text : undefined);
-      if (typeof text !== "string") link.appendChild(text);
-      link.setAttribute("role", "button");
-      link.tabIndex = 0;
-      link.setAttribute("aria-label", label);
-      link.addEventListener("click", onActivate);
-      link.addEventListener("keydown", (event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        onActivate();
-      });
-      return link;
-    }
+    // ── The settings as a list ──
+    // Five rows, one per step: the step's short name, its values in words and, while the poll is being set up, its
+    // status. The wizard and the read-only face draw the same rows; `s` is the open wizard's answers or the stored
+    // poll's, in the wizard's shape.
 
     function hasVisibleText(html) {
       const holder = el("div");
@@ -944,259 +973,174 @@
       return holder.textContent.trim() !== "";
     }
 
-    function invitationMessagePart(s, part) {
-      const text = "A Custom Invitation Email Message has been entered";
-      if (part !== summaryPart) return part(text, 1, "invitationMessage", "Custom Email Message");
-      if (!s.answered.has(1)) return plainPart(text);
-      return tappablePart(text, "Custom Email Message: change in Step 1", async () => {
-        await goToStep(1);
-        const edit = card.querySelector("#pollInvitationMessage-" + current.pid);
-        if (edit) edit.focus();
-      });
+    function whoLines(s) {
+      const lines = [whoOption(s.who).label];
+      if (s.who !== "public" && s.showVoters) lines.push(VOTERS_SWITCH_LABEL);
+      const hasLinkMessage = s.hasLinkPreviewMessage !== undefined ? s.hasLinkPreviewMessage : hasVisibleText(s.linkPreviewMessageHtml);
+      if (s.who === "link" && hasLinkMessage) lines.push("A Link Preview Message has been entered");
+      const hasMessage = s.hasInvitationMessage !== undefined ? s.hasInvitationMessage : hasVisibleText(s.invitationMessageHtml);
+      if (s.who === "invite" && hasMessage) lines.push("A Custom Invitation Email Message has been entered");
+      return lines;
     }
 
-    function linkPreviewMessagePart(s, part) {
-      const text = "A Link Preview Message has been entered";
-      if (part !== summaryPart) return part(text, 1, "linkPreviewMessage", "Link Preview Message");
-      if (!s.answered.has(1)) return plainPart(text);
-      return tappablePart(text, "Link Preview Message: change in Step 1", async () => {
-        await goToStep(1);
-        const edit = card.querySelector("#pollLinkPreviewMessage-" + current.pid);
-        if (edit) edit.focus();
-      });
-    }
-
-    // The Summary Text: the title and subtitle as the heading, drawn with the Poll
-    // Card's own .poll-title / .poll-subtitle classes, then one line per aspect of the
-    // poll. The heading is plain until Step 2 is answered.
-    function buildSummary(s = wizard, part = summaryPart) {
-      // An existing poll's summary in the wizard is worded for its state.
-      if (s === wizard && existing) s = { ...wizard, state: wordedState() };
-      const section = el("section", "wizard-summary");
-      section.setAttribute("aria-label", "Settings summary");
-      const who = s.who;
-      const title = s.title.trim();
-      const subtitle = s.subtitle.trim();
-      const brief = part === summaryPart && isPhoneLayout();
-      if (title) {
-        const heading = el("p", "poll-title wizard-summary-title");
-        heading.id = "card-title-" + current.pid; // names the phone dialog that shows this card (cardDialog.js)
-        heading.appendChild(brief ? plainPart(title) : part(title, 2, "title"));
-        section.appendChild(heading);
-      }
-      if (subtitle) {
-        const sub = el("p", "poll-subtitle wizard-summary-subtitle");
-        sub.appendChild(brief ? plainPart(subtitle) : part(subtitle, 2, "subtitle"));
-        section.appendChild(sub);
-      }
-      if (brief) return section;
+    function titleLines(s) {
+      // The title and the subtitle are set as on the poll’s card, so each is an element the sheet can name.
+      const lines = [titleIsSet(s) ? el("span", "setup-row-title", s.title.trim()) : "No title yet"];
+      if (s.subtitle.trim()) lines.push(el("span", "setup-row-subtitle", s.subtitle.trim()));
       if (s.notesHtml) {
-        const notes = el("span", "wizard-summary-notes-text");
+        const notes = el("span", "setup-row-notes");
         notes.innerHTML = s.notesHtml;
         notes.querySelectorAll("br").forEach((br) => br.replaceWith(" "));
-        const notesLine = el("p", "wizard-summary-text wizard-summary-notes");
-        notesLine.append(part("Voting Notes", 2, "notes", "Voting Notes"), ": ", notes);
-        section.appendChild(notesLine);
-      }
-      const line = () => section.appendChild(el("p", "wizard-summary-text"));
-      const who1 = line();
-      who1.classList.add("wizard-summary-who");
-      const anonymity = () => part("Users can see who voted for what.", 1, "pollVisibility");
-      if (who === "invite" && s.showVoters) who1.append(anonymity(), " ");
-      // The two private wordings belong to the sharing mode, which a voted Private
-      // poll may still switch, so they stay tappable when the visibility is frozen.
-      const hasLinkMessage = s.hasLinkPreviewMessage !== undefined ? s.hasLinkPreviewMessage : hasVisibleText(s.linkPreviewMessageHtml);
-      if (who === "link") {
-        who1.append(part("Anyone you send the link to", 1, "pollSharingMode"), " can vote in and view your poll.");
-        if (s.showVoters) who1.append(" ", anonymity());
-        if (part === readOnlyPart && current.canCopyLink) who1.append(" ", copyLinkButton());
-        // The link preview message belongs to the link, so its sentence ends the sharing paragraph.
-        if (hasLinkMessage) {
-          const linkMessage = el("span", "wizard-summary-link-preview-message");
-          linkMessage.append(linkPreviewMessagePart(s, part), ".");
-          who1.append(" ", linkMessage);
+        if (notes.textContent.trim() !== "") {
+          const line = el("span", "setup-row-notes-line", "Voting Notes: ");
+          line.appendChild(notes);
+          lines.push(line);
         }
-      } else if (who === "invite") {
-        who1.append(part("Only people you invite", 1, "pollSharingMode"), " by email can vote in or view your poll.");
-      } else {
-        who1.append(part("Everyone on CrowdPoll", 1, "pollVisibility"), " can vote in and view your poll.");
       }
-      const hasMessage = s.hasInvitationMessage !== undefined ? s.hasInvitationMessage : hasVisibleText(s.invitationMessageHtml);
-      if (who === "invite" && hasMessage) {
-        const messageLine = line();
-        messageLine.classList.add("wizard-summary-invitation-message");
-        messageLine.append(invitationMessagePart(s, part), ".");
-      }
-      if (who === "public" && s.keywords.length) {
-        const keywordsLine = line();
-        keywordsLine.classList.add("wizard-summary-keywords");
-        keywordsLine.append("It can be found by searching for ", plainPart(s.keywords.join(", ")), ".");
-      }
-      // The choices themselves.
-      if (choiceLines(s).length) {
-        const choicesLine = line();
-        choicesLine.classList.add("wizard-summary-choices");
-        const labels = choiceLines(s).map((l) => l.trim());
-        const named = labels.slice(0, SUMMARY_CHOICES_NAMED);
-        const more = labels.length - named.length;
-        choicesLine.append("Voters choose from ", part(named.join(", "), 3, "labels"));
-        if (more) choicesLine.append("... (" + more + (more === 1 ? " more choice)" : " more choices)"));
-        choicesLine.append(".");
-      }
-      if (who !== "public") {
-        const addLine = line();
-        addLine.classList.add("wizard-summary-add-choices");
-        if (s.addChoices) addLine.append(part("Voters may add choices.", 3, "votersAddChoices"));
-        else addLine.remove();
-      }
-      if (s.enteredOrder) {
-        const orderLine = line();
-        orderLine.classList.add("wizard-summary-entered-order");
-        orderLine.append(part("Choices are shown in the order entered.", 3, "choicesInEnteredOrder"));
-      }
-      buildColorsSummaryLine(s, line, part);
-      // How to vote.
-      const howLine = line();
-      howLine.classList.add("wizard-summary-how");
-      howLine.append("Each voter selects ", part(howPhrase(howPlan(s)), 5, "choiceMode"), ", and ",
-        part(s.mutable ? "can change their vote" : "their vote is final", 5, "voteMutability"), ".");
-      // When to vote. The opening phrase is the start's part, the closing phrase the end's.
-      const whenLine = line();
-      whenLine.classList.add("wizard-summary-when");
-      for (const [lead, text, field] of whenPhrases(s.state || "INITIALIZED", startDate(s), endDate(s))) {
-        whenLine.append(lead, part(text, 6, field));
-      }
-      whenLine.append(".");
-      return section;
+      if (s.who === "public" && s.keywords.length) lines.push("Found by searching for " + s.keywords.join(", "));
+      return lines;
     }
 
-    // Colors set by hand, then the line graph; no line when there is neither.
-    function buildColorsSummaryLine(s, line, part) {
+    function choicesLines(s) {
+      const labels = choiceLines(s).map((l) => l.trim());
+      const named = labels.slice(0, SUMMARY_CHOICES_NAMED);
+      const more = labels.length - named.length;
+      const lines = [labels.length ? named.join(", ") + (more ? "... (" + more + (more === 1 ? " more choice)" : " more choices)") : "") : "No choices yet"];
+      lines.push(...colorLines(s));
+      if (s.who !== "public" && s.addChoices) lines.push("Voters may add choices");
+      if (s.enteredOrder) lines.push("Shown in the order entered");
+      return lines;
+    }
+
+    // Colors set by hand, each as a swatch; no line when every color is chosen automatically.
+    function colorLines(s) {
       const colors = colorsOfLines(s);
       const colored = choiceLines(s).map((l) => l.trim()).filter((_label, i) => colors[i]);
-      if (!colored.length && !s.lineGraph) return null;
-      const colorsLine = line();
-      colorsLine.classList.add("wizard-summary-colors");
-      if (!colored.length) {
-        colorsLine.append(part("The line graph is shown.", 4, "colors"));
-        return colorsLine;
+      const lines = [];
+      if (colored.length) {
+        const line = el("span", "setup-row-colors", colored.length + (colored.length === 1 ? " color set by hand" : " colors set by hand"));
+        for (const label of colored) {
+          const swatch = el("span", "setup-row-swatch");
+          paintSwatch(swatch, s.colors[label]);
+          swatch.setAttribute("role", "img");
+          swatch.setAttribute("aria-label", label + ": " + colorName(s.colors[label]));
+          swatch.title = label + ": " + colorName(s.colors[label]);
+          line.append(" ", swatch);
+        }
+        lines.push(line);
       }
-      const count = colored.length;
-      colorsLine.append(part(count + (count === 1 ? " color has" : " colors have") + " been set manually", 4, "colors"), ":");
-      for (const label of colored) {
-        const swatch = el("span", "wizard-summary-swatch");
-        paintSwatch(swatch, s.colors[label]);
-        swatch.setAttribute("role", "img");
-        swatch.setAttribute("aria-label", label + ": " + colorName(s.colors[label]));
-        swatch.title = label + ": " + colorName(s.colors[label]);
-        colorsLine.append(" ", swatch);
-      }
-      colorsLine.append(".");
-      appendLineGraphSentence(colorsLine, s, part);
-      return colorsLine;
+      return lines;
     }
 
-    function appendLineGraphSentence(colorsLine, s, part) {
-      if (s.lineGraph) colorsLine.append(" ", part("The line graph is shown.", 4, "colors"));
+    function howLines(s) {
+      const plan = howPlan(s);
+      return [plan.kind === "unset" ? "Choices per voter not chosen yet" : "Voters select " + howPhrase(plan), s.mutable ? "Voters can change their vote" : "A vote is final"];
     }
 
-    // Typing in Step 2 updates the summary and the footer (Publish) in place, so the
-    // field being typed in keeps its focus.
+    // Worded for the poll's state: a poll that has gone live reads the same in its wizard as on its read-only face.
+    function whenLines(s) {
+      const state = s.state || (s === wizard && existing ? wordedState() : "INITIALIZED");
+      return [whenPhrases(state, startDate(s), endDate(s)).map(([lead, text]) => lead + text).join("")];
+    }
+
+    function settingsRows(s = wizard) {
+      const lines = [whoLines(s), titleLines(s), choicesLines(s), howLines(s), whenLines(s)];
+      return WIZARD_STEPS.map((st, i) => ({ n: st.n, name: st.short, valueLines: lines[i] }));
+    }
+
+    // What stops a step's values going live as they are, in one line, or "".
+    function stepProblem(n, s = wizard) {
+      if (n === 2) return titleIsSet(s) ? "" : "Give your poll a title.";
+      if (n === 3) return duplicateMessage(s) || choicesProblem(s);
+      if (n === 4) return s.multi === null ? "Choose how many choices a voter may select." : "";
+      if (n === 5) return scheduleProblem(s);
+      return "";
+    }
+
+    // A step is usable when its values could go live as they are, and valid when they pass its checks: today the
+    // same test. A default counts as usable, never as done.
+    function stepUsable(n, s = wizard) {
+      return stepProblem(n, s) === "";
+    }
+
+    function stepValid(n, s = wizard) {
+      return stepProblem(n, s) === "";
+    }
+
+    // The steps whose panel has been opened on this card: their rows no longer say Default.
+    const visitedSteps = new Set();
+    const stepVisited = (n) => visitedSteps.has(n);
+
+    // A poll that has gone live has passed every step; one being set up, the steps left with the step button.
+    function stepStatuses(s = wizard, seen = wizard.seen, everLive = existing) {
+      return WIZARD_STEPS.map((st) => window.SetupChecklist.statusOf({
+        seen: everLive || seen.has(st.n), usable: stepUsable(st.n, s), valid: stepValid(st.n, s)
+      }));
+    }
+
+    // What the rows show: a poll that has gone live has a status only on a row that needs fixing.
+    function shownStatuses() {
+      return stepStatuses().map((status) => (existing && status === "done" ? null : status));
+    }
+
+    function stepProblems(s = wizard) {
+      return WIZARD_STEPS.map((st) => stepProblem(st.n, s));
+    }
+
+    function stepReachable(n) {
+      return window.SetupChecklist.reachable(n, [...wizard.seen], existing);
+    }
+
+    // The card's heading: the title and subtitle, drawn with the Poll Card's own classes. It names the phone dialog
+    // that shows this card (cardDialog.js).
+    function buildHeading(s) {
+      const heading = el("header", "setup-heading");
+      const title = el("p", "poll-title setup-heading-title", titleIsSet(s) ? s.title.trim() : "New poll");
+      title.id = "card-title-" + current.pid;
+      heading.appendChild(title);
+      if (s.subtitle.trim()) heading.appendChild(el("p", "poll-subtitle setup-heading-subtitle", s.subtitle.trim()));
+      return heading;
+    }
+
+    function buildChecklist() {
+      if (wizard.step) visitedSteps.add(wizard.step);
+      const rows = settingsRows();
+      // As on the read view; the open Who row leaves the line to its step.
+      if (current.canCopyLink && wizard.step !== 1 && wizard.who === "link" && storedWho() === "link") {
+        rows[0] = { ...rows[0], action: copyLinkButton() };
+      }
+      return window.SetupChecklist.render({
+        rows,
+        statuses: shownStatuses(),
+        visited: stepVisited,
+        problems: stepProblems(),
+        openStep: wizard.step,
+        body: wizard.step ? buildStepPanel() : null,
+        foot: hasFooter() ? buildFooter() : null,
+        reachable: stepReachable,
+        onOpen: (n) => { void goToStep(n); },
+        // The head of the open row does what its step's OK does.
+        onClose: () => { void once(finishStep); },
+        final: wizardFinal(),
+        after: wizardInviteRow()
+      });
+    }
+
+    // Typing in a step updates the rows' values and tags in place, so the field being typed in keeps its focus.
+    function refreshRowHeads() {
+      const list = card.querySelector(".setup-list");
+      if (list) window.SetupChecklist.refresh(list, { rows: settingsRows(), statuses: shownStatuses(), visited: stepVisited, problems: stepProblems(), final: wizardFinal(), after: wizardInviteRow() });
+      const heading = card.querySelector(".setup-heading");
+      if (heading) heading.replaceWith(buildHeading(wizard));
+      const words = card.querySelector(".card-readonly-header .card-state-value");
+      if (words) words.textContent = cardWords();
+    }
+
+    // The rows and the footer, for a change that also moves what the step button offers.
     function refreshWizardChrome() {
-      const summary = card.querySelector(".wizard-summary");
-      if (summary) summary.replaceWith(buildSummary());
-      card.querySelectorAll(".wizard-footer").forEach((footer) => {
-        const fresh = buildFooter();
-        fresh.className = footer.className;
-        footer.replaceWith(fresh);
-      });
-      card.querySelectorAll(".wizard-next").forEach(setNextBlocked);
-      if (existing) {
-        const note = card.querySelector(".wizard-review-note");
-        const needed = reviewNeeded();
-        const fresh = card.querySelector(".wizard-footer");
-        if (needed && !note && fresh) fresh.before(reviewNote());
-        else if (!needed && note) note.remove();
-      }
-    }
-
-    function setNextBlocked(next) {
-      const blocked = Boolean(duplicateMessage());
-      next.disabled = blocked;
-      next.title = blocked ? "Remove the duplicate choice first." : "";
-    }
-
-    // Only one line of the summary, for a change made as a field loses focus: the
-    // press that moved focus may be on a summary part or the footer, and replacing
-    // either before the release would swallow that click. Used for the keywords
-    // line and the choices line.
-    function refreshSummaryLine(className) {
-      const summary = card.querySelector(".wizard-summary");
-      if (!summary) return;
-      const fresh = buildSummary().querySelector("." + className);
-      const old = summary.querySelector("." + className);
-      if (old && fresh) old.replaceWith(fresh);
-      else if (old) old.remove();
-      else if (fresh) {
-        // Keep the lines in order: insert before the line that follows it in a fresh build.
-        const next = fresh.nextElementSibling;
-        const nextClass = next && [...next.classList].find((c) => /^wizard-summary-(who|invitation-message|keywords|choices|colors|how|when)$/.test(c));
-        summary.insertBefore(fresh, (nextClass && summary.querySelector("." + nextClass)) || null);
-      }
-    }
-
-    function stepComplete(n) {
-      if (n === 2) return titleIsSet();
-      if (n === 3) return choicesProblem() === "" && duplicateMessage() === "";
-      if (n === 6) return scheduleProblem() === "";
-      return true;
-    }
-
-    function buildCircles() {
-      const nav = el("ol", "wizard-steps");
-      nav.setAttribute("aria-label", "Steps");
-      for (const st of WIZARD_STEPS) {
-        const li = el("li", "wizard-step");
-        const isCurrent = st.n === wizard.step;
-        const isComplete = !isCurrent && stepComplete(st.n);
-        li.classList.add(isCurrent ? "is-current" : isComplete ? "is-complete" : "is-incomplete");
-        const btn = el("button", "wizard-step-btn");
-        btn.type = "button";
-        btn.setAttribute("aria-label", "Step " + st.n + ", " + st.name +
-          (isCurrent ? " (current)" : isComplete ? " (complete)" : " (not complete)"));
-        if (isCurrent) btn.setAttribute("aria-current", "step");
-        const label = el("span", "wizard-step-label", st.short);
-        const circle = el("span", "wizard-step-circle", isComplete ? "✓" : String(st.n));
-        circle.setAttribute("aria-hidden", "true");
-        label.setAttribute("aria-hidden", "true");
-        btn.append(label, circle);
-        if (!isCurrent) btn.addEventListener("click", () => goToStep(st.n));
-        li.appendChild(btn);
-        nav.appendChild(li);
-      }
-      return nav;
-    }
-
-    function prevButton() {
-      const prev = el("button", "m3-filled-btn wizard-prev", "<< Prev");
-      prev.type = "button";
-      prev.setAttribute("aria-label", "Previous step");
-      prev.addEventListener("click", () => { void goToStep(wizard.step - 1); });
-      return prev;
-    }
-
-    function nextButton() {
-      const next = el("button", "m3-filled-btn wizard-next", "Next >>");
-      next.type = "button";
-      next.setAttribute("aria-label", "Next step");
-      setNextBlocked(next);
-      next.addEventListener("click", () => {
-        if (wizard.step === 2) wizard.titleTouched = true;
-        if (wizard.step === 3) wizard.choicesTouched = true;
-        wizard.answered.add(wizard.step);
-        goToStep(wizard.step + 1);
-      });
-      return next;
+      refreshRowHeads();
+      refreshFooter();
+      card.querySelectorAll(".wizard-step-nav").forEach((nav) => nav.replaceWith(buildStepNav()));
     }
 
     function buildStep1() {
@@ -1218,26 +1162,32 @@
           syncWizardDirty();
           renderWizard();
         }, false, infoButton(option.label, WHO_TITLE, whoHelp())));
+        const more = [];
         if (option.key === "link" && wizard.who === "link") {
-          section.appendChild(m3RichTextField({
+          more.push(m3RichTextField({
             key: "linkPreviewMessage", htmlKey: "linkPreviewMessageHtml", idPrefix: "pollLinkPreviewMessage-",
             label: "Link Preview Message",
             support: "Optional. If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here.",
             max: 100, editLabel: "Edit link preview message",
-            fieldClass: "m3-field--link-preview", supportAbove: true
+            fieldClass: "m3-field--link-preview",
+            placeholder: "enter your link preview message here"
           }).wrap);
         }
         if (option.key === "invite" && wizard.who === "invite") {
-          section.appendChild(m3RichTextField({
+          more.push(m3RichTextField({
             key: "invitationMessage", htmlKey: "invitationMessageHtml", idPrefix: "pollInvitationMessage-",
             label: "Custom Email Message",
             support: "Optional. Added to the invitation email we send to the people you invite, and shown in the link preview when the poll's link is shared.",
             max: 1000, editLabel: "Edit custom email message",
-            supportAbove: true,
-            fieldClass: "m3-field--email-message"
+            fieldClass: "m3-field--email-message",
+            placeholder: "enter your custom email message here"
           }).wrap);
         }
-        if (option.key !== "public" && wizard.who === option.key) section.appendChild(buildVotersSwitch());
+        if (option.key !== "public" && wizard.who === option.key) {
+          more.push(buildVotersSwitch());
+          const message = option.key === "link" ? wizard.linkPreviewMessageHtml : wizard.invitationMessageHtml;
+          section.appendChild(moreOptions(1, more, wizard.showVoters || hasVisibleText(message)));
+        }
       }
       body.appendChild(group);
       return body;
@@ -1285,6 +1235,34 @@
       });
     }
 
+    // Marks a field that may be left empty, beside its label.
+
+    // Settings most polls leave alone, folded under one button. It stands open when one of them differs from its
+    // default, and from then on as its creator left it.
+    function moreOptions(stepNumber, children, differsFromDefault) {
+      const wrap = el("div", "setup-more-wrap");
+      const open = wizard.moreOpen[stepNumber] !== undefined ? wizard.moreOpen[stepNumber] : differsFromDefault;
+      const button = el("button", "setup-more", "More options");
+      button.type = "button";
+      button.prepend(window.SetupChecklist.chevron("setup-more-chevron"));
+      const region = el("div", "setup-more-region");
+      region.id = "setupMore" + stepNumber + "-" + current.pid;
+      region.setAttribute("role", "group");
+      region.setAttribute("aria-label", "More options");
+      region.hidden = !open;
+      region.append(...children);
+      button.setAttribute("aria-expanded", open ? "true" : "false");
+      button.setAttribute("aria-controls", region.id);
+      button.addEventListener("click", () => {
+        const opened = button.getAttribute("aria-expanded") !== "true";
+        wizard.moreOpen[stepNumber] = opened;
+        button.setAttribute("aria-expanded", opened ? "true" : "false");
+        region.hidden = !opened;
+      });
+      wrap.append(button, region);
+      return wrap;
+    }
+
     function optionGroup(...parts) {
       const group = el("div", "wizard-option-group");
       group.append(...parts);
@@ -1312,7 +1290,7 @@
     }
 
     function copyLinkButton() {
-      const btn = el("button", "m3-tonal-btn wizard-summary-copy-link", "Copy poll link");
+      const btn = el("button", "m3-tonal-btn card-copy-link", "Copy poll link");
       btn.type = "button";
       btn.setAttribute("aria-label", "Copy the link to your poll");
       btn.addEventListener("click", copyPollLink);
@@ -1408,18 +1386,18 @@
         max: window.NotesEditor.NOTES_MAX, editLabel: "Edit notes",
         info: infoButton("Voting Notes", "Voting Notes", helpLines(null, NOTES_HELP)),
         fieldClass: "m3-field--poll-notes",
-        supportAbove: true
+        placeholder: "enter voting notes here"
       });
     }
 
     const NOTES_HELP = [
-      "You can give the voters guidance beyond just the basic site-wide instructions on how to cast a vote.",
-      "Such as, why the poll was created or how the results will be used.",
-      "You could also provide background information or where to find more details related to the topic.",
+      "When the Title, Subtitle and Choices aren't explanatory enough, you can give the voters the information they need to be able to cast their vote.",
+      "This could be an explanation of what each choice represents.",
+      "This could also be an explanation of why the Poll Creator launched the poll and how the results can give them feedback on the topic.",
       "The Voting Notes appear on the Poll Details view."
     ];
 
-    function m3RichTextField({ key, htmlKey, idPrefix, label, support, max, editLabel, info, fieldClass, supportAbove }) {
+    function m3RichTextField({ key, htmlKey, idPrefix, label, support, max, editLabel, info, fieldClass, supportAbove, placeholder }) {
       const id = idPrefix + current.pid;
       const field = m3Field(label, id, support, info);
       field.wrap.classList.add("m3-field--notes");
@@ -1435,6 +1413,8 @@
         const preview = el("div", "wizard-notes-preview");
         const text = el("div", "wizard-notes-text");
         text.innerHTML = wizard[htmlKey];
+        // Drawn by the sheet while the field is empty, so the box itself stays empty.
+        if (placeholder && !hasVisibleText(wizard[htmlKey])) preview.dataset.placeholder = placeholder;
         preview.appendChild(text);
         openFromBox(preview, id, editLabel, field.support.id, openEditor);
         host.replaceChildren(preview);
@@ -1484,7 +1464,7 @@
           refreshWizardChrome();
         },
         () => subtitle.input.focus(), "next");
-      title.input.placeholder = "enter your new poll title";
+      title.input.placeholder = "enter your new poll title here";
       function showTitleError() {
         title.setError(wizard.titleTouched && !titleIsSet() ? "Give your poll a title." : "");
       }
@@ -1501,12 +1481,18 @@
           syncWizardDirty();
           refreshWizardChrome();
         },
-        () => subtitle.input.blur(),
+        () => window.SetupChecklist.stepButton(subtitle.input.closest(".wizard-panel"))?.focus(),
         "done");
 
       title.wrap.classList.add("m3-field--inline");
       subtitle.wrap.classList.add("m3-field--inline");
-      body.append(title.wrap, subtitle.wrap, m3NotesField().wrap);
+      // The notes are one of the settings most polls leave alone.
+      const notes = m3NotesField();
+      notes.wrap.classList.add("m3-field--side-label");
+      // The title and the subtitle stand in one bordered section, as the options of the other steps do.
+      const naming = el("div", "wizard-field-group");
+      naming.append(title.wrap, subtitle.wrap);
+      body.append(naming, moreOptions(2, [notes.wrap], hasVisibleText(wizard.notesHtml)));
       return body;
     }
 
@@ -1518,7 +1504,7 @@
     function openChoicesList() {
       wizard.choicesOpen = true;
       wizard.choicesAtOpen = wizard.choicesText;
-      renderWizard();
+      redrawChoicesField();
       const box = card.querySelector("textarea#pollChoices-" + current.pid);
       if (box) box.focus();
     }
@@ -1534,16 +1520,26 @@
       syncWizardDirty();
     }
 
+    // Only the field is drawn again, so the focus stays where it is in the rest of the step.
+    function redrawChoicesField() {
+      const field = card.querySelector(".m3-field--choices");
+      if (field) field.replaceWith(buildChoicesField());
+    }
+
+    // The focus has gone elsewhere: the list closes with what was typed. Another window taking the focus leaves it open.
+    function leaveChoicesList() {
+      if (!wizard || !wizard.choicesOpen) return;
+      const field = card.querySelector(".m3-field--choices");
+      if (!field || field.contains(document.activeElement)) return;
+      closeChoicesList();
+      redrawChoicesField();
+    }
+
     function commitChoices() {
       if (!wizard || !wizard.choicesOpen) return true;
       closeChoicesList();
       renderWizard();
       return true;
-    }
-
-    function focusChoicesLink() {
-      const edit = card.querySelector(".wizard-choices-preview#pollChoices-" + current.pid);
-      if (edit) edit.focus();
     }
 
     function buildChoicesPreview(field, id) {
@@ -1558,6 +1554,7 @@
       }
       preview.appendChild(lines);
       openFromBox(preview, id, "Edit choices", field.support.id, openChoicesList);
+      window.SetupChecklist.openOnFocus(preview, openChoicesList);
       field.box.appendChild(preview);
     }
 
@@ -1578,23 +1575,23 @@
       });
     }
 
-    function buildChoicesBar(rowClass) {
-      const bar = el("div", rowClass || "notes-editor-bar");
+    function buildChoicesBar() {
+      const bar = el("div", "choices-done-row");
       const actions = el("div", "notes-editor-actions");
       const done = el("button", "notes-editor-done", "Done");
       done.type = "button";
       done.addEventListener("click", () => {
         closeChoicesList();
         renderWizard();
-        focusChoicesLink();
+        // Not the closed field: the focus would open it again.
+        window.SetupChecklist.stepButton(card.querySelector(".wizard-panel"))?.focus();
       });
       actions.append(done);
       bar.append(actions);
       return bar;
     }
 
-    function buildStep3() {
-      const body = el("div", "wizard-step-body wizard-fields");
+    function buildChoicesField() {
       const id = "pollChoices-" + current.pid;
       const field = m3Field("Choices", id, wizard.choicesOpen ? "Enter each Choice on a new line." : "");
       field.wrap.classList.add("m3-field--choices");
@@ -1613,8 +1610,9 @@
         box.value = wizard.choicesText;
         box.setAttribute("enterkeyhint", "enter");
         box.setAttribute("aria-describedby", field.support.id);
-        field.box.append(buildChoicesBar(), box);
-        field.wrap.append(buildChoicesBar("choices-done-row"));
+        field.box.append(box);
+        field.wrap.append(buildChoicesBar());
+        window.SetupChecklist.whenLeft(field.wrap, leaveChoicesList);
       } else {
         buildChoicesPreview(field, id);
       }
@@ -1678,18 +1676,24 @@
           syncWizardDirty();
           setError("");
           update();
-          refreshSummaryLine("wizard-summary-choices");
+          refreshRowHeads();
         }
       });
 
       update();
       setError("");
       requestAnimationFrame(grow);   // scrollHeight is only known once it is in the page
-      body.append(field.wrap);
+      return field.wrap;
+    }
+
+    function buildStep3() {
+      const body = el("div", "wizard-step-body wizard-fields");
+      body.append(buildChoicesField());
       const addedBy = buildAddedByList();
       if (addedBy) body.appendChild(addedBy);
-      body.append(buildEnteredOrderSwitch());
-      if (wizard.who !== "public") body.appendChild(buildAddChoicesSwitch());
+      const mayAdd = wizard.who !== "public";
+      body.appendChild(moreOptions(3, [...(mayAdd ? [buildAddChoicesSwitch()] : []), buildEnteredOrderSwitch()],
+        wizard.enteredOrder || (mayAdd && wizard.addChoices)));
       return body;
     }
 
@@ -1764,36 +1768,14 @@
       return list;
     }
 
-    // ── Step 4: Colors ──
+    // ── Colors ──
     function colorName(hex) {
       if (!hex) return "Automatic";
       const entry = runtime.barPalette.find((c) => c.hex === hex);
       return entry ? entry.name : hex;
     }
 
-    const LINE_GRAPH_SWITCH_LABEL = "Show the line graph";
-
-    function buildLineGraphSwitch() {
-      return yesNoGroup({
-        key: "lineGraph",
-        label: LINE_GRAPH_SWITCH_LABEL,
-        yes: "Yes: the line graph is shown on the Poll Details view.",
-        no: "No: no line graph.",
-        checked: wizard.lineGraph,
-        groupClass: "m3-yesno--line-graph",
-        boxed: true,
-        onPick: (yes) => { wizard.lineGraph = yes; howChanged(); }
-      });
-    }
-
-    function buildColorsStep() {
-      pruneColors();
-      const body = el("div", "wizard-step-body wizard-colors");
-      body.appendChild(buildLineGraphSwitch());
-      return body;
-    }
-
-    // ── Step 5: How to vote ──
+    // ── The How step ──
     // Two Material radio lists, as Step 1's. "One or more choices" opens no range or
     // exact count (storedHow).
     function m3RadioRow(name, value, label, support, checked, onPick, disabled, info) {
@@ -1816,6 +1798,12 @@
         const heading = el("span", "m3-row-heading");
         heading.append(labelEl, info);
         text.appendChild(heading);
+        // A row with a help button cannot be one label, so its two labels leave gaps: the padding, the space
+        // between the lines and the room beside them. A click there selects the option too.
+        row.addEventListener("click", (event) => {
+          if (input.disabled || event.target.closest("button, a, input, label")) return;
+          input.click();
+        });
       } else {
         text.appendChild(labelEl);
       }
@@ -1824,7 +1812,7 @@
       return row;
     }
 
-    // Redraw Step 5 and keep focus on the control that changed.
+    // Redraw the step and keep focus on the control that changed.
     function howChanged() {
       const a = document.activeElement;
       let key = null;
@@ -1838,18 +1826,18 @@
       if (target) target.focus();
     }
 
-    function buildStep5() {
+    function buildHowStep() {
       const body = el("div", "wizard-step-body wizard-how");
       const plan = howPlan();
       const n = plan.n;
 
-      const manyQuestion = el("p", "wizard-question", "How many choices can each voter select?");
+      const manyQuestion = el("p", "wizard-question", "How many choices may a voter select?");
       const many = el("div", "m3-radio-list");
       many.setAttribute("role", "radiogroup");
-      many.setAttribute("aria-label", "How many choices can each voter select?");
+      many.setAttribute("aria-label", "How many choices may a voter select?");
       const canMulti = n >= 2;
       many.appendChild(m3RadioRow("howmany", "one", "One choice", "Voters select a single choice.",
-        !plan.multi, () => { wizard.multi = false; howChanged(); }, false, howInfo("One choice")));
+        plan.kind === "one", () => { wizard.multi = false; howChanged(); }, false, howInfo("One choice")));
       many.appendChild(m3RadioRow("howmany", "multi", "One or more choices",
         canMulti ? "Voters select several choices." : "Add at least 2 choices in Step 3 first.",
         plan.multi, () => { wizard.multi = true; howChanged(); }, !canMulti, howInfo("One or more choices")));
@@ -1874,14 +1862,14 @@
     }
 
     const HOW_HELP = {
-      "How many choices may each voter select?" : [
-        "One choice: each voter may select exactly one of the choices.", 
-        "One or more choices: each voter may select one or more of the choices."
+      "How many choices may a voter select?" : [
+        "One choice: a voter may select exactly one choice.", 
+        "One or more choices: a voter may select one or more choices."
       ],
       "Can voters change their vote?" : 
       [
-        "Yes: each voter may change their vote as often as they like until voting ends. Only their latest vote counts.",
-        "No: a voter's first vote is final. A voter's first vote counts, and cannot be changed."
+        "Yes: a voter may change their vote as often as they like until voting ends. The latest vote counts.",
+        "No: the first vote is final and cannot be changed."
       ]
     };
 
@@ -1911,9 +1899,9 @@
       });
     }
 
-    // ── Step 6: When to vote ──
+    // ── The When step ──
     // Two radio lists; "starts on" / "ends on" carry a datetime-local control
-    // inline. Picking a date selects its option. Any change answers Step 6.
+    // inline. Picking a date selects its option. Any change answers the When step.
     function dayAt9Tomorrow() {
       const d = new Date();
       d.setDate(d.getDate() + 1);
@@ -1929,7 +1917,6 @@
     }
 
     function whenChanged() {
-      wizard.answered.add(6);
       howChanged();
     }
 
@@ -1968,7 +1955,7 @@
       }
     }
 
-    function buildStep6() {
+    function buildWhenStep() {
       const body = el("div", "wizard-step-body wizard-how wizard-when");
 
       function pickStart() {
@@ -1986,8 +1973,8 @@
         whenChanged();
       }
 
-      // When does voting start?
-      const startGroup = optionGroup(whenQuestion("When does voting start?"));
+      // When does voting start? The question is not drawn: its help button stands on the group's first option.
+      const startGroup = optionGroup();
       const starts = el("div", "m3-radio-list");
       starts.setAttribute("role", "radiogroup");
       starts.setAttribute("aria-label", "When does voting start?");
@@ -1999,8 +1986,8 @@
       });
       starts.append(
         m3RadioRow("starts", "now", "Poll starts immediately", 'Voting starts after "Go Live".',
-          wizard.startMode === "now", () => { wizard.startMode = "now"; whenChanged(); }),
-        opensPicker(m3RadioRow("starts", "on", ["Poll starts on ", startInput], "Voting starts at the date and time you choose.",
+          wizard.startMode === "now", () => { wizard.startMode = "now"; whenChanged(); }, false, whenInfo("When does voting start?")),
+        opensPicker(m3RadioRow("starts", "on", ["Poll starts on ", startInput], "",
           wizard.startMode === "on", pickStart), "Start date and time", pickStart)
       );
       startGroup.appendChild(starts);
@@ -2015,7 +2002,7 @@
       }
 
       // When does voting end?
-      const endGroup = optionGroup(whenQuestion("When does voting end?"));
+      const endGroup = optionGroup();
       const ends = el("div", "m3-radio-list");
       ends.setAttribute("role", "radiogroup");
       ends.setAttribute("aria-label", "When does voting end?");
@@ -2027,8 +2014,8 @@
       });
       ends.append(
         m3RadioRow("ends", "none", "Poll has no end date", 'Voting continues until you "End voting".',
-          wizard.endMode === "none", () => { wizard.endMode = "none"; whenChanged(); }),
-        opensPicker(m3RadioRow("ends", "on", ["Poll ends on ", endInput], "Voting ends at the date and time you choose.",
+          wizard.endMode === "none", () => { wizard.endMode = "none"; whenChanged(); }, false, whenInfo("When does voting end?")),
+        opensPicker(m3RadioRow("ends", "on", ["Poll ends on ", endInput], "",
           wizard.endMode === "on", pickEnd), "End date and time", pickEnd)
       );
       endGroup.appendChild(ends);
@@ -2071,10 +2058,8 @@
       ])
     ];
 
-    function whenQuestion(text) {
-      const question = el("p", "wizard-question", text);
-      question.appendChild(infoButton(text, "When to vote", WHEN_HELP));
-      return question;
+    function whenInfo(text) {
+      return infoButton(text, "When to vote", WHEN_HELP);
     }
 
     // On an existing poll, what cannot change is shown disabled, with one line
@@ -2108,11 +2093,11 @@
       if (n === 3 && !canChange("labels")) {
         lock(".m3-field-input, .wizard-choices-preview", LOCKED_BY_VOTES);
       }
-      // Step 5 locks per control. Choice mode widens one way after votes, so only
+      // The How step locks per control. Choice mode widens one way after votes, so only
       // the single-choice option locks on a voted Multiple-Choice poll.
-      if (n === 5 && !canChange("choiceMode")) lock('.m3-radio[value="one"]', LOCKED_BY_VOTES);
-      if (n === 5 && !canChange("voteMutability")) lock('.m3-radio[value="change"], .m3-radio[value="final"]', LOCKED_BY_VOTES);
-      if (n === 6) {
+      if (n === 4 && !canChange("choiceMode")) lock('.m3-radio[value="one"]', LOCKED_BY_VOTES);
+      if (n === 4 && !canChange("voteMutability")) lock('.m3-radio[value="change"], .m3-radio[value="final"]', LOCKED_BY_VOTES);
+      if (n === 5) {
         if (!canChange("startAt")) {
           lock('input[name="starts-' + current.pid + '"], input[aria-label="Start date and time"]',
             closed ? LOCKED_CLOSED : LOCKED_START);
@@ -2127,105 +2112,175 @@
       }
     }
 
+    // The open row's content: the step's question, then its controls. A step whose first control asks the question
+    // again keeps its heading for assistive technology only.
     function buildStepPanel() {
-      const st = WIZARD_STEPS[wizard.step - 1];
       const panel = el("section", "wizard-panel");
-      const heading = el("h3", "wizard-panel-heading", "Step " + st.n + " · " + st.name);
-      const hasNext = st.n < WIZARD_STEPS.length;
-      const spacer = () => {
-        const gap = el("span", "wizard-panel-spacer");
-        gap.setAttribute("aria-hidden", "true");
-        return gap;
-      };
-      const top = el("div", "wizard-panel-top");
-      top.append(st.n > 1 ? prevButton() : spacer(), heading, hasNext ? nextButton() : spacer());
-      panel.appendChild(top);
+      if (wizard.step === INVITE_STEP) {
+        panel.appendChild(buildInviteBlock());
+        return panel;
+      }
+      const st = WIZARD_STEPS[wizard.step - 1];
+      const question = el("h3", "wizard-panel-heading", st.question);
+      if (st.implied) question.classList.add("is-implied");
+      panel.appendChild(question);
       const body = st.n === 1 ? buildStep1() : st.n === 2 ? buildStep2() : st.n === 3 ? buildStep3() :
-        st.n === 4 ? buildColorsStep() : st.n === 5 ? buildStep5() : buildStep6();
+        st.n === 4 ? buildHowStep() : buildWhenStep();
       if (existing) lockStep(body, st.n);
-      panel.appendChild(body);
+      panel.append(body, buildStepNav());
+      window.SetupChecklist.wireKeys(panel, st.n);
       return panel;
     }
 
-    // ── Footer: [Cancel] on the left, [Save] [Publish] on the right ──
-    function buildFooter() {
-      if (existing) return buildChangesFooter();
-      const footer = el("div", "wizard-footer");
-      const cancel = el("button", "btn-header-ghost wizard-cancel", "Cancel");
-      cancel.type = "button";
-      cancel.setAttribute("aria-label", "Cancel setting up poll: " + current.title);
-      // The wizard's Cancel awaits the page dialog too.
-      cancel.addEventListener("click", () => { void requestCancel(); });
-      const right = el("div", "wizard-footer-right");
-      const save = el("button", "btn-header-ghost wizard-save", "Save");
-      save.type = "button";
-      save.title = "Save and finish later";
-      save.setAttribute("aria-label", "Save poll and finish later: " + current.title);
-      const duplicate = Boolean(duplicateMessage());
-      // aria-disabled, not disabled, so the tooltip that names what is missing shows
-      // on hover, focus and a long press. A disabled button gets no pointer or
-      // focus events. The click does nothing while blocked. Save is treated the
-      // same, since its tooltip has the same job.
-      save.addEventListener("click", () => {
-        if (save.getAttribute("aria-disabled") === "true") return;
-        void saveWizard();
-      });
-      if (duplicate) {
-        save.setAttribute("aria-disabled", "true");
-        save.title = "Remove the duplicate choice first.";
+    // The buttons that move a step stand at the foot of the open step: Previous at the left, and at the right the
+    // step's own button (Next Step, or Finish set-up on the last) or, for a poll that has gone live, a plain Next.
+    function buildStepNav() {
+      const nav = el("div", "wizard-step-nav");
+      const duplicate = wizard.step === 3 && duplicateMessage();
+      let forward;
+      if (existing) {
+        // Worded as while setting up; on the last step there is no step to name, and the button is unavailable.
+        const following = WIZARD_STEPS[wizard.step];
+        forward = footerButton("btn-header-ghost wizard-next wizard-next-step", following ? "Next Step: " + following.short : "Next Step",
+          following ? "Go to " + following.name : "Next step", () => goToStep(wizard.step + 1));
+        if (!following) forward.disabled = true;
+      } else {
+        const action = primaryStep();
+        forward = footerButton("btn-header-primary wizard-primary", action.text, action.label, action.run);
+        if (action.title) {
+          forward.title = action.title;
+          forward.classList.add("wizard-next-step");
+        }
       }
-      const publish = el("button", "btn-header-primary", "Go Live");
-      publish.type = "button";
-      const choicesBlock = choicesProblem();
-      const scheduleBlock = scheduleProblem();
-      const blocked = duplicate || !titleIsSet() || Boolean(choicesBlock) ||
-        Boolean(scheduleBlock);
-      if (blocked) publish.setAttribute("aria-disabled", "true");
-      publish.title = duplicate ? "Remove the duplicate choice first."
-        : !titleIsSet() ? 'Give your poll a title to "Go Live".'
-        : choicesBlock ? choicesBlock.replace(/\.$/, ' to "Go Live".')
-        : scheduleBlock ? scheduleBlock.replace(/\.$/, ' to "Go Live".') : "";
-      publish.setAttribute("aria-label", "Go Live: " + current.title);
-      publish.addEventListener("click", () => {
-        if (publish.getAttribute("aria-disabled") === "true") return;
-        void publishWizard();
+      if (duplicate && !forward.disabled) block(forward, "Remove the duplicate choice first.");
+      nav.append(prevButton(), forward);
+      return nav;
+    }
+
+    // ── The open step's last line ──
+    // Cancel takes back what was changed on the step, and OK keeps it; both close the step.
+
+    function footerButton(className, text, label, onClick) {
+      const button = el("button", className, text);
+      button.type = "button";
+      button.setAttribute("aria-label", label);
+      // aria-disabled, not disabled, so a tooltip that names what is missing still shows on hover, focus and a long
+      // press; the click does nothing while blocked.
+      button.addEventListener("click", () => {
+        if (button.getAttribute("aria-disabled") === "true") return;
+        void onClick();
       });
-      right.append(save, publish);
-      footer.append(cancel, right);
+      return button;
+    }
+
+    function block(button, why) {
+      button.setAttribute("aria-disabled", "true");
+      button.title = why;
+    }
+
+    function prevButton() {
+      const prev = footerButton("btn-header-ghost wizard-prev", "Previous", "Previous step", () => goToStep(wizard.step - 1));
+      // The first step has no step before it, so its Previous is not shown.
+      if (wizard.step <= 1) prev.hidden = true;
+      return prev;
+    }
+
+    function footerNotice() {
+      const notice = el("p", "wizard-footer-notice", wizard.notice || "");
+      notice.setAttribute("role", "status");
+      notice.hidden = !wizard.notice;
+      return notice;
+    }
+
+    function setNotice(text) {
+      wizard.notice = text;
+      card.querySelectorAll(".wizard-footer-notice").forEach((notice) => {
+        notice.textContent = text;
+        notice.hidden = !text;
+      });
+    }
+
+    // The step button of a poll being set up saves and moves on, or on the last step ("Finish set-up") closes it.
+    function primaryStep() {
+      const step = wizard.step;
+      if (step < WIZARD_STEPS.length) {
+        const text = "Next Step: " + WIZARD_STEPS[step].short;
+        return { text, title: text, label: "Save and go to " + WIZARD_STEPS[step].name, run: () => { dropGreeting(); return once(() => leaveStep(step + 1)); } };
+      }
+      return { text: "Finish set-up", label: "Save and finish setting up", run: () => once(finishStep) };
+    }
+
+    // The last row's words once every step is Done: an invitation-only poll says how many it will invite.
+    function goLiveWords() {
+      const invited = wizard.who === "invite" ? invitedCount() : 0;
+      return invited > 0 ? 'Final step: Click "Go Live" and invite ' + invited : "";
+    }
+
+    // An invitation-only poll with nobody invited has no voters: Go Live asks first.
+    async function goLive() {
+      if (wizard.who === "invite" && invitedCount() === 0) {
+        const invite = await window.DiscardDialog.ask({
+          headline: "Nobody is invited yet",
+          text: "Only people you invite can vote in this poll.",
+          actions: [
+            { label: "Invite people", value: true, className: "modal-keep" },
+            { label: "Go Live anyway", value: false, className: "modal-discard" }
+          ],
+          escapeValue: true,
+          backdropValue: true
+        });
+        if (!wizard) return;
+        if (invite) {
+          await goToStep(INVITE_STEP);
+          return;
+        }
+      }
+      await publishWizard();
+    }
+
+    // The invitees row saves its invitations itself: it has Cancel and OK only while something else on it is unsaved.
+    function hasFooter() {
+      return wizard.step !== 0 && (wizard.step !== INVITE_STEP || dirty);
+    }
+
+    function refreshFooter() {
+      const old = card.querySelector(".wizard-footer");
+      if (old && hasFooter()) {
+        old.replaceWith(buildFooter());
+        return;
+      }
+      if (Boolean(old) === hasFooter()) return;
+      const open = card.querySelector(".setup-row.is-open");
+      if (old) {
+        old.remove();
+        card.lastElementChild.before(footerNotice());
+      } else if (open) {
+        card.querySelectorAll(".wizard-footer-notice").forEach((notice) => notice.remove());
+        open.append(buildFooter());
+      }
+    }
+
+    function buildFooter() {
+      const footer = el("div", "wizard-footer");
+      const cancel = footerButton("btn-header-ghost wizard-cancel", "Cancel", "Cancel the changes to this step: " + current.title, () => once(cancelStep));
+      const ok = footerButton(existing ? "btn-header-primary wizard-save" : "btn-header-ghost wizard-finish-later", "OK",
+        "Save and close this step: " + current.title, () => once(finishStep));
+      const why = duplicateMessage() ? "Remove the duplicate choice first." : existing && dirty ? liveProblem() : "";
+      if (why) block(ok, why);
+      else ok.title = "Save and close this step";
+      footer.append(...(existing && dirty && reviewNeeded() ? [reviewNote()] : []), footerNotice(), cancel, ok);
       return footer;
     }
 
-    // An existing poll's footer is Cancel and one filled Save changes. It is
-    // aria-disabled until something has changed, or while a setting is invalid,
-    // with a tooltip saying why, as Publish.
-    function buildChangesFooter() {
-      const footer = el("div", "wizard-footer");
-      const cancel = el("button", "btn-header-ghost wizard-cancel", "Cancel");
-      cancel.type = "button";
-      cancel.setAttribute("aria-label", "Cancel editing poll: " + current.title);
-      cancel.addEventListener("click", () => { void requestCancel(); });
-      const right = el("div", "wizard-footer-right");
-      const save = el("button", "btn-header-primary wizard-save", "Save changes");
-      save.type = "button";
-      save.setAttribute("aria-label", "Save changes to poll: " + current.title);
+    // Why the changes to a poll that has gone live cannot be sent as they stand, or "".
+    function liveProblem() {
       const choicesBlock = canChange("labels") ? choicesProblem() : "";
       const scheduleBlock = scheduleProblem();
-      const why = !dirty ? "Change something to save."
-        : duplicateMessage() ? "Remove the duplicate choice first."
+      return duplicateMessage() ? "Remove the duplicate choice first."
         : !titleIsSet() ? "Give your poll a title to save."
         : choicesBlock ? choicesBlock.replace(/\.$/, " to save.")
         : scheduleBlock ? scheduleBlock.replace(/\.$/, " to save.") : "";
-      if (why) save.setAttribute("aria-disabled", "true");
-      save.title = why || "Save your changes";
-      save.addEventListener("click", () => {
-        if (save.getAttribute("aria-disabled") === "true") return;
-        void saveChanges();
-      });
-      right.appendChild(save);
-      footer.append(cancel, right);
-      return footer;
     }
-
 
     // /publish sends every saved poll back to screening, with or without votes, so
     // the card says so first.
@@ -2246,23 +2301,31 @@
     }
 
     function renderWizard() {
+      inviteOpen = false;
       card.classList.add("poll-admin-card--new");
       const focusedStep = document.activeElement && document.activeElement.closest &&
         document.activeElement.closest(".poll-admin-card") === card;
-      const listed = !existing && showsInvitees();
-      // Editing an existing poll shows no summary: the banner sits over the step circles, at every width.
-      // One button row, last; in the phone dialog it stays pinned to the bottom edge (card-dialog-m3.css).
-      card.replaceChildren(status, ...(existing ? [] : [buildSummary()]), buildCircles(), buildStepPanel(),
-        ...(listed ? [inviteesPanel()] : []), ...(existing && reviewNeeded() ? [reviewNote()] : []), buildFooter());
-      if (listed && invitees.data === null) loadInvitees();
-      if (focusedStep) {
-        const target = card.querySelector(".m3-radio:checked:not(:disabled)") ||
-          card.querySelector(".wizard-fields .m3-field-input:not(:disabled)") ||
-          card.querySelector(".wizard-panel-top .wizard-next") || card.querySelector(".wizard-panel-heading");
+      const before = card.querySelector(".setup-row.is-open");
+      const moved = !before || before.dataset.step !== String(wizard.step);
+      renderCard();
+      if (focusedStep && !card.contains(document.activeElement)) {
+        const target = window.SetupChecklist.firstOption(card.querySelector(".setup-row-body")) ||
+          card.querySelector(".setup-row-body .wizard-fields .m3-field-input:not(:disabled)") ||
+          // The focus opens the Choices box, so only a step just arrived at gets it: Done closes the box and stays.
+          (moved && card.querySelector('.setup-row-body .wizard-choices-preview:not([aria-disabled="true"])')) ||
+          window.SetupChecklist.stepButton(card.querySelector(".setup-row-body")) ||
+          card.querySelector(".setup-row.is-open > button.setup-row-head") ||
+          card.querySelector(".wizard-primary, .wizard-save, .setup-go-live, button.setup-row-head");
         if (target && target.focus) target.focus();
         // The default title opens selected, so typing replaces it.
         if (wizard.step === 2 && target && target.select && !titleIsSet()) target.select();
       }
+    }
+
+    function revealOpenRow() {
+      const list = card.querySelector(".setup-list");
+      if (list) window.SetupChecklist.reveal(list);
+      if (isPhoneLayout() && deps.onStepChange) deps.onStepChange(current.pid);
     }
 
     // Takes the answers to read (the open wizard by default), so an existing poll's
@@ -2281,7 +2344,7 @@
       fields.labels = choiceLines(s).map((l) => l.trim());
       fields.colors = colorsOfLines(s);
       const plan = howPlan(s);
-      fields.choiceMode = plan.multi ? "Multiple-Choice Poll" : "Single-Choice Poll";
+      if (plan.kind !== "unset") fields.choiceMode = plan.multi ? "Multiple-Choice Poll" : "Single-Choice Poll";
       fields.voteMutability = s.mutable ? "Dynamic-Vote Poll" : "Final-Vote Poll";
       const start = startDate(s);
       const end = endDate(s);
@@ -2289,22 +2352,21 @@
       fields.endAt = end ? end.toISOString() : null;
       // "No" (not anonymous) only on a private poll with the switch on.
       fields.voteAnonymity = s.who !== "public" && s.showVoters ? "No" : "Yes";
-      fields.lineGraphEnabled = s.lineGraph === true;
       // Only a private poll takes added choices; a switch to public turns it off.
       fields.votersAddChoices = s.who !== "public" && s.addChoices === true;
       fields.choicesInEnteredOrder = s.enteredOrder === true;
       return fields;
     }
 
-    function keepWizardProgress() {
-      const colors = colorsOfLines();
-      wizardSaved = {
+    // The answers as they stand, in the shape the wizard opens from: what a step button has just saved, and what a
+    // poll that replaces a discarded one starts from.
+    function snapshotAnswers() {
+      return {
         who: wizard.who,
         step: wizard.step,
-        visited: [...wizard.visited],
-        answered: [...wizard.answered],
-        title: wizard.title.trim(),
-        subtitle: wizard.subtitle.trim(),
+        seen: [...wizard.seen],
+        title: wizard.title,
+        subtitle: wizard.subtitle,
         notes: wizard.notes,
         notesHtml: wizard.notesHtml,
         invitationMessage: wizard.invitationMessage,
@@ -2312,10 +2374,9 @@
         linkPreviewMessage: wizard.linkPreviewMessage,
         linkPreviewMessageHtml: wizard.linkPreviewMessageHtml,
         keywords: [...wizard.keywords],
-        choicesText: choiceLines().join("\n"),
-        colors: Object.fromEntries(choiceLines().flatMap((line, i) => (colors[i] ? [[line.trim(), colors[i]]] : []))),
-        // On with no color picked is saved as off.
-        manualColors: colors.some(Boolean),
+        choicesText: wizard.choicesText,
+        colors: { ...wizard.colors },
+        manualColors: wizard.manualColors,
         multi: wizard.multi,
         rangeKind: wizard.rangeKind,
         from: wizard.from,
@@ -2334,10 +2395,12 @@
     }
 
     function leaveWizard() {
+      if (wizard) lastStep = wizard.step;
+      fresh = false;
       wizard = null;
+      savedAnswers = null;
       for (const editor of Object.values(richEditors)) editor.close();
       existing = false;
-      card.classList.remove("poll-admin-card--new");
       showStatus("");
       resetEditState();
       deps.onEditEnd(current.pid);
@@ -2348,47 +2411,167 @@
       return ((session && session.poll.choices) || []).map((c) => c.id);
     }
 
-    async function postWizard(suffix) {
+    async function postWizard(suffix, extra = {}) {
       try {
         const res = await fetch(pollUrl(suffix), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ...wizardFields(), baseChoiceIds: baseChoiceIds(), clientGuid: session.clientGuid,
-            timeZone: timeZone() })
+            timeZone: timeZone(), ...extra })
         });
         const body = await res.json().catch(() => ({}));
-        return res.ok ? { ok: true, body } : { ok: false, body };
+        return { ok: res.ok, status: res.status, body };
       } catch {
-        return { ok: false, body: {} };
+        return { ok: false, status: 0, body: {} };
       }
     }
 
-    // Save keeps the answers and the progress; the poll stays INITIALIZED.
-    async function saveWizard() {
-      if (!commitNotes() || !commitChoices()) return;
-      const result = await postWizard("/save");
+    // Saves a poll being set up and opens row `next`, or with 0 ends the editing. The open step is passed unless
+    // `passes` is false. A failed save changes nothing on screen but the notice. Answers whether it was saved.
+    async function leaveStep(next, passes = true) {
+      const step = wizard.step;
+      if (!takeFields()) return false;
+      if (step === 3 && duplicateMessage()) {
+        const box = card.querySelector('[id^="pollChoices-"]');
+        if (box) box.focus();
+        return false;
+      }
+      const passed = passes && step >= 1 && step <= WIZARD_STEPS.length;
+      if (passed && step === 2) wizard.titleTouched = true;
+      if (passed && step === 3) wizard.choicesTouched = true;
+      const stepsSeen = passed ? [...wizard.seen, step] : [...wizard.seen];
+      const result = await postWizard("/save", next ? { keepSession: true, stepsSeen } : { stepsSeen });
+      if (!wizard) return false;
+      if (result.status === 404) {
+        await restartDiscarded();
+        return false;
+      }
       if (!result.ok) {
-        showStatus(result.body.error || "Could not save.");
+        setNotice("This step was not saved. " + (result.body.error || "Please try again."));
+        return false;
+      }
+      if (!next) {
+        sessionLost = true; // saving without keepSession ends the session on the server
+        leaveWizard();
+        await deps.refresh({ focusPid: current.pid });
+        return true;
+      }
+      fresh = false;
+      if (passed) wizard.seen.add(step);
+      wizard.step = next;
+      wizard.notice = "";
+      session.poll = result.body;
+      savedAnswers = snapshotAnswers();
+      syncWizardDirty();
+      renderWizard();
+      revealOpenRow();
+      return true;
+    }
+
+    // One save or close at a time: a second press joins the one under way.
+    let underWay = null;
+    function once(run) {
+      if (!underWay) underWay = run().finally(() => { underWay = null; });
+      return underWay;
+    }
+
+    // OK, Finish set-up and the open row's own head: the step is saved and closed, and the editing ends. The invitees
+    // row is no step, and has nothing of its own to save.
+    async function finishStep() {
+      if (existing) return saveLive();
+      if (wizard.step !== INVITE_STEP) return leaveStep(0);
+      if (!takeFields()) return false;
+      if (dirty) return leaveStep(0, false);
+      if (fresh) closeRows();
+      else await cancelWizard();
+      return true;
+    }
+
+    function closeRows() {
+      wizard.step = 0;
+      wizard.notice = "";
+      renderWizard();
+    }
+
+    // Sends every change made to a poll that has gone live, if there is one, and ends the editing.
+    async function saveLive() {
+      if (!takeFields()) return false;
+      if (!dirty) {
+        await cancelWizard();
+        return true;
+      }
+      const why = liveProblem();
+      if (why) {
+        setNotice(why);
+        return false;
+      }
+      return saveChanges();
+    }
+
+    // Cancel on the open step. A poll just created stays, with its rows closed, until it is saved or its card closes.
+    async function cancelStep() {
+      if (dirty && !(await confirmDiscard())) return;
+      if (!fresh) {
+        await cancelWizard();
         return;
       }
-      keepWizardProgress();
-      await releaseSession();
-      leaveWizard();
-      await deps.refresh({ focusPid: current.pid, message: result.body.message || "Saved: you can finish later." });
+      for (const editor of Object.values(richEditors)) editor.close();
+      savedAnswers = null;
+      openWizardState();
+      syncWizardDirty();
+      closeRows();
     }
 
-    // Publish sends the poll on as the server would (screening: AWAITING APPROVAL).
+    // Ends the editing for what comes next, saving what was changed: the card's Close and X, and with `keep` an action
+    // on the poll, for which a poll never saved is saved too. What cannot be saved may be discarded. Answers whether to
+    // go on.
+    async function settle(keep) {
+      if (!takeFields() || duplicateMessage() || (existing && dirty && liveProblem())) {
+        if (!(await confirmDiscard())) return false;
+        return !(await cancelWizard()) || !keep;
+      }
+      if (existing) return saveLive();
+      if (dirty || (fresh && keep)) return leaveStep(0, false);
+      await cancelWizard();
+      return true;
+    }
+
+    let savedMessage = "";    // what the server said of the last save of a poll that has gone live
+
+    async function closeCard() {
+      savedMessage = "";
+      if (session && !(await once(() => settle(false)))) return;
+      deps.onClose(current);
+      // The card that would have shown it is gone.
+      if (savedMessage) snackbar(savedMessage);
+    }
+
+    async function afterEditing(run) {
+      if (session && !(await once(() => settle(true)))) return;
+      run();
+    }
+
+    // The poll was discarded while its wizard stood open: its edit session ended before anything was saved. A new
+    // poll takes every answer, and its wizard says what happened.
+    async function restartDiscarded() {
+      const carried = { answers: snapshotAnswers(), visited: [...visitedSteps], notice: "This poll was discarded, so a new one was started." };
+      stopHeartbeat();
+      sessionLost = true;
+      leaveWizard();
+      await deps.onReplace(current.pid, carried);
+    }
+
+    // Go Live sends the poll on as the server would (screening: AWAITING APPROVAL).
     async function publishWizard() {
       if (!commitNotes() || !commitChoices()) return;
-      if (wizard) wizard.answered.add(6);
-      const result = await postWizard("/publish");
+      const result = await postWizard("/publish", { stepsSeen: [...wizard.seen] });
       if (!result.ok) {
-        showStatus(result.body.error || 'Could not "Go Live".');
+        setNotice(result.body.message || result.body.error || 'Could not "Go Live".');
         return;
       }
-      wizardSaved = null;
       sessionLost = true; // publishing ends the session on the server
       leaveWizard();
+      wentLive = true;
       await deps.refresh({ focusPid: current.pid, message: result.body.message || "" });
     }
 
@@ -2398,10 +2581,9 @@
         Object.keys(body).every((name) => name === "clientGuid" || name === "colors" || name === "lineGraphEnabled");
     }
 
-    // Save changes sends only the fields that changed and may change, to /publish.
+    // Sends only the fields that changed and may change, to /publish. Answers whether they were saved.
     async function saveChanges() {
-      if (!commitNotes() || !commitChoices()) return;
-      if (!(await confirmChoiceDeletions())) return;
+      if (!(await confirmChoiceDeletions())) return false;
       const before = wizardFields(pollAnswers());
       const after = wizardFields();
       const body = { clientGuid: session.clientGuid };
@@ -2421,29 +2603,28 @@
         });
         answer = await res.json().catch(() => ({}));
       } catch {
-        showStatus("Could not save.");
-        return;
+        setNotice("Could not save.");
+        return false;
       }
       if (!res.ok) {
-        showStatus(answer.error || "Could not save.");
-        return;
+        setNotice(answer.error || "Could not save.");
+        return false;
       }
       sessionLost = true; // saving ends the session on the server
+      savedMessage = answer.message || "";
       leaveWizard();
-      await deps.refresh({ focusPid: current.pid, message: answer.message || "" });
-    }
-
-    async function requestCancel() {
-      if (dirty && !(await confirmDiscard())) return false;
-      await cancelWizard();
+      await deps.refresh({ focusPid: current.pid, message: savedMessage });
       return true;
     }
 
-    // Cancel discards the answers since the last Save; the poll is unchanged.
+    // Ends the editing without the answers since the last save; the poll is unchanged. A poll that was never saved is
+    // gone, which is the answer.
     async function cancelWizard() {
-      await releaseSession();
+      const discarded = await releaseSession();
       leaveWizard();
-      await deps.refresh({ focusPid: current.pid });
+      if (discarded) await deps.onDiscarded(current.pid);
+      else await deps.refresh({ focusPid: current.pid });
+      return discarded;
     }
 
     // ── read-only face ────────────────────────────────────────────────────────
@@ -2452,19 +2633,28 @@
       const menu = el("div", "actions-menu");
       menu.setAttribute("role", "menu");
       menu.hidden = true;
-      menu.append(menuItem("Duplicate This Poll", "Duplicate This Poll: " + current.title, () => deps.onDuplicate(current), "copy"));
+      menu.append(menuItem("Duplicate This Poll", "Duplicate This Poll: " + current.title, () => afterEditing(() => deps.onDuplicate(current)), "copy"));
       if (current.canCopyLink) {
         menu.append(menuItem("Copy Poll Link", "Copy Link To This Poll: " + current.title, () => { copyPollLink(); deps.onCopyLink(current); }, "link"));
       }
       if (current.canRescreen) {
         menu.append(menuItem("Re-attempt Screening", "Re-attempt screening for poll: " + current.title,
-                             () => deps.onRescreen(current), "retry"));
+                             () => afterEditing(() => deps.onRescreen(current)), "retry"));
       }
       if (current.canArchive) {
-        menu.append(menuItem("Hide Poll", "Hide Poll: " + current.title, () => deps.onArchive(current), "hide"));
+        menu.append(menuItem("Hide Poll", "Hide Poll: " + current.title, () => afterEditing(() => deps.onArchive(current)), "hide"));
       }
-      menu.append(menuItem("Delete This Poll", "Delete This Poll: " + current.title, () => deps.onDelete(current), "trash"));
       return menu;
+    }
+
+    // Deleting is always offered: a poll that cannot be deleted yet answers with the reason.
+    function deleteButton() {
+      const btn = el("button", "admin-state-btn card-delete-btn", "Delete poll");
+      btn.type = "button";
+      btn.title = "Delete your poll";
+      btn.setAttribute("aria-label", "Delete This Poll: " + current.title);
+      btn.addEventListener("click", () => afterEditing(() => deps.onDelete(current)));
+      return btn;
     }
 
     function stateButton(target, label, enabled, enabledTitle) {
@@ -2476,58 +2666,66 @@
                           : STATE_ACTIONS[target] + " while " +
                             (STATE_WORDS[current.pollState] ? STATE_WORDS[current.pollState][1] : current.pollState) + "." + closeFirst;
       btn.setAttribute("aria-label", label + ": " + current.title);
-      if (enabled) btn.addEventListener("click", () => deps.onState(current, target, btn));
+      if (enabled) btn.addEventListener("click", () => afterEditing(() => deps.onState(current, target, btn)));
       return btn;
     }
 
-    function nextPublishStep() {
-      const s = wizardBase();
-      if (s.title.trim() === "" || DEFAULT_TITLE.test(s.title)) return { step: 2, text: "give your poll a title." };
-      if (choiceLines(s).length < runtime.minChoices) return { step: 3, text: `add at least ${runtime.minChoices} choices.` };
-      if (firstDuplicateChoice(s.choicesText)) return { step: 3, text: "remove the repeated choice." };
-      const start = startDate(s);
-      const end = endDate(s);
-      if (start && end && start >= end) return { step: 6, text: "set a Start before the End." };
-      if (end && end <= new Date()) return { step: 6, text: "set an End in the future." };
-      return null;
-    }
-
-    function buildPublishStep() {
-      const line = el("div", "card-publish-step");
-      const next = nextPublishStep();
-      if (next) {
-        const step = WIZARD_STEPS[next.step - 1];
-        line.appendChild(el("span", "card-publish-step-lead", 'Next step to "Go Live":'));
-        const open = el("button", "card-publish-step-link", step.name);
-        open.type = "button";
-        open.setAttribute("aria-label", "Edit Step " + step.n + ", " + step.name + ", of poll: " + current.title);
-        open.addEventListener("click", () => { void requestEdit(step.n); });
-        const what = el("span", "card-publish-step-text");
-        what.append(document.createTextNode("Step " + step.n + ", "), open, document.createTextNode(": " + next.text));
-        line.appendChild(what);
-        return line;
+    // The list's last row on the read view: what stands between the poll and going live. Pressing it carries on at
+    // the first row that is not Done or, once none is left, goes live.
+    function readOnlyFinal() {
+      if (!isWizardPoll()) return { state: "live" };
+      const unfinished = window.SetupChecklist.firstNotDone(readOnlyStatuses());
+      if (unfinished) {
+        return {
+          state: "blocked",
+          label: "Continue setting up poll: " + current.title + ", at " + WIZARD_STEPS[unfinished - 1].name,
+          onPress: () => { void requestEdit(unfinished); }
+        };
       }
-      line.appendChild(el("span", "card-publish-step-lead", 'Last step: Click "Go Live":'));
-      const publish = el("button", "m3-tonal-btn card-publish-btn", "Go Live");
-      publish.type = "button";
-      publish.setAttribute("aria-label", "Go Live: " + current.title);
-      publish.addEventListener("click", async () => {
-        if (publish.getAttribute("aria-disabled") === "true") return;
-        publish.setAttribute("aria-disabled", "true");
-        await requestEdit(6);
-        if (mode === "WIZARD" && session && wizard) await publishWizard();
-        publish.removeAttribute("aria-disabled");
-      });
-      line.appendChild(publish);
-      return line;
+      return {
+        state: "ready",
+        label: "Go Live: " + current.title,
+        onPress: async (head) => {
+          if (head.getAttribute("aria-disabled") === "true") return;
+          head.setAttribute("aria-disabled", "true");
+          await requestEdit(0);
+          if (mode === "WIZARD" && session && wizard) await goLive();
+          head.removeAttribute("aria-disabled");
+        }
+      };
     }
 
-    // No pen: the Summary Text's parts open the editor instead.
+    // The same row while the poll is edited.
+    function wizardFinal() {
+      if (existing) return { state: "live" };
+      if (window.SetupChecklist.firstNotDone(stepStatuses())) {
+        return {
+          state: "blocked",
+          label: "Continue setting up poll: " + current.title,
+          // Asked when it is pressed: the row stays as drawn while the steps above it change.
+          onPress: () => { void goToStep(window.SetupChecklist.firstNotDone(stepStatuses())); }
+        };
+      }
+      const words = goLiveWords();
+      return { state: "ready", words, label: (words ? "Go Live and invite " + invitedCount() : "Go Live") + ": " + current.title, onPress: () => { void goLive(); } };
+    }
+
+    // No pen: a row of the settings list opens the editor instead.
+    // A poll still being set up names the first step that is not Done, which is where its creator goes next, or Go
+    // Live with none left; for every other state, the state's own words.
+    function cardWords() {
+      if (wizard ? !existing : current.pollState === "INITIALIZED") {
+        const unfinished = window.SetupChecklist.firstNotDone(wizard ? stepStatuses() : readOnlyStatuses());
+        return 'NEXT: complete the "' + (unfinished ? WIZARD_STEPS[unfinished - 1].short : "Go Live") + '" step below';
+      }
+      return wizard ? stateWords(wordedState()) : cardStateWords(current.pollState);
+    }
+
     function buildReadOnlyHeader(now) {
       const header = el("div", "card-header card-readonly-header");
 
       const stateWrap = el("div", "card-state");
-      stateWrap.appendChild(el("span", "card-state-value", stateWords(current.pollState)));
+      stateWrap.appendChild(el("span", "card-state-value", cardWords()));
       const detail = stateDetailText(current, now);
       const detailNode = el("span", "card-state-detail", detail);
       if (!detail) detailNode.hidden = true;
@@ -2536,18 +2734,20 @@
         const retry = el("button", "admin-rescreen-btn", "Re-attempt screening");
         retry.type = "button";
         retry.setAttribute("aria-label", "Re-attempt screening for poll: " + current.title);
-        retry.addEventListener("click", () => deps.onRescreen(current));
+        retry.addEventListener("click", () => afterEditing(() => deps.onRescreen(current)));
         stateWrap.appendChild(retry);
       }
       header.appendChild(stateWrap);
-      if (isWizardPoll()) header.appendChild(buildPublishStep());
+      // A line of the header itself, placed last by the sheet, so it never pushes the icons off the first line.
+      if (current.pollState === "OPEN" && (wizard || canOpenEditor())) {
+        header.appendChild(el("p", "card-state-hint", "Click a step below to make a change"));
+      }
 
       const icons = el("div", "card-actions");
-      icons.append(iconButton("icon-copy", "Duplicate This Poll: " + current.title, true, () => deps.onDuplicate(current)));
+      icons.append(iconButton("icon-copy", "Duplicate This Poll: " + current.title, true, () => afterEditing(() => deps.onDuplicate(current))));
       if (current.canCopyLink) {
         icons.append(iconButton("icon-link", "Copy Link To This Poll: " + current.title, true, () => { copyPollLink(); deps.onCopyLink(current); }));
       }
-      icons.append(iconButton("icon-trash", "Delete This Poll: " + current.title, true, () => deps.onDelete(current)));
       const menu = buildActionsMenu();
       const trigger = el("button", "actions-menu-trigger");
       trigger.type = "button";
@@ -2573,7 +2773,7 @@
       btn.title = "Close";
       btn.setAttribute("aria-label", "Close poll: " + current.title);
       btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-      btn.addEventListener("click", () => deps.onClose(current));
+      btn.addEventListener("click", () => closeCard());
       return btn;
     }
 
@@ -2582,27 +2782,60 @@
       const btn = el("button", "btn-header-ghost card-close-btn", "Close");
       btn.type = "button";
       btn.setAttribute("aria-label", "Close poll: " + current.title);
-      btn.addEventListener("click", () => deps.onClose(current));
+      btn.addEventListener("click", () => closeCard());
       footer.appendChild(btn);
       return footer;
     }
 
-    // The editor opens from the Summary Text while the poll can be edited or
+    // The editor opens from a settings row while the poll can be edited or
     // updated and no other card is being edited (one at a time). Otherwise every
-    // part is plain text.
+    // row is plain text.
     function canOpenEditor() {
       return (current.canEdit || current.canUpdate) && !deps.isLatched();
     }
 
-    // The read-only face's answers, in the wizard's shape. A poll still in its wizard
-    // reads as the wizard would reopen (its default "Choice 1 / Choice 2" are no
-    // choices, and only the answered steps have lines); any other poll has every step
-    // answered.
+    // The read-only face's answers, in the wizard's shape. A poll still being set up reads as its wizard would
+    // reopen (its default "Choice 1 / Choice 2" are no choices).
     function readOnlyAnswers() {
       const base = isWizardPoll() ? wizardBase() : pollAnswers();
-      return { ...base, answered: new Set(base.answered), state: isWizardPoll() ? "INITIALIZED" : wordedState(),
+      return { ...base, state: isWizardPoll() ? "INITIALIZED" : wordedState(),
         notesHtml: current.notesPreviewHtml || "", hasInvitationMessage: current.hasInvitationMessage === true,
         hasLinkPreviewMessage: current.hasLinkPreviewMessage === true };
+    }
+
+    function readOnlyStatuses() {
+      return stepStatuses(readOnlyAnswers(), new Set(current.setupStepsSeen || []), !isWizardPoll());
+    }
+
+    // The fields of each step, for canChange: a row opens the editor when any of its step's fields may change.
+    const STEP_FIELDS = {
+      1: ["pollVisibility", "pollSharingMode", "invitationMessage", "linkPreviewMessage"],
+      2: ["title", "subtitle", "notes"],
+      3: ["labels", "votersAddChoices", "choicesInEnteredOrder", "colors"],
+      4: ["choiceMode", "voteMutability"],
+      5: ["startAt", "endAt"]
+    };
+
+    // The same rows as the wizard's, closed. A poll being set up shows each row's status; a tap on a row opens the
+    // wizard there, while the poll can be edited and no other card is being edited.
+    function buildReadOnlyRows() {
+      const answers = readOnlyAnswers();
+      const setup = isWizardPoll();
+      const rows = settingsRows(answers);
+      // A poll shared by link offers its link on the Who row, which says so.
+      if (current.canCopyLink && whoFromPoll(current) === "link") rows[0] = { ...rows[0], action: copyLinkButton() };
+      return window.SetupChecklist.render({
+        rows,
+        statuses: setup ? readOnlyStatuses() : null,
+        visited: stepVisited,
+        problems: setup ? stepProblems(answers) : null,
+        openStep: inviteOpen && showsInvitees() ? INVITE_STEP : 0,
+        body: inviteOpen && showsInvitees() ? readOnlyInviteBlock() : null,
+        onOpen: canOpenEditor() ? (n) => { void requestEdit(n); } : null,
+        plain: (n) => !STEP_FIELDS[n].some((field) => canChange(field)),
+        final: readOnlyFinal(),
+        after: readOnlyInviteRow()
+      });
     }
 
     // The state the when-line is worded for. A poll being edited is worded as the
@@ -2610,13 +2843,6 @@
     function wordedState() {
       if (current.pollState !== "EDITING") return current.pollState;
       return current.pollStateBeforeEditUpdate || (current.launchedAt ? "OPEN" : "INITIALIZED");
-    }
-
-    // A tap opens the wizard at the part's step. A part is a link only when its
-    // field can change in the poll's state.
-    function readOnlyPart(text, step, field, label = text) {
-      if (!canOpenEditor() || (field && !canChange(field))) return plainPart(text);
-      return tappablePart(text, label + ": change in Step " + step, () => requestEdit(step));
     }
 
     function readOnlyPanel(className, children) {
@@ -2628,6 +2854,13 @@
     function renderReadOnly() {
       wizard = null;
       card.classList.remove("poll-admin-card--new");
+      renderCard();
+      if (showsInvitees()) loadInvitees();
+    }
+
+    // The card, the same whether a step is open in it or not: its state and actions, the rows, the poll's dates and
+    // counts, and Close. A notice that has no open step to stand in goes above Close.
+    function renderCard() {
       const now = deps.now ? deps.now() : Date.now();
 
       const states = el("div", "card-state-buttons");
@@ -2636,7 +2869,8 @@
         stateButton("CLOSED", "End voting", current.canClose),
         current.canUnhide
           ? stateButton("CLOSED", "Un-hide/Show poll", current.canUnhide, "Show your poll again; voting stays ended")
-          : stateButton("ARCHIVED", "Hide poll", current.canArchive)
+          : stateButton("ARCHIVED", "Hide poll", current.canArchive),
+        deleteButton()
       );
       const createdBy = null;
       const launched = readOnlyField("Go Live date", formatLaunched(current.launchedAt));
@@ -2658,23 +2892,34 @@
 
       const counts = phone ? [] : voted;
       if (showsInvitees()) {
-        counts.push(countField("Invitation Count", "invitations", current.invitationCount),
-                    countField("Accepted Count", "accepted", current.acceptedCount));
+        const known = invitees && invitees.data;
+        counts.push(countField("Invitations", "invitation-summary", known
+          ? invitationSummary(known.invitationCount, known.counts)
+          : invitationSummary(current.invitationCount, current.invitationCounts)));
       }
 
       const focused = invitees && invitees.panel.contains(document.activeElement) ? document.activeElement : null;
       const selection = focused && typeof focused.selectionStart === "number" ? [focused.selectionStart, focused.selectionEnd] : null;
       const body = el("div", "card-readonly");
-      body.append(buildSummary(readOnlyAnswers(), readOnlyPart),
+      body.append(buildHeading(wizard || readOnlyAnswers()), wizard ? buildChecklist() : buildReadOnlyRows(),
                   dates,
-                  ...(phone && !showsInvitees() ? [] : [readOnlyPanel("card-counts-panel", counts)]),
-                  ...(showsInvitees() ? [inviteesPanel()] : []));
-      card.replaceChildren(status, buildReadOnlyHeader(now), body, closeFooter());
+                  ...(phone && !showsInvitees() ? [] : [readOnlyPanel("card-counts-panel", counts)]));
+      card.replaceChildren(status, buildReadOnlyHeader(now), body,
+        ...(wizard && !body.querySelector(".wizard-footer") ? [footerNotice()] : []), closeFooter());
       if (focused && focused.isConnected) {
         focused.focus({ preventScroll: true });
         if (selection) focused.setSelectionRange(selection[0], selection[1]);
       }
-      if (showsInvitees()) loadInvitees();
+      drawnFrom = wizard ? "" : cardSource();
+    }
+
+    // What the read view was last drawn from; "" while a step is open, so the end of the editing always draws it again.
+    let drawnFrom = "";
+
+    // Everything the read view depends on, but for the time since the approval was asked for. What the card newly
+    // shows must be in the poll or named here, or a list refresh leaves the old value on it.
+    function cardSource() {
+      return JSON.stringify([current, runtime, isPhoneLayout(), deps.isLatched(), isWizardPoll() ? readOnlyStatuses() : null]);
     }
 
     function countField(labelText, name, value) {
@@ -2688,9 +2933,113 @@
     // draft in its field and leaves an open row menu or confirmation alone.
 
     let invitees = null;
+    // Whether the invitees row is open on the read view, where it opens in place and needs no edit session.
+    let inviteOpen = false;
+
+    // The invitees row's value: one line per status that anybody holds, or what to do while nobody is invited.
+    function inviteRowLines() {
+      const counts = invitees && invitees.data ? invitees.data.counts : current.invitationCounts;
+      const lines = INVITEE_STATUSES.filter(([, key]) => counts && counts[key] > 0)
+        .map(([status, key]) => counts[key].toLocaleString() + " " + status);
+      if (!lines.length && invitedCount() > 0) lines.push(invitedCount().toLocaleString() + " invited");
+      return lines.length ? lines : ["Enter email addresses"];
+    }
+
+    function inviteRow(handlers) {
+      return { n: INVITE_STEP, name: "Invitees", valueLines: inviteRowLines(), status: invitedCount() > 0 ? "done" : "needs-input", ...handlers };
+    }
+
+    function wizardInviteRow() {
+      if (wizard.who !== "invite") return null;
+      return inviteRow({ onOpen: (n) => { void goToStep(n); }, onClose: () => { void once(finishStep); } });
+    }
+
+    function readOnlyInviteRow() {
+      if (!showsInvitees()) return null;
+      return inviteRow({
+        onOpen: () => {
+          inviteOpen = true;
+          renderReadOnly();
+          const list = card.querySelector(".setup-list");
+          if (list) window.SetupChecklist.reveal(list);
+        },
+        onClose: () => {
+          inviteOpen = false;
+          renderReadOnly();
+        }
+      });
+    }
+
+    function readOnlyInviteBlock() {
+      const block = el("div", "setup-invite");
+      block.appendChild(inviteesPanel());
+      return block;
+    }
+
+    // Redraws the invitees row's head from the latest counts, leaving an open panel alone.
+    function refreshInviteRow() {
+      if (wizard) {
+        refreshRowHeads();
+        return;
+      }
+      const list = card.querySelector(".card-readonly .setup-list");
+      const after = readOnlyInviteRow();
+      if (list && after) window.SetupChecklist.refresh(list, { rows: [], after });
+    }
 
     function showsInvitees() {
       return whoFromPoll(current) === "invite";
+    }
+
+    // The audience as the server holds it: the invitee routes need the stored poll to be Invitation Only.
+    function storedWho() {
+      return whoFromPoll(session && session.poll ? session.poll : current);
+    }
+
+    function unsavedInviteDraft() {
+      return Boolean(wizard) && !existing && storedWho() !== "invite";
+    }
+
+    function invitedCount() {
+      return invitees && invitees.data ? invitees.data.invitationCount : current.invitationCount ?? 0;
+    }
+
+    // When the invitation emails go out, from the poll's start. Once voting is open they go out at once, and no line says so.
+    function invitationTimingText() {
+      if (!isWizardPoll() && wordedState() === "OPEN") return "";
+      const start = wizard ? startDate() : current.startAt ? new Date(current.startAt) : null;
+      return start && start > new Date() ? "Invitations are emailed when voting starts, " + whenText(start) + "."
+        : "Invitations are emailed when voting starts.";
+    }
+
+    // The open invitees row's content in the wizard. A poll that has gone live with another audience keeps
+    // that audience until its changes are saved, so its invitees wait for the save.
+    function buildInviteBlock() {
+      const block = el("div", "setup-invite");
+      if (existing && storedWho() !== "invite") {
+        block.appendChild(el("p", "setup-invite-save-first", "Save this change, then invite people."));
+        return block;
+      }
+      block.appendChild(inviteesPanel());
+      if (invitees.data === null && storedWho() === "invite") loadInvitees();
+      return block;
+    }
+
+    // A draft's invitees need the stored poll to be Invitation Only: the wizard's answers are saved first, and the
+    // wizard stays open.
+    async function saveBeforeInviting() {
+      if (!commitNotes() || !commitChoices()) return false;
+      const result = await postWizard("/save", { keepSession: true, stepsSeen: [...wizard.seen] });
+      if (!wizard) return false;
+      if (!result.ok) {
+        showInviteesSummary("Could not invite: " + (result.body.error || "your poll was not saved."), []);
+        return false;
+      }
+      fresh = false;
+      session.poll = result.body;
+      savedAnswers = snapshotAnswers();
+      syncWizardDirty();
+      return true;
     }
 
     function timeZone() {
@@ -2733,34 +3082,39 @@
       heading.append(title, capacity);
 
       const add = el("div", "invitees-add");
-      const label = el("label", "invitees-field-label", "Invite by email");
-      label.htmlFor = id + "-input";
       const input = el("textarea", "invitees-input");
       input.id = id + "-input";
+      // The panel's heading and the placeholder say what the box is for; its name is kept for assistive technology.
+      input.setAttribute("aria-label", "Invite by email");
       input.rows = 3;
-      input.placeholder = "Paste or type addresses, separated by commas, spaces or new lines";
+      input.placeholder = "Enter the email addresses, one per line.";
       input.setAttribute("aria-describedby", id + "-results");
       const actions = el("div", "invitees-add-actions");
       const invite = el("button", "invitees-invite-btn", "Invite");
       invite.type = "button";
-      actions.append(el("span", "invitees-hint", "Ctrl+Enter"), invite);
+      // When the invitations are sent, on the Invite button's own line, before it.
+      const timing = el("p", "invitees-timing");
+      actions.append(timing, invite);
       const results = el("div", "invitees-results");
       results.id = id + "-results";
       results.hidden = true;
       const summary = el("p", "invitees-summary");
       summary.setAttribute("role", "status");
       results.append(summary, el("ul", "invitees-refusals"));
-      add.append(label, input, actions, results);
+      add.append(input, actions, results);
 
       const list = el("ul", "invitee-list");
       list.setAttribute("aria-label", "Invitees");
+      const tally = el("ul", "invitee-counts");
+      tally.setAttribute("aria-label", "Invitations by status");
+      const waitingLine = el("p", "invitees-pending");
       const pager = el("div", "invitees-pager");
       const range = el("span", "invitees-pager-range");
       range.setAttribute("aria-live", "polite");
       pager.append(range, pagerButton(-1, "Previous invitees", "M15 6l-6 6 6 6"),
                    pagerButton(1, "Next invitees", "M9 6l6 6-6 6"));
 
-      panel.append(heading, add, list, pager);
+      panel.append(heading, add, tally, waitingLine, list, pager);
       invite.addEventListener("click", addInvitees);
       input.addEventListener("keydown", (event) => {
         if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
@@ -2768,7 +3122,7 @@
           addInvitees();
         }
       });
-      invitees = { panel, input, invite, results, list, pager, range, add, capacity, data: null, page: 0, loaded: false, addSummary: null };
+      invitees = { panel, input, invite, results, list, pager, range, add, timing, tally, waitingLine, capacity, data: null, page: 0, loaded: false, addSummary: null };
       renderInvitees();
       return panel;
     }
@@ -2785,9 +3139,11 @@
     }
 
     function takeInvitees(data) {
+      if (!invitees) inviteesPanel();
       invitees.data = { ...(invitees.data || {}), ...data };
       if (rowsBusy()) return;
       renderInvitees();
+      refreshGoLive();
     }
 
     // An open row menu or confirmation holds the rows until it closes.
@@ -2802,24 +3158,31 @@
 
     function renderInvitees() {
       const data = invitees.data;
-      // The server's editable decides; until its answer arrives, nothing can be changed.
-      const readOnly = !data || data.editable === false;
+      // The server's editable decides; until its answer arrives, nothing can be changed. A draft that is not stored
+      // as Invitation Only yet has no list to wait for: its first invitee saves it.
+      const readOnly = unsavedInviteDraft() ? false : !data || data.editable === false;
       if (readOnly) invitees.panel.dataset.readonly = "";
       else delete invitees.panel.dataset.readonly;
       invitees.add.hidden = readOnly;
 
+      invitees.timing.textContent = invitationTimingText();
+      invitees.timing.hidden = invitees.timing.textContent === "";
       const rows = data ? data.invitees : [];
       const limit = data && data.voterLimit != null ? data.voterLimit : current.voterCountLimit ?? runtime.privateVoterLimit;
-      invitees.capacity.textContent = (data ? data.invitationCount : current.invitationCount ?? 0) + " of " + limit;
+      invitees.capacity.textContent = (data ? data.invitationCount : current.invitationCount ?? 0) + " of " + limit + " per poll";
       if (data) {
-        for (const node of card.querySelectorAll('[data-count="invitations"]')) node.textContent = String(data.invitationCount);
-        for (const node of card.querySelectorAll('[data-count="accepted"]')) node.textContent = String(data.acceptedCount);
+        const summary = invitationSummary(data.invitationCount, data.counts);
+        for (const node of card.querySelectorAll('[data-count="invitation-summary"]')) node.textContent = summary;
       }
+      renderInviteeCounts(data ? data.counts : null);
+      const pendingText = data && data.pendingSend ? pendingSendText(data.pendingSend) : "";
+      invitees.waitingLine.textContent = pendingText;
+      invitees.waitingLine.hidden = pendingText === "";
 
       const size = runtime.participantsViewportSize;
       const pending = invitees.addSummary;
       if (pending && pending.waiting.size) {
-        const notSent = new Set(rows.filter((r) => r.status === "Not sent yet").map((r) => r.email));
+        const notSent = new Set(rows.filter((r) => r.status === "Waiting").map((r) => r.email));
         for (const email of pending.waiting) if (!notSent.has(email)) pending.waiting.delete(email);
         invitees.results.querySelector(".invitees-summary").textContent = addSummaryText(pending);
       }
@@ -2832,6 +3195,35 @@
         (start + 1) + "–" + Math.min(start + size, rows.length) + " of " + rows.length;
       invitees.pager.querySelector('[data-step="-1"]').disabled = invitees.page === 0;
       invitees.pager.querySelector('[data-step="1"]').disabled = start + size >= rows.length;
+      refreshInviteRow();
+    }
+
+    // One count per status that anybody holds. An email may be opened without the mail service seeing it, so Seen is
+    // a lower bound and says so.
+    function renderInviteeCounts(counts) {
+      const shown = INVITEE_STATUSES.filter(([, key]) => counts && counts[key] > 0);
+      invitees.tally.hidden = shown.length === 0;
+      invitees.tally.replaceChildren(...shown.map(([status, key]) => {
+        const item = el("li", "invitee-count");
+        item.dataset.status = status;
+        item.append(el("span", "invitee-count-label", status + ":"), " ", el("span", "invitee-count-number", counts[key].toLocaleString()));
+        if (status === "Seen") item.append(" ", el("span", "invitee-count-note", "(at least)"));
+        return item;
+      }));
+    }
+
+    // When the waiting invitations go out.
+    function pendingSendText(pending) {
+      const many = pending.count === 1 ? "1 invitation is waiting" : pending.count.toLocaleString() + " invitations are waiting";
+      const sent = pending.count === 1 ? "It is sent" : "They are sent";
+      if (pending.when === "daily-limit") {
+        return many + " for your daily limit of " + runtime.maxInvitationsPerDay +
+          (runtime.maxInvitationsPerDay === 1 ? " email. " : " emails. ") + sent + " as the limit allows; the rest follow the next day.";
+      }
+      const start = pending.when === "start-date" && pending.startAt ? ", " + whenText(new Date(pending.startAt)) : "";
+      return "Waiting invitations are sent when voting starts" + start + ". When your daily limit of " +
+        runtime.maxInvitationsPerDay + (runtime.maxInvitationsPerDay === 1 ? " invitation" : " invitations") +
+        " across all polls is reached, the rest will follow the next day.";
     }
 
     function inviteeRow(invitee, readOnly) {
@@ -2839,6 +3231,9 @@
       const who = el("div", "invitee-who");
       who.appendChild(el("span", "invitee-email", invitee.email));
       if (invitee.userName) who.appendChild(el("span", "invitee-name", invitee.userName));
+      if (invitee.statusReason && INVITEE_REASONS[invitee.statusReason]) {
+        who.appendChild(el("span", "invitee-reason", INVITEE_REASONS[invitee.statusReason]));
+      }
       const chip = el("span", "invitee-chip", invitee.status);
       chip.dataset.status = invitee.status;
       row.append(who, chip);
@@ -2866,6 +3261,7 @@
         resend.title = invitee.resendBlockedReason || "";
         resend.appendChild(el("span", "invitee-menu-reason", invitee.resendBlockedReason || ""));
       }
+      if (invitee.canFix) menu.appendChild(menuItem("Fix address", "Fix the address of " + invitee.email, choose(() => openFix(invitee.email))));
       menu.append(resend, menuItem("Remove", "Remove " + invitee.email, choose(() => {
         if (invitee.status === "Voted") confirmRemoval(invitee.email);
         else removeInvitee(invitee.email, false);
@@ -2876,6 +3272,75 @@
       });
       row.append(trigger, menu);
       return row;
+    }
+
+    // Fix: a corrected address is typed on the row itself. A refusal stays on the row with its reason.
+    function openFix(email) {
+      const row = Array.from(invitees.list.querySelectorAll(".invitee-row"))
+        .find((r) => r.querySelector(".invitee-email").textContent === email);
+      if (!row || row.querySelector(".invitee-confirm")) return;
+      const strip = el("div", "invitee-confirm invitee-fix");
+      strip.setAttribute("role", "group");
+      const id = "fix-" + current.pid + "-" + email.replace(/[^a-z0-9]/gi, "-");
+      const label = el("label", "invitee-fix-label", "Corrected address");
+      label.htmlFor = id;
+      strip.setAttribute("aria-label", "Fix the address of " + email);
+      const input = el("input", "invitee-fix-input");
+      input.id = id;
+      input.type = "email";
+      input.value = email;
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      const error = el("p", "invitee-fix-error");
+      error.id = id + "-error";
+      error.setAttribute("role", "alert");
+      error.hidden = true;
+      input.setAttribute("aria-describedby", error.id);
+      const cancel = el("button", null, "Cancel");
+      cancel.type = "button";
+      const save = el("button", "invitee-fix-save", "Fix");
+      save.type = "button";
+      const close = () => {
+        strip.remove();
+        renderInvitees();
+      };
+      const submit = async () => {
+        const to = input.value.trim();
+        if (!to || save.disabled) return;
+        save.disabled = true;
+        input.disabled = true;
+        const answer = await postInvitees({ fix: { email, to } });
+        if (!answer.ok) {
+          save.disabled = false;
+          input.disabled = false;
+          error.textContent = answer.body.message || (typeof answer.body.error === "string" && answer.body.error.includes(" ") ? answer.body.error : "Could not fix this address.");
+          error.hidden = false;
+          input.focus();
+          return;
+        }
+        strip.remove();
+        invitees.data = answer.body;
+        showInviteesSummary("Fixed: " + answer.body.fixed.from + " is now " + answer.body.fixed.to + ".", []);
+        renderInvitees();
+        refreshGoLive();
+      };
+      cancel.addEventListener("click", close);
+      save.addEventListener("click", submit);
+      input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          submit();
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          close();
+        }
+      });
+      strip.append(label, input, cancel, save, error);
+      row.appendChild(strip);
+      window.M3Ripple?.add(".poll-admin-card .invitee-confirm button");
+      input.focus();
+      input.select();
     }
 
     function confirmRemoval(email) {
@@ -2919,7 +3384,7 @@
     }
 
     function addSummaryText({ invited, waiting, refused }) {
-      return ["Invited Emails: " + invited + ".",
+      return ["Invitation Count: " + invited + ".",
         waiting.size ? waiting.size + (waiting.size === 1 ? " Email" : " Emails") +
           " will be sent when your daily limit allows.\nDaily Limit: " + runtime.maxInvitationsPerDay +
           (runtime.maxInvitationsPerDay === 1 ? " Email" : " Emails") : "",
@@ -2943,9 +3408,10 @@
       invitees.input.disabled = true;
       invitees.invite.disabled = true;
       const before = invitees.data ? invitees.data.invitees.length : 0;
-      const answer = await postInvitees({ add: text });
+      const answer = !unsavedInviteDraft() || await saveBeforeInviting() ? await postInvitees({ add: text }) : null;
       invitees.input.disabled = false;
       invitees.invite.disabled = false;
+      if (!answer) return;
       if (!answer.ok) {
         showInviteesSummary(answer.body.error || "Could not invite.", []);
         return;
@@ -2965,6 +3431,14 @@
         invitees.page = Math.floor((answer.body.invitees.length - 1) / runtime.participantsViewportSize);
       }
       renderInvitees();
+      refreshGoLive();
+    }
+
+    // The step button names how many people Go Live invites, so it follows the list.
+    function refreshGoLive() {
+      if (!wizard) return;
+      refreshFooter();
+      card.querySelectorAll(".wizard-step-nav").forEach((nav) => nav.replaceWith(buildStepNav()));
     }
 
     async function removeInvitee(email, confirmVoted) {
@@ -2981,6 +3455,7 @@
       invitees.data = answer.body;
       showInviteesSummary("Removed " + email + ".", []);
       renderInvitees();
+      refreshGoLive();
     }
 
     async function resendInvitee(invitee) {
@@ -2990,7 +3465,7 @@
         return;
       }
       if (!answer.ok) {
-        showInviteesSummary(answer.body.error || "Could not resend.", []);
+        showInviteesSummary(answer.body.message || answer.body.error || "Could not resend.", []);
         return;
       }
       invitees.data = { ...invitees.data, ...answer.body };
@@ -3064,7 +3539,8 @@
         hooks.onBlur();
       });
       box.addEventListener("keydown", (e) => {
-        if (e.key !== "Enter" || e.isComposing) return;
+        // Ctrl+Enter presses the step's button (setupChecklist.js); it starts no line.
+        if (e.key !== "Enter" || e.isComposing || e.ctrlKey || e.metaKey) return;
         const { value, selectionStart: start, selectionEnd: end } = box;
         if (isBlank(value.slice(lineStartAt(value, start), start))) {
           e.preventDefault();
@@ -3122,6 +3598,14 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ clientGuid: session.clientGuid })
         });
+        // A page shown again after it was hidden finds its never-saved poll discarded.
+        if (res.status === 404) {
+          stopHeartbeat();
+          sessionLost = true;
+          leaveWizard();
+          await deps.onDiscarded(current.pid);
+          return;
+        }
         const body = await res.json().catch(() => ({}));
         alive = res.ok && body.alive === true;
       } catch {
@@ -3136,18 +3620,22 @@
       heartbeatTimer = setInterval(sendHeartbeat, HEARTBEAT_INTERVAL_MS);
     }
 
+    // Answers whether the server discarded the poll: one that was never saved does not outlive its session.
     async function releaseSession() {
       disarmExitGuards(); // leaving editing: no second, browser-drawn prompt (025 FIX10)
       stopHeartbeat();
-      if (!session || sessionLost) return;
+      if (!session || sessionLost) return false;
       try {
-        await fetch(pollUrl("/edit-session"), {
+        const res = await fetch(pollUrl("/edit-session"), {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ clientGuid: session.clientGuid })
         });
+        const body = await res.json().catch(() => ({}));
+        return body.discarded === true;
       } catch {
         // The stale-session sweep releases it within a bounded time.
+        return false;
       }
     }
 
@@ -3165,19 +3653,31 @@
       stopHeartbeat();
     }
 
-    // After Save, Cancel or a lost session: the first part that opens the editor.
+    // After OK, Cancel or a lost session: the row that was open or, failing that, the first control that opens a step.
     function focusSummary() {
-      const part = card.querySelector(".card-readonly .wizard-summary-link");
-      if (part) part.focus();
+      const liveRow = wentLive && card.querySelector(".card-readonly .setup-final > .setup-row-head");
+      wentLive = false;
+      const opener = liveRow || (lastStep && card.querySelector('.card-readonly .setup-row[data-step="' + lastStep + '"] > button.setup-row-head')) ||
+        card.querySelector(".card-readonly button.setup-row-head, .card-continue-setup");
+      if (opener) opener.focus();
     }
 
-    // `step` is the Summary Text part's step: the wizard opens there.
-    // While the request is out, the summary is busy and ignores further taps.
-    async function requestEdit(step) {
-      const summary = card.querySelector(".card-readonly .wizard-summary");
-      if (summary) {
-        if (summary.getAttribute("aria-busy") === "true") return;
-        summary.setAttribute("aria-busy", "true");
+    // Where the wizard opens: a poll that has gone live at the row asked for; one being set up at the row asked
+    // for when it may be opened, else at its first row that is not Done (none when all are).
+    function openingStep(step) {
+      if (existing) return step || 1;
+      if (step && stepReachable(step)) return step;
+      return window.SetupChecklist.firstNotDone(stepStatuses());
+    }
+
+    // `step` is the row to open the wizard at. `carried` holds the answers of a poll this one replaces.
+    // `created` says the poll was made a moment ago by its creator's own request.
+    // While the request is out, the list is busy and ignores further taps.
+    async function requestEdit(step, carried, created) {
+      const list = card.querySelector(".card-readonly .setup-list");
+      if (list) {
+        if (list.getAttribute("aria-busy") === "true") return;
+        list.setAttribute("aria-busy", "true");
       }
       showStatus("");
       const clientGuid = newClientGuid();
@@ -3195,31 +3695,36 @@
         body = {};
       }
       if (!ok) {
-        if (summary) summary.removeAttribute("aria-busy");
+        if (list) list.removeAttribute("aria-busy");
         showStatus(body.message || "Your poll cannot be edited right now.");
         deps.onEditEnd(current.pid);
         return;
       }
       session = { clientGuid, poll: body.poll, mode: body.mode, choiceCounts: body.choiceCounts || {} };
-      // Every poll opens the wizard; one that is not in its new-poll wizard starts
-      // from its stored answers, with every step visited and answered.
+      // Every poll opens the wizard; one that has gone live starts from its stored answers, with every step passed.
       mode = "WIZARD";
       existing = !isWizardPoll();
+      fresh = Boolean(created || carried);
       openWizardState();
-      if (step) {
-        wizard.step = step;
-        wizard.visited.add(step);
+      if (carried) {
+        const answers = carried.answers;
+        for (const n of carried.visited || []) visitedSteps.add(n);
+        Object.assign(wizard, answers, { seen: new Set(answers.seen), keywords: [...answers.keywords], colors: { ...answers.colors }, notice: carried.notice || "" });
+        if (!wizard.step) wizard.step = openingStep(0);
+      } else {
+        wizard.step = openingStep(step);
       }
       dirty = false;
+      if (carried) syncWizardDirty();
       deps.onEditStart(current.pid);
       renderWizard();
-      // The wizard face has no state header, so the status line carries the
-      // EDITING state the session put the poll in, until the session ends.
-      if (existing) showStatus("Your poll is being edited.");
+      revealOpenRow();
+      if (created) showStatus(window.SetupChecklist.NEW_POLL_STATUS);
       startHeartbeat();
     }
 
     function loseSession() {
+      if (wizard) lastStep = wizard.step;
       stopHeartbeat();
       sessionLost = true;
       resetEditState();
@@ -3231,7 +3736,21 @@
 
     function update(nextPoll) {
       current = nextPoll;
-      if (mode === "READ_ONLY") renderIdle();
+      if (mode !== "READ_ONLY") return;
+      if (drawnFrom === cardSource()) {
+        refreshStateDetail();
+        if (showsInvitees()) loadInvitees();
+        return;
+      }
+      const giveFocusBack = window.SetupChecklist.keepFocus(card);
+      renderIdle();
+      giveFocusBack();
+    }
+
+    function refreshStateDetail() {
+      const node = card.querySelector(".card-state-detail");
+      const text = stateDetailText(current, deps.now ? deps.now() : Date.now());
+      if (node && node.textContent !== text) node.textContent = text;
     }
 
     function renderIdle() {
@@ -3249,12 +3768,15 @@
       update,
       showStatus,
       focusSummary,
-      openWizard: () => requestEdit(1),
-      requestCancel,
-      hasSavedProgress: () => wizardSaved !== null,
+      openWizard: async (carried, created) => {
+        await requestEdit(0, carried, created);
+        // Every step is Done, so none opened and there is nothing to edit.
+        if (wizard && !wizard.step && !fresh) await cancelWizard();
+      },
+      close: closeCard,
       releaseSession
     };
   }
 
-  window.AdminCard = { create, setRuntimeConfig, sanitizeChoicesText, runtime, showInfo, stateWords, rowStateWords, snackbar };
+  window.AdminCard = { create, setRuntimeConfig, sanitizeChoicesText, runtime, showInfo, stateWords, rowStateWords, invitationSummary, snackbar };
 })();

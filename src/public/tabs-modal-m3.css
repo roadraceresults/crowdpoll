@@ -23,7 +23,7 @@
   font-family:var(--crowdpoll-branding-labels-font);
   font-weight:var(--md-sys-typescale-body-small-weight);
   font-size:var(--md-sys-typescale-body-small-size);
-  line-height:calc(var(--md-sys-typescale-body-small-line-height) * .9);
+  line-height:calc(var(--md-sys-typescale-body-medium-line-height) * .75);
   letter-spacing:calc(var(--md-sys-typescale-body-small-tracking) * .6);
   color:var(--md-sys-color-on-surface-variant);
 }

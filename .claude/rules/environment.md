@@ -39,6 +39,8 @@ All runtime configuration comes from `ENV_*` environment variables:
 | `ENV_EMAIL_TRANSPORT` | `smtp` | `smtp` (the `ENV_SMTP_*` sandbox, or console logging without credentials; kept for reference) or `ses` (Amazon SES over HTTPS; production and the development templates). With `ses` the three `ENV_SES_*` values are required and the app refuses to start without them |
 | `ENV_SES_REGION` | unset | SES region: `ca-central-1` in production, `us-east-1` in the development templates; required with `ses` |
 | `ENV_SES_ACCESS_KEY_ID`, `ENV_SES_SECRET_ACCESS_KEY` | unset | The SES sending user's access key (secrets); required with `ses` |
+| `ENV_SES_CONFIGURATION_SET` | unset | The SES configuration set named on invitation emails (and on no other email), so their delivery is reported; set together with `ENV_EMAIL_EVENTS_TOPIC_ARN` or not at all, and only with `ses`: anything else stops the app |
+| `ENV_EMAIL_EVENTS_TOPIC_ARN` | unset | The only SNS topic whose messages `POST /api/email-events` accepts; unset → the route answers `404` and invitation emails are sent untagged |
 | `ENV_SMTP_HOST`, `ENV_SMTP_PORT` | `sandbox.smtp.mailtrap.io`, `2525` | SMTP server for `smtp` (no longer in the development templates) |
 | `ENV_SMTP_USER`, `ENV_SMTP_PASS` | unset | SMTP credentials for `smtp`; unset → each message is logged to the console instead of sent |
 | `ENV_EMAIL_FROM` | `CrowdPoll <no-reply@mail.crowdpoll.vote>` | Sender of every message (replaces `ENV_SMTP_FROM`, which is no longer read); the development templates use `no-reply@dev.mail.crowdpoll.vote` |

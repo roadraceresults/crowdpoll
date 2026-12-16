@@ -3,6 +3,7 @@
  * Kept apart from `001-user-auth`'s `api.ts` (auth/profile) — separate
  * domain, separate file (plan.md Structure Decision).
  */
+import { CLEAR_SESSION, releaseOrDiscard } from "../polls/editSession.js";
 import { Router, type Request, type RequestHandler, type Response } from "express";
 import type { AppConfig } from "../config.js";
 import type { SessionCache } from "../auth/sessionCache.js";
@@ -71,11 +72,16 @@ import {
   hasEverBeenVotedOn,
   isAllDefaults,
   validateFieldLength,
-  TITLE_MAX
+  TITLE_MAX,
+  mergeStepsSeen,
+  missingSetupSteps,
+  setupComplete
 } from "../polls/service.js";
 import { rebuildIfMissing } from "../polls/counters.js";
 import {
-  acceptedCounts,
+  fixInvitee,
+  invitationCounts,
+  type InvitationCounts,
   addInvitees,
   isClosedState,
   listInvitees,
@@ -88,12 +94,6 @@ import { sendPendingInvitations, sendReminder } from "../invitations/sender.js";
 const NOT_INVITATION_ONLY = "This poll is not Invitation Only.";
 
 
-/** Publishing ends any editing session, so every session field is cleared. */
-const CLEAR_SESSION = {
-  pollStateBeforeEditUpdate: null,
-  pollEditUpdateHeartbeatTimestamp: null,
-  pollEditUpdateClientGUID: null
-} as const;
 
 export interface PollsApiDeps {
   db: Db;
@@ -308,6 +308,10 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
     storeTimeZone(db, pidOf(req), value).then(() => next(), next);
   };
 
+  const isFixBody = (value: unknown): value is { email: string; to: string } =>
+    typeof value === "object" && value !== null &&
+    typeof (value as { email?: unknown }).email === "string" && typeof (value as { to?: unknown }).to === "string";
+
   function sendInBackground(pid: string): void {
     sendPendingInvitations({ db, config }, pid).catch((err) =>
       console.error(`[invitations] Sending for poll ${pid} failed:`, err)
@@ -329,7 +333,8 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
       invitationMessageHtml: renderNotesHtml(rest.invitationMessage),
       linkPreviewMessageHtml: renderNotesHtml(rest.linkPreviewMessage),
       invitedVoterList: withinDisplayLimit(rest.invitedVoterList),
-      bannedVoterList: withinDisplayLimit(rest.bannedVoterList)
+      bannedVoterList: withinDisplayLimit(rest.bannedVoterList),
+      setupStepsSeen: rest.setupStepsSeen ?? []
     };
   }
 
@@ -423,14 +428,12 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
         res.status(409).json({ released: false });
         return;
       }
-      const restored = poll.pollStateBeforeEditUpdate ?? "INITIALIZED";
-      await updatePoll(
-        store,
-        poll._id,
-        { pollState: restored, ...CLEAR_SESSION },
-        { pollEditUpdateClientGUID: clientGuid }
-      );
-      res.json({ released: true, pollState: restored });
+      const ended = await releaseOrDiscard(store, poll);
+      if (!ended) {
+        res.status(409).json({ released: false });
+        return;
+      }
+      res.json(ended.discarded ? { released: true, discarded: true } : { released: true, pollState: ended.pollState });
     })
   );
 
@@ -581,6 +584,8 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
       delete body.clientGuid;
       const baseChoiceIds = body.baseChoiceIds;
       delete body.baseChoiceIds;
+      const stepsSeen = body.stepsSeen;
+      delete body.stepsSeen;
       const UPDATE_FIELDS = [
         "title", "subtitle", "notes", "invitationMessage", "linkPreviewMessage", "startAt", "endAt",
         "invitedVoterList", "bannedVoterList", "voterCountLimit", "colors", "lineGraphEnabled",
@@ -631,6 +636,7 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
       const effectiveState = decision.holdsLock
         ? (poll.pollStateBeforeEditUpdate ?? "INITIALIZED")
         : poll.pollState;
+      if (effectiveState === "INITIALIZED") $set.setupStepsSeen = mergeStepsSeen(poll.setupStepsSeen, stepsSeen);
       const merged = { ...poll, ...$set };
       if (effectiveState === "INITIALIZED" && isAllDefaults(merged)) {
         await updatePoll(store, poll._id, { ...$set, pollState: "INITIALIZED", ...CLEAR_SESSION });
@@ -645,6 +651,16 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
         res.json({
           ...await namedAdminPollDetail({ ...poll, ...$set, pollState: "INITIALIZED" }),
           message: "Give your poll a title to publish."
+        });
+        return;
+      }
+      // A poll goes live for the first time only once its creator has passed every set-up step.
+      if (effectiveState === "INITIALIZED" && !setupComplete($set.setupStepsSeen ?? [], merged.choiceMode)) {
+        console.log(`[admin] Refused publishing poll ${poll._id}: set-up incomplete`);
+        res.status(409).json({
+          error: "setup-incomplete",
+          message: "Finish every step before going live.",
+          missing: missingSetupSteps($set.setupStepsSeen ?? [], merged.choiceMode)
         });
         return;
       }
@@ -765,6 +781,11 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
 
       const body = { ...((req.body ?? {}) as Record<string, unknown>) };
       delete body.clientGuid;
+      const stepsSeen = mergeStepsSeen(poll.setupStepsSeen, body.stepsSeen);
+      delete body.stepsSeen;
+      // The wizard's step button saves and stays: the caller keeps its edit session and the poll stays EDITING.
+      const keepSession = body.keepSession === true && decision.holdsLock;
+      delete body.keepSession;
       if (typeof body.title === "string" && body.title.trim() === "") delete body.title;
       const { labels, colors } =
         body.labels !== undefined
@@ -790,12 +811,20 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
         throw err;
       }
 
+      $set.setupStepsSeen = stepsSeen;
+      if (keepSession) {
+        const kept = await updatePoll(store, poll._id, $set, { pollEditUpdateClientGUID: clientGuid });
+        if (!kept) {
+          res.status(409).json({ error: "This poll is no longer being edited in this tab." });
+          return;
+        }
+        console.log(`[admin] Saved a set-up step of poll ${poll._id}`);
+        res.json(await namedAdminPollDetail({ ...poll, ...$set }));
+        return;
+      }
       await updatePoll(store, poll._id, { ...$set, pollState: "INITIALIZED", ...CLEAR_SESSION });
       console.log(`[admin] Saved poll ${poll._id} without publishing`);
-      res.json({
-        ...await namedAdminPollDetail({ ...poll, ...$set, pollState: "INITIALIZED", ...CLEAR_SESSION }),
-        message: "Saved: you can finish later."
-      });
+      res.json(await namedAdminPollDetail({ ...poll, ...$set, pollState: "INITIALIZED", ...CLEAR_SESSION }));
     })
   );
 
@@ -804,6 +833,7 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
     requireCreator,
     wrap(async (req, res) => {
       const poll = createDefaultPoll();
+      poll.setupStepsSeen = null;
       const caller = await callerEmail(sessions, req);
       if (!caller || !isAdminEmail(caller.email, config)) poll.pollVisibility = "Private Poll";
       await insertPoll(store, poll, caller ? { id: caller.id, name: caller.userName, email: caller.email } : undefined);
@@ -828,7 +858,7 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
       const votedPids = await pollsEverVoted(db, rows.map((p) => p.id));
       const emails = await creatorEmails(db, rows);
       const names = await adderNames(db, rows.map((p) => p.choices));
-      const accepted = await acceptedCounts(db, rows.map((p) => p.id));
+      const accepted = await invitationCounts(db, rows.map((p) => p.id));
       const totals = await voteTotals(db, rows.filter((p) => p.choice_mode === "Multiple-Choice Poll").map((p) => p.id));
       const openable = caller ? await mayWatchMany({ db, config }, caller, rows) : new Set<string>();
       const polls = rows.map((p) => adminListRow(p, votedPids.has(p.id), emails.get(p.created_by_id) ?? "", accepted, totals, names, openable, caller?.id));
@@ -842,12 +872,14 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
     return { notesPreviewHtml: preview.html, hasMoreNotes: preview.hasMore };
   }
 
-  function adminListRow(p: PollRow, hasEverBeenVotedOn: boolean, createdByEmail: string, accepted: Map<string, number>, totals: Map<string, number>, names: Map<string, string>, openable: Set<string>, callerId?: string) {
+  function adminListRow(p: PollRow, hasEverBeenVotedOn: boolean, createdByEmail: string, accepted: Map<string, InvitationCounts>, totals: Map<string, number>, names: Map<string, string>, openable: Set<string>, callerId?: string) {
     const forRules = {
       pollState: p.poll_state as Poll["pollState"],
       pollAcceptabilityScreeningAttempts: p.poll_acceptability_screening_attempts,
       pendingUpdate: (p.pending_update as Poll["pendingUpdate"]) ?? null
     };
+    const invitationOnly = isInvitationOnly({ pollVisibility: p.poll_visibility as Poll["pollVisibility"], pollSharingMode: p.poll_sharing_mode as Poll["pollSharingMode"] });
+    const invited = accepted.get(p.id) ?? { waiting: 0, sent: 0, delivered: 0, seen: 0, opened: 0, voted: 0, failed: 0 };
     return {
       pid: p.id,
       title: p.title,
@@ -858,6 +890,7 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
       keywords: p.keywords,
       pollState: p.poll_state,
       pollStateBeforeEditUpdate: p.poll_state_before_edit_update,
+      setupStepsSeen: p.setup_steps_seen ?? [],
       createdAt: p.created_at,
       createdByName: p.created_by_name,
       createdByEmail,
@@ -886,9 +919,8 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
       // Multiple-choice only: votes cast across all choices, more than the voter count.
       ...(p.choice_mode === "Multiple-Choice Poll" ? { voteTotal: totals.get(p.id) ?? 0 } : {}),
       invitationCount: p.invited_count,
-      acceptedCount: isInvitationOnly({ pollVisibility: p.poll_visibility as Poll["pollVisibility"], pollSharingMode: p.poll_sharing_mode as Poll["pollSharingMode"] })
-        ? accepted.get(p.id) ?? 0
-        : 0,
+      acceptedCount: invitationOnly ? invited.opened + invited.voted : 0,
+      ...(invitationOnly ? { invitationCounts: invited } : {}),
       bannedVoterCount: p.banned_count,
       ...capabilitiesFor(forRules, hasEverBeenVotedOn, config.maxAcceptabilityScreeningAttempts)
     };
@@ -914,7 +946,7 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
       const votedPids = await pollsEverVoted(db, rows.map((p) => p.id));
       const emails = await creatorEmails(db, rows);
       const names = await adderNames(db, rows.map((p) => p.choices));
-      const accepted = await acceptedCounts(db, rows.map((p) => p.id));
+      const accepted = await invitationCounts(db, rows.map((p) => p.id));
       const totals = await voteTotals(db, rows.filter((p) => p.choice_mode === "Multiple-Choice Poll").map((p) => p.id));
       const openable = caller ? await mayWatchMany({ db, config }, caller, rows) : new Set<string>();
       res.json({ polls: rows.map((p) => adminListRow(p, votedPids.has(p.id), emails.get(p.created_by_id) ?? "", accepted, totals, names, openable, caller?.id)), truncated });
@@ -991,14 +1023,15 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
         return;
       }
       const body = (req.body ?? {}) as Record<string, unknown>;
-      const actions = (["add", "remove", "resend"] as const).filter((key) => body[key] !== undefined);
+      const actions = (["add", "remove", "resend", "fix"] as const).filter((key) => body[key] !== undefined);
       const action = actions.length === 1 ? actions[0] : undefined;
       const valid =
         (action === "add" && typeof body.add === "string") ||
         (action === "remove" && Array.isArray(body.remove) && body.remove.every((e) => typeof e === "string")) ||
-        (action === "resend" && typeof body.resend === "string");
+        (action === "resend" && typeof body.resend === "string") ||
+        (action === "fix" && isFixBody(body.fix));
       if (!valid) {
-        res.status(400).json({ error: "Send one of add, remove or resend." });
+        res.status(400).json({ error: "Send one of add, remove, resend or fix." });
         return;
       }
       if (isClosedState(poll)) {
@@ -1025,6 +1058,23 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
           return;
         }
         res.json({ removed: outcome.removed, ...(await listInvitees(db, poll, config)) });
+        return;
+      }
+      if (action === "fix") {
+        const { email: from, to } = body.fix as { email: string; to: string };
+        const fixed = await fixInvitee(deps, poll, from, to);
+        if (!fixed.ok) {
+          const { ok: _ok, status, ...refusal } = fixed;
+          res.status(status).json(refusal);
+          return;
+        }
+        // The corrected address is emailed before the answer, so the list says Sent, or Waiting at the daily limit.
+        if (poll.pollState === "OPEN") {
+          await sendPendingInvitations({ db, config }, poll._id).catch((err) =>
+            console.error(`[invitations] Sending for poll ${poll._id} failed:`, err)
+          );
+        }
+        res.json({ fixed: { from: fixed.from, to: fixed.to }, ...(await listInvitees(db, poll, config)) });
         return;
       }
       const email = (body.resend as string).trim().toLowerCase();

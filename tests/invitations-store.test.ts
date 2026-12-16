@@ -100,11 +100,11 @@ describe("listInvitees", () => {
     const list = await listInvitees(ctx.db, (await findPoll(ctx.db, poll._id))!, ctx.config);
 
     expect(list.invitees.map((i) => [i.email, i.status])).toEqual([
+      ["failed@example.org", "Couldn't deliver"],
       ["voted@example.org", "Voted"],
-      ["accepted@example.org", "Accepted"],
-      ["failed@example.org", "Not delivered"],
-      ["invited@example.org", "Invited"],
-      ["pending@example.org", "Not sent yet"]
+      ["accepted@example.org", "Opened"],
+      ["invited@example.org", "Sent"],
+      ["pending@example.org", "Waiting"]
     ]);
     expect(list.invitationCount).toBe(5);
     expect(list.acceptedCount).toBe(2);

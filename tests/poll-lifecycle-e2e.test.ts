@@ -52,6 +52,7 @@ describe("A poll's whole life (011 quickstart Part 2)", () => {
   it("A3: publishing with the starter choices is held back", async () => {
     const held = await admin("post", `/api/admin/polls/${pid}/publish`).send({
       clientGuid: "tab-1",
+      stepsSeen: [1, 2, 3, 4, 5],
       title: "Best biscuit?",
       subtitle: "Pick one"
     });
@@ -64,7 +65,9 @@ describe("A poll's whole life (011 quickstart Part 2)", () => {
     await admin("post", `/api/admin/polls/${pid}/edit-session`).send({ clientGuid: "tab-2" });
     const published = await admin("post", `/api/admin/polls/${pid}/publish`).send({
       clientGuid: "tab-2",
+      stepsSeen: [1, 2, 3, 4, 5],
       title: "Best biscuit?",
+      choiceMode: "Single-Choice Poll",
       labels: ["Hobnob", "Digestive", "Bourbon"]
     });
     expect(published.status).toBe(200);

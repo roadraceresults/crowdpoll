@@ -88,13 +88,13 @@ describe("adoption by email key", () => {
     expect((await where(poll._id)).invitation).toEqual(["jdoe@gmail.com"]);
   });
 
-  it("lets the account vote, and its status becomes Accepted then Voted", async () => {
+  it("lets the account vote, and its status becomes Opened then Voted", async () => {
     const poll = await seed();
     const { cookie } = await forgeSession(ctx, "jdoe@gmail.com");
     await request(ctx.app).get(`/?PID=${poll._id}`).set("Cookie", cookie);
     const status = async () =>
       (await request(ctx.app).get(`/api/admin/polls/${poll._id}/invitees`).set("Cookie", adminCookie)).body.invitees[0];
-    expect(await status()).toEqual(expect.objectContaining({ email: "jdoe@gmail.com", status: "Accepted" }));
+    expect(await status()).toEqual(expect.objectContaining({ email: "jdoe@gmail.com", status: "Opened" }));
     const vote = await request(ctx.app).post(`/api/polls/${poll._id}/vote`).set("Cookie", cookie).send({ choiceIds: ["c1"] });
     expect(vote.status).toBe(200);
     await ctx.db.updateTable("votes").set({ choice_ids: ["c1"], voted_at: new Date() }).where("email", "=", "jdoe@gmail.com").execute();

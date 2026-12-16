@@ -58,7 +58,13 @@ export function maskAddress(address: string): string {
   return `${address[0]}•••${address.slice(at)}`;
 }
 
-async function send(type: MessageType, to: string, subject: string, text: string, html: string): Promise<void> {
+/** Options copied onto the Amazon SES send command of one message; other transports ignore them. */
+export interface SesSendOptions {
+  ConfigurationSetName: string;
+  EmailTags: { Name: string; Value: string }[];
+}
+
+async function send(type: MessageType, to: string, subject: string, text: string, html: string, ses?: SesSendOptions): Promise<void> {
   if (!transporter) {
     throw new MailError("Mailer not initialized — call initMailer() first.");
   }
@@ -71,7 +77,7 @@ async function send(type: MessageType, to: string, subject: string, text: string
     }, sendTimeoutMs);
   });
   try {
-    const info = await Promise.race([transporter.sendMail({ from: fromAddress, to, subject, text, html }), timeout]);
+    const info = await Promise.race([transporter.sendMail({ from: fromAddress, to, subject, text, html, ...(ses ? { ses } : {}) }), timeout]);
     console.log(`[mailer] Sent ${type} to ${recipient} (message id ${(info as { messageId?: string }).messageId})`);
     if ((info as { message?: unknown }).message) {
       // jsonTransport fallback: surface the message so dev flows are observable.
@@ -111,8 +117,8 @@ export async function sendEmailChangeNotice(origin: string, to: string, newEmail
   await send("email-change-notice", to, subject, text, html);
 }
 
-export async function sendInvitation(to: string, message: EmailMessage): Promise<void> {
-  await send("invitation", to, message.subject, message.text, message.html);
+export async function sendInvitation(to: string, message: EmailMessage, ses?: SesSendOptions): Promise<void> {
+  await send("invitation", to, message.subject, message.text, message.html, ses);
 }
 
 export function emailLogoOrigin(): string | undefined {

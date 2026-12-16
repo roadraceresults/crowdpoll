@@ -25,7 +25,7 @@ describe("localScreener (011 R1)", () => {
 
   it("screens the notes too, and asks for them to be revised", async () => {
     const v = await localScreener({ title: "ok", subtitle: "", notes: "**you** fuck", choiceLabels: ["a", "b"] });
-    expect(v).toBe("Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes and choices.");
+    expect(v).toBe("Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes and choices, as necessary and try again.");
   });
 
   it("does not trip on innocent words that contain a term", async () => {
@@ -34,18 +34,18 @@ describe("localScreener (011 R1)", () => {
 
   it("screens the link preview message too, and names it after the custom email message", async () => {
     const v = await localScreener({ title: "ok", subtitle: "", notes: "", invitationMessage: "", linkPreviewMessage: "you fuck", choiceLabels: ["a", "b"] });
-    expect(v).toBe("Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes, link preview message and choices.");
+    expect(v).toBe("Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes, link preview message and choices, as necessary and try again.");
     const both = await localScreener({ title: "ok", subtitle: "", notes: "", invitationMessage: "shit", linkPreviewMessage: "fuck", choiceLabels: ["a", "b"] });
-    expect(both).toBe("Acceptability Screening rejected this poll for unacceptable language (2 terms). Please revise the title, subtitle, notes, custom email message, link preview message and choices.");
+    expect(both).toBe("Acceptability Screening rejected this poll for unacceptable language (2 terms). Please revise the title, subtitle, notes, custom email message, link preview message and choices, as necessary and try again.");
     const without = await localScreener({ title: "you fuck", subtitle: "", notes: "", invitationMessage: "", linkPreviewMessage: "", choiceLabels: ["a", "b"] });
-    expect(without).toBe("Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes and choices.");
+    expect(without).toBe("Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes and choices, as necessary and try again.");
   });
 
   it("screens the custom email message too, and names it when there is one", async () => {
     const v = await localScreener({ title: "ok", subtitle: "", notes: "", invitationMessage: "you fuck", choiceLabels: ["a", "b"] });
-    expect(v).toBe("Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes, custom email message and choices.");
+    expect(v).toBe("Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes, custom email message and choices, as necessary and try again.");
     const without = await localScreener({ title: "you fuck", subtitle: "", notes: "", invitationMessage: "", choiceLabels: ["a", "b"] });
-    expect(without).toBe("Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes and choices.");
+    expect(without).toBe("Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes and choices, as necessary and try again.");
   });
 });
 
@@ -64,7 +64,7 @@ describe("Publish and approval (011 US3)", () => {
   });
 
   const publish = (pid: string, body: Record<string, unknown> = {}) =>
-    request(ctx.app).post(`/api/admin/polls/${pid}/publish`).set("Cookie", cookie).send(body);
+    request(ctx.app).post(`/api/admin/polls/${pid}/publish`).set("Cookie", cookie).send({ stepsSeen: [1, 2, 3, 4, 5], ...body });
   const reload = async (pid: string) => (await polls(ctx).findOne({ _id: pid }))!;
 
   const realChoices = [
@@ -125,7 +125,7 @@ describe("Publish and approval (011 US3)", () => {
     const after = await reload(poll._id);
     expect(after.pollState).toBe("REJECTED");
     expect(after.pollRejectionReason).toBe(
-      "Acceptability Screening rejected this poll for unacceptable language (2 terms). Please revise the title, subtitle, notes and choices."
+      "Acceptability Screening rejected this poll for unacceptable language (2 terms). Please revise the title, subtitle, notes and choices, as necessary and try again."
     );
   });
 
@@ -139,7 +139,7 @@ describe("Publish and approval (011 US3)", () => {
     const after = await reload(poll._id);
     expect(after.pollState).toBe("REJECTED");
     expect(after.pollRejectionReason).toBe(
-      "Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes, link preview message and choices."
+      "Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes, link preview message and choices, as necessary and try again."
     );
   });
 
@@ -152,7 +152,7 @@ describe("Publish and approval (011 US3)", () => {
     const after = await reload(poll._id);
     expect(after.pollState).toBe("REJECTED");
     expect(after.pollRejectionReason).toBe(
-      "Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes, custom email message and choices."
+      "Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes, custom email message and choices, as necessary and try again."
     );
   });
 
@@ -538,7 +538,7 @@ describe("Pending review of an ever-voted poll (EDITING-POLL-AVAILABLE US1)", ()
   });
 
   const publish = (pid: string, body: Record<string, unknown> = {}) =>
-    request(ctx.app).post(`/api/admin/polls/${pid}/publish`).set("Cookie", cookie).send(body);
+    request(ctx.app).post(`/api/admin/polls/${pid}/publish`).set("Cookie", cookie).send({ stepsSeen: [1, 2, 3, 4, 5], ...body });
   const reload = async (pid: string) => (await polls(ctx).findOne({ _id: pid }))!;
   const launchedAt = async (pid: string) =>
     (await ctx.db.selectFrom("polls").select("launched_at").where("id", "=", pid).executeTakeFirstOrThrow()).launched_at;
@@ -640,7 +640,7 @@ describe("Pending review of an ever-voted poll (EDITING-POLL-AVAILABLE US1)", ()
     let after = await reload(rejected._id);
     expect(after.notes).toBe("Before");
     expect(after.pendingUpdate).toBeNull();
-    expect(after.pendingRejectionReason).toMatch(/Please revise the title, subtitle, notes and choices\.$/);
+    expect(after.pendingRejectionReason).toMatch(/Please revise the title, subtitle, notes and choices, as necessary and try again\.$/);
 
     const approved = await votedOpenPoll({ notes: "Before" });
     await publish(approved._id, { notes: "**After**" });
