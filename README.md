@@ -326,8 +326,8 @@ delivery network.
   two choices). Under them, two checkboxes narrow the list when ticked and do nothing when not:
   **Line graph enabled** keeps the polls whose line graph is on, and **Custom colors set** the polls with at
   least one choice whose color was picked by hand. **Clear** empties every field, unticks both checkboxes and
-  puts each radio row back on Any. **Collapse search**, above the
-  panel, folds it away (the button then reads **Expand search**); it folds itself after a search that shows results
+  puts each radio row back on Any. The form is compact and looks the same on every screen. **Collapse search**, a
+  yellow bar on top of the panel, folds it away (the button then reads **Expand search**); it folds itself after a search that shows results
   and stays open when nothing matched. Clicking the **Search** view tab opens a collapsed panel. On `/admin` the view tab
   is **Poll Query** and the panel's buttons read **Run query**, **Reset query fields** and **Collapse query form** /
   **Expand query form**.

@@ -114,14 +114,14 @@ describe("the phone sheets", () => {
 });
 
 describe("the administrators' head on a phone (TWEAK278)", () => {
-  it("fits the toolbar to the back arrow and pulls the tabs up, keeping each tab 48px", () => {
+  it("spaces the toolbar and the tabs as wider screens do, keeping each tab 48px", () => {
     const css = read("phone-admin-m3.css");
-    expect(declarationsOf(css, ".admin-toolbar")).toBe("gap:16px;min-height:30px;margin-top:4px;margin-bottom:0;");
-    expect(declarationsOf(css, ".admin-tab-bar")).toContain("margin:-6px010px;");
+    expect(declarationsOf(css, ".admin-toolbar")).toBe("gap:16px;min-height:30px;margin-top:-8px;margin-bottom:0;");
+    expect(declarationsOf(css, ".admin-tab-bar")).toContain("margin:4px010px;");
     expect(declarationsOf(css, ".admin-tab-bar .tab")).toContain("min-height:48px;");
     const manage = read("phone-manage-m3.css");
-    expect(declarationsOf(manage, ".admin-toolbar")).toBe("gap:16px;min-height:30px;margin-top:4px;margin-bottom:0;");
-    expect(declarationsOf(manage, ".admin-tab-bar")).toContain("margin:-6px010px;");
+    expect(declarationsOf(manage, ".admin-toolbar")).toBe("gap:16px;min-height:30px;margin-top:-8px;margin-bottom:0;");
+    expect(declarationsOf(manage, ".admin-tab-bar")).toContain("margin:4px010px;");
     expect(declarationsOf(manage, ".admin-tab-bar .tab")).toContain("min-height:48px;");
   });
 });
@@ -534,7 +534,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
 
   it("narrows the gap between the rows of the admin search form to 9px and keeps the gap inside a row", () => {
     const phone = read("phone-admin-m3.css");
-    expect(read("admin-search-m3.css")).toMatch(/\.admin-search\{\s*display:flex;\s*flex-direction:column;\s*gap:16px;/);
+    expect(read("admin-search-m3.css")).toMatch(/\.admin-search\{\s*display:flex;\s*flex-direction:column;\s*gap:8px;\s*padding-block:8px;/);
     expect(declarationsOf(phone, ".admin-search")).toContain("gap:9px;width:auto;margin-inline:-14px;margin-bottom:16px;padding-block:9px;");
     expect(declarationsOf(phone, ".admin-search-toggle::after")).toContain("inset:-8px0;");
     expect(declarationsOf(phone, ".admin-search .admin-field-pair")).toBe("gap:16px;");
@@ -673,7 +673,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
 
   it("sets the Reset control's text on one line, with a 28px X after it, and draws both controls 32px tall", () => {
     const base = read("admin-search-m3.css");
-    expect(base).toMatch(/\.admin-search \.admin-search-clear\{\s*display:inline-flex;\s*align-items:center;\s*gap:8px;\s*\}/);
+    expect(base).toMatch(/\.admin-search \.admin-search-clear\{\s*display:inline-flex;\s*align-items:center;\s*gap:4px;\s*\}/);
     expect(base).toMatch(/\.admin-search \.admin-search-clear svg\{\s*flex:0 0 auto;\s*width:24px;\s*height:24px;\s*\}/);
     const phone = read("phone-admin-m3.css");
     expect(declarationsOf(phone, ".admin-search .admin-search-clear-text")).toBe("white-space:nowrap;");
@@ -691,7 +691,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
     expect(read("admin.html").match(/<circle cx="12" cy="12" r="11" fill="currentColor" stroke="none"\/><path d="M8\.5 8\.5l7 7M15\.5 8\.5l-7 7"\/><\/svg>\s*<\/button>/g)).toHaveLength(2);
     const base = read("admin-search-m3.css");
     expect(base).toContain(".admin-search .admin-search-clear svg path{ stroke:var(--crowdpoll-color-on-control); }");
-    expect(base).toMatch(/\.admin-search \.admin-search-clear\{\s*padding:0 12px;\s*background:transparent;\s*color:var\(--crowdpoll-color-control\);/);
+    expect(base).toMatch(/\.admin-search \.admin-search-clear\{\s*padding:0 8px 0 12px;\s*background:transparent;\s*color:var\(--crowdpoll-color-control\);/);
   });
 
   it("puts the admin search's two checkboxes side by side, their labels wrapping", () => {

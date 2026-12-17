@@ -65,17 +65,17 @@ describe("the search panel's Material 3 layer", () => {
     return compact(css.slice(css.indexOf("{", at) + 1, css.indexOf("}", at))).replace(/:\s+/g, ":");
   };
 
-  it("draws 56px outlined fields", () => {
-    expect(rule(".admin-search .m3-outlined :is(input, select){")).toContain("height:56px");
+  it("draws 40px outlined fields", () => {
+    expect(rule(".admin-search .m3-outlined :is(input, select){")).toContain("height:40px");
     expect(rule(".admin-search .m3-outlined :is(input, select){")).toContain("border:1px solid var(--md-sys-color-outline)");
   });
 
-  it("makes both buttons at least 48px tall, and the search button filled and the clear button a text button", () => {
+  it("makes both buttons 32px tall, and the search button filled and the clear button a text button", () => {
     const shared = rule(".admin-search .admin-search-btn,");
-    expect(shared).toContain("min-height:48px");
+    expect(shared).toContain("min-height:32px");
     expect(rule(".admin-search .admin-search-btn{")).toContain("background:var(--crowdpoll-tan-light)");
     expect(rule(".admin-search .admin-search-btn{")).toContain("color:#000000");
-    expect(rule(".admin-search .admin-search-clear{\n  padding:0 12px;")).toContain("background:transparent");
+    expect(rule(".admin-search .admin-search-clear{\n  padding:0 8px 0 12px;")).toContain("background:transparent");
   });
 
   it("sets values in body-large and labels in body-small from the type tokens", () => {
@@ -120,9 +120,10 @@ describe("the radio groups", () => {
     expect(phoneStacks(".admin-radio-group")).toBe(false);
   });
 
-  it("makes every option at least 48px tall and may shrink inside the panel", () => {
+  it("makes every option at least 32px tall, in the small body size, and lets it shrink inside the panel", () => {
     const option = rule(".admin-search .admin-radio{");
-    expect(option).toContain("min-height:48px");
+    expect(option).toContain("min-height:32px");
+    expect(option).toContain("font-size:var(--md-sys-typescale-body-small-size)");
     expect(option).toContain("min-width:0");
   });
 
@@ -178,9 +179,15 @@ describe("the collapse toggle's style", () => {
     expect(rule(".admin-search[data-collapsed]{")).toContain("display:none");
   });
 
-  it("is a 48px text button in the cards' column, outside the panel", () => {
-    expect(rule(".admin-search-toggle{")).toContain("min-height:48px");
-    expect(rule(".admin-search-toggle{")).toContain("background:transparent");
+  it("is a 40px control bar in the cards' column, on top of the panel and sharing its outline, as on a phone", () => {
+    const bar = rule(".admin-search-toggle{");
+    for (const declaration of ["width:100%", "min-height:40px", "justify-content:flex-end", "border:1px solid var(--crowdpoll-color-control)",
+      "border-radius:20px 20px 0 0", "background:var(--crowdpoll-color-alternate-control)"]) {
+      expect(bar, declaration).toContain(declaration);
+    }
+    expect(rule(".admin-search-toggle-row{")).toContain("margin:8px auto 0");
+    expect(rule(".admin-search-toggle-row + .admin-search{")).toContain("border-top:0");
+    expect(rule('.admin-search-toggle-row:has(.admin-search-toggle[aria-expanded="false"]){')).toContain("margin-bottom:16px");
     expect(rule(".admin-search-toggle-row{")).toContain("width:min(420px, 100%)");
     expect(rule(".admin-search-toggle-row[hidden]{")).toContain("display:none");
   });

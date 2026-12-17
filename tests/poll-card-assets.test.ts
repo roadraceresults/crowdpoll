@@ -568,7 +568,7 @@ describe("A disabled create control looks disabled (014 FR-037)", () => {
     }
     for (const sheet of ["src/public/phone-admin-m3.css", "src/public/phone-manage-m3.css"]) {
       const css = readFileSync(sheet, "utf8");
-      expect(css, sheet).toContain(".admin-toolbar{ gap:16px; min-height:30px; margin-top:4px; margin-bottom:0; }");
+      expect(css, sheet).toContain(".admin-toolbar{ gap:16px; min-height:30px; margin-top:-8px; margin-bottom:0; }");
       expect(/\.admin-toolbar \.admin-create-btn\{([^}]*)\}/.exec(css)![1], sheet).toContain("border-radius:var(--md-sys-shape-corner-full);");
     }
   });

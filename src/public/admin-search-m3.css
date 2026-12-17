@@ -1,10 +1,13 @@
 /* Material 3 text fields: https://m3.material.io/components/text-fields/specs */
 
-/* ---------- 1. The panel: one column of fields, then the actions ---------- */
+/* ---------- 1. The panel: one column of fields, then the actions ----------
+   Compact, and the same on every screen: the phone sheet changes only the sizes. The first and last rows, the two
+   Run query rows, stand as far from the panel's top and bottom as from the fields beside them. */
 .admin-search{
   display:flex;
   flex-direction:column;
-  gap:16px;
+  gap:8px;
+  padding-block:8px;
   font-family:var(--crowdpoll-branding-labels-font);
   color:var(--md-sys-color-on-surface);
 }
@@ -25,7 +28,7 @@
   width:100%;
   min-width:0;
   max-width:100%;
-  height:56px;
+  height:40px;
   box-sizing:border-box;
   margin:0;
   padding:0 16px;
@@ -58,8 +61,8 @@
   transform:translateY(-50%);
   background:var(--paper-raised);
   color:var(--md-sys-color-on-surface-variant);
-  font-size:var(--md-sys-typescale-body-large-size);
-  line-height:var(--md-sys-typescale-body-large-line-height);
+  font-size:var(--md-sys-typescale-body-small-size);
+  line-height:var(--md-sys-typescale-body-small-line-height);
   font-weight:var(--md-sys-typescale-body-large-weight);
   letter-spacing:var(--md-sys-typescale-body-large-tracking);
   text-overflow:ellipsis;
@@ -83,11 +86,14 @@
   max-width:100%;
   box-sizing:border-box;
 }
+/* A row whose label floats on its border has a little more room above it. */
+.admin-search > .m3-outlined:has(> select),
+.admin-search > .admin-field-pair{ margin-top:2px; }
 /* ---------- 3. Actions: a text button and a filled button ---------- */
 .admin-search .admin-search-actions{
   display:flex;
   justify-content:flex-end;
-  gap:8px;
+  gap:16px;
 }
 .admin-search .admin-search-btn,
 .admin-search .admin-search-clear{
@@ -96,13 +102,13 @@
   width:auto;
   height:auto;
   min-width:64px;
-  min-height:48px;
+  min-height:32px;
   margin:0;
   padding:0 24px;
   border:0;
   border-radius:var(--md-sys-shape-corner-full);
-  font-size:var(--md-sys-typescale-label-large-size);
-  line-height:var(--md-sys-typescale-label-large-line-height);
+  font-size:var(--md-sys-typescale-body-small-size);
+  line-height:var(--md-sys-typescale-body-small-line-height);
   font-weight:var(--md-sys-typescale-label-large-weight);
   letter-spacing:var(--md-sys-typescale-label-large-tracking);
   cursor:pointer;
@@ -113,14 +119,14 @@
   color:#000000;
 }
 .admin-search .admin-search-clear{
-  padding:0 12px;
+  padding:0 8px 0 12px;
   background:transparent;
   color:var(--crowdpoll-color-control);
 }
 .admin-search .admin-search-clear{
   display:inline-flex;
   align-items:center;
-  gap:8px;
+  gap:4px;
 }
 .admin-search .admin-search-clear svg{
   flex:0 0 auto;
@@ -153,7 +159,8 @@
 .admin-search .admin-radio-group{
   display:grid;
   grid-template-columns:repeat(3, minmax(0, 1fr));
-  gap:0 8px;
+  gap:0;
+  margin-bottom:-4px;
   min-width:0;
   max-width:100%;
   box-sizing:border-box;
@@ -161,15 +168,15 @@
 .admin-search .admin-radio{
   display:flex;
   align-items:center;
-  gap:8px;
+  gap:4px;
   min-width:0;
-  min-height:48px;
+  min-height:32px;
   box-sizing:border-box;
-  padding:0 4px;
+  padding:0 8px 4px;
   border-radius:var(--md-sys-shape-corner-medium);
   color:var(--md-sys-color-on-surface);
-  font-size:var(--md-sys-typescale-body-medium-size);
-  line-height:var(--md-sys-typescale-body-medium-line-height);
+  font-size:var(--md-sys-typescale-body-small-size);
+  line-height:var(--md-sys-typescale-body-small-line-height);
   font-weight:var(--md-sys-typescale-body-medium-weight);
   letter-spacing:var(--md-sys-typescale-body-medium-tracking);
   cursor:pointer;
@@ -209,11 +216,11 @@
   .admin-search .admin-radio input::before{ transition:none; }
 }
 
-/* ---------- 4a. Checkbox row: Line graph enabled, Custom colors set (on the radio groups' grid) ---------- */
+/* ---------- 4a. Checkbox row: Line graph enabled, Custom colors set (two columns) ---------- */
 .admin-search .admin-checkbox-row{
   display:grid;
-  grid-template-columns:repeat(3, minmax(0, 1fr));
-  gap:0 8px;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  gap:0;
   min-width:0;
   max-width:100%;
   box-sizing:border-box;
@@ -221,15 +228,15 @@
 .admin-search .admin-checkbox{
   display:flex;
   align-items:center;
-  gap:8px;
+  gap:4px;
   min-width:0;
-  min-height:48px;
+  min-height:32px;
   box-sizing:border-box;
-  padding:0 4px;
+  padding:0 8px 4px;
   border-radius:var(--md-sys-shape-corner-medium);
   color:var(--md-sys-color-on-surface);
-  font-size:var(--md-sys-typescale-body-medium-size);
-  line-height:var(--md-sys-typescale-body-medium-line-height);
+  font-size:var(--md-sys-typescale-body-small-size);
+  line-height:var(--md-sys-typescale-body-small-line-height);
   font-weight:var(--md-sys-typescale-body-medium-weight);
   letter-spacing:var(--md-sys-typescale-body-medium-tracking);
   cursor:pointer;
@@ -239,8 +246,8 @@
   -webkit-appearance:none;
   flex:0 0 auto;
   box-sizing:border-box;
-  width:18px;
-  height:18px;
+  width:20px;
+  height:20px;
   margin:0;
   padding:0;
   border:2px solid var(--md-sys-color-on-surface-variant);
@@ -253,8 +260,8 @@
 /* The check mark: a short L, rotated, in the on-primary color. */
 .admin-search .admin-checkbox input::before{
   content:"";
-  width:4px;
-  height:9px;
+  width:5px;
+  height:10px;
   margin-top:-2px;
   border:solid var(--crowdpoll-color-on-control);
   border-width:0 2px 2px 0;
@@ -284,31 +291,41 @@
   color:var(--md-sys-color-on-surface-variant);
 }
 
-/* ---------- 6. Collapsing the panel: a text button above it, outside it ---------- */
+/* ---------- 6. Collapsing the panel: a control bar on top of it, outside it ----------
+   The bar and the panel share one outline, so the two read as one card. */
 .admin-search[data-collapsed]{ display:none; }
 .admin-search-toggle-row{
   display:flex;
   justify-content:flex-end;
   width:min(420px, 100%);
-  margin:0 auto 4px;
+  margin:8px auto 0;
 }
 .admin-search-toggle-row[hidden]{ display:none; }
+.admin-search-toggle-row:has(.admin-search-toggle[aria-expanded="false"]){ margin-bottom:16px; }
+.admin-search-toggle-row + .admin-search{
+  border-color:var(--crowdpoll-color-control);
+  border-top:0;
+  border-top-left-radius:0;
+  border-top-right-radius:0;
+}
 .admin-search-toggle{
   position:relative;
   overflow:hidden;
   display:inline-flex;
   align-items:center;
+  justify-content:flex-end;
   gap:8px;
-  min-height:48px;
+  width:100%;
+  min-height:40px;
   margin:0;
   padding:0 12px 0 16px;
-  border:0;
-  border-radius:var(--md-sys-shape-corner-full);
-  background:transparent;
+  border:1px solid var(--crowdpoll-color-control);
+  border-radius:20px 20px 0 0;
+  background:var(--crowdpoll-color-alternate-control);
   color:var(--crowdpoll-color-control);
   font-family:var(--crowdpoll-branding-labels-font);
-  font-size:var(--md-sys-typescale-label-large-size);
-  line-height:var(--md-sys-typescale-label-large-line-height);
+  font-size:var(--md-sys-typescale-body-small-size);
+  line-height:var(--md-sys-typescale-body-small-line-height);
   font-weight:var(--md-sys-typescale-label-large-weight);
   letter-spacing:var(--md-sys-typescale-label-large-tracking);
   cursor:pointer;

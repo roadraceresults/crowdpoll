@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261210-220626-STREAMLINE-POLL-CREATION` |
 | Tweak file created | 2026-12-11 17:48 |
-| Last updated | 2026-12-16 14:40 |
+| Last updated | 2026-12-16 18:59 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -5660,49 +5660,291 @@ The server's message, such as one about a review, is shown on the card; on phone
 The changes are in `manageCard.js`, `manageList.js`, their twins for `/admin`, `setupChecklist.js` and `setup-checklist-m3.css`.  
 Tests were updated; they were not run, because `Run Tests` is empty.  
 
-## TWEAK170 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
+## TWEAK170 Page Head Spacing On Phones  
+[x] Ready for Implementation  
+[X] Resolved  
 [ ] Run Tests  
-tweak requirements...  
 
-## TWEAK171 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
+Refer to this image:  
+![alt text](image-146.png) 
 
-## TWEAK172 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
+The screenshot on top is phone device.  
+The screenshot on the bottom is a wider screen device.  
 
-## TWEAK173 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
+1. Reduce the padding above the "CreatePoll" button on phone devices to match that on non-phone.  
 
-## TWEAK174 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
+2. Ensure that there is a couple pixels of padding above the glow for a Tab item on phone devices as there is for non-phone.  
 
-## TWEAK175 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
+### RECOMMENDATION
+2026-12-16 14:52  
+Give the head of the page the same spacing on phones as on wider screens: 10px above `CreatePoll`, and 4px between it and the tabs.  
 
-## TWEAK176 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
+### ACCEPTED RECOMMENDATION
+2026-12-16 14:52  
+1. On phones there are now 10px above the `CreatePoll` button, as on wider screens; there were 22px.  
+2. On phones the glow of a tab now starts 4px below the button, as on wider screens; it overlapped the button by 6px.  
+The first change also applies to `/manage`, which has the same button and no tabs.  
+The changes are in `phone-admin-m3.css`, and in its twin `phone-manage-m3.css`.  
+Tests were updated; they were not run, because `Run Tests` is empty.  
+
+## TWEAK171 Phone Query Form Layout On Wider Screens  
+[x] Ready for Implementation  
+[X] Resolved  
 [ ] Run Tests  
-tweak requirements...  
+
+For Admin users  
+
+The "Poll Query" form has been laid out very nicely on phone devices.  
+None of that work has been applied to the non-phone interface yet.  
+
+Currently, here is what it looks like on phones:  
+![alt text](image-147.png)  
+
+![alt text](image-148.png)  
+
+Currently, here is what it looks like on wider screens:  
+![alt text](image-149.png)  
+
+The instruction is simple to give,  
+though not as simple to implement maybe.  
+
+Make the non-phone interface look  like the phone interface.  
+It is very compact yet readable.  
+
+### RECOMMENDATION
+2026-12-16 15:04  
+Give the wider layout the phone's query form: the same yellow bar, the same compact rows and the same small text, in sizes that suit its 420px column.  
+
+### ACCEPTED RECOMMENDATION
+2026-12-16 15:04  
+On wider screens the `Poll Query` form now looks like the phone's.  
+The `Collapse query form` control is the yellow bar on top of the form, with round corners at the top and square ones at the bottom.  
+The fields are 40px high, and were 56px; the rows are 8px apart, and were 16px.  
+`Run query` is 32px high, and was 48px.  
+The radio buttons and checkboxes are closer together, and the two checkboxes stand in two columns, so their text fits on one line.  
+The form keeps the width of the poll cards, 420px, and is centred; on phones it reaches both edges of the screen.  
+The phone layout is unchanged.  
+The changes are in `admin-search-m3.css`, and in its twin `manage-search-m3.css`.  
+Tests were updated; they were not run, because `Run Tests` is empty.  
+
+## TWEAK172 How To Turn On Email Events  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Explain how I turn on the Email Events.  
+
+### RECOMMENDATION
+2026-12-16 17:19  
+A question: it is answered here, and no code changes.  
+
+### ACCEPTED RECOMMENDATION
+2026-12-16 17:19  
+Email events are off until Terraform has an AWS key of its own; the code is already in place.  
+1. Merge this feature into `main` and push it: production is released from `main`, which does not have it yet.  
+2. In AWS, create an IAM user for Terraform that may manage the SES configuration set and the SNS topic, and make an access key for it.  
+3. Put the key in `C:\crowdPoll\main\infra\secrets.auto.tfvars`, as `aws_admin_access_key_id` and `aws_admin_secret_access_key`.  
+4. If the sending user's IAM policy names its resources, add the configuration set `crowdpoll-invitations` in `ca-central-1` to it.  
+5. In `C:\crowdPoll\main`, set `DIGITALOCEAN_TOKEN`, then run `terraform -chdir=infra init`, `plan` and `apply`.  
+6. Run `npm run deploy`.  
+7. Run `terraform -chdir=infra apply -replace="aws_sns_topic_subscription.email_events[0]"` once, so that SNS asks the running app to confirm.  
+8. Check in the SNS console that the subscription reads `Confirmed`, then invite a real address on a live poll.  
+Run Terraform only in `C:\crowdPoll\main`: the state file `terraform.tfstate` is there and not in `poll-management`, where `apply` would try to create the whole hosting again.  
+In development no report arrives; `npm run email-event -- <pid> <address> delivered` (or `opened`, `bounced`, `complaint`) records one.  
+
+## TWEAK173 Console Access For The Terraform User  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+2. In AWS, create an IAM user for Terraform that may manage the SES configuration set and the SNS topic, and make an access key for it.   
+
+![alt text](image-151.png)  
+
+Does this user need access to AWS Console  
+
+### RECOMMENDATION
+2026-12-16 17:32  
+A question: it is answered here, and no code changes.  
+
+### ACCEPTED RECOMMENDATION
+2026-12-16 17:32  
+No: leave `Provide user access to the AWS Management Console` unticked.  
+Terraform signs in with an access key only, so the user needs no console password.  
+The access key is made after the user exists: open the user, then `Security credentials`, then `Create access key`.  
+The secret is shown only once, so copy it straight into `C:\crowdPoll\main\infra\secrets.auto.tfvars`.  
+
+## TWEAK174 Use Case For The Access Key  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Is the Use-case important?  
+
+![alt text](image-152.png)  
+
+### RECOMMENDATION
+2026-12-16 17:37  
+A question: it is answered here, and no code changes.  
+
+### ACCEPTED RECOMMENDATION
+2026-12-16 17:37  
+No: the use case only changes the advice AWS shows on the next page.  
+The access key is the same whichever one is chosen, and what it may do comes from the user's policy.  
+`Application running outside AWS` or `Other` fits Terraform on this computer.  
+
+## TWEAK175 Sending User's Policy For Email Events  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+4. If the sending user's IAM policy names its resources, add the configuration set `crowdpoll-invitations` in `ca-central-1` to it.
+
+Is there something I need to add here?  
+
+![alt text](image-153.png)  
+
+### RECOMMENDATION
+2026-12-16 18:39  
+A question: it is answered here, and no code changes.  
+
+### ACCEPTED RECOMMENDATION
+2026-12-16 18:39  
+Nothing is added on this page itself: the answer is inside the policy `sesSendEmail`, which the screenshot does not show.  
+Open it with the `+` beside its name and look at `Resource`.  
+If `Resource` is `"*"`, nothing needs to be added.  
+If `Resource` lists ARNs, add `arn:aws:ses:ca-central-1:<account id>:configuration-set/crowdpoll-invitations` to the list, and keep what is there.  
+
+## TWEAK176 Sending Policy With The Configuration Set  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Please update the JSON:  
+```
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "SendAsCrowdPollOnly",
+            "Effect": "Allow",
+            "Action": [
+                "ses:SendEmail",
+                "ses:SendRawEmail"
+            ],
+            "Resource": "arn:aws:ses:ca-central-1:442426892613:identity/mail.crowdpoll.vote",
+            "Condition": {
+                "StringLike": {
+                    "ses:FromAddress": [
+                        "no-reply@mail.crowdpoll.vote",
+                        "*<no-reply@mail.crowdpoll.vote>"
+                    ]
+                }
+            }
+        }
+    ]
+}
+```
+
+### RECOMMENDATION
+2026-12-16 18:59  
+Add the configuration set to `Resource`, and change nothing else.  
+
+### ACCEPTED RECOMMENDATION
+2026-12-16 18:59  
+The policy `sesSendEmail` names one resource, so the configuration set is added beside it; no code changes.  
+The actions and the `ses:FromAddress` condition stay as they were.  
+The developer saves it in the AWS console; nothing was changed in AWS from here.  
+
+```json
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "SendAsCrowdPollOnly",
+            "Effect": "Allow",
+            "Action": [
+                "ses:SendEmail",
+                "ses:SendRawEmail"
+            ],
+            "Resource": [
+                "arn:aws:ses:ca-central-1:442426892613:identity/mail.crowdpoll.vote",
+                "arn:aws:ses:ca-central-1:442426892613:configuration-set/crowdpoll-invitations"
+            ],
+            "Condition": {
+                "StringLike": {
+                    "ses:FromAddress": [
+                        "no-reply@mail.crowdpoll.vote",
+                        "*<no-reply@mail.crowdpoll.vote>"
+                    ]
+                }
+            }
+        }
+    ]
+}
+```
 
 ## TWEAK177 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK178 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK179 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK180 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK181 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK182 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK183 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK184 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK185 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK186 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK187 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
