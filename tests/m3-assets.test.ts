@@ -1043,6 +1043,14 @@ describe("every Close X (TWEAK21)", () => {
     }
   });
 
+  it("draws the admin and manage cards' X in tan-light with a black cross", () => {
+    for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
+      const css = read(sheet);
+      const own = css.slice(css.indexOf(".poll-admin-card .card-close{ display:inline-flex;"));
+      expect(own.slice(0, own.indexOf("}")), sheet).toContain("background:var(--crowdpoll-tan-light); color:#000000;");
+    }
+  });
+
   it("makes the card pages' X (Log in and the others) a circle, not the production rounded square", () => {
     const css = read("card-shell-m3.css");
     const rule = css.slice(css.indexOf(".card-shell-face .card-shell-close{ "));

@@ -410,24 +410,12 @@
 
     selectsTab(menuItem("/?tab=home", HOME_GLYPH, "Home"), "home");
     selectsTab(menuItem("/?tab=search", SEARCH_GLYPH, "Search"), "search");
-    menuLine();
 
-    // A guest's Create Poll leads to Login and on to the wizard; a member without the permission sees it greyed, with the reason.
-    const createPollLink = menuItem(me ? createPath(me) : "/login?create=1", CREATE_POLL_GLYPH, "Create Poll");
-    createPollLink.classList.add("avatar-menu-create-poll");
-    createPollLink.querySelector(".avatar-menu-label").innerHTML = CREATE_POLL_WORDMARK;
-    if (me && !canCreatePolls(me)) {
-      const reason = document.createElement("span");
-      reason.id = "createPollReason";
-      reason.className = "avatar-menu-create-poll-reason";
-      reason.textContent = "Needs permission to create polls";
-      createPollLink.querySelector(".avatar-menu-label").appendChild(reason);
-      createPollLink.setAttribute("aria-disabled", "true");
-      createPollLink.setAttribute("aria-describedby", "createPollReason");
-      createPollLink.title = "You need permission to create polls";
-      createPollLink.addEventListener("click", (event) => event.preventDefault());
+    // TWEAK01: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. The menu has no Create Poll item; the Tab Bar's link and the All tabs menu keep theirs.
+    if (canCreatePolls(me)) {
+      menuLine();
+      menuItem(managePath(me), ADMIN_GLYPH, me.isAdmin === true ? "Poll Administration" : "Manage Your Polls");
     }
-    if (canCreatePolls(me)) menuItem(managePath(me), ADMIN_GLYPH, me.isAdmin === true ? "Poll Administration" : "Manage Your Polls");
 
     if (me) {
       menuLine();

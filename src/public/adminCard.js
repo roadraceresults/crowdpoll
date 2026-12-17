@@ -1189,9 +1189,10 @@
           }).wrap);
         }
         if (option.key !== "public" && wizard.who === option.key) {
-          more.push(buildVotersSwitch());
+          // TWEAK05: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+          section.appendChild(buildVotersSwitch());
           const message = option.key === "link" ? wizard.linkPreviewMessageHtml : wizard.invitationMessageHtml;
-          section.appendChild(moreOptions(1, more, wizard.showVoters || hasVisibleText(message)));
+          section.appendChild(moreOptions(1, more, hasVisibleText(message)));
         }
       }
       body.appendChild(group);
@@ -1247,13 +1248,13 @@
     function moreOptions(stepNumber, children, differsFromDefault) {
       const wrap = el("div", "setup-more-wrap");
       const open = wizard.moreOpen[stepNumber] !== undefined ? wizard.moreOpen[stepNumber] : differsFromDefault;
-      const button = el("button", "setup-more", "More options");
+      const button = el("button", "setup-more", "More advanced settings");
       button.type = "button";
       button.prepend(window.SetupChecklist.chevron("setup-more-chevron"));
       const region = el("div", "setup-more-region");
       region.id = "setupMore" + stepNumber + "-" + current.pid;
       region.setAttribute("role", "group");
-      region.setAttribute("aria-label", "More options");
+      region.setAttribute("aria-label", "More advanced settings");
       region.hidden = !open;
       region.append(...children);
       button.setAttribute("aria-expanded", open ? "true" : "false");
@@ -4054,12 +4055,16 @@
 
     function loseSession() {
       if (wizard) lastStep = wizard.step;
+      // TWEAK09: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+      const lostStep = !wizard ? "" : wizard.step === INVITE_STEP ? "Invitees" : (WIZARD_STEPS[wizard.step - 1] || {}).short || "";
       stopHeartbeat();
       sessionLost = true;
       resetEditState();
       deps.onEditEnd(current.pid);
       renderReadOnly();
-      showStatus("Your poll is no longer being edited in this tab.");
+      showStatus(lostStep
+        ? 'After a period of inactivity, you are no longer editing the "' + lostStep + '" step.'
+        : "Your poll is no longer being edited in this tab.");
       focusSummary();
     }
 

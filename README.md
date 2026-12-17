@@ -391,9 +391,9 @@ delivery network.
   before the checklist existed opens with no row Done, so each step is confirmed once.
 - **Plain wording** — the subtitle and the notes say they
   are optional in the help text under their label, and the Link Preview Message and the Custom Email Message are marked "Optional"; and the settings few polls change sit
-  under **More options**: in Who, the two messages and Users can see who voted for what; in Title, the Voting Notes
+  under **More advanced settings**: in Who, the two messages; in Title, the Voting Notes
   and (for an administrator, on a public poll) the Keywords, each with its label beside its box; in Choices, the display order
-  and Voters may add choices; in View, the colors. More options opens by itself when a setting inside it is not at its
+  and Voters may add choices; in View, the colors. More advanced settings opens by itself when a setting inside it is not at its
   default, and the row shows those settings either way.
 - **Yes / No settings** — the wizard has no switches: each on/off setting (Users can see who voted for what,
   Select colors for the poll choices, Voters may add choices, What order are the Choices displayed on the Poll
@@ -402,13 +402,13 @@ delivery network.
   both answers are in view. "On" below means Yes, "off" No.
 - **Who can vote** — Step 1's three answers are each in their own outlined box. With *Only people you invite* chosen,
   an **Invitees** row is added under the Go Live row, where you invite people (see *Inviting people*).
-  Users can see who voted for what is under **More options**, for the private answers (Anyone you send the link to, or
+  Users can see who voted for what stands under the chosen answer, above **More advanced settings**, for the private answers (Anyone you send the link to, or
   Only people you invite) and not for Everyone on CrowdPoll.
 - **Leaving while editing** — refreshing the page, closing the tab, Back or typing another address while the
   wizard is open frees the poll at once (after the usual "Leave site?" question when answers are unsaved), so the
   reloaded page can edit it again straight away; the answers not saved are lost.
 - **Help icons** — each option and Yes / No setting of the wizard, the Notes field and the When to vote questions carry a
-  green **?** (tooltip "Help") beside their label, also under More options; it opens a dialog explaining the setting (one **Close** button, Escape or a click
+  green **?** (tooltip "Help") beside their label, also under More advanced settings; it opens a dialog explaining the setting (one **Close** button, Escape or a click
   outside closes it). Pressing it never changes the setting. The Who can vote, Choices, How to vote and When to vote
   steps each have one dialog: any of their icons opens it, with every entry of the step under its own heading. On the
   Choices step the icons follow each radio's label (Results order, Order entered above, Yes, No), not the settings' names.
@@ -417,7 +417,7 @@ delivery network.
   list, one choice per line, with **Done** under it. **Done**, the step button, **OK** or **Go Live** keeps what
   you typed. Choices pasted into the list (Ctrl+V or a long press) drop repeats; there is no help text under the field
   and no **Paste choices** button.
-- **What order are the Choices displayed on the Poll Card** — under More options on the Choices step, two radios: **Results order** (first, the default), voters
+- **What order are the Choices displayed on the Poll Card** — under More advanced settings on the Choices step, two radios: **Results order** (first, the default), voters
   see the choices from most votes to least; **Order entered above**, in the order you entered them, on the results and the ballot
   alike. Its help dialog explains both, with example lists in boxes: two in results order, and three natural orders (2020 to 2026, 5 Stars to 1 Star, income ranges). It can be changed at any time, even after votes, and the Choices row then says "Shown in the
   order entered".
@@ -428,7 +428,7 @@ delivery network.
   keeps it. The notes are saved with the step button, **OK** or **Go Live**, are screened with the
   title, subtitle and choices, and on a poll with votes wait for review like a changed subtitle.
   The read-only card shows their first two lines. Duplicates carry them.
-- **Colors** — on the Choices step, first under More options, an administrator (on `/admin`) can turn on **Select
+- **Colors** — on the Choices step, first under More advanced settings, an administrator (on `/admin`) can turn on **Select
   colors for the poll choices** (off: colors are automatically assigned); a regular user's Choices step (`/manage`)
   has no such setting, and colors a poll already has are kept and then choose a color for one or more
   choices from a fixed palette of eighteen, shown as a grid of named swatches. Turning the switch off
@@ -439,7 +439,7 @@ delivery network.
   started, while the choices themselves stay locked; changing only colors does not send the poll
   to be reviewed again. With the switch on, the Choices row says how many colors have
   been set manually; with it off, it says nothing about colors.
-- **Voters may add choices** — on a Private poll, More options on the Choices step holds a **Voters may add
+- **Voters may add choices** — on a Private poll, More advanced settings on the Choices step holds a **Voters may add
   choices** Yes / No setting, No by default, which can be changed at any time, even after votes; the Choices row
   says so when it is on, and nothing when it is off. A choice a voter adds is an ordinary choice: you can
   rename, recolor or delete it. On a poll that shows who voted for what, the Choices step lists
@@ -544,7 +544,7 @@ who logs in with a differently written form of the invited address (a Gmail addr
 is matched to their invitation.
 
 **Custom Email Message.** While Step 1 is set to *Only people you invite*, the wizard shows a **Custom Email Message**
-field, marked Optional, under More options. It works like the Notes field — "... edit" opens the same
+field, marked Optional, under More advanced settings. It works like the Notes field — "... edit" opens the same
 editor, with line breaks, bold, italic and underline — and holds up to 1000 characters, formatting marks included. The
 message appears in a shaded box under the "… invited you to vote …" paragraph of every invitation and reminder, as it
 stands when each email is sent, and the Who row says *A Custom Invitation Email Message has been entered*. It is reviewed with the title, subtitle and notes: on a poll that already has votes a change

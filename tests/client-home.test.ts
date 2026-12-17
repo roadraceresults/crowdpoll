@@ -1745,7 +1745,6 @@ describe("the Tab Bar's Create Poll link and the vote grant (025)", () => {
     expect(menuLinks(page)).toEqual([
       ["Home", "/?tab=home"],
       ["Search", "/?tab=search"],
-      ["Create Your Own Polls", "/manage?create=1"],
       ["Manage Your Polls", "/manage"],
       ["Edit Profile", "/profile"],
       ["Site Settings", "/settings"],
@@ -1755,8 +1754,9 @@ describe("the Tab Bar's Create Poll link and the vote grant (025)", () => {
     ]);
     page.close();
     page = await signedInWith("menu-no-create@example.com", ["View Polls", "Vote on Polls"]);
-    expect(menuLinks(page).map(([text]) => text)).toEqual(["Home", "Search", "Create Your Own Polls", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
-    expect(page.document.querySelector(".avatar-menu-create-poll")!.getAttribute("aria-disabled")).toBe("true");
+    // TWEAK01: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. The menu has no Create Poll item.
+    expect(menuLinks(page).map(([text]) => text)).toEqual(["Home", "Search", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
+    expect(page.document.querySelector(".avatar-menu-create-poll")).toBeNull();
   });
 
   it("shows a user without View Polls no poll cards at all, only the reason", async () => {

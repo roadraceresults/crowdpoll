@@ -122,7 +122,8 @@ describe("the regular users' page (TWEAK200) for a poll creator", () => {
     await p.settle(50);
     const reopened = p.document.querySelector<HTMLElement>(`#pollList .admin-result-panel > .poll-admin-card[data-pid="${pid}"]`)!;
     const statuses = Array.from(reopened.querySelectorAll<HTMLElement>(".setup-row")).map((item) => item.dataset.status);
-    expect(statuses).toEqual(["done", "needs-input", "needs-input", "needs-input", "default"]);
+    // OK passes the Title step, still without a title, so it reads Problem.
+    expect(statuses).toEqual(["done", "problem", "needs-input", "needs-input", "default"]);
   });
 
   it("keeps the views and the search form for an administrator", async () => {
@@ -165,7 +166,7 @@ describe("a card's Edit link into the admin page (TWEAK179)", () => {
     const open = p.document.querySelectorAll<HTMLElement>("#pollList .admin-result--open");
     expect(open).toHaveLength(1);
     expect(open[0]!.textContent).toContain("Own 1");
-    expect(open[0]!.querySelectorAll(".poll-admin-card--new .setup-row").length).toBe(6);
+    expect(open[0]!.querySelectorAll(".poll-admin-card--new .setup-row").length).toBe(5);
     expect(p.window.location.search).toBe("?PID=" + encodeURIComponent(pid));
     expect(p.window.location.pathname).toBe("/manage");
   });
@@ -468,8 +469,8 @@ describe("poll states in words on Manage Your Polls (TWEAK253)", () => {
     for (const card of ["manageCard.js", "adminCard.js"]) {
       const js = readFileSync("src/public/" + card, "utf8");
       expect(js, card).toContain('return state === "EDITING" ? "Setting up in another tab" : stateWords(state);');
-      expect(js, card).toContain('el("span", "card-state-value", readOnlyStateWords())');
-      expect(js, card).toContain("return cardStateWords(current.pollState);");
+      expect(js, card).toContain('el("span", "card-state-value", cardWords())');
+      expect(js, card).toContain("return wizard ? stateWords(wordedState()) : cardStateWords(current.pollState);");
       expect(js.split("Setting up in another tab").length - 1, card).toBe(1);
       expect(js.split("cardStateWords(").length - 1, card).toBe(2);
     }
@@ -640,11 +641,13 @@ describe("Step 2's Keywords for a regular user (TWEAK322)", () => {
 });
 
 describe("the line graph switch for a regular user (TWEAK260)", () => {
-  it("is in the regular user's wizard, and its value is sent", () => {
-    const js = readFileSync(path.resolve("src/public/manageCard.js"), "utf8");
-    expect(js).not.toContain("viewerIsAdmin");
-    expect(js).toContain("body.appendChild(buildLineGraphSwitch());");
-    expect(js).toContain("fields.lineGraphEnabled = s.lineGraph === true;");
+  it("is in neither wizard, now that every poll shows its line graph, and no value is sent", () => {
+    for (const file of ["manageCard.js", "adminCard.js"]) {
+      const js = readFileSync(path.resolve("src/public", file), "utf8");
+      expect(js, file).not.toContain("viewerIsAdmin");
+      expect(js, file).not.toContain("buildLineGraphSwitch");
+      expect(js, file).not.toContain("fields.lineGraphEnabled");
+    }
   });
 });
 
@@ -654,7 +657,6 @@ describe("Step 4's colors for a regular user (TWEAK355)", () => {
     expect(manage).not.toContain("Select colors for the poll choices");
     expect(manage).not.toContain("buildColorsSwitch");
     expect(manage).not.toContain("wizard-color-popover");
-    expect(manage).toContain("body.appendChild(buildLineGraphSwitch());");
     expect(manage).toContain("manualColors: Object.keys(storedColors()).length > 0,");
     const admin = readFileSync(path.resolve("src/public/adminCard.js"), "utf8");
     expect(admin).toContain("body.appendChild(buildColorsSwitch());");

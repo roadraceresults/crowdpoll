@@ -76,7 +76,8 @@ describe("the single-column sheets", () => {
     expect(rest).toMatch(/\.search-tab-form\{[^}]*box-sizing:border-box;[^}]*max-width:480px;[^}]*margin:0 auto 12px;/);
     expect(home).not.toContain("no-search");
     expect(flat(split(home).inside)).not.toContain(".search-tab-form");
-    expect(flat(split(header).outside).trim()).toMatch(/\.avatar-menu-create-poll-reason\{ font-weight:400; \} \.header-search-tab-btn\{ display:none; \}$/);
+    // TWEAK01: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. The menu's Create Poll rules went with the item.
+    expect(flat(split(header).outside).trim()).toBe(".header-search-tab-btn{ display:none; }");
     expect(header).not.toContain(".avatar-menu-create-poll{ display:none; }");
   });
 
@@ -271,12 +272,10 @@ describe("the compact header", () => {
     expect(inside).not.toMatch(/\.header-nav|#header-username/);
   });
 
-  it("shows the menu's Create Poll item at every width, dimmed with a reason when it is disabled", () => {
-    const outside = flat(split(header).outside);
-    expect(inside).not.toContain(".avatar-menu-create-poll");
-    expect(outside).toContain('.avatar-menu-create-poll[aria-disabled="true"]{');
-    expect(outside).toContain(".avatar-menu-create-poll-reason{");
-    expect(outside).toContain('.avatar-menu-create-poll[aria-disabled="true"] .avatar-menu-label{');
+  // TWEAK01: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. The menu has no Create Poll item, so no sheet styles one.
+  it("styles no menu Create Poll item at any width", () => {
+    expect(header).not.toContain(".avatar-menu-create-poll");
+    expect(read("phone-m3.css")).not.toContain(".avatar-menu-create-poll");
   });
 });
 

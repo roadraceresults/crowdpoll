@@ -167,7 +167,9 @@ for (const pageKind of PAGES) {
       await openStep(p, 6);
       const timing = () => panel(p)!.querySelector(".invitees-timing")!;
       expect(timing().textContent).toBe("Invitations are emailed when voting starts.");
-      expect(timing().previousElementSibling!.classList.contains("invitees-add")).toBe(true);
+      // On the Invite button's own line, before it, under the box.
+      expect(timing().nextElementSibling!.classList.contains("invitees-invite-btn")).toBe(true);
+      expect(timing().closest(".invitees-add-actions")!.previousElementSibling!.classList.contains("invitees-input")).toBe(true);
 
       page?.close();
       await polls(ctx).deleteMany({});
@@ -215,6 +217,8 @@ for (const pageKind of PAGES) {
       expect(emails(p)).toHaveLength(3);
       await closeRows(p);
       expect(goLiveWords(p)).toBe('Final step: Click "Go Live" and invite 3');
+      expect(Array.from(goLiveRow(p).querySelectorAll(".setup-row-line")).map((node) => node.textContent))
+        .toEqual(['Final step: Click "Go Live" and invite 3', "You may come back later to do this."]);
       expect(goLiveRow(p).getAttribute("aria-label")).toContain("Go Live and invite 3: ");
       expect(wizard(p).querySelector(".wizard-primary")).toBeNull();
     });

@@ -186,7 +186,8 @@ for (const pageKind of PAGES) {
       const row = p.document.querySelector<HTMLButtonElement>("#pollList .admin-result-row")!;
       if (row.getAttribute("aria-expanded") !== "true") row.click();
       await p.settle(50);
-      const heads = p.document.querySelectorAll<HTMLButtonElement>(".poll-admin-card button.setup-row-head");
+      // The last step's row: the Go Live row after it is a button too.
+      const heads = p.document.querySelectorAll<HTMLButtonElement>(".poll-admin-card .setup-row[data-step] > button.setup-row-head");
       heads[heads.length - 1]!.click();
       await p.settle(200);
       await press(p);
@@ -651,7 +652,7 @@ describe("a row’s value lines", () => {
     const block = sheet.slice(sheet.indexOf("/* On a phone a row keeps its three columns"));
     expect(block.slice(0, block.indexOf("{"))).toContain("@media (max-width: 640px)");
     const phone = block.slice(0, block.indexOf(".setup-row-body"));
-    expect(phone).toContain(".poll-admin-card .setup-row-head{ grid-template-columns:56px minmax(0, 1fr) auto; column-gap:8px; min-height:48px; padding:8px 16px; align-content:center; }");
+    expect(phone).toContain(".poll-admin-card .setup-row-head{ grid-template-columns:56px minmax(0, 1fr) auto; column-gap:8px; min-height:48px; padding:7px 16px; align-content:center; }");
     expect(phone).toContain(".poll-admin-card .setup-row-head .setup-row-line{ padding-left:0; }");
     expect(phone).not.toContain("grid-row");
     expect(phone).not.toContain("grid-column");
@@ -842,9 +843,13 @@ describe("the head of the open row", () => {
     expect(opened).toEqual([1]);
   });
 
-  it("leaves the step from both cards as Next Step does, saving while setting up, and shows a pointer there", () => {
+  it("leaves the step from both cards as OK does, saving while setting up, and shows a pointer there", () => {
     for (const card of ["manageCard.js", "adminCard.js"]) {
-      expect(readFileSync("src/public/" + card, "utf8"), card).toContain("onClose: () => { void (existing ? goToStep(0) : leaveStep(0)); },");
+      const js = readFileSync("src/public/" + card, "utf8");
+      expect(js, card).toContain("onClose: () => { void once(finishStep); },");
+      const finish = js.slice(js.indexOf("async function finishStep()")).split("\n    }\n")[0]!;
+      expect(finish, card).toContain("if (existing) return saveLive();");
+      expect(finish, card).toContain("if (wizard.step !== INVITE_STEP) return leaveStep(0);");
     }
     expect(readFileSync("src/public/setup-checklist-m3.css", "utf8")).toContain(".poll-admin-card .setup-row.is-open > button.setup-row-head{ cursor:pointer; }");
   });
@@ -907,8 +912,9 @@ describe("the buttons that move a step, at the foot of the open step", () => {
       expect(js, card).toContain("panel.append(body, buildStepNav());");
       expect(js, card).toContain('const nav = el("div", "wizard-step-nav");');
       expect(js, card).toContain("nav.append(prevButton(), forward);");
-      expect(js, card).toContain("const action = wizard.step === 0 ? primaryStep() : null;");
-      expect(js, card).toContain("right.append(save);");
+      // The footer holds only Cancel and OK, after a notice.
+      expect(js, card).toContain("footer.append(...(existing && dirty && reviewNeeded() ? [reviewNote()] : []), footerNotice(), cancel, ok);");
+      expect(js, card).not.toContain("primaryStep() : null");
       expect(js.split("prevButton()").length - 1, card).toBe(2);
       expect(js.split(".forEach((nav) => nav.replaceWith(buildStepNav()));").length - 1, card).toBe(2);
     }
@@ -921,6 +927,76 @@ describe("the buttons that move a step, at the foot of the open step", () => {
     for (const tail of ["button:is(.wizard-next-step, .wizard-prev)", "button.wizard-next-step", "button.wizard-prev", "button.wizard-prev:focus-visible", "button.wizard-next-step:focus-visible"]) {
       expect(sheet, tail).toContain(".poll-admin-card .wizard-step-nav " + tail + "{");
     }
+  });
+});
+
+describe("the card’s header and dates panel", () => {
+  const sheet = readFileSync("src/public/setup-checklist-m3.css", "utf8");
+  const ruleOf = (selector: string) => sheet.slice(sheet.indexOf(selector + "{")).split("}")[0]!;
+
+  it("is drawn like the Admin Search form’s Collapse query form bar, in black text", () => {
+    const header = ruleOf(".poll-admin-card .card-readonly-header");
+    for (const declaration of [
+      "min-height:40px;",
+      "padding:0 12px 0 16px;",
+      "border:1px solid var(--crowdpoll-color-control);",
+      "border-radius:20px 20px 0 0;",
+      "background:var(--crowdpoll-color-alternate-control);",
+      "color:var(--crowdpoll-color-on-alternate-control);",
+      "font-family:var(--crowdpoll-branding-labels-font);"
+    ]) expect(header, declaration).toContain(declaration);
+    const bar = readFileSync("src/public/admin-search-m3.css", "utf8");
+    const toggle = bar.slice(bar.indexOf(".admin-search-toggle{")).split("}")[0]!;
+    for (const declaration of ["border:1px solid var(--crowdpoll-color-control);", "border-radius:20px 20px 0 0;", "background:var(--crowdpoll-color-alternate-control);"]) {
+      expect(toggle, declaration).toContain(declaration);
+    }
+    expect(sheet).toContain(".poll-admin-card .card-readonly-header :is(.admin-icon-btn, .actions-menu-trigger){ color:var(--crowdpoll-color-on-alternate-control); }");
+  });
+
+  it("reaches the card's edges and top, over the card's own border, on a phone too", () => {
+    expect(ruleOf(".poll-admin-card .card-readonly-header")).toContain("margin:-17px -19px 12px;");
+    expect(sheet).toMatch(/@media \(max-width: 640px\)\{\s*\.poll-admin-card \.card-readonly-header\{ margin-top:-11px; margin-inline:-21px; \}/);
+  });
+
+  it("sets the state in Title Small, in the title font, and the hint in the row value's type", () => {
+    const value = ruleOf(".poll-admin-card .card-readonly-header .card-state-value");
+    for (const declaration of [
+      "font-family:var(--crowdpoll-branding-title-font);",
+      "font-size:var(--md-sys-typescale-title-small-size);",
+      "font-weight:var(--md-sys-typescale-title-small-weight);",
+      "line-height:var(--md-sys-typescale-title-small-line-height);",
+      "letter-spacing:var(--md-sys-typescale-title-small-tracking);"
+    ]) expect(value, declaration).toContain(declaration);
+    const hint = ruleOf(".poll-admin-card .card-state-hint");
+    for (const declaration of [
+      "font-family:var(--crowdpoll-branding-labels-font);",
+      "font-size:var(--md-sys-typescale-body-medium-size);",
+      "font-weight:var(--md-sys-typescale-body-medium-weight);",
+      "line-height:calc(var(--md-sys-typescale-body-medium-line-height) * 0.75);",
+      "letter-spacing:var(--md-sys-typescale-body-medium-tracking);"
+    ]) expect(hint, declaration).toContain(declaration);
+  });
+
+  it("draws the Close X's ring 2px thick, as thick as the Duplicate and Copy link icons' lines", () => {
+    expect(sheet).toContain(".poll-admin-card .card-readonly-header .card-close{ border-width:2px; }");
+    for (const page of ["admin.html", "manage.html"]) {
+      const html = readFileSync("src/public/" + page, "utf8");
+      for (const id of ["icon-copy", "icon-link"]) {
+        const symbol = html.slice(html.indexOf('<symbol id="' + id + '"'));
+        expect(symbol.slice(0, symbol.indexOf(">")), page + " " + id).toContain('stroke-width="2"');
+      }
+    }
+  });
+
+  it("wraps a long state and keeps the icons on its line", () => {
+    expect(sheet).toContain(".poll-admin-card .card-readonly-header .card-state{ flex:1 1 0; min-width:0; }");
+    expect(sheet).toContain(".poll-admin-card .card-readonly-header :is(.card-state-value, .card-state-detail, .card-state-hint){ color:inherit; overflow-wrap:anywhere; }");
+  });
+
+  it("sets the dates panel’s lines at 75% of their height, on a phone too", () => {
+    expect(sheet).toContain(".poll-admin-card .card-dates-panel .card-field-label{ line-height:calc(var(--md-sys-typescale-label-medium-line-height) * 0.75); }");
+    expect(sheet).toContain(".poll-admin-card .card-dates-panel .card-field-value{ line-height:calc(var(--md-sys-typescale-body-medium-line-height) * 0.75); }");
+    expect(sheet).toMatch(/@media \(max-width: 640px\)\{\s*\.poll-admin-card \.card-dates-panel \.card-field-label\{ line-height:calc\(var\(--md-sys-typescale-label-small-line-height\) \* 0\.75\); \}/);
   });
 });
 
@@ -1001,7 +1077,7 @@ describe("the rules of a field with its label at its side", () => {
 
   it("rules the label and its box as one, above and below, with no gap between the two columns", () => {
     expect(sheet).toContain(LABEL + ",\n" + BOX + "{\n  box-shadow:inset 0 1px 0 var(--md-sys-color-on-surface), inset 0 -1px 0 var(--md-sys-color-on-surface);\n}");
-    const region = sheet.slice(sheet.indexOf(".poll-admin-card .setup-more-region:not([hidden]):has(> .m3-field--side-label){")).split("}")[0]!;
+    const region = sheet.slice(sheet.lastIndexOf(".poll-admin-card .setup-more-region:not([hidden]):has(> .m3-field--side-label){")).split("}")[0]!;
     expect(region).toContain("column-gap:0;");
     const label = sheet.slice(sheet.indexOf(LABEL + "{")).split("}")[0]!;
     for (const part of ["align-self:stretch;", "display:flex;", "align-items:center;", "padding-right:8px;"]) expect(label, part).toContain(part);
@@ -1019,7 +1095,9 @@ describe("the line spacing of a row’s value", () => {
 
   it("is three quarters of the body text’s line height, by the token, so it follows the larger type of a phone", () => {
     expect(sheet).toContain(".poll-admin-card .setup-row-line{ padding-left:30px; overflow-wrap:anywhere; line-height:calc(var(--md-sys-typescale-body-medium-line-height) * 0.75); }");
-    expect(sheet.split("line-height:calc(").length - 1).toBe(2);
+    // A line holding the title or subtitle is spaced the same way, from the larger text it holds.
+    expect(sheet).toContain(".poll-admin-card .setup-row-line:has(> .setup-row-title, > .setup-row-subtitle){ line-height:calc(var(--md-sys-typescale-body-large-line-height) * 0.75); }");
+    expect(sheet.split("line-height:calc(").length - 1).toBe(3);
   });
 
   it("sets a poll’s title and subtitle body-large in the Title row, on lines three quarters of that type’s line height", () => {
@@ -1067,7 +1145,7 @@ describe("the list’s last row, Go Live", () => {
     expect(headOf(list).classList.contains("card-continue-setup")).toBe(true);
     expect(headOf(list).getAttribute("aria-label")).toBe("Continue setting up poll: Bake sale, at Title");
     expect(headOf(list).querySelector(".setup-row-name")!.textContent).toBe("Go Live");
-    expect(headOf(list).querySelector(".setup-row-problem")!.textContent).toBe("Complete all of the steps");
+    const words = headOf(list).querySelector(".setup-row-problem")!.textContent;
     expect(shapes(list)).toEqual(["rect", "path", "path"]);
     const waiting = headOf(list).querySelector("svg.go-live-mark")!;
     expect(waiting.classList.contains("is-waiting")).toBe(true);
@@ -1077,6 +1155,7 @@ describe("the list’s last row, Go Live", () => {
     headOf(list).click();
     expect(pressed).toBe(1);
     expect(headOf(draw({ state: "blocked" })).tagName).toBe("DIV");
+    expect(words).toBe("Complete all of the steps");
   });
 
   it("offers Go Live across the whole row, with an empty ring and the mark, once every step is Done", () => {
@@ -1086,6 +1165,8 @@ describe("the list’s last row, Go Live", () => {
     expect(headOf(list).classList.contains("setup-go-live")).toBe(true);
     expect(headOf(list).classList.contains("card-continue-setup")).toBe(false);
     expect(headOf(list).querySelector(".setup-row-line")!.textContent).toBe('Final step: Click "Go Live"');
+    expect(Array.from(headOf(list).querySelectorAll(".setup-row-line")).map((node) => node.textContent))
+      .toEqual(['Final step: Click "Go Live"', "You may come back later to do this."]);
     expect(shapes(list)).toEqual(["circle"]);
     expect(headOf(list).querySelector(".setup-row-icon")!.getAttribute("data-status")).toBe("ready");
     const mark = headOf(list).querySelector("svg.go-live-mark")!;
@@ -1103,6 +1184,7 @@ describe("the list’s last row, Go Live", () => {
     // Not a Tab stop, but it can take the focus of the button it replaces.
     expect(headOf(list).getAttribute("tabindex")).toBe("-1");
     expect(headOf(list).querySelector(".setup-row-line")!.textContent).toBe("Your poll is live.");
+    expect(headOf(list).querySelectorAll(".setup-row-line")).toHaveLength(1);
     expect(headOf(list).querySelector(".go-live-mark")).toBeNull();
     expect(shapes(list)).toEqual(["circle", "path"]);
   });
@@ -1157,12 +1239,12 @@ describe("the height of the set-up", () => {
     }
   });
 
-  it("makes a row 40px at least with 8px above and below, and 48px at least on a phone", () => {
+  it("makes a row 40px at least with 7px above and below, and 48px at least on a phone", () => {
     const head = ruleOf(".poll-admin-card .setup-row-head");
     expect(head).toContain("min-height:40px;");
-    expect(head).toContain("padding:8px 12px;");
+    expect(head).toContain("padding:7px 12px;");
     const phone = sheet.slice(sheet.indexOf("/* On a phone a row keeps its three columns"));
-    expect(phone.slice(0, phone.indexOf("}"))).toContain("min-height:48px; padding:8px 16px; align-content:center;");
+    expect(phone.slice(0, phone.indexOf("}"))).toContain("min-height:48px; padding:7px 16px; align-content:center;");
   });
 
   it("shows only the first line of each closed row while a step is open, and leaves what to fix", () => {

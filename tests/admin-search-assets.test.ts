@@ -258,7 +258,7 @@ describe("the result rows' style", () => {
       expect(part("heading"), page).toContain("grid-area:heading");
       expect(part("content"), page).toContain("grid-area:content");
       expect(part("icon-column"), page).toContain("grid-area:icons");
-      expect(part("controls"), page).toBe("grid-area:controls;");
+      expect(part("controls").trim(), page).toBe("grid-area:controls;");
     }
   });
 
@@ -352,14 +352,16 @@ describe("the result rows' style", () => {
   });
 
   it("does not animate the chevron when the visitor asks for reduced motion", () => {
-    expect(compact(css)).toContain("@media (prefers-reduced-motion: reduce){ .admin-result-chevron{ transition:none; } }");
+    expect(compact(css)).toContain("@media (prefers-reduced-motion: reduce){ .admin-result-chevron{ transition:none; } .admin-search-toggle svg{ transition:none; } }");
   });
 });
 
 describe("the open-poll link's styles (POLL-ADMIN-IMPROVEMENTS U16)", () => {
   const css = read("admin-search-m3.css");
   const rules = (selector: string) =>
-    [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selectors]) => selectors!.split(",").some((s) => s.trim() === selector)).map(([, , body]) => compact(body!));
+    [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, selectors]) => selectors!.split(",").some((s) => s.trim() === selector))
+      .map(([, , body]) => compact(body!));
 
   it("is a 40 px absolutely placed circle holding a 38 px icon, with a focus ring, in the theme's primary and on-primary", () => {
     const box = rules(".admin-result-open").join(" ");

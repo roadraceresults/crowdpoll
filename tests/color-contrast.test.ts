@@ -534,7 +534,7 @@ describe("CrowdPoll green shades", () => {
     for (const name of readdirSync(publicDir).filter((file) => /\.(css|js|html)$/.test(file))) {
       expect(read(path.join(publicDir, name)), name).not.toMatch(/--md-sys-color-surface-container/);
     }
-    expect(resolve("--crowdpoll-color-light-control", "light")).toBe(brandColors.CROWDPOLL_GREEN_10_PERCENT);
+    expect(resolve("--crowdpoll-color-light-control", "light")).toBe(brandColors.CROWDPOLL_GREEN_20_PERCENT);
     expect(resolve("--crowdpoll-color-on-light-control", "light")).toBe(brandColors.CROWDPOLL_GREEN_100_PERCENT);
     expect(resolve("--crowdpoll-color-light-control", "dark")).toBe("#1C211D");
     expect(resolve("--crowdpoll-color-on-light-control", "dark")).toBe(brandColors.CROWDPOLL_GREEN_20_PERCENT);
@@ -550,8 +550,17 @@ describe("CrowdPoll green shades", () => {
     for (const name of sheets) {
       for (const [, selector, body] of read(path.join(publicDir, name)).matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
         if (!/background:var\(--crowdpoll-color-light-control\)/.test(body!) || selector!.includes(".m3-switch")) continue;
+        // The card's status line is written in the surface's text colour, black in Light, on the same tint.
+        if (selector!.includes(".card-status-line")) {
+          expect(body, name).toContain("color:var(--md-sys-color-on-surface)");
+          continue;
+        }
         expect(body, name).toContain("color:var(--crowdpoll-color-on-light-control)");
       }
+    }
+    for (const scheme of SCHEMES) {
+      const ratio = contrast(resolve("--md-sys-color-on-surface", scheme), resolve("--crowdpoll-color-light-control", scheme));
+      expect(ratio, `${scheme}: on-surface on light-control is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
     }
   });
 

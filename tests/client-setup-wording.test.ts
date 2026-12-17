@@ -126,7 +126,8 @@ for (const pageKind of PAGES) {
 
     it("folds the Voting Notes and the Keywords under the Title step's More options, closed while both are empty", async () => {
       const p = await openAt(2);
-      expect(more(p)!.textContent).toBe("More options");
+      expect(more(p)!.textContent).toBe("More advanced settings");
+      expect(region(p).getAttribute("aria-label")).toBe("More advanced settings");
       expect(more(p)!.getAttribute("aria-expanded")).toBe("false");
       expect(region(p).hidden).toBe(true);
       const folded = Array.from(region(p).querySelectorAll(":scope > .m3-field")).map((field) => field.querySelector(".m3-field-label")!.textContent);
@@ -208,11 +209,14 @@ for (const pageKind of PAGES) {
 
     it("folds the settings most polls leave alone under More options, closed while they hold their defaults", async () => {
       const p = await openAt(1, { pollVisibility: "Private Poll", pollSharingMode: "Anyone With The Link" });
-      expect(more(p)!.textContent).toBe("More options");
+      expect(more(p)!.textContent).toBe("More advanced settings");
       expect(more(p)!.getAttribute("aria-expanded")).toBe("false");
       expect(region(p).hidden).toBe(true);
       expect(region(p).querySelector('[id^="pollLinkPreviewMessage-"], .m3-field--link-preview')).not.toBeNull();
-      expect(region(p).querySelector('input[name^="voters-"]')).not.toBeNull();
+      // The who-voted question stands above More advanced settings, never folded away (TWEAK05).
+      expect(region(p).querySelector('input[name^="voters-"]')).toBeNull();
+      expect(body(p).querySelector('input[name^="voters-"]')!.closest(".setup-more-region")).toBeNull();
+      expect(body(p).querySelector(".m3-yesno--voters")!.nextElementSibling!.classList.contains("setup-more-wrap")).toBe(true);
       // The audience itself is never folded away.
       expect(body(p).querySelector('input[name^="who-"]')!.closest(".setup-more-region")).toBeNull();
 
@@ -235,10 +239,13 @@ for (const pageKind of PAGES) {
     it("has no More options where nothing is folded", async () => {
       const p = await openAt(1);
       expect(more(p)).toBeNull();
-      for (const n of [2, 5, 6]) {
+      for (const n of [4, 5]) {
         await goTo(p, n);
         expect(more(p), `step ${n}`).toBeNull();
       }
+      // The Title step folds its Voting Notes away.
+      await goTo(p, 2);
+      expect(region(p).querySelector('[id^="pollNotes-"]')).not.toBeNull();
     });
 
     it("opens More options by itself when a folded setting differs from its default, and shows folded settings in the row either way", async () => {
@@ -253,8 +260,9 @@ for (const pageKind of PAGES) {
       expect(region(p).hidden).toBe(true);
       expect(lines(3)).toContain("Voters may add choices");
 
+      // The who-voted question is not folded, so Yes on it leaves step 1's More advanced settings closed (TWEAK05).
       await goTo(p, 1);
-      expect(more(p)!.getAttribute("aria-expanded")).toBe("true");
+      expect(more(p)!.getAttribute("aria-expanded")).toBe("false");
       expect(lines(1)).toContain("Users can see who voted for what");
     });
 

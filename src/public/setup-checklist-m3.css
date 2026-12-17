@@ -74,7 +74,7 @@
   width:100%;
   min-height:40px;
   margin:0;
-  padding:8px 12px;
+  padding:7px 12px;
   border:0;
   border-radius:0;
   background:none;
@@ -183,6 +183,44 @@
    about 4px above the words. */
 .poll-admin-card .wizard-tz{ margin-top:-9px; }
 
+/* ---------- The card's header ----------
+   TWEAK03: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. */
+.poll-admin-card .card-readonly-header{
+  box-sizing:border-box;
+  min-height:40px;
+  margin:-17px -19px 12px;
+  padding:0 12px 0 16px;
+  border:1px solid var(--crowdpoll-color-control);
+  border-radius:20px 20px 0 0;
+  background:var(--crowdpoll-color-alternate-control);
+  color:var(--crowdpoll-color-on-alternate-control);
+  font-family:var(--crowdpoll-branding-labels-font);
+}
+.poll-admin-card .card-readonly-header .card-state{ flex:1 1 0; min-width:0; }
+/* TWEAK04: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. */
+@media (max-width: 640px){
+  .poll-admin-card .card-readonly-header{ margin-top:-11px; margin-inline:-21px; }
+}
+.poll-admin-card .card-readonly-header .card-state-value{
+  font-family:var(--crowdpoll-branding-title-font);
+  font-size:var(--md-sys-typescale-title-small-size);
+  font-weight:var(--md-sys-typescale-title-small-weight);
+  line-height:var(--md-sys-typescale-title-small-line-height);
+  letter-spacing:var(--md-sys-typescale-title-small-tracking);
+}
+.poll-admin-card .card-readonly-header :is(.card-state-value, .card-state-detail, .card-state-hint){ color:inherit; overflow-wrap:anywhere; }
+.poll-admin-card .card-readonly-header :is(.admin-icon-btn, .actions-menu-trigger){ color:var(--crowdpoll-color-on-alternate-control); }
+/* TWEAK06: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. */
+.poll-admin-card .card-readonly-header .card-close{ border-width:2px; }
+
+/* ---------- The dates panel ----------
+   TWEAK03: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. */
+.poll-admin-card .card-dates-panel .card-field-label{ line-height:calc(var(--md-sys-typescale-label-medium-line-height) * 0.75); }
+.poll-admin-card .card-dates-panel .card-field-value{ line-height:calc(var(--md-sys-typescale-body-medium-line-height) * 0.75); }
+@media (max-width: 640px){
+  .poll-admin-card .card-dates-panel .card-field-label{ line-height:calc(var(--md-sys-typescale-label-small-line-height) * 0.75); }
+}
+
 /* ---------- The hint under a live poll's state ----------
    A line of its own under "Voting has started", in the type of a row's value line. It is the header's last line,
    across the card, so the state and the icons keep the first line to themselves. */
@@ -272,7 +310,7 @@
 /* On a phone a row keeps its three columns, so its value starts on the line of its name; the name's column and
    the gaps are narrower, and the value has no indent of its own. A row is a touch target there, 48px at least. */
 @media (max-width: 640px){
-  .poll-admin-card .setup-row-head{ grid-template-columns:56px minmax(0, 1fr) auto; column-gap:8px; min-height:48px; padding:8px 16px; align-content:center; }
+  .poll-admin-card .setup-row-head{ grid-template-columns:56px minmax(0, 1fr) auto; column-gap:8px; min-height:48px; padding:7px 16px; align-content:center; }
   .poll-admin-card .setup-row-head .setup-row-line{ padding-left:0; }
   .poll-admin-card .setup-row-body{ padding:12px 16px; }
 }

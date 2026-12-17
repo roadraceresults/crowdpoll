@@ -207,7 +207,8 @@ describe("Explicit publish replaces autosave (011 FR-012, FR-013, FR-030)", () =
 
   it("publishes with one request carrying the wizard's fields", () => {
     expect(js).toContain('postWizard("/publish", { stepsSeen: [...wizard.seen] })');
-    expect(js).toContain('postWizard("/save", { stepsSeen: [...wizard.seen] })');
+    expect(js).toContain('postWizard("/save", next ? { keepSession: true, stepsSeen } : { stepsSeen })');
+    expect(js).toContain('postWizard("/save", { keepSession: true, stepsSeen: [...wizard.seen] })');
   });
 
   it("shows the rejection reason beside State when the poll is REJECTED (FR-030)", () => {
@@ -259,6 +260,18 @@ describe("Client heartbeat and release (011 T064/T065)", () => {
     expect(lose).not.toContain("method: \"DELETE\"");
   });
 
+  it("names the step that was open when the session was lost, in both cards (TWEAK09)", () => {
+    for (const card of ["adminCard.js", "manageCard.js"]) {
+      const source = readFileSync("src/public/" + card, "utf8");
+      const lose = source.slice(source.indexOf("function loseSession"), source.indexOf("function update(nextPoll)"));
+      expect(lose, card).toContain('const lostStep = !wizard ? "" : wizard.step === INVITE_STEP ? "Invitees" : (WIZARD_STEPS[wizard.step - 1] || {}).short || "";');
+      expect(lose, card).toContain("'After a period of inactivity, you are no longer editing the \"' + lostStep + '\" step.'");
+      // With no step open, the message stays as it was.
+      expect(lose, card).toContain(': "Your poll is no longer being edited in this tab."');
+      expect(lose.indexOf("const lostStep"), card).toBeLessThan(lose.indexOf("resetEditState()"));
+    }
+  });
+
   it("does not treat a transient network failure as a lost session", () => {
     const fn = js.slice(js.indexOf("async function sendHeartbeat"), js.indexOf("function startHeartbeat"));
     expect(fn).toMatch(/catch\s*\{[\s\S]*?return;/);
@@ -276,7 +289,8 @@ describe("Client heartbeat and release (011 T064/T065)", () => {
     expect(leave).toContain("resetEditState()");
     expect(cancel).toContain("await releaseSession()");
     expect(cancel).toContain("leaveWizard()");
-    for (const exit of ["async function saveWizard", "async function publishWizard", "async function saveChanges"]) {
+    for (const exit of ["async function leaveStep", "async function publishWizard", "async function saveChanges"]) {
+      expect(js, exit).toContain(exit);
       expect(js.slice(js.indexOf(exit), js.indexOf(exit) + 1400), exit).toContain("leaveWizard()");
     }
     const reset = js.slice(js.indexOf("function resetEditState"), js.indexOf("function focusSummary"));
@@ -434,7 +448,10 @@ describe("Action menu is rendered from the server's booleans (011 T095/T096)", (
   it("does not re-derive the action rules client-side", () => {
     // No state-name comparisons deciding what to offer.
     // TWEAK94: See specs\20261206-110940-LOGIN-VERIFICATION-CODE for details. The status words (rowStateWords: "Poll setup incomplete. Last step: (Go Live)") offer nothing, so they may.
-    const withoutStatusWords = (source: string) => source.replace(/function rowStateWords\(poll\) \{[\s\S]*?\n  \}\n/, "");
+    // The card's heading words name the next step of a poll being set up; they offer nothing either.
+    const withoutStatusWords = (source: string) => source
+      .replace(/function rowStateWords\(poll\) \{[\s\S]*?\n  \}\n/, "")
+      .replace(/function cardWords\(\) \{[\s\S]*?\n    \}\n/, "");
     expect(withoutStatusWords(cardJs)).not.toBe(cardJs);
     for (const source of [js, cardJs].map(withoutStatusWords)) {
       expect(source).not.toMatch(/pollState === "ARCHIVED"/);

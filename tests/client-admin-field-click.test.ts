@@ -94,10 +94,11 @@ describe("the date rows of step 6", () => {
   const radio = (p: BrowserPage, name: string) =>
     wizardCard(p).querySelector<HTMLInputElement>(`input.m3-radio[name^="${name}-"][value="on"]`)!;
 
-  it("selects Poll ends on and opens its picker from a click on its support line, and again once selected", async () => {
+  it("selects Poll ends on and opens its picker from a click on its row outside the label, and again once selected", async () => {
     const p = await step(5, { pollState: "INITIALIZED" });
     expect(radio(p, "ends").checked).toBe(false);
-    rowOf(p, "ends").querySelector<HTMLElement>(".m3-radio-support")!.click();
+    expect(rowOf(p, "ends").querySelector(".m3-radio-support")).toBeNull();
+    rowOf(p, "ends").click();
     await p.settle();
     expect(radio(p, "ends").checked).toBe(true);
     expect(pickers).toEqual([{ label: "End date and time", connected: true }]);
@@ -124,7 +125,8 @@ describe("the date rows of step 6", () => {
     const p = await step(5, { pollState: "OPEN", startAt: new Date(Date.now() - 86_400_000) });
     const row = rowOf(p, "starts");
     expect(row.classList.contains("is-disabled")).toBe(true);
-    row.querySelector<HTMLElement>(".m3-radio-support")!.click();
+    row.click();
+    row.querySelector<HTMLElement>(".m3-radio-label")!.click();
     await p.settle();
     expect(pickers).toEqual([]);
   });

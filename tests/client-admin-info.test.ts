@@ -171,7 +171,7 @@ describe("U11: the icons", () => {
   const TABLE: [number, string[]][] = [
     [1, ["Anyone you send the link to", "Users can see who voted for what", "Only people you invite", "Everyone on CrowdPoll"]],
     [2, ["Voting Notes"]],
-    [3, ["Results order", "Order entered above", "Voters may add choices: Yes", "Voters may add choices: No"]],
+    [3, ["Voters may add choices: Yes", "Voters may add choices: No", "Results order", "Order entered above"]],
     [4, ["One choice", "One or more choices", "Yes, as often as they like until voting ends", "No, their first vote is final"]],
     [5, ["When does voting start?", "When does voting end?", "Time zone"]]
   ];

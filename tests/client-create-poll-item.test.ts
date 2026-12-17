@@ -19,48 +19,28 @@ async function menuFor(user: StubbedUser | null): Promise<{ home: StubbedHome; m
 }
 
 const labels = (menu: HTMLElement) => Array.from(menu.querySelectorAll("a")).map((link) => link.querySelector(".avatar-menu-label")!.firstChild!.textContent);
-const item = (menu: HTMLElement) => menu.querySelector("a.avatar-menu-create-poll") as HTMLAnchorElement;
-
-describe("the avatar menu's Create Poll item", () => {
-  it("comes after Search, before Poll Administration, and opens a new poll in poll administration for an administrator", async () => {
-    const { menu } = await menuFor(ADMINISTRATOR);
-    expect(labels(menu!)).toEqual(["Home", "Search", "Create Your Own Polls", "Poll Administration", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
-    expect(item(menu!).getAttribute("href")).toBe("/admin?create=1");
-    expect(item(menu!).hasAttribute("aria-disabled")).toBe(false);
-    expect(item(menu!).querySelector(".avatar-menu-create-poll-reason")).toBeNull();
+// TWEAK01: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. The hamburger menu has no Create Poll item, for anyone.
+describe("the avatar menu without Create Poll", () => {
+  it("holds no Create Poll item or reason for an administrator, a creator, a member, a Create-only user or a guest", async () => {
+    for (const user of [ADMINISTRATOR, CREATOR, PLAIN_MEMBER, CREATE_ONLY, null]) {
+      const { menu } = await menuFor(user);
+      expect(menu!.querySelector(".avatar-menu-create-poll, .avatar-menu-create-poll-reason, a[href*='create=1']")).toBeNull();
+      expect(menu!.querySelector("svg.header-nav-wordmark")).toBeNull();
+      expect(labels(menu!)).not.toContain("Create Your Own Polls");
+      page!.close();
+      page = null;
+    }
   });
 
-  it("is enabled for a user with both the Create Poll and View Polls permissions", async () => {
-    const { menu } = await menuFor(CREATOR);
-    expect(item(menu!).getAttribute("href")).toBe("/manage?create=1");
-    expect(item(menu!).hasAttribute("aria-disabled")).toBe(false);
-  });
-
-  it("is dimmed, focusable, inert and says why for a user who may not create polls", async () => {
-    const { home, menu } = await menuFor(PLAIN_MEMBER);
-    const link = item(menu!);
-    expect(labels(menu!)).toEqual(["Home", "Search", "Create Your Own Polls", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
-    expect(link.getAttribute("aria-disabled")).toBe("true");
-    expect(link.getAttribute("href")).toBe("/manage?create=1");
-    expect(link.title).toBe("You need permission to create polls");
-    const reason = link.querySelector(".avatar-menu-create-poll-reason") as HTMLElement;
-    expect(reason.textContent).toBe("Needs permission to create polls");
-    expect(link.getAttribute("aria-describedby")).toBe(reason.id);
-    const click = new home.window.MouseEvent("click", { bubbles: true, cancelable: true });
-    link.dispatchEvent(click);
-    expect(click.defaultPrevented).toBe(true);
-  });
-
-  it("is dimmed for a user who has Create Poll without View Polls", async () => {
-    const { menu } = await menuFor(CREATE_ONLY);
-    expect(item(menu!).getAttribute("aria-disabled")).toBe("true");
-  });
-
-  it("leads a guest to Login and on to a new poll, enabled", async () => {
-    const { menu } = await menuFor(null);
-    expect(labels(menu!)).toEqual(["Home", "Search", "Create Your Own Polls", "FAQ", "Contact Us", "Log in"]);
-    expect(item(menu!).getAttribute("href")).toBe("/login?create=1");
-    expect(item(menu!).hasAttribute("aria-disabled")).toBe(false);
+  it("goes from Search to Poll Administration for an administrator, and from Search to Edit Profile for a member", async () => {
+    const admin = await menuFor(ADMINISTRATOR);
+    expect(labels(admin.menu!)).toEqual(["Home", "Search", "Poll Administration", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
+    admin.home.close();
+    const member = await menuFor(PLAIN_MEMBER);
+    expect(labels(member.menu!)).toEqual(["Home", "Search", "Edit Profile", "Site Settings", "FAQ", "Contact Us", "Log out"]);
+    member.home.close();
+    const guest = await menuFor(null);
+    expect(labels(guest.menu!)).toEqual(["Home", "Search", "FAQ", "Contact Us", "Log in"]);
   });
 });
 
@@ -77,23 +57,18 @@ describe("the header", () => {
 });
 
 describe("the avatar menu's icons", () => {
-  it("gives every item an icon before its label, and Create Poll the plus in a circle", async () => {
+  it("gives every item an icon before its label", async () => {
     const { menu } = await menuFor(ADMINISTRATOR);
     const links = Array.from(menu!.querySelectorAll("a"));
-    expect(links).toHaveLength(9);
+    // TWEAK01: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. One fewer: Create Poll is gone.
+    expect(links).toHaveLength(8);
     for (const link of links) {
       expect(link.firstElementChild!.matches("svg.avatar-menu-icon[aria-hidden='true']")).toBe(true);
       expect(link.lastElementChild!.matches("span.avatar-menu-label")).toBe(true);
     }
-    expect(item(menu!).querySelector(".avatar-menu-icon path")!.getAttribute("d")).toBe("M32 18v28M18 32h28");
-    expect(links[4]!.querySelector('.avatar-menu-icon circle[fill="currentColor"]')).not.toBeNull();
-    expect(links[4]!.querySelectorAll('.avatar-menu-icon [fill="var(--paper)"]')).toHaveLength(2);
+    expect(links[3]!.querySelector('.avatar-menu-icon circle[fill="currentColor"]')).not.toBeNull();
+    expect(links[3]!.querySelectorAll('.avatar-menu-icon [fill="var(--paper)"]')).toHaveLength(2);
     expect(menu!.querySelector('.avatar-menu-icon [fill="#8093a7"], .avatar-menu-icon [fill="#e8edf2"]')).toBeNull();
-  });
-
-  it("keeps the disabled Create Poll item's reason under its label", async () => {
-    const { menu } = await menuFor(PLAIN_MEMBER);
-    expect(item(menu!).querySelector(".avatar-menu-label .avatar-menu-create-poll-reason")).not.toBeNull();
   });
 });
 
@@ -109,13 +84,20 @@ describe("the header menu's groups and new items", () => {
 
   it("puts lines between the groups for an administrator", async () => {
     const { menu } = await menuFor(ADMINISTRATOR);
-    expect(rows(menu!)).toEqual(["[X]", "----", "Home", "Search", "----", "Create Your Own Polls", "Poll Administration", "----", "Edit Profile", "Site Settings", "----", "FAQ", "Contact Us", "----", "Log out"]);
+    // TWEAK01: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. Create Poll is gone; Poll Administration keeps its own group.
+    expect(rows(menu!)).toEqual(["[X]", "----", "Home", "Search", "----", "Poll Administration", "----", "Edit Profile", "Site Settings", "----", "FAQ", "Contact Us", "----", "Log out"]);
     for (const line of Array.from(menu!.querySelectorAll(".avatar-menu-divider"))) expect(line.getAttribute("role")).toBe("separator");
   });
 
-  it("gives a guest Home, Search, Create Poll, FAQ, Contact Us and Login, in groups", async () => {
+  // TWEAK01: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. No Create Poll, and no empty group where it was.
+  it("gives a guest Home, Search, FAQ, Contact Us and Login, in groups", async () => {
     const { menu } = await menuFor(null);
-    expect(rows(menu!)).toEqual(["[X]", "----", "Home", "Search", "----", "Create Your Own Polls", "----", "FAQ", "Contact Us", "----", "Log in"]);
+    expect(rows(menu!)).toEqual(["[X]", "----", "Home", "Search", "----", "FAQ", "Contact Us", "----", "Log in"]);
+  });
+
+  it("gives a member who may not create polls no empty group where Create Poll was", async () => {
+    const { menu } = await menuFor(PLAIN_MEMBER);
+    expect(rows(menu!)).toEqual(["[X]", "----", "Home", "Search", "----", "Edit Profile", "Site Settings", "----", "FAQ", "Contact Us", "----", "Log out"]);
   });
 
   it("starts with a row of icons holding Close at its right, which closes the menu and returns to its button", async () => {
@@ -244,16 +226,6 @@ describe("the tab bar's Create Poll link", () => {
 });
 
 describe("the CreatePoll mark in the menus", () => {
-  it("draws the hamburger menu's Create Poll as the mark, for a guest, a member and a creator", async () => {
-    for (const user of [null, PLAIN_MEMBER, CREATOR]) {
-      const { menu } = await menuFor(user);
-      const label = item(menu!).querySelector(".avatar-menu-label")!;
-      expect(label.firstElementChild!.matches("svg.header-nav-wordmark[aria-label='Create Poll']")).toBe(true);
-      page!.close();
-      page = null;
-    }
-  });
-
   it("puts Create Poll in the kebab menu after Home, as a link with its icon and the mark", async () => {
     page = await openStubbedHome({ scripts: ["app.js", "tabBarScroll.js"], user: CREATOR });
     (page.document.getElementById("tab-home") as HTMLElement).hidden = false;
@@ -282,7 +254,8 @@ describe("the CreatePoll mark in the menus", () => {
 });
 
 describe("the CreatePoll mark's tooltip", () => {
-  it("reads Create Your Own Polls in the Tab Bar, the All tabs menu's source and the main menu, and keeps the name Create Poll", async () => {
+  // TWEAK01: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. The main menu no longer has the mark.
+  it("reads Create Your Own Polls in the Tab Bar and the All tabs menu's source, and keeps the name Create Poll", async () => {
     page = await openStubbedHome({ scripts: ["app.js"], user: CREATOR });
     const marks = Array.from(page.document.querySelectorAll("svg.header-nav-wordmark"));
     expect(marks.length).toBeGreaterThanOrEqual(1);

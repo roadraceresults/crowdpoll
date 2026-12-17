@@ -106,7 +106,8 @@ describe("U8: the display-order switch", () => {
     const row = input.closest(".m3-yesno")!;
     const more = row.closest(".setup-more-wrap")!;
     expect(more.previousElementSibling!.classList.contains("m3-field--choices")).toBe(true);
-    expect(more.querySelector(".setup-more-region")!.firstElementChild).toBe(row);
+    // The colors come first under More options, the order last.
+    expect(more.querySelector(".setup-more-region")!.lastElementChild).toBe(row);
     expect(checkedLine(input)).toBe(OFF);
     expect(Array.from(row.querySelectorAll(".m3-radio-label")).map((l) => l.textContent)).toEqual([OFF, ON]);
     expect(Array.from(row.querySelectorAll(".m3-radio-support")).map((l) => l.textContent)).toEqual([OFF_SUPPORT, ON_SUPPORT]);
@@ -168,9 +169,12 @@ const settingsRow = (p: BrowserPage, i: number) =>
 const stepHeading = (p: BrowserPage) => wizardCard(p).querySelector(".wizard-panel-heading")!.textContent;
 
 async function openList(p: BrowserPage) {
+  if (box(p)) return;
   editLink(p).click();
   await p.settle();
 }
+/** The choices the step shows: the preview's lines, or the open list's when reaching the step has opened it. */
+const shownLines = (p: BrowserPage) => (box(p) ? box(p)!.value.split("\n") : previewLines(p));
 
 async function typeChoices(p: BrowserPage, text: string) {
   box(p)!.value = text;
@@ -341,7 +345,7 @@ describe("U13: the Choices field", () => {
     expect(stepHeading(p)).not.toBe("What are the choices?");
     settingsRow(p, 2).click();
     await p.settle(50);
-    expect(previewLines(p)).toEqual(["Red", "Blue"]);
+    expect(shownLines(p)).toEqual(["Red", "Blue"]);
 
     await openList(p);
     await typeChoices(p, "Red\nBlue\nGreen");
@@ -351,7 +355,7 @@ describe("U13: the Choices field", () => {
 
     settingsRow(p, 2).click();
     await p.settle(50);
-    expect(previewLines(p)).toEqual(["Red", "Blue", "Green"]);
+    expect(shownLines(p)).toEqual(["Red", "Blue", "Green"]);
     await openList(p);
     await typeChoices(p, "Red\nBlue\nGreen\nGold");
     footerButton(wizardCard(p), "OK").click();
@@ -399,9 +403,9 @@ describe("U9 and U10: Voters may add choices on step 3, and the summary", () => 
     expect(wizardCard(p).querySelector(".wizard-step-body .m3-yesno")).toBeNull();
   });
 
-  it("ends a public poll's step 3 with the order switch alone", async () => {
+  it("ends a public poll's step 3 with the colors and order switches, without add-choices", async () => {
     const p = await stepThree({ pollState: "INITIALIZED" });
-    expect(switchIds(p)).toEqual(["enteredOrder"]);
+    expect(switchIds(p)).toEqual(["colors", "enteredOrder"]);
   });
 
   it("enables both switches on a voted private poll", async () => {

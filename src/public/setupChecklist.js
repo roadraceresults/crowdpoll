@@ -148,6 +148,8 @@
     } else {
       var value = el("span", "setup-row-value");
       value.appendChild(el("span", "setup-row-line", final.words || FINAL_WORDS[final.state]));
+      // TWEAK02: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+      if (final.state === "ready") value.appendChild(el("span", "setup-row-line", "You may come back later to do this."));
       parts.push(value);
       if (final.state === "ready") parts.push(goLiveMark());
     }

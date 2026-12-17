@@ -130,12 +130,13 @@ for (const pageKind of PAGES) {
       expect(card(p).querySelector(".card-publish-step")).toBeNull();
       expect(card(p).querySelector(".setup-go-live")).toBeNull();
       const go = card(p).querySelector<HTMLButtonElement>(".setup-final > button.card-continue-setup")!;
-      expect(go.querySelector(".setup-row-problem")!.textContent).toBe("Complete all of the steps");
+      const words = go.querySelector(".setup-row-problem")!.textContent;
       expect(go.querySelector(".setup-row-icon")!.getAttribute("data-status")).toBe("problem");
       go.click();
       await p.settle(200);
       expect(card(p).classList.contains("poll-admin-card--new")).toBe(true);
       expect(openStep(p)).toBe("4");
+      expect(words).toBe("Complete all of the steps");
     });
 
     it("offers Go Live, and no Continue set-up, once every row is Done", async () => {
@@ -153,7 +154,8 @@ for (const pageKind of PAGES) {
       head(rows(p)[1]!).click();
       await p.settle(200);
       expect(openStep(p)).toBe("2");
-      expect(rows(p).map((row) => row.dataset.status)).toEqual(["done", "done", "done", "done", "done"]);
+      // Every step of a poll that has gone live is Done, so the rows draw no status.
+      expect(rows(p).map((row) => row.dataset.status)).toEqual([undefined, undefined, undefined, undefined, undefined]);
       for (const row of rows(p)) expect(head(row).hasAttribute("aria-disabled")).toBe(false);
       expect(footerButtons(p)).toEqual(["Previous", "Next Step: Choices", "Cancel", "OK"]);
       expect(card(p).querySelector<HTMLButtonElement>(".wizard-next")!.getAttribute("aria-label")).toBe("Go to Choices");

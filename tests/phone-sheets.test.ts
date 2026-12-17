@@ -436,7 +436,10 @@ describe("touch targets in the phone layout (contract P3)", () => {
       expect(declarationsOf(css, ".poll-admin-card .m3-field-label"), sheet).toContain("font-size:var(--md-sys-typescale-label-small-size);");
       expect(css.replace(/\s+/g, ""), sheet).not.toContain(".poll-admin-card.m3-field--poll-notes:is(.wizard-notes-preview,.notes-editor-text){line-height:1.2;}");
     }
-    expect(read("adminCard.js")).toContain('field.wrap.classList.add("m3-field--chips", "m3-field--inline");');
+    // The Keywords are no longer chips: a box edited like the Choices, its label at its side.
+    const admin = read("adminCard.js");
+    expect(admin).toContain('field.wrap.classList.add("m3-field--keywords");');
+    expect(admin).not.toContain('"m3-field--chips"');
   });
 
   it("puts Step 2's fields 12px apart off a phone, as on a phone, and shortens the Keywords help (TWEAK323)", () => {
@@ -660,7 +663,7 @@ describe("touch targets in the phone layout (contract P3)", () => {
   it("draws the separator dot before a result's first fact too, so wrapped facts line up", () => {
     const base = read("admin-search-m3.css");
     const separator = /\.admin-result-facts > span:not\(:first-child\)::before\{([^}]*)\}/.exec(base)![1]!.replace(/\s+/g, "");
-    expect(separator).toContain("width:6px;height:6px;margin:010px;");
+    expect(separator).toContain("width:6px;height:6px;margin:010px00;");
     expect(declarationsOf(read("phone-admin-m3.css"), ".admin-result-facts > span:first-child::before")).toBe(separator);
   });
 
@@ -1133,7 +1136,8 @@ describe("the regular users' Create New Poll and Copy poll link (TWEAK239)", () 
     for (const file of ["manageCard.js", "adminCard.js"]) {
       const js = readFileSync(path.resolve("src/public", file), "utf8");
       expect(js, file).toContain('if (current.canCopyLink && whoFromPoll(current) === "link") rows[0] = { ...rows[0], action: copyLinkButton() };');
-      expect(js.split("copyLinkButton()").length - 1, file).toBe(2);
+      // The definition, the read view's Who row and the set-up list's Who row.
+      expect(js.split("copyLinkButton()").length - 1, file).toBe(3);
     }
   });
 });

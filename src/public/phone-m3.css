@@ -68,7 +68,6 @@
     font-size:var(--md-sys-typescale-title-small-size);
     line-height:var(--md-sys-typescale-title-small-line-height);
   }
-  .avatar-menu-create-poll-reason{ font-size:var(--md-sys-typescale-label-medium-size); }
   .tab-menu-group-title{ font-size:var(--md-sys-typescale-title-small-size); }
 
   .card-viewport,
