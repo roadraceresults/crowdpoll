@@ -292,7 +292,7 @@ export async function populatePoll(deps: Deps, data: PollData, options: Options 
   } else {
     const poll = createDefaultPoll(now);
     choices = data.choices.map((c, position) => ({ id: randomUUID(), label: c.label, position }));
-    Object.assign(poll, { title: data.title, subtitle: data.subtitle, notes: data.notes, choices, pollState: "OPEN", startAt: firstDay, createdAt: firstDay, endAt: null, lineGraphEnabled: data.lineGraph });
+    Object.assign(poll, { title: data.title, subtitle: data.subtitle, notes: data.notes, choiceMode: "Single-Choice Poll", choices, pollState: "OPEN", startAt: firstDay, createdAt: firstDay, endAt: null, lineGraphEnabled: data.lineGraph });
     await insertPoll({ db, cache }, poll, { id: creator.id, name: creator.userName ?? creator.name, email: data.creatorEmail });
     pid = poll._id;
   }

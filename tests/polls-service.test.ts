@@ -234,7 +234,7 @@ describe("createDefaultPoll (FR-036 AC1)", () => {
     const poll = createDefaultPoll(new Date("2026-01-01T00:00:00Z"));
     expect(poll.title).toBe("");
     expect(poll.subtitle).toBe("");
-    expect(poll.choiceMode).toBe("Single-Choice Poll");
+    expect(poll.choiceMode).toBe("");
     expect(poll.voteMutability).toBe("Dynamic-Vote Poll");
     expect(poll.keywords).toBe("");
     expect(poll.pollVisibility).toBe("Public Poll");

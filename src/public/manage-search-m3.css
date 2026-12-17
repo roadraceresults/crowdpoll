@@ -1,10 +1,13 @@
 /* Material 3 text fields: https://m3.material.io/components/text-fields/specs */
 
-/* ---------- 1. The panel: one column of fields, then the actions ---------- */
+/* ---------- 1. The panel: one column of fields, then the actions ----------
+   Compact, and the same on every screen: the phone sheet changes only the sizes. The first and last rows, the two
+   Run query rows, stand as far from the panel's top and bottom as from the fields beside them. */
 .admin-search{
   display:flex;
   flex-direction:column;
-  gap:16px;
+  gap:8px;
+  padding-block:8px;
   font-family:var(--crowdpoll-branding-labels-font);
   color:var(--md-sys-color-on-surface);
 }
@@ -25,7 +28,7 @@
   width:100%;
   min-width:0;
   max-width:100%;
-  height:56px;
+  height:40px;
   box-sizing:border-box;
   margin:0;
   padding:0 16px;
@@ -58,8 +61,8 @@
   transform:translateY(-50%);
   background:var(--paper-raised);
   color:var(--md-sys-color-on-surface-variant);
-  font-size:var(--md-sys-typescale-body-large-size);
-  line-height:var(--md-sys-typescale-body-large-line-height);
+  font-size:var(--md-sys-typescale-body-small-size);
+  line-height:var(--md-sys-typescale-body-small-line-height);
   font-weight:var(--md-sys-typescale-body-large-weight);
   letter-spacing:var(--md-sys-typescale-body-large-tracking);
   text-overflow:ellipsis;
@@ -83,11 +86,14 @@
   max-width:100%;
   box-sizing:border-box;
 }
+/* A row whose label floats on its border has a little more room above it. */
+.admin-search > .m3-outlined:has(> select),
+.admin-search > .admin-field-pair{ margin-top:2px; }
 /* ---------- 3. Actions: a text button and a filled button ---------- */
 .admin-search .admin-search-actions{
   display:flex;
   justify-content:flex-end;
-  gap:8px;
+  gap:16px;
 }
 .admin-search .admin-search-btn,
 .admin-search .admin-search-clear{
@@ -96,13 +102,13 @@
   width:auto;
   height:auto;
   min-width:64px;
-  min-height:48px;
+  min-height:32px;
   margin:0;
   padding:0 24px;
   border:0;
   border-radius:var(--md-sys-shape-corner-full);
-  font-size:var(--md-sys-typescale-label-large-size);
-  line-height:var(--md-sys-typescale-label-large-line-height);
+  font-size:var(--md-sys-typescale-body-small-size);
+  line-height:var(--md-sys-typescale-body-small-line-height);
   font-weight:var(--md-sys-typescale-label-large-weight);
   letter-spacing:var(--md-sys-typescale-label-large-tracking);
   cursor:pointer;
@@ -113,14 +119,14 @@
   color:#000000;
 }
 .admin-search .admin-search-clear{
-  padding:0 12px;
+  padding:0 8px 0 12px;
   background:transparent;
   color:var(--crowdpoll-color-control);
 }
 .admin-search .admin-search-clear{
   display:inline-flex;
   align-items:center;
-  gap:8px;
+  gap:4px;
 }
 .admin-search .admin-search-clear svg{
   flex:0 0 auto;
@@ -153,7 +159,8 @@
 .admin-search .admin-radio-group{
   display:grid;
   grid-template-columns:repeat(3, minmax(0, 1fr));
-  gap:0 8px;
+  gap:0;
+  margin-bottom:-4px;
   min-width:0;
   max-width:100%;
   box-sizing:border-box;
@@ -161,15 +168,15 @@
 .admin-search .admin-radio{
   display:flex;
   align-items:center;
-  gap:8px;
+  gap:4px;
   min-width:0;
-  min-height:48px;
+  min-height:32px;
   box-sizing:border-box;
-  padding:0 4px;
+  padding:0 8px 4px;
   border-radius:var(--md-sys-shape-corner-medium);
   color:var(--md-sys-color-on-surface);
-  font-size:var(--md-sys-typescale-body-medium-size);
-  line-height:var(--md-sys-typescale-body-medium-line-height);
+  font-size:var(--md-sys-typescale-body-small-size);
+  line-height:var(--md-sys-typescale-body-small-line-height);
   font-weight:var(--md-sys-typescale-body-medium-weight);
   letter-spacing:var(--md-sys-typescale-body-medium-tracking);
   cursor:pointer;
@@ -209,11 +216,11 @@
   .admin-search .admin-radio input::before{ transition:none; }
 }
 
-/* ---------- 4a. Checkbox row: Line graph enabled, Custom colors set (on the radio groups' grid) ---------- */
+/* ---------- 4a. Checkbox row: Line graph enabled, Custom colors set (two columns) ---------- */
 .admin-search .admin-checkbox-row{
   display:grid;
-  grid-template-columns:repeat(3, minmax(0, 1fr));
-  gap:0 8px;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  gap:0;
   min-width:0;
   max-width:100%;
   box-sizing:border-box;
@@ -221,15 +228,15 @@
 .admin-search .admin-checkbox{
   display:flex;
   align-items:center;
-  gap:8px;
+  gap:4px;
   min-width:0;
-  min-height:48px;
+  min-height:32px;
   box-sizing:border-box;
-  padding:0 4px;
+  padding:0 8px 4px;
   border-radius:var(--md-sys-shape-corner-medium);
   color:var(--md-sys-color-on-surface);
-  font-size:var(--md-sys-typescale-body-medium-size);
-  line-height:var(--md-sys-typescale-body-medium-line-height);
+  font-size:var(--md-sys-typescale-body-small-size);
+  line-height:var(--md-sys-typescale-body-small-line-height);
   font-weight:var(--md-sys-typescale-body-medium-weight);
   letter-spacing:var(--md-sys-typescale-body-medium-tracking);
   cursor:pointer;
@@ -239,8 +246,8 @@
   -webkit-appearance:none;
   flex:0 0 auto;
   box-sizing:border-box;
-  width:18px;
-  height:18px;
+  width:20px;
+  height:20px;
   margin:0;
   padding:0;
   border:2px solid var(--md-sys-color-on-surface-variant);
@@ -253,8 +260,8 @@
 /* The check mark: a short L, rotated, in the on-primary color. */
 .admin-search .admin-checkbox input::before{
   content:"";
-  width:4px;
-  height:9px;
+  width:5px;
+  height:10px;
   margin-top:-2px;
   border:solid var(--crowdpoll-color-on-control);
   border-width:0 2px 2px 0;
@@ -284,31 +291,41 @@
   color:var(--md-sys-color-on-surface-variant);
 }
 
-/* ---------- 6. Collapsing the panel: a text button above it, outside it ---------- */
+/* ---------- 6. Collapsing the panel: a control bar on top of it, outside it ----------
+   The bar and the panel share one outline, so the two read as one card. */
 .admin-search[data-collapsed]{ display:none; }
 .admin-search-toggle-row{
   display:flex;
   justify-content:flex-end;
   width:min(420px, 100%);
-  margin:0 auto 4px;
+  margin:8px auto 0;
 }
 .admin-search-toggle-row[hidden]{ display:none; }
+.admin-search-toggle-row:has(.admin-search-toggle[aria-expanded="false"]){ margin-bottom:16px; }
+.admin-search-toggle-row + .admin-search{
+  border-color:var(--crowdpoll-color-control);
+  border-top:0;
+  border-top-left-radius:0;
+  border-top-right-radius:0;
+}
 .admin-search-toggle{
   position:relative;
   overflow:hidden;
   display:inline-flex;
   align-items:center;
+  justify-content:flex-end;
   gap:8px;
-  min-height:48px;
+  width:100%;
+  min-height:40px;
   margin:0;
   padding:0 12px 0 16px;
-  border:0;
-  border-radius:var(--md-sys-shape-corner-full);
-  background:transparent;
+  border:1px solid var(--crowdpoll-color-control);
+  border-radius:20px 20px 0 0;
+  background:var(--crowdpoll-color-alternate-control);
   color:var(--crowdpoll-color-control);
   font-family:var(--crowdpoll-branding-labels-font);
-  font-size:var(--md-sys-typescale-label-large-size);
-  line-height:var(--md-sys-typescale-label-large-line-height);
+  font-size:var(--md-sys-typescale-body-small-size);
+  line-height:var(--md-sys-typescale-body-small-line-height);
   font-weight:var(--md-sys-typescale-label-large-weight);
   letter-spacing:var(--md-sys-typescale-label-large-tracking);
   cursor:pointer;
@@ -329,7 +346,7 @@
   outline:2px solid var(--crowdpoll-color-control);
   outline-offset:2px;
 }
-.admin-search-toggle svg{ width:24px; height:24px; }
+.admin-search-toggle svg{ width:24px; height:24px; transition:transform 150ms; }
 .admin-search-toggle[aria-expanded="false"] svg{ transform:rotate(180deg); }
 
 /* ---------- 7. Result rows: one disclosure button per poll in a shared frame, its card under it ---------- */
@@ -353,19 +370,20 @@
   --line:var(--crowdpoll-green-50-percent);
   --paper-raised:#FFFFFF;
   --crowdpoll-color-light-control:var(--crowdpoll-green-10-percent);
+  --crowdpoll-color-light-control-alt-bg:var(--crowdpoll-green-5-percent);
   --crowdpoll-color-on-light-control:var(--crowdpoll-green-100-percent);
 }
 .admin-result-row{
   position:relative;
   overflow:hidden;
-  display:flex;
-  align-items:center;
-  gap:12px;
+  display:grid;
+  grid-template:"icons heading heading" auto "icons content controls" 1fr / 56px minmax(0, 1fr) auto;
+  column-gap:8px;
   box-sizing:border-box;
   width:100%;
   min-height:64px;
   margin:0;
-  padding:12px 12px 12px 72px;
+  padding:8px 6px;
   border:0;
   border-radius:inherit;
   background:transparent;
@@ -406,23 +424,31 @@
   color:var(--on-admin-row-alternate);
 }
 .admin-result--open .admin-result-row:disabled{ opacity:1; }
-.admin-result-main{
-  flex:1;
-  min-width:0;
+/* The row's four parts: the icons' column, the heading over the two columns beside it, the content and the controls.
+   The heading: the title on one line, cut where the state's mark starts (the row's tooltip holds it whole). */
+.manage-result-row-heading{
+  grid-area:heading;
   display:flex;
-  flex-direction:column;
-  gap:4px;
+  align-items:center;
+  gap:12px;
+  min-height:var(--md-sys-typescale-body-large-line-height);
 }
-.admin-result-heading,
+.admin-result-title{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* Filled, with white letters, so it looks the same on a white, a green and a Dark grey row. */
+.admin-result-state{ flex:0 0 auto; }
+.admin-result-state .state-mark{ display:block; width:auto; height:22px; color:var(--crowdpoll-green-100-percent); }
+/* The content grows with what it holds; a fact that starts a line starts at its edge. */
+.manage-result-row-content{ grid-area:content; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.admin-result-subtitle{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .admin-result-facts{
   display:flex;
   flex-wrap:wrap;
   align-items:baseline;
+  column-gap:10px;
 }
-.admin-result-heading{ column-gap:12px; }
+.admin-result-state-words{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .admin-result-title,
 .admin-result-subtitle{
-  overflow-wrap:anywhere;
   font-size:var(--md-sys-typescale-body-large-size);
   line-height:var(--md-sys-typescale-body-large-line-height);
   letter-spacing:var(--md-sys-typescale-body-large-tracking);
@@ -440,13 +466,13 @@
   letter-spacing:var(--crowdpoll-card-subtitle-tracking);
 }
 .admin-result-title{
-  font-size:var(--md-sys-typescale-label-large-size);
-  line-height:var(--md-sys-typescale-label-large-line-height);
+  font-size:var(--md-sys-typescale-body-large-size);
+  line-height:var(--md-sys-typescale-body-large-line-height);
   font-weight:400;
 }
 .admin-result-subtitle{
-  font-size:var(--md-sys-typescale-body-small-size);
-  line-height:var(--md-sys-typescale-body-small-line-height);
+  font-size:var(--md-sys-typescale-body-medium-size);
+  line-height:var(--md-sys-typescale-body-medium-line-height);
   font-weight:300;
 }
 .admin-result-facts > span{ overflow-wrap:anywhere; }
@@ -455,39 +481,57 @@
   display:inline-block;
   width:6px;
   height:6px;
-  margin:0 10px;
+  margin:0 10px 0 0;
   border-radius:var(--md-sys-shape-corner-full);
   background:var(--crowdpoll-color-control);
   vertical-align:middle;
 }
 .admin-result-subtitle:empty,
 .admin-result-facts > span:empty{ display:none; }
-.admin-result-chevron{
+/* "Live" ends where the heading does, and the View Poll icon, which lies over the row, is under it. */
+.manage-result-row-icon-column{
+  grid-area:icons;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+.admin-result-open + .admin-result-row .manage-result-row-icon-column{ min-height:calc(var(--md-sys-typescale-body-large-line-height) + 44px); }
+.manage-result-row-icon-column .live-mark{
   flex:0 0 auto;
-  width:24px;
-  height:24px;
-  fill:none;
-  stroke:currentColor;
-  stroke-width:2;
-  stroke-linecap:round;
-  stroke-linejoin:round;
+  width:auto;
+  height:22px;
+  margin-top:calc(var(--md-sys-typescale-body-large-line-height) - 22px);
+}
+/* The controls start where the heading ends: the chevron's drawing has room of its own above it. */
+.manage-result-row-controls{ grid-area:controls; }
+/* Twice an icon's size; its empty bottom reaches past its place, so the row is no taller for it. On a white or 30% green
+   row it is the 100% green; on the Dark scheme's grey rows, the green that is readable on the card. */
+.admin-result-chevron{
+  display:block;
+  width:48px;
+  height:48px;
+  margin-bottom:-12px;
+  color:var(--crowdpoll-color-control-on-card);
+  fill:currentColor;
   transition:transform 150ms;
 }
+.admin-result:is(:nth-child(even), .admin-result--open) .admin-result-chevron{ color:var(--crowdpoll-green-100-percent); }
 .admin-result-row[aria-expanded="true"] .admin-result-chevron{ transform:rotate(180deg); }
 .admin-result--open .admin-result-row:disabled .admin-result-chevron{ visibility:hidden; }
+/* The 38px icon in a 40px target, centred in the icons' column, 4px under the heading. */
 .admin-result-open{
   position:absolute;
   z-index:1;
-  top:8px;
-  left:12px;
+  top:calc(var(--md-sys-typescale-body-large-line-height) + 12px);
+  left:14px;
   display:flex;
   align-items:center;
   justify-content:center;
-  width:48px;
-  height:48px;
+  width:40px;
+  height:40px;
   border-radius:var(--md-sys-shape-corner-full);
 }
-.admin-result-open svg{ width:36px; height:36px; }
+.admin-result-open svg{ width:38px; height:38px; }
 .admin-result-open:hover .admin-result-open-disc{ opacity:0.92; }
 .admin-result-open:focus-visible{
   outline:2px solid var(--crowdpoll-color-control);
@@ -504,6 +548,7 @@
 .admin-result-panel[hidden]{ display:none; }
 @media (prefers-reduced-motion: reduce){
   .admin-result-chevron{ transition:none; }
+  .admin-search-toggle svg{ transition:none; }
 }
 .admin-search .admin-search-btn:disabled,
 .admin-search .admin-search-clear:disabled{

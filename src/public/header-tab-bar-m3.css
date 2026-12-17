@@ -8,7 +8,6 @@
 .site-header,
 .tab-bar-wrap,
 .tab-notice,
-.header-nav-link,
 .header-user{
   font-family:var(--crowdpoll-branding-title-font);
 }
@@ -222,29 +221,12 @@
   }
 }
 
-.header-nav-link{
-  display:inline-flex;
-  align-items:center;
-  height:40px;
-  padding:0 12px;
-  margin:0 28px;
-  border-radius:var(--md-sys-shape-corner-full);
-  font-weight:500;
-  font-size:var(--md-sys-typescale-label-large-size);
-  letter-spacing:0.1px;
-  color:var(--header-link);
-}
-.header-nav-icon{ width:24px; height:24px; flex:0 0 auto; margin-right:8px; }
 .header-nav-wordmark{ display:block; flex:0 0 auto; width:auto; height:21.9px; }
-.tab-create-poll{ display:none; }
+/* Beside the tabs, not among them. Its right edge is 2px from the All tabs icon, which is 8px inside its 40px button:
+   the margin takes back the bar's 8px gap and 6px of that inset. */
+.tab-bar-wrap > .tab-create-poll{ display:inline-flex; flex:0 0 auto; order:1; align-self:center; align-items:center; gap:6px; min-height:50px; margin-right:-14px; padding:0 0 0 8px; color:var(--header-link); text-decoration:none; }
+.tab-bar-wrap > .tab-create-poll .tab-icon{ width:20px; height:20px; }
 .header-nav-wordmark{ box-sizing:content-box; padding-bottom:4px; background:linear-gradient(var(--crowdpoll-red) 0 0) left bottom / 88.35% 2px no-repeat; }
-.header-nav-link.is-inert{
-  opacity:1;
-  color:color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
-}
-@media (max-width:640px){
-  .header-nav-link{ padding:0 12px; margin:0 4px; font-size:var(--md-sys-typescale-label-large-size); }
-}
 
 .header-user{
   font-weight:500;

@@ -195,6 +195,14 @@ describe("the Material 3 tab bar", () => {
     expect(tabsCss).toMatch(/\.tab-notice\{/);
     expect(tabsCss).toMatch(/\.tab-empty\{/);
   });
+
+  it("keeps a hidden empty-tab card hidden: its [hidden] rule follows the card's own display", async () => {
+    const css = (await request(ctx.app).get("/empty-tab-line-m3.css")).text;
+    const shown = css.indexOf(".tab-empty-card:not(.is-plain){");
+    const hidden = css.indexOf(".tab-empty-card[hidden]{ display:none; }");
+    expect(shown).toBeGreaterThan(-1);
+    expect(hidden).toBeGreaterThan(shown);
+  });
 });
 
 describe("the Refresh button's waiting look (feature 20261028 R8)", () => {

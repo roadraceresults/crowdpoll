@@ -11,9 +11,31 @@ import { effectiveVoterLimit } from "../polls/service.js";
 import { rememberInvitations, restoreInvitations, upsertUserPolls, type Poll } from "../polls/store.js";
 import { INVITE_KEY } from "../votes/rosterCache.js";
 import { forgetTabs } from "../refresh/tabVersions.js";
-import { allowance, countSends, lockCreator } from "./sender.js";
+import { allowance, countSends, lockCreator, newDeliveryRef } from "./sender.js";
+import { DECLINED_MESSAGE, isDeclined } from "./declines.js";
 
-export type InviteeStatus = "Not sent yet" | "Not delivered" | "Invited" | "Accepted" | "Voted";
+export type InviteeStatus = "Waiting" | "Sent" | "Delivered" | "Seen" | "Opened" | "Voted" | "Couldn't deliver";
+
+/** Why an invitation could not be delivered. */
+export type StatusReason = "declined" | "complaint" | "bounced" | "send-failed";
+
+/** How many invitees of a poll hold each status; `failed` is Couldn't deliver. */
+export interface InvitationCounts {
+  waiting: number;
+  sent: number;
+  delivered: number;
+  seen: number;
+  opened: number;
+  voted: number;
+  failed: number;
+}
+
+/** The invitations still waiting to be emailed, and what they wait for. */
+export interface PendingSend {
+  count: number;
+  when: "voting-starts" | "start-date" | "daily-limit";
+  startAt?: string;
+}
 
 export interface Invitee {
   email: string;
@@ -24,6 +46,8 @@ export interface Invitee {
   remindedAt: string | null;
   canResend: boolean;
   resendBlockedReason: string | null;
+  statusReason?: StatusReason;
+  canFix: boolean;
 }
 
 export interface InviteeList {
@@ -32,47 +56,92 @@ export interface InviteeList {
   acceptedCount: number;
   voterLimit: number | null;
   editable: boolean;
+  counts: InvitationCounts;
+  pendingSend?: PendingSend;
 }
 
 
 export const isClosedState = (poll: Pick<Poll, "pollState">): boolean =>
   poll.pollState === "CLOSED" || poll.pollState === "ARCHIVED";
 
-interface InvitationRow {
+/** The facts an invitation's status is derived from. */
+export interface StatusFacts {
+  voted: boolean;
+  accepted_at: Date | string | null;
+  declined: boolean;
+  delivery_result: string | null;
+  send_failed_at: Date | string | null;
+  seen_at: Date | string | null;
+  sent_at: Date | string | null;
+}
+
+interface InvitationRow extends StatusFacts {
   email: string;
   added_at: Date | string;
-  sent_at: Date | string | null;
   reminded_at: Date | string | null;
-  send_failed_at: Date | string | null;
-  accepted_at: Date | string | null;
   user_name: string | null;
-  voted: boolean;
 }
 
 const iso = (value: Date | string | null): string | null => (value === null ? null : new Date(value).toISOString());
 
-function statusOf(row: InvitationRow): InviteeStatus {
-  if (row.voted) return "Voted";
-  if (row.accepted_at !== null) return "Accepted";
-  if (row.send_failed_at !== null) return "Not delivered";
-  if (row.sent_at !== null) return "Invited";
-  return "Not sent yet";
+/** Why the invitation could not be delivered, or null when nothing failed. */
+function failureOf(row: StatusFacts): StatusReason | null {
+  if (row.declined) return "declined";
+  if (row.delivery_result === "Complaint") return "complaint";
+  if (row.delivery_result === "Bounced") return "bounced";
+  if (row.send_failed_at !== null) return "send-failed";
+  return null;
 }
+
+/**
+ * The one status shown for an invitation, first match wins. What the site itself saw (the poll opened, a vote)
+ * outranks anything the mail service reports; a failure outranks Seen and Delivered, being what the creator acts on.
+ */
+export function statusOf(row: StatusFacts): InviteeStatus {
+  if (row.voted) return "Voted";
+  if (row.accepted_at !== null) return "Opened";
+  if (failureOf(row) !== null) return "Couldn't deliver";
+  if (row.seen_at !== null) return "Seen";
+  if (row.delivery_result === "Delivered") return "Delivered";
+  if (row.sent_at !== null) return "Sent";
+  return "Waiting";
+}
+
+export function statusReason(row: StatusFacts): StatusReason | null {
+  return statusOf(row) === "Couldn't deliver" ? failureOf(row) : null;
+}
+
+const COUNT_KEYS: Record<InviteeStatus, keyof InvitationCounts> = {
+  Waiting: "waiting",
+  Sent: "sent",
+  Delivered: "delivered",
+  Seen: "seen",
+  Opened: "opened",
+  Voted: "voted",
+  "Couldn't deliver": "failed"
+};
+
+const noCounts = (): InvitationCounts => ({ waiting: 0, sent: 0, delivered: 0, seen: 0, opened: 0, voted: 0, failed: 0 });
 
 export function resendBlockedReason(
   poll: Pick<Poll, "pollState">,
-  row: Pick<InvitationRow, "email" | "sent_at" | "reminded_at" | "send_failed_at" | "user_name">,
+  row: Pick<InvitationRow, "email" | "sent_at" | "reminded_at" | "send_failed_at" | "user_name"> &
+    Partial<Pick<InvitationRow, "declined" | "delivery_result">>,
   waitMs: number,
   now: Date = new Date()
 ): string | null {
+  if (row.declined || row.delivery_result === "Complaint") return DECLINED_MESSAGE;
   if (isClosedState(poll)) return "The poll is closed.";
   if (poll.pollState !== "OPEN") return "The poll is not open.";
   if (row.reminded_at !== null) return "Already reminded once.";
-  if (row.send_failed_at !== null) return null;
+  if (row.send_failed_at !== null || row.delivery_result === "Bounced") return null;
   const last = row.sent_at === null ? null : new Date(row.sent_at).getTime();
   if (last !== null && now.getTime() - last >= waitMs) return null;
   return `${row.user_name || row.email} was emailed less than ${durationText(waitMs)} ago.`;
 }
+
+const VOTED = sql<boolean>`exists (select 1 from votes v where v.poll_id = i.poll_id and v.email = i.email and cardinality(v.choice_ids) > 0)`;
+const DECLINED = sql<boolean>`exists (select 1 from invitation_declines d where d.email_key = ${emailKey(sql.ref("i.email"))})`;
 
 function durationText(ms: number): string {
   const [count, unit] = ms % 3_600_000 === 0 ? [ms / 3_600_000, "hour"]
@@ -84,7 +153,7 @@ function durationText(ms: number): string {
 export async function listInvitees(
   db: Db,
   poll: Poll,
-  config: Pick<AppConfig, "maxPrivatePollVoters" | "invitationResendWaitMs">,
+  config: Pick<AppConfig, "maxPrivatePollVoters" | "invitationResendWaitMs" | "maxInvitationsPerDay">,
   now: Date = new Date()
 ): Promise<InviteeList> {
   const rows = (await db
@@ -97,34 +166,64 @@ export async function listInvitees(
       "i.reminded_at",
       "i.send_failed_at",
       "i.accepted_at",
+      "i.delivery_result",
+      "i.seen_at",
       "u.userName as user_name",
-      sql<boolean>`exists (select 1 from votes v where v.poll_id = i.poll_id and v.email = i.email and cardinality(v.choice_ids) > 0)`.as(
-        "voted"
-      )
+      VOTED.as("voted"),
+      DECLINED.as("declined")
     ])
     .where("i.poll_id", "=", poll._id)
     .orderBy("i.position")
     .execute()) as InvitationRow[];
+  const editable = !isClosedState(poll);
+  const counts = noCounts();
   const invitees = rows.map((row): Invitee => {
     const reason = resendBlockedReason(poll, row, config.invitationResendWaitMs, now);
+    const status = statusOf(row);
+    const failure = statusReason(row);
+    counts[COUNT_KEYS[status]] += 1;
     return {
       email: row.email,
       userName: row.user_name ?? "",
-      status: statusOf(row),
+      status,
       addedAt: iso(row.added_at)!,
       sentAt: iso(row.sent_at),
       remindedAt: iso(row.reminded_at),
       canResend: reason === null,
-      resendBlockedReason: reason
+      resendBlockedReason: reason,
+      ...(failure ? { statusReason: failure } : {}),
+      canFix: status === "Couldn't deliver" && editable
     };
   });
+  // The ones the creator must act on come first; the sort is stable, so each group keeps its order.
+  invitees.sort((a, b) => Number(b.status === "Couldn't deliver") - Number(a.status === "Couldn't deliver"));
+  const pendingSend = await pendingSendOf(db, poll, counts.waiting, config.maxInvitationsPerDay, now);
   return {
     invitees,
     invitationCount: invitees.length,
-    acceptedCount: invitees.filter((i) => i.status === "Accepted" || i.status === "Voted").length,
+    acceptedCount: counts.opened + counts.voted,
     voterLimit: effectiveVoterLimit(poll, config),
-    editable: !isClosedState(poll)
+    editable,
+    counts,
+    ...(pendingSend ? { pendingSend } : {})
   };
+}
+
+/**
+ * What the waiting invitations wait for: the poll's start, or the creator's daily limit. On an open poll whose
+ * creator may still send today, they are being sent now and wait for nothing.
+ */
+async function pendingSendOf(db: Db, poll: Poll, waiting: number, maxPerDay: number, now: Date): Promise<PendingSend | null> {
+  if (waiting === 0 || isClosedState(poll)) return null;
+  if (poll.pollState !== "OPEN") {
+    return poll.startAt && poll.startAt.getTime() > now.getTime()
+      ? { count: waiting, when: "start-date", startAt: poll.startAt.toISOString() }
+      : { count: waiting, when: "voting-starts" };
+  }
+  const creator = await db.selectFrom("polls").select("created_by_id").where("id", "=", poll._id).executeTakeFirst();
+  if (!creator) return null;
+  const { remaining } = await allowance(db, creator.created_by_id, maxPerDay, now);
+  return remaining === 0 ? { count: waiting, when: "daily-limit" } : null;
 }
 
 export interface InvitationDeps {
@@ -133,7 +232,7 @@ export interface InvitationDeps {
   config: AppConfig;
 }
 
-export type AddOutcome = "added" | "invalid" | "duplicate" | "banned" | "voter-limit" | "not-launched";
+export type AddOutcome = "added" | "invalid" | "duplicate" | "banned" | "voter-limit" | "not-launched" | "declined";
 
 export interface AddResult {
   email: string;
@@ -189,6 +288,7 @@ export async function addInvitees(
     );
     const listedKeys = new Set(listed.map((r) => emailKeyOf(r.email)));
     const bannedKeys = new Set(banned.map((r) => emailKeyOf(r.email)));
+    const declinedKeys = await isDeclined(trx, addresses.map(emailKeyOf));
     const limit = effectiveVoterLimit(poll, config) ?? Number.POSITIVE_INFINITY;
     let emailsLeft =
       poll.pollState === "OPEN" ? (await allowance(trx, creatorId, config.maxInvitationsPerDay, now)).remaining : Number.POSITIVE_INFINITY;
@@ -203,6 +303,8 @@ export async function addInvitees(
         out.push({ email, outcome: "duplicate", reason: "Already invited." });
       } else if (bannedKeys.has(key)) {
         out.push({ email, outcome: "banned", reason: "Banned from this poll." });
+      } else if (declinedKeys.has(key)) {
+        out.push({ email, outcome: "declined", reason: DECLINED_MESSAGE });
       } else if (count >= limit) {
         out.push({ email, outcome: "voter-limit", reason: `The poll's voter limit of ${limit} is reached.` });
       } else if (!isAllowed(email, config)) {
@@ -294,7 +396,7 @@ export async function removeInvitees(
 
 export type ResendOutcome =
   | { ok: true }
-  | { ok: false; status: 404 | 409; error: string; code?: "resend-unavailable" }
+  | { ok: false; status: 404 | 409; error: string; code?: "resend-unavailable" | "declined"; message?: string }
   | { ok: false; status: 429; error: string; code: "daily-limit"; retryAt: string };
 
 export async function resendInvitation(
@@ -310,11 +412,14 @@ export async function resendInvitation(
     const row = await trx
       .selectFrom("poll_invitations as i")
       .leftJoin("user as u", "u.email", "i.email")
-      .select(["i.email", "i.sent_at", "i.reminded_at", "i.send_failed_at", "u.userName as user_name"])
+      .select(["i.email", "i.sent_at", "i.reminded_at", "i.send_failed_at", "i.delivery_result", "u.userName as user_name", DECLINED.as("declined")])
       .where("i.poll_id", "=", poll._id)
       .where("i.email", "=", email)
       .executeTakeFirst();
     if (!row) return { ok: false, status: 404, error: "Not on this poll's invitation list." };
+    if (row.declined || row.delivery_result === "Complaint") {
+      return { ok: false, status: 409, error: "declined", code: "declined", message: DECLINED_MESSAGE };
+    }
     const reason = resendBlockedReason(poll, row, config.invitationResendWaitMs, now);
     if (reason !== null) return { ok: false, status: 409, error: reason, code: "resend-unavailable" };
     const { remaining, retryAt } = await allowance(trx, creatorId, config.maxInvitationsPerDay, now);
@@ -323,7 +428,7 @@ export async function resendInvitation(
     }
     await trx
       .updateTable("poll_invitations")
-      .set({ reminded_at: now, send_failed_at: null })
+      .set({ reminded_at: now, send_failed_at: null, delivery_ref: newDeliveryRef(), delivery_result: null, delivery_reason: null, delivery_at: null, seen_at: null })
       .where("poll_id", "=", poll._id)
       .where("email", "=", email)
       .execute();
@@ -400,22 +505,106 @@ export async function adoptInvitations({ db, cache }: { db: Db; cache?: Cache },
   return matches.length;
 }
 
-/** Invitees who were shown the poll or voted, per poll, for the admin list rows (A3). */
-export async function acceptedCounts(db: Db, pids: string[]): Promise<Map<string, number>> {
-  if (pids.length === 0) return new Map();
+export type FixRefusal = "invalid" | "duplicate" | "banned" | "not-launched" | "declined";
+
+export type FixOutcome =
+  | { ok: true; from: string; to: string }
+  | { ok: false; status: 404; error: string }
+  | { ok: false; status: 409; error: "not-failed"; message: string }
+  | { ok: false; status: 400; error: FixRefusal; message: string };
+
+/**
+ * Replaces an address that could not be reached with a corrected one, in place: the invitee keeps its position and
+ * the poll's count does not change. The invitation starts over as Waiting; the sender emails it once the poll is open.
+ */
+export async function fixInvitee({ db, cache, config }: InvitationDeps, poll: Poll, address: string, corrected: string): Promise<FixOutcome> {
+  const email = address.trim().toLowerCase();
+  const to = corrected.trim().toLowerCase();
+  const outcome = await db.transaction().execute(async (trx): Promise<FixOutcome> => {
+    await lockPoll(trx, poll._id);
+    const row = await trx
+      .selectFrom("poll_invitations as i")
+      .select(["i.email", "i.sent_at", "i.reminded_at", "i.send_failed_at", "i.accepted_at", "i.delivery_result", "i.seen_at", VOTED.as("voted"), DECLINED.as("declined")])
+      .where("i.poll_id", "=", poll._id)
+      .where("i.email", "=", email)
+      .executeTakeFirst();
+    if (!row) return { ok: false, status: 404, error: "Not on this poll's invitation list." };
+    if (statusOf(row) !== "Couldn't deliver") {
+      return { ok: false, status: 409, error: "not-failed", message: "Only an invitation that could not be delivered can be fixed." };
+    }
+    const refuse = (error: FixRefusal, message: string): FixOutcome => ({ ok: false, status: 400, error, message });
+    if (!EMAIL_PATTERN.test(to) || to.length > MAX_ADDRESS_LENGTH) return refuse("invalid", "Not a valid email address.");
+    const key = emailKeyOf(to);
+    const others = await trx.selectFrom("poll_invitations").select("email").where("poll_id", "=", poll._id).where("email", "<>", email).execute();
+    if (to === email || others.some((other) => emailKeyOf(other.email) === key)) return refuse("duplicate", "Already invited.");
+    const banned = await trx.selectFrom("poll_bans").select("email").where("poll_id", "=", poll._id).execute();
+    if (banned.some((ban) => emailKeyOf(ban.email) === key)) return refuse("banned", "Banned from this poll.");
+    if ((await isDeclined(trx, [key])).has(key)) return refuse("declined", DECLINED_MESSAGE);
+    if (!isAllowed(to, config)) return refuse("not-launched", "CrowdPoll has not launched for this address yet.");
+
+    await rememberInvitations(trx, poll._id, [row]);
+    await trx
+      .updateTable("poll_invitations")
+      .set({
+        email: to,
+        sent_at: null,
+        reminded_at: null,
+        send_failed_at: null,
+        accepted_at: null,
+        token_hash: null,
+        token_expires_at: null,
+        token_used_at: null,
+        delivery_ref: null,
+        delivery_result: null,
+        delivery_reason: null,
+        delivery_at: null,
+        seen_at: null
+      })
+      .where("poll_id", "=", poll._id)
+      .where("email", "=", email)
+      .execute();
+    await restoreInvitations(trx, poll._id, [to]);
+    await trx.deleteFrom("user_polls").where("poll_id", "=", poll._id).where("email", "=", email).where("relation", "=", "invited").execute();
+    await upsertUserPolls(trx, [{ email: to, pid: poll._id, relation: "invited" }]);
+    await trx.deleteFrom("votes").where("poll_id", "=", poll._id).where("email", "=", email).where(sql<boolean>`cardinality(choice_ids) = 0`).execute();
+    await trx
+      .insertInto("votes")
+      .values({ poll_id: poll._id, email: to, user_name: "", choice_ids: [], voted_at: null })
+      .onConflict((oc) => oc.columns(["poll_id", "email"]).doNothing())
+      .execute();
+    return { ok: true, from: email, to };
+  });
+  if (!outcome.ok) return outcome;
+  await cache.del(INVITE_KEY(poll._id));
+  await forgetTabs(cache, [email, to]);
+  console.log(`[invitations] Fixed ${maskAddress(email)} to ${maskAddress(to)} on poll ${poll._id}`);
+  return outcome;
+}
+
+/** How many invitees of each poll hold each status, for the admin list rows: one grouped query, derived as `statusOf` derives. */
+export async function invitationCounts(db: Db, pids: string[]): Promise<Map<string, InvitationCounts>> {
+  const counts = new Map<string, InvitationCounts>();
+  if (pids.length === 0) return counts;
+  const status = sql<keyof InvitationCounts>`(case
+    when ${VOTED} then 'voted'
+    when i.accepted_at is not null then 'opened'
+    when ${DECLINED} or i.delivery_result in ('Complaint', 'Bounced') or i.send_failed_at is not null then 'failed'
+    when i.seen_at is not null then 'seen'
+    when i.delivery_result = 'Delivered' then 'delivered'
+    when i.sent_at is not null then 'sent'
+    else 'waiting' end)`;
   const rows = await db
     .selectFrom("poll_invitations as i")
-    .select(["i.poll_id", (eb) => eb.fn.countAll<string>().as("n")])
+    .select(["i.poll_id", status.as("status"), (eb) => eb.fn.countAll<string>().as("n")])
     .where("i.poll_id", "in", pids)
-    .where((eb) =>
-      eb.or([
-        eb("i.accepted_at", "is not", null),
-        sql<boolean>`exists (select 1 from votes v where v.poll_id = i.poll_id and v.email = i.email and cardinality(v.choice_ids) > 0)`
-      ])
-    )
-    .groupBy("i.poll_id")
+    .groupBy(["i.poll_id", sql`2`])
     .execute();
-  return new Map(rows.map((r) => [r.poll_id, Number(r.n)]));
+  for (const row of rows) {
+    const entry = counts.get(row.poll_id) ?? noCounts();
+    entry[row.status] = Number(row.n);
+    counts.set(row.poll_id, entry);
+  }
+  return counts;
 }
 
 /** Stores the creator's IANA zone when it is one; anything else is ignored (A5). */

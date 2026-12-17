@@ -7,6 +7,7 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { forgeSession, startTestContext, type TestContext } from "./helpers/setup.js";
 import { makePoll, polls, voteHistory } from "./helpers/poll-fixtures.js";
+import { trendingSweep } from "../src/polls/sweeps.js";
 
 const ADMIN = "admin-wizard@example.com";
 let ctx: TestContext;
@@ -168,7 +169,7 @@ describe("POST /api/admin/polls/:pid/save", () => {
       voteMutability: "Final-Vote Poll"
     });
     expect(res.status).toBe(200);
-    expect(res.body.message).toBe("Saved: you can finish later.");
+    expect(res.body.message).toBeUndefined();
     expect(res.body.pollState).toBe("INITIALIZED");
     const stored = await polls(ctx).findOne({ _id: poll._id });
     expect(stored).toMatchObject({
@@ -202,7 +203,7 @@ describe("POST /api/admin/polls/:pid/save", () => {
     const poll = await draft({ title: "New Poll 2026-10-03 09:00:00" });
     const res = await save(poll._id, { clientGuid: "tab-1" });
     expect(res.status).toBe(200);
-    expect(res.body.message).toBe("Saved: you can finish later.");
+    expect(res.body.message).toBeUndefined();
     expect((await polls(ctx).findOne({ _id: poll._id }))!.pollState).toBe("INITIALIZED");
   });
 
@@ -348,5 +349,31 @@ describe("colors through the wizard's requests", () => {
     expect(stored.subtitle).toBe("");
     expect(stored.pendingUpdate).toEqual({ subtitle: "Now with colors" });
     expect(stored.choices.map((c) => [c.id, c.label, c.color])).toEqual([["a", "Left", "#C74389"], ["b", "Right", undefined]]);
+  });
+});
+
+describe("a live poll while its creator edits it", () => {
+  it("shows voters the poll as it was until the changes are sent with Go Live or Save changes", async () => {
+    const poll = makePoll({ pollState: "OPEN", title: "As voters know it", setupStepsSeen: [1, 2, 3, 4, 5] });
+    await polls(ctx).insertOne(poll);
+    const card = async () => {
+      await trendingSweep(ctx, ctx.config, ctx.trendingPublisher);
+      return (await request(ctx.app).get("/api/trending/cards")).body.cards[poll._id];
+    };
+    const before = await card();
+    expect(before.title).toBe("As voters know it");
+
+    expect((await editSession(poll._id, "tab-1")).status).toBe(200);
+    expect((await polls(ctx).findOne({ _id: poll._id }))!.pollState).toBe("EDITING");
+    // Everything a voter is shown, the state included, stays as it was; only the version counter moves.
+    expect({ ...(await card()), contentVersion: before.contentVersion }).toEqual(before);
+    const newest = await request(ctx.app).get("/api/me/polls?tab=newest").set("Cookie", cookie);
+    expect(newest.status).toBe(200);
+    expect(JSON.stringify(newest.body)).not.toContain("EDITING");
+
+    const sent = await publish(poll._id, { clientGuid: "tab-1", title: "Changed by its creator" });
+    expect(sent.status).toBe(200);
+    expect((await detail(poll._id)).body.title).toBe("Changed by its creator");
+    expect((await polls(ctx).findOne({ _id: poll._id }))!.pollState).not.toBe("EDITING");
   });
 });

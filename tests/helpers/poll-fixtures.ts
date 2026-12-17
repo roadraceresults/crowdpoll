@@ -42,6 +42,7 @@ export function makePoll(overrides: Partial<Poll> = {}): Poll {
     pendingRejectionReason: null,
     votersAddChoices: false,
     choicesInEnteredOrder: false,
+    setupStepsSeen: [],
     ...overrides
   };
 }

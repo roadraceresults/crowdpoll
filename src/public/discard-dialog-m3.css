@@ -70,3 +70,24 @@
   background:var(--crowdpoll-filled-button);
   color:var(--crowdpoll-on-filled-button);
 }
+
+/* ---------- 5. A dialog with a headline: its text and its actions ----------
+   The text is body-medium, its lines closer, in the headline's colour. An action is set in the headline's font and colour, at three quarters of its size, and is as
+   tall as that type needs; the filled action keeps its own colour on its fill. */
+.modal:has(> .modal-headline) > .modal-text{
+  font-weight:var(--md-sys-typescale-body-medium-weight);
+  font-size:var(--md-sys-typescale-body-medium-size);
+  line-height:calc(var(--md-sys-typescale-body-medium-line-height) * .75);
+  letter-spacing:var(--md-sys-typescale-body-medium-tracking);
+  color:var(--md-sys-color-on-surface);
+}
+.modal:has(> .modal-headline) .modal-action{
+  height:auto;
+  min-height:40px;
+  font-family:var(--crowdpoll-branding-title-font);
+  font-weight:var(--md-sys-typescale-headline-small-weight);
+  font-size:calc(var(--md-sys-typescale-headline-small-size) * 0.75);
+  line-height:calc(var(--md-sys-typescale-headline-small-line-height) * 0.75);
+  letter-spacing:var(--md-sys-typescale-headline-small-tracking);
+}
+.modal:has(> .modal-headline) .modal-action:not(.modal-primary){ color:var(--md-sys-color-on-surface); }

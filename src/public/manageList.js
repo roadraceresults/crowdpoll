@@ -232,7 +232,7 @@
   /* Create and the other views are held while a card is being edited: the draft
      lives in that card's DOM, which a view change would replace. */
   const HELD_TITLE = "Finish editing the open poll first";
-  const CANCEL_TITLE = "Cancel editing";
+  const EDITED_TITLE = "Save and close";
 
   function refreshCreateButton() {
     const editing = editingPid !== null;
@@ -263,7 +263,10 @@
       refreshCreateButton();
       redrawIdleCards();
     },
-    refresh: finishCard,
+    // OK, Go Live and Cancel end here: the card stays open with its new state, and its Close leads back to the list.
+    refresh: loadList,
+    onDiscarded: forgetDiscarded,
+    onReplace: replaceDiscarded,
     onDuplicate: actDuplicate,
     onCopyLink: actCopyLink,
     onRescreen: actRescreen,
@@ -275,22 +278,10 @@
     onStepChange: rowToTop
   };
 
-  // Save, Go Live and Cancel end here. On a phone the dialog closes, and the poll's row is brought into view and
-  // focused, with the server's message in the snackbar; elsewhere the card stays open with the message on it.
-  async function finishCard(options = {}) {
-    const pid = options.focusPid;
-    if (!pid || !dialogShows(pid)) {
-      await loadList(options);
-      return;
-    }
-    closeResult();
+  // A poll that was never saved is deleted with its edit session: its card closes and its row leaves the list.
+  async function forgetDiscarded(pid) {
+    if (openPid === pid) closeResult();
     await loadList();
-    const result = resultRows.get(pid);
-    if (result && result.button.isConnected) {
-      result.button.scrollIntoView({ block: "nearest" });
-      result.button.focus({ preventScroll: true });
-    }
-    if (options.message) window.AdminCard.snackbar(options.message);
   }
 
   function redrawIdleCards() {
@@ -328,8 +319,8 @@
   /* Disclosure pattern: https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/ */
   const resultRows = new Map();
   let openPid = null;
-  const RESULT_HEADING = ["title", "subtitle"];
-  const RESULT_FACTS = ["state", "visibility", "creator", "voters"];
+  const RESULT_HEADING = ["title", "state"];
+  const RESULT_FACTS = ["visibility", "creator", "voters", "invitations"];
 
   function resultTitle(poll) {
     return (poll.title || "").trim() || "(untitled)";
@@ -355,6 +346,11 @@
     return count.toLocaleString() + (count === 1 ? " voter" : " voters");
   }
 
+  // An invitation-only poll's invitees, counted; nothing for any other poll.
+  function resultInvitations(poll) {
+    return poll.invitationCounts ? window.AdminCard.invitationSummary(poll.invitationCount, poll.invitationCounts) : "";
+  }
+
   function resultChevron() {
     const SVG = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(SVG, "svg");
@@ -363,7 +359,7 @@
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
     const path = document.createElementNS(SVG, "path");
-    path.setAttribute("d", "m6 9 6 6 6-6");
+    path.setAttribute("d", "M2.1 6.9C6.6 7.6 10.2 10 12.1 13.3C14 10 17.5 7.6 21.9 6.9A0.45 0.45 0 0 1 22.1 7.7C17 11 13.9 13.8 12 17.8C10.1 13.8 7 11 1.9 7.7A0.45 0.45 0 0 1 2.1 6.9Z");
     svg.appendChild(path);
     return svg;
   }
@@ -408,11 +404,36 @@
     if (result.link.getAttribute("aria-label") !== label) result.link.setAttribute("aria-label", label);
   }
 
+  // The state's mark, with the state in words for assistive technology; the words alone for a state without a mark.
+  function paintState(result) {
+    const state = result.poll.pollState;
+    const text = window.AdminCard.rowStateWords(result.poll);
+    const cell = result.cells.state;
+    if (cell.dataset.state === state && cell.textContent === text) return;
+    cell.dataset.state = state;
+    const mark = window.StateMarks ? window.StateMarks.state(state) : null;
+    const words = document.createElement("span");
+    if (mark) words.className = "admin-result-state-words";
+    words.textContent = text;
+    cell.replaceChildren(...(mark ? [mark, words] : [words]));
+  }
+
+  // "Live" says that the poll has gone live, whoever is looking: the states of isPubliclyListable, on the server. It is
+  // part of the row's button, so a click on it opens the row; the View Poll icon under it depends on canWatch.
+  const LIVE_STATES = ["WAITING TO OPEN", "OPEN", "CLOSED"];
+  function paintLive(result) {
+    const { pollState, pollStateBeforeEditUpdate } = result.poll;
+    const live = LIVE_STATES.includes(pollState === "EDITING" ? pollStateBeforeEditUpdate : pollState);
+    const shown = result.icons.querySelector(".live-mark");
+    if (live && !shown && window.StateMarks) result.icons.prepend(window.StateMarks.live());
+    if (!live && shown) shown.remove();
+  }
+
   function holdResult(result, editing) {
     const edited = editing && result.poll.pid === editingPid;
     const held = editing && !edited;
     result.button.disabled = held;
-    const title = held ? HELD_TITLE : edited ? CANCEL_TITLE : resultTitle(result.poll);
+    const title = held ? HELD_TITLE : edited ? EDITED_TITLE : resultTitle(result.poll);
     if (result.shownTitle !== title) {
       result.shownTitle = title;
       result.button.title = title;
@@ -424,14 +445,16 @@
       title: resultTitle(result.poll),
       subtitle: (result.poll.subtitle || "").trim(),
       visibility: resultVisibility(result.poll),
-      state: window.AdminCard.rowStateWords(result.poll),
       creator: resultCreator(result.poll),
-      voters: resultVoters(result.poll)
+      voters: resultVoters(result.poll),
+      invitations: resultInvitations(result.poll)
     };
     for (const name of Object.keys(texts)) {
       if (result.cells[name].textContent !== texts[name]) result.cells[name].textContent = texts[name];
     }
+    paintState(result);
     paintOpenLink(result);
+    paintLive(result);
     holdResult(result, editingPid !== null);
     if (onPhone()) result.button.setAttribute("aria-haspopup", "dialog");
     else result.button.removeAttribute("aria-haspopup");
@@ -462,16 +485,15 @@
     button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-controls", panel.id);
     const cells = {};
-    const main = document.createElement("span");
-    main.className = "admin-result-main";
-    main.append(
-      resultCells("admin-result-heading", RESULT_HEADING, cells),
-      resultCells("admin-result-facts", RESULT_FACTS, cells)
-    );
-    button.append(main, resultChevron());
+    const content = resultCells("manage-result-row-content", ["subtitle"], cells);
+    content.append(resultCells("admin-result-facts", RESULT_FACTS, cells));
+    const icons = resultCells("manage-result-row-icon-column", [], cells);
+    const controls = resultCells("manage-result-row-controls", [], cells);
+    controls.append(resultChevron());
+    button.append(resultCells("manage-result-row-heading", RESULT_HEADING, cells), content, icons, controls);
     button.addEventListener("click", () => toggleResult(poll.pid));
     element.append(button, panel);
-    const result = { element, button, panel, cells, poll, link: null, shownTitle: null };
+    const result = { element, button, panel, cells, icons, poll, link: null, shownTitle: null };
     paintResult(result);
     return result;
   }
@@ -488,19 +510,16 @@
     return Boolean(controller && window.CardDialog && window.CardDialog.shows(controller.element));
   }
 
-  // A tap outside the dialog, Escape or Back: an open actions menu closes alone; a card being edited cancels as its
-  // Cancel does (asking first when there are changes, then closing through finishCard); any other card closes.
+  // A tap outside the dialog, Escape or Back: an open actions menu closes alone; any other card closes
+  // as its Close does, which saves the step that is open.
   async function dismissOpenCard() {
     if (openMenu) {
       closeMenu();
       return;
     }
     const controller = openPid === null ? null : controllers.get(openPid);
-    if (controller && controller.isEditing()) {
-      await controller.requestCancel();
-      return;
-    }
-    closeResult();
+    if (controller && controller.isEditing()) await controller.close();
+    else closeResult();
   }
 
   function showInPanel(result, controller) {
@@ -545,7 +564,7 @@
       const inDialog = dialogShows(openPid);
       controller.element.remove();
       if (inDialog) window.CardDialog.close();
-      if (!controller.hasSavedProgress()) controllers.delete(openPid);
+      controllers.delete(openPid);
     }
     const result = resultRows.get(openPid);
     if (result) {
@@ -556,12 +575,26 @@
     openPid = null;
   }
 
+  // The poll created last on this page, until its card is first closed.
+  let createdPid = null;
+
   function closeFromCard(pid) {
     closeMenu();
+    const created = pid === createdPid;
+    if (created) createdPid = null;
     if (openPid !== pid) return;
     closeResult();
     const result = resultRows.get(pid);
-    if (result && result.button.isConnected) result.button.focus({ preventScroll: true });
+    if (!result || !result.button.isConnected) return;
+    result.button.focus({ preventScroll: true });
+    if (created) showAtTop(result.button);
+  }
+
+  // A poll just created is the list's first row: the page goes to its top, so the row is in view with the page's head.
+  function showAtTop(row) {
+    makeRoomFor(0);
+    window.scrollTo(0, 0);
+    revealRow(row);
   }
 
   function openResult(pid) {
@@ -602,14 +635,6 @@
     if (box.top < chromeBottom || box.bottom > window.innerHeight) row.scrollIntoView({ block: "start" });
   }
 
-  async function cancelFromRow(pid) {
-    const controller = controllers.get(pid);
-    if (!controller || !(await controller.requestCancel())) return;
-    if (openPid === pid) closeResult();
-    const result = resultRows.get(pid);
-    if (result && result.button.isConnected) result.button.focus();
-  }
-
   let listRoom = null;
   function makeRoomFor(y) {
     const list = document.getElementById("pollList");
@@ -626,7 +651,7 @@
 
   function toggleResult(pid) {
     if (editingPid !== null) {
-      if (pid === editingPid) void cancelFromRow(pid);
+      if (pid === editingPid) void controllers.get(pid)?.close();
       return;
     }
     if (openPid === pid) {
@@ -727,6 +752,7 @@
   const linkParams = new URLSearchParams(window.location.search);
   const linkedPid = linkParams.get("PID") || null;
   const linkedEdit = linkedPid !== null && linkParams.get("edit") === "1";
+  const linkedCreate = linkParams.get("create") === "1";
   const newestUrl = () => "/api/admin/polls" + (linkedPid ? "?" + new URLSearchParams({ pid: linkedPid }).toString() : "");
   const VIEWS = {
     newest: {
@@ -826,7 +852,7 @@
   // that holds a new poll's saved wizard progress, which must survive a view switch.
   function dropControllers(seen) {
     for (const [pid, controller] of [...controllers]) {
-      if (!seen.has(pid) && pid !== editingPid && !controller.hasSavedProgress()) controllers.delete(pid);
+      if (!seen.has(pid) && pid !== editingPid) controllers.delete(pid);
     }
   }
 
@@ -972,6 +998,38 @@
     if (linkedEdit && editingPid === null && controller) void controller.openWizard();
   }
 
+  /**
+   * Creates a poll and opens its wizard. It works from any view: the new poll is the newest, so the page moves to
+   * Newest, where its row is opened and scrolled into view.
+   */
+  async function startNewPoll(carried) {
+    if (editingPid !== null) return;
+    const res = await fetch("/api/admin/polls", { method: "POST" });
+    if (!res.ok) return;
+    const { pid } = await res.json();
+    createdPid = pid;
+    await selectTab("newest");
+    const result = resultRows.get(pid);
+    if (!result) return;
+    openResult(pid);
+    if (!dialogShows(pid)) revealRow(result.button);
+    controllers.get(pid).openWizard(carried, !carried);
+  }
+
+  /** A poll discarded while its wizard stood open is replaced by a new one, which takes the answers it held. */
+  async function replaceDiscarded(pid, carried) {
+    if (openPid === pid) closeResult();
+    await startNewPoll(carried);
+  }
+
+  /** A link that asked for a new poll gets one; the request leaves the address so a reload does not repeat it. */
+  function startLinkedPoll() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("create");
+    history.replaceState(history.state, "", url.href);
+    return startNewPoll();
+  }
+
   function startAutoRefresh(intervalMs) {
     setInterval(() => void loadList({ preserve: true }), intervalMs);
   }
@@ -983,6 +1041,7 @@
     followHeadHeight();
     await loadList({ fresh: true });
     if (linkedPid) openLinkedPoll();
+    else if (linkedCreate) await startLinkedPoll();
     guardNavigation();
     phoneQuery?.addEventListener?.("change", followPhoneWidth);
     startAutoRefresh(intervalMs);
@@ -1014,19 +1073,10 @@
         });
       });
     }
-    // Create New Poll works from any view: the new poll is the newest, so the page
-    // moves to Newest, where its row is opened, scrolled into view, and its card opened for editing.
-    document.getElementById("createPollBtn")?.addEventListener("click", async () => {
-      if (editingPid !== null) return;
-      const res = await fetch("/api/admin/polls", { method: "POST" });
-      if (!res.ok) return;
-      const { pid } = await res.json();
-      await selectTab("newest");
-      const result = resultRows.get(pid);
-      if (!result) return;
-      openResult(pid);
-      if (!dialogShows(pid)) revealRow(result.button);
-      controllers.get(pid).openWizard();
-    });
+    const createButton = document.getElementById("createPollBtn");
+    if (createButton) {
+      if (window.SiteGlyphs?.createPollMark) createButton.innerHTML = window.SiteGlyphs.createPollMark;
+      createButton.addEventListener("click", () => void startNewPoll());
+    }
   });
 })();

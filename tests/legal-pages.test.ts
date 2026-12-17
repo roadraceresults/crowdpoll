@@ -132,6 +132,11 @@ describe("the Privacy Policy and Terms of Service pages (A1, A2)", () => {
     expect(TERMS_VERSION).toBe([TERMS_UPDATED, PRIVACY_UPDATED].sort().at(-1));
   });
 
+  it("dates the Privacy Policy after its change about invitation emails, so every account is asked to accept again", () => {
+    expect(PRIVACY_UPDATED > "2026-11-06").toBe(true);
+    expect(TERMS_VERSION).toBe(PRIVACY_UPDATED);
+  });
+
   it("lands a link to #bot-check with its title below the fixed header", () => {
     expect(source("legal-m3.css")).toContain(".legal-doc section[id]{ scroll-margin-top:calc(var(--fixed-chrome-height, 0px) + 16px); }");
     expect(source("privacy.html")).toContain('<section id="bot-check"');

@@ -856,7 +856,7 @@ The maximized view's right column shows how each choice's share moved over time.
 and `restore()`, the one way out, calls `unmount()`, which also stops the refresh timer.
 
 The graph is drawn only while the poll's setting is on. The setting is `polls.line_graph_enabled`
-(migration `013-line-graph-enabled`, `boolean not null default false`, so existing polls read off). It
+(migration `013-line-graph-enabled`; `027-line-graph-on` switched every poll on and made `true` the column's default, and a new or duplicated poll starts on). It
 reaches the browser in the card's projection (`projectPoll`, `lineGraphEnabled`), `deltaClient.js`
 copies it into the card's detail, and `tabs.js`' `maximize()` mounts the graph only when it is true.
 `syncLineGraph`, run on every Refresh of the tab, mounts a graph whose setting was switched on while the
@@ -1376,8 +1376,8 @@ stateDiagram-v2
 
 The editor's Step tabs are `is-current`, `is-complete` or `is-incomplete`; `stepComplete(n)` decides from the same
 checks Go Live uses (`titleIsSet`, `choicesProblem`, `duplicateMessage`, `scheduleProblem`), so a step is ticked
-whether or not it was visited. The edit face has one `.wizard-footer`, last in the card; in the dialog it is
-`position: sticky; bottom: 0`.
+whether or not it was visited. The card is drawn by one routine (`renderCard`) whether or not a step is open;
+`.wizard-footer` (Cancel, OK) is the last child of the open row.
 
 `polls.choices_in_entered_order` (migration `023-choices-in-entered-order`, `boolean not null default false`) is
 the wizard's "Display Choices in the order above". It is written by the admin update routes like any other field
@@ -1437,14 +1437,31 @@ returns. The vote consumer is not a sweep: one runs on every instance in the `wr
 ## Poll administration and visibility
 
 The administration page is a single column of cards with two faces: a read-only face and a
-six-step wizard (Who can vote, Title & Tags, Choices, View, How to vote, When to vote). The
-read-only face ends in a Settings Summary whose parts are links into the wizard, offered only
+five-step wizard (Who can vote, Title & Tags, Choices, How to vote, When to vote). Both
+faces show the same five settings rows, drawn by `setupChecklist.js` (`window.SetupChecklist`,
+shared by `manageCard.js` and `adminCard.js`); on the read-only face a row is a button into the wizard only
 where the poll's edit mode (`EDIT` with no votes, `UPDATE` with votes) and its state let that
-setting change. A poll takes the new-poll wizard (Cancel, Save, Publish) while its *worded*
+setting change. A poll takes the set-up steps (Previous and one step button, then Cancel and OK) while its *worded*
 state is `INITIALIZED` — an `EDITING` poll is worded as `pollStateBeforeEditUpdate`, which the
-admin list row carries — and any other poll takes Cancel and Save changes. Save goes to
-`POST /api/admin/polls/:pid/save`, which stores the answers and leaves the poll `INITIALIZED`;
-Publish and Save changes go to `/publish`. A never-voted poll is sent to screening
+admin list row carries — and any other poll takes Previous and Next, then Cancel and OK. On a poll being set up the step button,
+OK, a press on another row, Close and the X go to `POST /api/admin/polls/:pid/save`, which stores the answers and leaves the poll `INITIALIZED`
+(with `keepSession`, `EDITING` under the caller's session, so set-up carries on);
+Go Live goes to `/publish`, as do OK, Close and the X on a poll that has gone live, where moving between the rows
+sends nothing.
+
+**Set-up steps.** A row's status is derived, never stored: `polls.setup_steps_seen` (migration
+`025-setup-steps-seen`) holds the steps the creator left with the step button, `/save` and `/publish` merge the body's
+`stepsSeen` into it, and the card combines it with today's validity checks — Done is a seen step that is valid,
+Default a valid step not yet seen, Needs input and Problem an invalid one. A poll that has ever left `INITIALIZED`
+counts every step as seen. The server holds the gate: `/publish` of a never-published poll answers
+`409 setup-incomplete`, with the steps missing, unless steps 1–5 are all seen and the poll has a `choice_mode` (it starts as `''`, which counts as step 4 missing), and writes nothing. (Migration `028-setup-steps-five` renumbered the stored steps when the View step went: 4 dropped, 5 and 6 moved down one.)
+
+**Never-saved polls are discarded.** `setup_steps_seen` NULL means the poll was created and never saved; any save
+turns it into an array. When such a poll's edit session ends — released by the card (`releaseOrDiscard` in
+`src/polls/editSession.ts`, which answers `{ released: true, discarded: true }`) or recovered as stale by the
+sweep — the poll is deleted through `deletePoll` instead of returning to `INITIALIZED`, so Cancel and a closed page leave no
+row behind. Polls that existed before the migration hold `{}` and are never discarded. A card whose step save
+answers 404 (its poll was discarded while the wizard stood open) starts a new poll with the same answers. A never-voted poll is sent to screening
 (`AWAITING APPROVAL`), held back as `INITIALIZED` for still carrying its starter choices only
 while it has never been published. The save of an ever-voted published poll never changes
 `pollState` and never interrupts voting: fields other than the title, subtitle, notes and choices
@@ -1458,11 +1475,9 @@ in-transaction — then reconciles the counters and forgets the rewritten voters
 `launched_at` is never re-stamped and a poll that closed meanwhile stays closed, and a voter
 whose vote was emptied may vote again even on a Final-Vote poll. While an update is pending, a
 second save and the edit session are refused (`PENDING_REVIEW`), and the admin row carries
-`pendingUpdate`/`pendingRejectionReason` for the card's status line. The list keeps the card of
-a poll whose saved wizard progress it holds when that poll leaves the current view, so the
-progress survives a switch of admin views.
+`pendingUpdate`/`pendingRejectionReason` for the card's status line.
 
-The Settings Summary has a line for colors after the choices line (`buildColorsSummaryLine`): the number set by hand with one swatch per colored choice, then "The line graph is shown." when that setting is on; with neither there is no line. Its sentence opens Step 4. The View step (step 4) shows an Administrator's **Show the line graph** switch first (`buildLineGraphSwitch`, from `GET /api/me`'s `isAdmin`), then **Select colors for the poll choices** (`buildColorsSwitch`). That switch is the wizard's `manualColors`: not stored, but derived as "the poll has a color". When it is off, `colorsOfLines` gives `null` for every choice, so the save, the dirty check and the summary see Automatic everywhere, while the picks stay in `wizard.colors` until the save. When it is on, the step lists one row per line of the Choices box, each with a button that opens
+The Choices row says how many colors are set by hand. On `/admin` the Choices step (step 3) holds **Select colors for the poll choices** (`buildColorsSwitch`) first under More options; `/manage` has no color setting, and neither wizard has a line graph setting (the graph is on for every poll, and the cards no longer send `lineGraphEnabled`). That switch is the wizard's `manualColors`: not stored, but derived as "the poll has a color". When it is off, `colorsOfLines` gives `null` for every choice, so the save, the dirty check and the View row see Automatic everywhere, while the picks stay in `wizard.colors` until the save. When it is on, the step lists one row per line of the Choices box, each with a button that opens
 one shared grid of swatches. The palette is a single ordered list of eighteen name and hex pairs in
 `src/polls/barPalette.ts`; `/api/config` sends it as `barPalette`, and it is the only list a colour
 is validated against. The card keeps its answers in a map keyed by label, because choice ids are
@@ -1516,17 +1531,27 @@ edit after having been one of those.
 ### Invitations
 
 An Invitation Only poll's list lives in `poll_invitations`, one row per address with five times: `added_at`, `sent_at`,
-`reminded_at`, `send_failed_at` and `accepted_at`. Status is derived, never stored, in the order Voted (a `votes` row with
-choices), Accepted, Not delivered, Invited, Not sent yet. `writeRoster` diffs the list instead of deleting and reinserting
+`reminded_at`, `send_failed_at` and `accepted_at`, and what the mail service reported (migration
+`026-invitation-delivery`): `delivery_ref`, `delivery_result`, `delivery_reason`, `delivery_at` and `seen_at`.
+Status is derived, never stored, by `statusOf` (`src/invitations/invitations.ts`), first match wins: Voted (a `votes` row with
+choices), Opened (`accepted_at`), Couldn't deliver (a declined address, a complaint, a bounce or a failed send;
+`statusReason` says which), Seen (`seen_at`), Delivered, Sent, Waiting. Voted and Opened are the site's own
+observations and come first, so nothing the mail service reports can lower them. `listInvitees` returns the rows that
+could not be reached first, `counts` (one number per status, adding up to the list) and, while invitations wait for
+the poll to open or for the daily allowance, `pendingSend`; admin list rows of invitation polls carry
+`invitationCounts` (`invitationCounts`, one grouped query for the page). `writeRoster` diffs the list instead of deleting and reinserting
 it, so an edit through the wizard keeps every row's state (migration `010-invitations`).
 
 `GET`/`POST /api/admin/polls/:pid/invitees` (`src/invitations/invitations.ts`, behind `requireOwnPoll`) lists the
-invitees and takes exactly one of `add`, `remove` and `resend`. It never touches `pollState`, the edit session or the
+invitees and takes exactly one of `add`, `remove`, `resend` and `fix`. It never touches `pollState`, the edit session or the
 review, so voting is never paused. An add checks each address in order (format, duplicate and ban by email key, voter limit,
 allowlist) and writes the invitation, the `invited` `user_polls` row and the empty placeholder vote in one transaction.
-The daily allowance refuses no add: on an open poll an address past it is marked `waiting` and stays `Not sent yet`. A removed address that had been emailed is remembered in
+The daily allowance refuses no add: on an open poll an address past it is marked `waiting` and stays `Waiting`. A removed address that had been emailed is remembered in
 `invitation_history` by email key; adding it back restores its sent and reminded times, so it is not emailed again.
-Removing a voter needs `confirmVoted` and reconciles the counters.
+Removing a voter needs `confirmVoted` and reconciles the counters. `fix` (`fixInvitee`) replaces the address of an
+invitee that could not be reached, in place: the row keeps its position, its send, delivery and token
+state is cleared, the `user_polls` row and placeholder vote move with it, and the invitation count does not change,
+so the voter limit is not consulted. On an open poll the route awaits the send before answering.
 
 Emails are claimed, then sent. `sendPendingInvitations` (`src/invitations/sender.ts`), run by the route after an add on an
 open poll and by `invitationSweep` (30 s, lock 12), takes a per-creator advisory lock, counts the creator's
@@ -1534,20 +1559,58 @@ open poll and by `invitationSweep` (30 s, lock 12), takes a per-creator advisory
 `update … set sent_at … where email in (select … for update skip locked)`, so the route and the sweep never send one row
 twice. Only OPEN polls send; a resend is refused while the poll is not open. A failed send sets `send_failed_at`.
 
+**Delivery reports.** With `ENV_SES_CONFIGURATION_SET` and `ENV_EMAIL_EVENTS_TOPIC_ARN` set (both or neither, `ses`
+transport only), each invitation and reminder is sent with the configuration set and one message tag,
+`invitation=<delivery_ref>`: 32 random hex characters written by the claim, unique among rows, saying nothing about
+the poll or the address. They travel in the message's `ses` option (`sendInvitation` in `src/email/mailer.ts`), not
+in a header, and no other email names the configuration set, so login email is never reported on. The configuration
+set publishes Delivery, Bounce, Complaint and Open — never Click, which would rewrite the invitation link, and that
+link carries a token — to one SNS topic, whose HTTPS subscription is the app:
+
+```
+SES configuration set → SNS topic → POST /api/email-events → recordDeliveryEvent → poll_invitations
+```
+
+`POST /api/email-events` (`src/routes/emailEvents.ts`, mounted before the JSON parser because SNS posts
+`text/plain`, and before the terms gate: it has no session) answers 404 without the topic setting,
+then applies a per-address rate limit, a 150 kB body limit, the `TopicArn` comparison and only then the signature
+check (`verifySnsMessage` in `src/email/snsSignature.ts`: the certificate is fetched only from
+`https://sns.<region>.amazonaws.com/` and cached). A `SubscriptionConfirmation` is confirmed by fetching its
+`SubscribeURL`, under the same host rule. A `Notification` goes to `recordDeliveryEvent`
+(`src/invitations/delivery.ts`), which finds the row by `delivery_ref`: Delivery records `Delivered` unless a bounce
+or complaint is already recorded; a permanent Bounce records `Bounced` with its kind and a transient one is ignored;
+Open sets `seen_at` once; Complaint records `Complaint` and writes each complained address's `emailKey` to
+`invitation_declines`, also when the tag matches no row. Every write to `poll_invitations` is followed by
+`forgetTabs`. The answer is 200 whether or not a tag matched; logs carry the event kind and a masked address.
+
+**Declined addresses.** `invitation_declines` (`email_key`, `declined_at`) is consulted by every invitation path
+(`src/invitations/declines.ts`): `add` and `fix` refuse the address with outcome `declined`, the claim skips a
+waiting row for it, and a resend is refused; such an invitee reads Couldn't deliver, "This address has asked not to
+receive invitations." Login email never consults the table. The row is kept until its owner asks for it to be
+erased, which is done by hand: `DELETE FROM invitation_declines WHERE email_key = '<the address's emailKey>'`, the
+key being what `emailKeyOf` (`src/auth/emailKey.ts`) gives for the address.
+
+In development no report arrives, so `npm run email-event -- <pid> <address> delivered|opened|bounced|complaint`
+(`devScripts/email-event.ts`, with the server's `ENV_*` variables) records one through `recordDeliveryEvent`,
+first giving a never-sent invitation the tag a send would have. In production the configuration set, the topic, its
+policy (only SES, for this account's configuration set, may publish) and the subscription are in
+`infra/email-events.tf`, created only when Terraform's own AWS key (`aws_admin_access_key_id`,
+`aws_admin_secret_access_key` in the git-ignored `infra/secrets.auto.tfvars`) is set; the app's sending key is not widened.
+
 **The custom email message.** `buildInvitation` reads the approved `polls.invitation_message` at each send (migration
 `020-invitation-message`); when it is not empty it passes `renderNotesHtml` and `notesPlainText` of it (`src/polls/notes.ts`)
 to `layout` as `messageBox`, drawn after the first paragraph as one rounded `div` (`overflow-wrap:anywhere`) in the HTML
 and as its own paragraph in the text; with no message the email is unchanged. The column is in `NON_CONTENT_FIELDS`, so a
 write of it alone bumps no content version, and it reaches only the admin detail (`invitationMessage`,
 `invitationMessageHtml`) — never a projection, card, tab, delta, the SEO page or `search`; admin list rows carry only the boolean
-`hasInvitationMessage`, for the read-only card's summary line.
+`hasInvitationMessage`, for the read-only card's Who row.
 Screening reads it with the notes (`ScreeningInput.invitationMessage`); on an ever-voted published poll a change waits in
 `pending_update` and `applyPendingUpdate` writes it, so an unreviewed message is never mailed.
 
 An invitation typed in another spelling of an account's address (Gmail dots, a `+tag`) is **adopted** by the account —
 the invitation, its `invited` row and its placeholder vote take the account's address — at login
 (`session.create.after`), at the poll link and at the Shared With You tab, so every exact-match reader stays as it was. The
-link and the tab also set `accepted_at` once. The admin list rows carry `acceptedCount`.
+link and the tab also set `accepted_at` once. The admin list rows carry `acceptedCount` (Opened plus Voted).
 
 The card sends `timeZone` (the browser's IANA zone) on every write; `takeTimeZone` stores it as `polls.time_zone`
 apart from the write, bumping no content version. `formatPollDate` writes each date in the email in that zone, naming

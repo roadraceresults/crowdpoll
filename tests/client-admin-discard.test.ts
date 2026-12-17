@@ -29,7 +29,7 @@ async function openAdmin(options: { referrer?: string; earlierEntry?: boolean } 
     cookie,
     url: "http://localhost/admin",
     referrer: options.referrer,
-    scripts: ["m3-ripple.js", "app.js", "backArrow.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"],
+    scripts: ["m3-ripple.js", "app.js", "backArrow.js", "notesEditor.js", "discardDialog.js", "setupChecklist.js", "adminCard.js", "adminList.js"],
     beforeScripts: (window) => {
       if (options.earlierEntry) window.history.pushState(null, "", "/admin");
       const w = window as Recorded;
@@ -44,7 +44,7 @@ async function openAdmin(options: { referrer?: string; earlierEntry?: boolean } 
     throw new Error("window.confirm must not be called");
   };
   // The card opens its wizard from the Summary Text: the title is Step 2's link.
-  await page.click("#pollList .wizard-summary-title .wizard-summary-link");
+  await page.click("#pollList .card-readonly .setup-row[data-step=\"2\"] > button.setup-row-head");
   await page.settle(50);
   return page;
 }

@@ -151,12 +151,12 @@ describe("A3: reading it", () => {
 });
 
 describe("A4: duplicate", () => {
-  it("copies the setting, and still resets the line graph", async () => {
+  it("copies the setting, and the copy starts with the line graph on", async () => {
     const poll = await seed({ choicesInEnteredOrder: true, lineGraphEnabled: true, pollState: "CLOSED" });
     const dup = await request(ctx.app).post(`/api/admin/polls/${poll._id}/duplicate`).set("Cookie", cookie);
     expect(dup.status).toBe(201);
     const copy = (await polls(ctx).findOne({ _id: dup.body.pid }))!;
     expect(copy.choicesInEnteredOrder).toBe(true);
-    expect(copy.lineGraphEnabled).toBe(false);
+    expect(copy.lineGraphEnabled).toBe(true);
   });
 });

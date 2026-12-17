@@ -178,20 +178,32 @@
     return sharedPid() && TAB_NAMES.indexOf(value) !== -1 ? value : null;
   }
 
-  /** "PID=<id>", with "&tab=<tab>" when the link named one; "" without a poll. */
+  /** Whether the visitor came here by Create Poll (and not by a poll's link), to land in the wizard once logged in. */
+  function sharedCreate() {
+    return !sharedPid() && new URLSearchParams(location.search).get("create") === "1";
+  }
+
+  /** "PID=<id>", with "&tab=<tab>" when the link named one; "create=1" for Create Poll; "" otherwise. */
   function sharedLinkQuery() {
     var pid = sharedPid();
-    if (!pid) return "";
+    if (!pid) return sharedCreate() ? "create=1" : "";
     var tab = sharedTab();
     return "PID=" + pid + (tab ? "&tab=" + tab : "");
   }
 
-  /** The poll id and tab a shared link carried, added to a request body. */
+  /** The poll id and tab a shared link carried, or the Create Poll request, added to a request body. */
   function withSharedLink(body) {
     var pid = sharedPid();
-    if (!pid) return body;
+    if (!pid) return sharedCreate() ? Object.assign({ create: true }, body) : body;
     var tab = sharedTab();
     return Object.assign(tab ? { pid: pid, tab: tab } : { pid: pid }, body);
+  }
+
+  /** Where a log in that completes away from this page (a provider's) should return to. */
+  function signedInPath() {
+    if (sharedCreate()) return "/admin?create=1&signedIn=1";
+    var query = sharedLinkQuery();
+    return (query ? "/?" + query + "&" : "/?") + "signedIn=1";
   }
 
   /** The line above a login form that explains why the visitor is here; nothing about the poll. */
@@ -325,6 +337,7 @@
     sharedPid: sharedPid,
     sharedTab: sharedTab,
     sharedLinkQuery: sharedLinkQuery,
+    signedInPath: signedInPath,
     withSharedLink: withSharedLink,
     addSharedPollLine: addSharedPollLine,
     addOauthSharing: addOauthSharing,

@@ -8,6 +8,8 @@ export interface CreateAccountLink {
   email: string;
   pid: string | null;
   stay: boolean;
+  /** The sign-in was started from Create Poll. */
+  create?: boolean;
 }
 
 /** The `verification` identifier of a create-account token's row. */
@@ -36,7 +38,7 @@ export async function issueCreateAccountToken(db: Db, link: CreateAccountLink, n
       .values({
         id: randomUUID(),
         identifier: createAccountIdentifier(token),
-        value: JSON.stringify({ createAccount: link.email, pid: link.pid, stay: link.stay }),
+        value: JSON.stringify({ createAccount: link.email, pid: link.pid, stay: link.stay, create: link.create === true }),
         expiresAt: new Date(now.getTime() + LINK_EXPIRY_SECONDS * 1000),
         createdAt: now,
         updatedAt: now
@@ -56,9 +58,9 @@ export async function findCreateAccountToken(db: Db, token: string, now: Date = 
     .where("expiresAt", ">", now)
     .executeTakeFirst();
   if (!row) return null;
-  const value = JSON.parse(row.value) as { createAccount?: unknown; pid?: unknown; stay?: unknown };
+  const value = JSON.parse(row.value) as { createAccount?: unknown; pid?: unknown; stay?: unknown; create?: unknown };
   if (typeof value.createAccount !== "string") return null;
-  return { email: value.createAccount, pid: typeof value.pid === "string" ? value.pid : null, stay: value.stay === true };
+  return { email: value.createAccount, pid: typeof value.pid === "string" ? value.pid : null, stay: value.stay === true, create: value.create === true };
 }
 
 /** Uses the token up; false when another request already did. */

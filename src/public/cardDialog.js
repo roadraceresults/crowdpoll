@@ -18,7 +18,14 @@
     return rest;
   }
 
+  // The page does not move under the dialog, so going back needs no scroll restored: the browser would do it after
+  // the dialog has closed, and undo a scroll that the closing made.
+  function keepScrollOnBack(keep) {
+    if ("scrollRestoration" in history) history.scrollRestoration = keep ? "manual" : "auto";
+  }
+
   function pushHistoryEntry(dialog) {
+    keepScrollOnBack(true);
     history.pushState(Object.assign({}, history.state, { [HISTORY_KEY]: dialog.pid }), "");
     dialog.historyPushed = true;
   }
@@ -129,10 +136,12 @@
   window.addEventListener("popstate", () => {
     if (ignoreNextPopstate) {
       ignoreNextPopstate = false;
+      if (!shown) keepScrollOnBack(false);
       return;
     }
     if (!shown) return;
     shown.historyPushed = false;
+    keepScrollOnBack(false);
     void dismiss("back");
   });
 
@@ -148,6 +157,7 @@
   });
 
   if (history.state && history.state[HISTORY_KEY] !== undefined) history.replaceState(historyStateWithout(), "");
+  keepScrollOnBack(false);
 
   window.CardDialog = {
     open,

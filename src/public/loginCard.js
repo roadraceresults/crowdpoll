@@ -141,8 +141,7 @@
   }
 
   function startSignin(provider, stay) {
-    var query = window.CardShell.sharedLinkQuery();
-    var callbackURL = (query ? "/?" + query + "&" : "/?") + "signedIn=1";
+    var callbackURL = window.CardShell.signedInPath();
     var amazon = provider === "amazon";
     var body = amazon
       ? { providerId: provider, callbackURL: callbackURL }

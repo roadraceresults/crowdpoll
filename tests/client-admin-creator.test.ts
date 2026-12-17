@@ -36,7 +36,7 @@ async function openAdmin(cookie: string, url = "http://localhost/admin"): Promis
   const p = await openPage(ctx, "admin.html", {
     cookie,
     url,
-    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"]
+    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "setupChecklist.js", "adminCard.js", "adminList.js"]
   });
   p.window.HTMLElement.prototype.scrollIntoView = () => {};
   page = p;
@@ -47,7 +47,7 @@ async function openManage(cookie: string, url = "http://localhost/manage"): Prom
   const p = await openPage(ctx, "manage.html", {
     cookie,
     url,
-    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "manageCard.js", "manageList.js"]
+    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "setupChecklist.js", "manageCard.js", "manageList.js"]
   });
   p.window.HTMLElement.prototype.scrollIntoView = () => {};
   page = p;
@@ -101,7 +101,7 @@ describe("the regular users' page (TWEAK200) for a poll creator", () => {
     expect(open[0]!.querySelector(".admin-result-panel > .poll-admin-card")).not.toBeNull();
   });
 
-  it("keeps a new poll's saved wizard progress when its row is closed and opened again", async () => {
+  it("keeps a new poll's saved set-up progress when its row is closed and opened again", async () => {
     const creator = await forgeSession(ctx, "creator-progress@example.com");
     await seedOwned(creator.userId, 1);
     const p = await openManage(creator.cookie);
@@ -109,8 +109,10 @@ describe("the regular users' page (TWEAK200) for a poll creator", () => {
     await p.settle(200);
     const card = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
     const pid = card.dataset.pid!;
-    const save = Array.from(card.querySelectorAll<HTMLButtonElement>(".wizard-footer button")).find((b) => b.textContent === "Save")!;
-    save.click();
+    card.querySelector<HTMLButtonElement>(".wizard-primary")!.click();
+    await p.settle(200);
+    const later = Array.from(card.querySelectorAll<HTMLButtonElement>(".wizard-footer button")).find((b) => b.textContent === "OK")!;
+    later.click();
     await p.settle(300);
     const row = () => p.document.querySelector<HTMLButtonElement>(`#pollList .admin-result[data-pid="${pid}"] .admin-result-row`)!;
     if (row().getAttribute("aria-expanded") === "true") row().click();
@@ -118,7 +120,9 @@ describe("the regular users' page (TWEAK200) for a poll creator", () => {
     expect(p.document.querySelector(`#pollList .poll-admin-card[data-pid="${pid}"]`)).toBeNull();
     row().click();
     await p.settle(50);
-    expect(p.document.querySelector(`#pollList .admin-result-panel > .poll-admin-card[data-pid="${pid}"]`)).toBe(card);
+    const reopened = p.document.querySelector<HTMLElement>(`#pollList .admin-result-panel > .poll-admin-card[data-pid="${pid}"]`)!;
+    const statuses = Array.from(reopened.querySelectorAll<HTMLElement>(".setup-row")).map((item) => item.dataset.status);
+    expect(statuses).toEqual(["done", "needs-input", "needs-input", "needs-input", "default"]);
   });
 
   it("keeps the views and the search form for an administrator", async () => {
@@ -161,7 +165,7 @@ describe("a card's Edit link into the admin page (TWEAK179)", () => {
     const open = p.document.querySelectorAll<HTMLElement>("#pollList .admin-result--open");
     expect(open).toHaveLength(1);
     expect(open[0]!.textContent).toContain("Own 1");
-    expect(open[0]!.querySelectorAll(".wizard-step").length).toBeGreaterThan(0);
+    expect(open[0]!.querySelectorAll(".poll-admin-card--new .setup-row").length).toBe(6);
     expect(p.window.location.search).toBe("?PID=" + encodeURIComponent(pid));
     expect(p.window.location.pathname).toBe("/manage");
   });
@@ -289,9 +293,10 @@ describe("deleting a poll that cannot be deleted (TWEAK332)", () => {
       }) as typeof fetch;
       openOnlyRow(p);
       await p.settle(50);
-      const remove = p.document.querySelector<HTMLButtonElement>('#pollList button.admin-icon-btn[aria-label="Delete This Poll: Running"]')!;
+      const remove = p.document.querySelector<HTMLButtonElement>('#pollList button.card-delete-btn[aria-label="Delete This Poll: Running"]')!;
       expect(remove.disabled).toBe(false);
-      expect(p.document.querySelector('#pollList [role="menuitem"][aria-label="Delete This Poll: Running"]')).not.toBeNull();
+      expect(p.document.querySelector('#pollList [role="menuitem"][aria-label="Delete This Poll: Running"]')).toBeNull();
+      expect(p.document.querySelector('#pollList .admin-icon-btn[aria-label="Delete This Poll: Running"]')).toBeNull();
       remove.click();
       await p.settle();
       const dialog = p.document.querySelector<HTMLElement>('.modal[role="alertdialog"]')!;
@@ -362,7 +367,7 @@ describe("the Link Preview Message for a regular user (TWEAK213, TWEAK53)", () =
     expect(field.querySelector(".notes-editor")).not.toBeNull();
   });
 
-  for (const page of ["admin", "manage"] as const) it(`puts the Link Preview and Custom Email Message help under the label on /${page}, on a phone and a larger screen`, async () => {
+  for (const page of ["admin", "manage"] as const) it(`puts the Link Preview and Custom Email Message help under the field on /${page}, with no Optional line of its own, on a phone and a larger screen`, async () => {
     const user = page === "admin" ? await adminSession() : await forgeSession(ctx, "creator-support-above@example.com");
     for (const phone of [true, false]) {
       const p = page === "admin" ? await openAdmin(user.cookie) : await openManage(user.cookie);
@@ -377,11 +382,13 @@ describe("the Link Preview Message for a regular user (TWEAK213, TWEAK53)", () =
         await p.settle(200);
       }
       const underLabel = (field: HTMLElement, label: string) => {
-        expect(field.classList.contains("m3-field--support-above"), label).toBe(true);
+        expect(field.classList.contains("m3-field--support-above"), label).toBe(false);
+        expect(field.querySelector(".m3-field-label")!.textContent, label).toContain(label);
+        expect(field.querySelector(".setup-optional"), label).toBeNull();
         const support = field.querySelector<HTMLElement>(".m3-field-support")!;
-        expect(support.parentElement!.classList.contains("m3-field-box"), label + " " + phone).toBe(true);
-        expect(support.previousElementSibling!.textContent, label).toContain(label);
-        expect(field.querySelector(".m3-field-below .m3-field-support"), label).toBeNull();
+        expect(support.parentElement!.classList.contains("m3-field-below"), label + " " + phone).toBe(true);
+        expect(support.textContent, label).toMatch(/^Optional\. /);
+        expect(field.querySelector(".m3-field-box .m3-field-support"), label).toBeNull();
       };
       underLabel(card.querySelector<HTMLElement>(".m3-field--link-preview")!, "Link Preview Message");
       card.querySelector<HTMLInputElement>('input[value="invite"]')!.click();
@@ -457,6 +464,17 @@ describe("poll states in words on Manage Your Polls (TWEAK253)", () => {
         "Voting has started", "Voting has ended", "Hidden"]);
   });
 
+  it("says on a card that a poll being set up is set up in another tab, and nowhere else", () => {
+    for (const card of ["manageCard.js", "adminCard.js"]) {
+      const js = readFileSync("src/public/" + card, "utf8");
+      expect(js, card).toContain('return state === "EDITING" ? "Setting up in another tab" : stateWords(state);');
+      expect(js, card).toContain('el("span", "card-state-value", readOnlyStateWords())');
+      expect(js, card).toContain("return cardStateWords(current.pollState);");
+      expect(js.split("Setting up in another tab").length - 1, card).toBe(1);
+      expect(js.split("cardStateWords(").length - 1, card).toBe(2);
+    }
+  });
+
   it("shows an open poll's state in words in its row, its card and a disabled state button's tooltip", async () => {
     const creator = await forgeSession(ctx, "creator-state-row@example.com");
     await seedOwned(creator.userId, 1);
@@ -506,14 +524,17 @@ describe("poll states in words on Manage Your Polls (TWEAK253)", () => {
     }
   });
 
-  it("puts the poll state before who may vote in each row of /manage (TWEAK307)", async () => {
+  it("puts the poll state beside the title, and who may vote first among the facts, in each row of /manage (TWEAK307)", async () => {
     const creator = await forgeSession(ctx, "creator-row-order@example.com");
     await seedOwned(creator.userId, 1);
     const p = await openManage(creator.cookie);
     const facts = p.document.querySelector("#pollList .admin-result .admin-result-facts")!;
     expect(Array.from(facts.children).map((cell) => cell.className)).toEqual([
-      "admin-result-state", "admin-result-visibility", "admin-result-creator", "admin-result-voters"
+      "admin-result-visibility", "admin-result-creator", "admin-result-voters", "admin-result-invitations"
     ]);
+    expect(facts.querySelector(".admin-result-invitations")!.textContent).toBe("");
+    const line = p.document.querySelector("#pollList .admin-result .manage-result-row-heading")!;
+    expect(Array.from(line.children).map((cell) => cell.className)).toEqual(["admin-result-title", "admin-result-state"]);
   });
 
   it("shows the state words on the administrators' page too", async () => {
@@ -554,17 +575,19 @@ describe("poll states in words on Manage Your Polls (TWEAK253)", () => {
 
   it("names Publish Go Live on /manage only", () => {
     const manage = readFileSync(path.resolve("src/public/manageCard.js"), "utf8");
-    expect(manage).toContain('el("button", "btn-header-primary", "Go Live")');
-    expect(manage).toContain('el("button", "m3-tonal-btn card-publish-btn", "Go Live")');
-    expect(manage).toContain("'Next step to \"Go Live\":'");
-    expect(manage).toContain("'Last step: Click \"Go Live\":'");
-    expect(manage).toContain('showStatus("Your poll is being edited.")');
+    expect(manage).toContain("final: readOnlyFinal()");
+    expect(manage).not.toContain("card-publish-btn");
+    expect(manage).not.toContain("Continue set-up");
+    expect(manage).not.toContain("Next step to");
+    expect(manage).not.toContain("Last step: Click");
+    expect(manage).not.toContain('showStatus("Your poll is being edited.")');
     expect(manage).not.toContain('"Publish"');
     expect(manage).not.toContain("as soon as your poll is published");
     const admin = readFileSync(path.resolve("src/public/adminCard.js"), "utf8");
-    expect(admin).toContain('el("button", "btn-header-primary", "Go Live")');
-    expect(admin).toContain('el("button", "m3-tonal-btn card-publish-btn", "Go Live")');
-    expect(admin).toContain("'Next step to \"Go Live\":'");
+    expect(admin).toContain("final: readOnlyFinal()");
+    expect(admin).not.toContain("card-publish-btn");
+    expect(admin).not.toContain("Continue set-up");
+    expect(admin).not.toContain("Next step to");
     expect(admin).not.toContain('"Publish"');
     expect(admin).not.toContain("as soon as your poll is published");
   });
@@ -576,7 +599,7 @@ describe("the state buttons and the Go Live date on Manage Your Polls (TWEAK255)
     await seedOwned(creator.userId, 1);
     const p = await openManage(creator.cookie);
     const card = p.document.querySelector<HTMLElement>("#pollList .admin-result--open .poll-admin-card")!;
-    expect(Array.from(card.querySelectorAll(".card-state-buttons button")).map((b) => b.textContent)).toEqual(["Start voting", "End voting", "Hide poll"]);
+    expect(Array.from(card.querySelectorAll(".card-state-buttons button")).map((b) => b.textContent)).toEqual(["Start voting", "End voting", "Hide poll", "Delete poll"]);
     expect(Array.from(card.querySelectorAll(".card-dates-panel .card-field-label")).map((l) => l.textContent)).toContain("Go Live date");
     const manage = readFileSync(path.resolve("src/public/manageCard.js"), "utf8");
     expect(manage).toContain(': "not Live";');
@@ -610,7 +633,7 @@ describe("Step 2's Keywords for a regular user (TWEAK322)", () => {
     expect(manage).not.toContain("m3KeywordsField");
     expect(manage).not.toContain('"pollKeywords-"');
     expect(manage).toContain('if (s.who === "public") fields.keywords = s.keywords.join(",");');
-    expect(manage).toContain('keywordsLine.append("It can be found by searching for ", plainPart(s.keywords.join(", ")), ".");');
+    expect(manage).toContain('lines.push("Found by searching for " + s.keywords.join(", "));');
     const admin = readFileSync(path.resolve("src/public/adminCard.js"), "utf8");
     expect(admin).toContain("keywords = m3KeywordsField();");
   });
@@ -635,5 +658,79 @@ describe("Step 4's colors for a regular user (TWEAK355)", () => {
     expect(manage).toContain("manualColors: Object.keys(storedColors()).length > 0,");
     const admin = readFileSync(path.resolve("src/public/adminCard.js"), "utf8");
     expect(admin).toContain("body.appendChild(buildColorsSwitch());");
+  });
+});
+
+describe("Create Poll's address and button", () => {
+  it("creates one poll and opens its wizard when the page is opened at ?create=1, and takes the request out of the address", async () => {
+    const creator = await forgeSession(ctx, "creator-" + Math.random().toString(36).slice(2) + "@example.com");
+    const p = await openManage(creator.cookie, "http://localhost/manage?create=1");
+    await p.settle(300);
+    expect(p.window.location.pathname + p.window.location.search).toBe("/manage");
+    expect(await polls(ctx).countDocuments()).toBe(1);
+    const card = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
+    expect(card).not.toBeNull();
+    expect(card.querySelector<HTMLElement>(".setup-row.is-open")!.dataset.step).toBe("1");
+  });
+
+  it("draws the button as the CreatePoll mark, named Create new poll, without a filled ground, and starts a new poll from it", async () => {
+    const creator = await forgeSession(ctx, "creator-" + Math.random().toString(36).slice(2) + "@example.com");
+    const p = await openManage(creator.cookie);
+    const button = p.document.getElementById("createPollBtn") as HTMLButtonElement;
+    expect(button.getAttribute("aria-label")).toBe("Create new poll");
+    expect(button.classList.contains("btn-primary")).toBe(false);
+    expect(button.classList.contains("create-poll-mark")).toBe(true);
+    expect(button.querySelector("svg.tab-icon[aria-hidden='true']")).not.toBeNull();
+    expect(button.querySelector("svg.header-nav-wordmark")).not.toBeNull();
+    expect(await polls(ctx).countDocuments()).toBe(0);
+    button.click();
+    await p.settle(300);
+    expect(await polls(ctx).countDocuments()).toBe(1);
+    expect(p.document.querySelector(".poll-admin-card--new")).not.toBeNull();
+  });
+
+  it("goes to the top of the page when the card of a poll just created is closed, and only the first time", async () => {
+    const creator = await forgeSession(ctx, "creator-" + Math.random().toString(36).slice(2) + "@example.com");
+    await seedOwned(creator.userId, 3);
+    const p = await openManage(creator.cookie);
+    const scrolls: unknown[][] = [];
+    p.window.scrollTo = ((...args: unknown[]) => { scrolls.push(args); }) as typeof p.window.scrollTo;
+    await p.click("#createPollBtn");
+    await p.settle(300);
+    const card = () => p.document.querySelector<HTMLElement>(".poll-admin-card")!;
+    const pid = card().dataset.pid!;
+    card().querySelector<HTMLButtonElement>(".wizard-primary")!.click();
+    await p.settle(200);
+    scrolls.length = 0;
+    card().querySelector<HTMLButtonElement>(".card-close-btn")!.click();
+    await p.settle(300);
+    const row = p.document.querySelector<HTMLButtonElement>(`#pollList .admin-result[data-pid="${pid}"] .admin-result-row`)!;
+    expect(scrolls).toEqual([[0, 0]]);
+    expect(p.document.querySelector("#pollList .admin-result-row")).toBe(row);
+    expect(p.document.activeElement).toBe(row);
+
+    row.click();
+    await p.settle(50);
+    scrolls.length = 0;
+    card().querySelector<HTMLButtonElement>(".card-close-btn")!.click();
+    await p.settle(100);
+    expect(scrolls).toEqual([]);
+  });
+
+  it("leaves no poll behind when a new poll is cancelled and closed before anything was saved", async () => {
+    const creator = await forgeSession(ctx, "creator-" + Math.random().toString(36).slice(2) + "@example.com");
+    const p = await openManage(creator.cookie, "http://localhost/manage?create=1");
+    await p.settle(300);
+    const card = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
+    const cancel = Array.from(card.querySelectorAll<HTMLButtonElement>(".wizard-footer button")).find((b) => b.textContent === "Cancel")!;
+    cancel.click();
+    await p.settle(100);
+    expect(await polls(ctx).countDocuments()).toBe(1);
+    expect(card.querySelector(".setup-row.is-open")).toBeNull();
+    card.querySelector<HTMLButtonElement>(".card-close-btn")!.click();
+    await p.settle(300);
+    expect(await polls(ctx).countDocuments()).toBe(0);
+    expect(p.document.querySelector("#pollList .admin-result")).toBeNull();
+    expect(p.document.querySelector(".poll-admin-card")).toBeNull();
   });
 });

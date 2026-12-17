@@ -611,7 +611,7 @@ describe("the custom email message on an ever-voted poll", () => {
     expect(after.pending_update).toBeNull();
     expect(after.poll_state).toBe("OPEN");
     expect((await polls(ctx).findOne({ _id: poll._id }))!.pendingRejectionReason).toBe(
-      "Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes, custom email message and choices."
+      "Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes, custom email message and choices, as necessary and try again."
     );
   });
 });
@@ -673,7 +673,7 @@ describe("the link preview message on an ever-voted poll", () => {
     expect(after.pending_update).toBeNull();
     expect(after.poll_state).toBe("OPEN");
     expect((await polls(ctx).findOne({ _id: poll._id }))!.pendingRejectionReason).toBe(
-      "Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes, link preview message and choices."
+      "Acceptability Screening rejected this poll for unacceptable language (1 term). Please revise the title, subtitle, notes, link preview message and choices, as necessary and try again."
     );
   });
 

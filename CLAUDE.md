@@ -6,24 +6,28 @@ The full description, every earlier feature's decisions and the settings table a
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/20261210-165536-VOTING-DECK-STACK/plan.md` (research R1–R18, `data-model.md` — the deck's page state, constants
-and CSS properties; the contract `contracts/ui.md` C1–C45 and the quickstart live alongside it).
-The requirements report is `requirements/20261210-165536-voting-deck-stack/requirements-report.md`: 14 findings, all
-resolved; `requirements.md` beside it is the accurate record where the report's diagrams say 4 s.
+`specs/20261210-220626-STREAMLINE-POLL-CREATION/plan.md` (research R1–R24, `data-model.md` — two migrations, the derived
+statuses, two settings; the contracts `contracts/ui.md` C1–C47 and `contracts/api.md` A1–A10, and the quickstart live
+alongside it).
+The requirements report is `requirements/20261210-220626-streamline-poll-creation/requirements-report.md`: 19 findings,
+all resolved; `requirements.md` beside it is the accurate record where the report's diagrams differ.
 Decisions that are easy to get wrong:
-- **The deck is a queue with one mounted card**: `queue[0]` is the top `PollCard` (`deck: true`), `queue[1..3]` are
-  `button.deck-under` title strips; a press on one brings it to the top and discards only the top card (R1, R2). While the top card leaves, the
-  next poll's card is already mounted under it in `.deck-incoming` and becomes the top card at the end (C46).
-- **Three constants drive timers and CSS alike**: `ADVANCE_MS`, `SPIN_MS`, `FLIP_MS` in `votingDeck.js`; a leaving
-  animation ends by a timer, never `animationend` (R5).
-- **A card that holds the voter's vote spins away, one without it flips**, also when an under-card is pressed during
-  the Advance time; only activity holds the advance, a resting pointer or focus does not (R6, R7, R8).
-- **The deck's card width is the grid's own**, read from a `.card-grid` ruler, less 50 px in one column; never a
-  literal (R3).
-- **A bar's tooltip is its `title`, shown by `tooltip-m3.js`**, which adopts every `title`; a vote tooltip row carries
-  `data-vote-tip` (R13).
-- **The earlier voting decisions stand** (`voteGesture(poll)`, counts from the server, `VoteClient.enqueue`, the
-  first-vote hint from `everVoted`): see `CLAUDE_COMPLETE.md`.
+- **A step is Done only when it was left with the primary button or OK, or closed by its own row, and is valid**; a default is not Done. Status is
+  derived from `polls.setup_steps_seen` and today's validity checks, never stored (R6).
+- **`setup_steps_seen` NULL means "never saved"**: such a poll is deleted when its edit session ends; polls that existed
+  before the migration hold `{}` and are never discarded (R4).
+- **The server holds the Go Live gate**: `/publish` of a never-published poll answers 409 `setup-incomplete` unless
+  steps 1–5 are all seen (R6) and `choice_mode` is chosen (`''` on a new poll: it has no default); step 5 is left with "Finish set-up" (R9).
+- **Next saves with `/save` and `keepSession`** only for a never-published poll; on a live poll moving between rows
+  sends nothing, and OK, Close or the X is the one write (R5, R10). A press on another row, Close and the X save without passing the step.
+- **Invitation status is derived by `statusOf`**, first match wins: Voted, Opened, Couldn't deliver, Seen, Delivered,
+  Sent, Waiting; the mail service never lowers the site's own Opened or Voted (R14).
+- **Only invitation emails name the SES configuration set and tag** (the message's `ses` option, an opaque
+  `delivery_ref`, no header); click tracking is never enabled,
+  because the invitation link carries a token (R15, R16).
+- **An address that complained gets no invitation again, from anyone** (`invitation_declines`, keyed by `emailKey`);
+  sign-in email never consults it (R18).
+- **New shared wizard code goes in `setupChecklist.js`**; the twin card files are changed alike, not merged (R7).
 <!-- SPECKIT END -->
 
 ## Project Overview
@@ -123,6 +127,12 @@ npx vitest run -t "name of the test"   # tests matching a name
   never ask (`tests/client-discard-choices.test.ts`).
 - Bookmark is "Favorites" in the UI only; routes, tables and identifiers keep `bookmark`; stored enumerations stay verbatim.
 - Watch is "Follow" in the UI only; the tab name `watching`, `mayWatch`/`canWatch` and the `#watching-eye` symbols keep their names.
+- A list refresh redraws an idle manage/admin card only when `cardSource()` changed: what the card newly shows must be in the
+  poll or named there.
+- A delivery event never lowers the site's own Opened or Voted: `statusOf` reads those first, and
+  `recordDeliveryEvent` writes only the delivery columns.
+- Only invitation emails name the SES configuration set and tag; click tracking is never enabled (`infra/email-events.tf`).
+- Every invitation path (add, fix, the claim, resend) consults `invitation_declines`; sign-in email never does.
 
 ## Architecture Notes
 

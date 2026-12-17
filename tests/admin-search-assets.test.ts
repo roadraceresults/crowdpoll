@@ -65,17 +65,17 @@ describe("the search panel's Material 3 layer", () => {
     return compact(css.slice(css.indexOf("{", at) + 1, css.indexOf("}", at))).replace(/:\s+/g, ":");
   };
 
-  it("draws 56px outlined fields", () => {
-    expect(rule(".admin-search .m3-outlined :is(input, select){")).toContain("height:56px");
+  it("draws 40px outlined fields", () => {
+    expect(rule(".admin-search .m3-outlined :is(input, select){")).toContain("height:40px");
     expect(rule(".admin-search .m3-outlined :is(input, select){")).toContain("border:1px solid var(--md-sys-color-outline)");
   });
 
-  it("makes both buttons at least 48px tall, and the search button filled and the clear button a text button", () => {
+  it("makes both buttons 32px tall, and the search button filled and the clear button a text button", () => {
     const shared = rule(".admin-search .admin-search-btn,");
-    expect(shared).toContain("min-height:48px");
+    expect(shared).toContain("min-height:32px");
     expect(rule(".admin-search .admin-search-btn{")).toContain("background:var(--crowdpoll-tan-light)");
     expect(rule(".admin-search .admin-search-btn{")).toContain("color:#000000");
-    expect(rule(".admin-search .admin-search-clear{\n  padding:0 12px;")).toContain("background:transparent");
+    expect(rule(".admin-search .admin-search-clear{\n  padding:0 8px 0 12px;")).toContain("background:transparent");
   });
 
   it("sets values in body-large and labels in body-small from the type tokens", () => {
@@ -120,9 +120,10 @@ describe("the radio groups", () => {
     expect(phoneStacks(".admin-radio-group")).toBe(false);
   });
 
-  it("makes every option at least 48px tall and may shrink inside the panel", () => {
+  it("makes every option at least 32px tall, in the small body size, and lets it shrink inside the panel", () => {
     const option = rule(".admin-search .admin-radio{");
-    expect(option).toContain("min-height:48px");
+    expect(option).toContain("min-height:32px");
+    expect(option).toContain("font-size:var(--md-sys-typescale-body-small-size)");
     expect(option).toContain("min-width:0");
   });
 
@@ -178,15 +179,29 @@ describe("the collapse toggle's style", () => {
     expect(rule(".admin-search[data-collapsed]{")).toContain("display:none");
   });
 
-  it("is a 48px text button in the cards' column, outside the panel", () => {
-    expect(rule(".admin-search-toggle{")).toContain("min-height:48px");
-    expect(rule(".admin-search-toggle{")).toContain("background:transparent");
+  it("is a 40px control bar in the cards' column, on top of the panel and sharing its outline, as on a phone", () => {
+    const bar = rule(".admin-search-toggle{");
+    for (const declaration of ["width:100%", "min-height:40px", "justify-content:flex-end", "border:1px solid var(--crowdpoll-color-control)",
+      "border-radius:20px 20px 0 0", "background:var(--crowdpoll-color-alternate-control)"]) {
+      expect(bar, declaration).toContain(declaration);
+    }
+    expect(rule(".admin-search-toggle-row{")).toContain("margin:8px auto 0");
+    expect(rule(".admin-search-toggle-row + .admin-search{")).toContain("border-top:0");
+    expect(rule('.admin-search-toggle-row:has(.admin-search-toggle[aria-expanded="false"]){')).toContain("margin-bottom:16px");
     expect(rule(".admin-search-toggle-row{")).toContain("width:min(420px, 100%)");
     expect(rule(".admin-search-toggle-row[hidden]{")).toContain("display:none");
   });
 
   it("turns the chevron over while collapsed", () => {
     expect(rule('.admin-search-toggle[aria-expanded="false"] svg{')).toContain("transform:rotate(180deg)");
+    // The poll list's chevron, drawn pointing up while the form is open, and turned with a transition.
+    for (const page of ["admin.html", "manage.html"]) {
+      expect(read(page), page).toContain('<path transform="rotate(180 12 12)" d="M2.1 6.9C6.6 7.6 10.2 10 12.1 13.3C14 10 17.5 7.6 21.9 6.9A0.45 0.45 0 0 1 22.1 7.7C17 11 13.9 13.8 12 17.8C10.1 13.8 7 11 1.9 7.7A0.45 0.45 0 0 1 2.1 6.9Z"/>');
+    }
+    for (const sheet of ["admin-search-m3.css", "manage-search-m3.css"]) {
+      expect(read(sheet), sheet).toContain(".admin-search-toggle svg{ width:24px; height:24px; transition:transform 150ms; }");
+      expect(read(sheet), sheet).toContain("  .admin-search-toggle svg{ transition:none; }");
+    }
   });
 });
 
@@ -227,21 +242,32 @@ describe("the result rows' style", () => {
     expect(rule(".admin-result:nth-child(even){")).toContain("color:var(--on-admin-row-alternate)");
   });
 
-  it("draws a row at least 64px tall with its text beside the chevron, in the type tokens", () => {
+  it("draws a row at least 64px tall in four named parts, in the type tokens", () => {
     const row = rule(".admin-result-row{");
-    expect(row).toContain("display:flex");
+    expect(row).toContain("display:grid");
+    expect(row).toContain('"icons heading heading" auto "icons content controls" 1fr');
     expect(row).toContain("min-height:64px");
     expect(row).toContain("border-radius:inherit");
     expect(row).toContain("font-size:var(--md-sys-typescale-body-medium-size)");
     expect(row).toContain("scroll-margin-top:calc(var(--fixed-chrome-height, 0px) + var(--admin-head-height, 0px) + 8px)");
-    expect(rule(".admin-result-main{")).toContain("flex-direction:column");
+    // The icons' column starts as far from the row's edge as the mark and the controls end from the other.
+    expect(row).toContain("padding:8px 6px;");
+    for (const page of ["admin", "manage"]) {
+      const own = read(page + "-search-m3.css");
+      const part = (name: string) => rule(`.${page}-result-row-${name}{`, own);
+      expect(part("heading"), page).toContain("grid-area:heading");
+      expect(part("content"), page).toContain("grid-area:content");
+      expect(part("icon-column"), page).toContain("grid-area:icons");
+      expect(part("controls"), page).toBe("grid-area:controls;");
+    }
   });
 
-  it("wraps a long title, subtitle or fact instead of cutting it", () => {
-    expect(rule(".admin-result-title,")).toContain("overflow-wrap:anywhere");
+  it("keeps the title and the subtitle on one line each, cut with an ellipsis, and wraps a long fact", () => {
+    for (const name of [".admin-result-title{ flex", ".admin-result-subtitle{ overflow"]) {
+      expect(rule(name), name).toContain("overflow:hidden; text-overflow:ellipsis; white-space:nowrap;");
+    }
     expect(rule(".admin-result-facts > span{")).toContain("overflow-wrap:anywhere");
-    expect(rule(".admin-result-heading,")).toContain("flex-wrap:wrap");
-    expect(css.slice(css.indexOf("7. Result rows"))).not.toContain("text-overflow");
+    expect(rule(".admin-result-facts{")).toContain("flex-wrap:wrap");
   });
 
   it("separates the facts with a round primary dot and hides an empty subtitle or fact", () => {
@@ -261,8 +287,24 @@ describe("the result rows' style", () => {
     expect(rule(".admin-result--open .admin-result-row:disabled .admin-result-chevron{")).toContain("visibility:hidden");
   });
 
-  it("shows the state as plain text, with no border of its own", () => {
-    expect(css).not.toContain(".admin-result-state");
+  it("shows the state's mark at the end of the heading, in the same green on every row, its words kept for assistive technology", () => {
+    for (const sheet of ["admin-search-m3.css", "manage-search-m3.css"]) {
+      const own = read(sheet);
+      expect(rule(".admin-result-state{", own), sheet).toContain("flex:0 0 auto");
+      expect(rule(".admin-result-state .state-mark{", own), sheet).toContain("color:var(--crowdpoll-green-100-percent)");
+      expect(rule(".admin-result-state .state-mark{", own), sheet).toContain("height:22px");
+      expect(rule(".admin-result-state-words{", own), sheet).toContain("clip-path:inset(50%)");
+    }
+  });
+
+  it("ends Live where the heading ends, over the View Poll icon, and starts each line of facts at the content's edge", () => {
+    for (const page of ["admin", "manage"]) {
+      const own = read(page + "-search-m3.css");
+      const live = rule(`.${page}-result-row-icon-column .live-mark{`, own);
+      expect(live, page).toContain("height:22px");
+      expect(live, page).toContain("margin-top:calc(var(--md-sys-typescale-body-large-line-height) - 22px)");
+      expect(rule(".admin-result-facts > span:not(:first-child)::before{", own), page).toContain("margin:0 10px 0 0");
+    }
   });
 
   it("shows hover, focus and press with a state layer, and focus with a primary ring", () => {
@@ -293,6 +335,22 @@ describe("the result rows' style", () => {
     expect(rule(".admin-result-panel[hidden]{")).toContain("display:none");
   });
 
+  it("draws the chevron as one filled, swept shape in the row's text colour, not a stroked line", () => {
+    const chevron = rule(".admin-result-chevron{");
+    expect(chevron).toContain("fill:currentColor");
+    expect(chevron).not.toContain("stroke");
+    expect(chevron).toContain("width:48px");
+    expect(chevron).toContain("height:48px");
+    expect(chevron).toContain("margin-bottom:-12px");
+    expect(chevron).toContain("color:var(--crowdpoll-color-control-on-card)");
+    expect(rule(".admin-result:is(:nth-child(even), .admin-result--open) .admin-result-chevron{")).toContain("color:var(--crowdpoll-green-100-percent)");
+    for (const script of ["manageList.js", "adminList.js"]) {
+      const js = readFileSync(path.resolve("src/public", script), "utf8");
+      expect(js, script).toContain('path.setAttribute("d", "M2.1 6.9C6.6 7.6 10.2 10 12.1 13.3C14 10 17.5 7.6 21.9 6.9A0.45 0.45 0 0 1 22.1 7.7C17 11 13.9 13.8 12 17.8C10.1 13.8 7 11 1.9 7.7A0.45 0.45 0 0 1 2.1 6.9Z");');
+      expect(js, script).not.toContain("m6 9 6 6 6-6");
+    }
+  });
+
   it("does not animate the chevron when the visitor asks for reduced motion", () => {
     expect(compact(css)).toContain("@media (prefers-reduced-motion: reduce){ .admin-result-chevron{ transition:none; } }");
   });
@@ -303,11 +361,14 @@ describe("the open-poll link's styles (POLL-ADMIN-IMPROVEMENTS U16)", () => {
   const rules = (selector: string) =>
     [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selectors]) => selectors!.split(",").some((s) => s.trim() === selector)).map(([, , body]) => compact(body!));
 
-  it("is a 48 px absolutely placed circle with a focus ring, in the theme's primary and on-primary", () => {
+  it("is a 40 px absolutely placed circle holding a 38 px icon, with a focus ring, in the theme's primary and on-primary", () => {
     const box = rules(".admin-result-open").join(" ");
     expect(box).toMatch(/position:\s*absolute/);
-    expect(box).toMatch(/width:\s*48px/);
-    expect(box).toMatch(/height:\s*48px/);
+    expect(box).toMatch(/width:\s*40px/);
+    expect(box).toMatch(/height:\s*40px/);
+    expect(box).toContain("top:calc(var(--md-sys-typescale-body-large-line-height) + 12px)");
+    expect(box).toMatch(/left:\s*14px/);
+    for (const sheet of ["admin-search-m3.css", "manage-search-m3.css"]) expect(read(sheet), sheet).toContain(".admin-result-open svg{ width:38px; height:38px; }");
     expect(rules(".admin-result-open:focus-visible").join(" ")).toMatch(/outline:/);
     expect(rules(".admin-result-open-disc").join(" ")).toContain("fill:var(--crowdpoll-color-control)");
     expect(rules(".admin-result-open-mark").join(" ")).toContain("fill:var(--crowdpoll-color-on-control)");
@@ -320,11 +381,12 @@ describe("the open-poll link's styles (POLL-ADMIN-IMPROVEMENTS U16)", () => {
     }
   });
 
-  it("has its 64 px halo in the phone layout", () => {
+  it("has its 56 px halo in the phone layout", () => {
     const phone = mediaBlock(read("phone-admin-m3.css"), "(max-width: 640px)");
     const halo = [...phone.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors!.includes(".admin-result-open::after"));
     expect(halo).toBeDefined();
     expect(compact(halo![2]!)).toMatch(/inset:\s*-8px/);
+    expect(phone, "not over Live").toContain(".admin-result-open::after{ inset:-4px -8px -8px; }");
   });
 });
 
@@ -351,10 +413,12 @@ describe("the wizard's info icons, dialog and Choices preview (POLL-ADMIN-IMPROV
     expect(rules(".poll-admin-card .m3-row-heading")).toMatch(/gap:\s*0 4px/);
     expect(rules(".poll-admin-card .m3-row-heading > label")).toMatch(/min-width:\s*0/);
     const icon = rules(".poll-admin-card .wizard-info");
-    expect(icon).toMatch(/width:\s*24px/);
-    expect(icon).toMatch(/height:\s*24px/);
+    expect(icon).toMatch(/width:\s*36px/);
+    expect(icon).toMatch(/height:\s*36px/);
+    expect(icon).toMatch(/margin:\s*calc\(\(var\(--md-sys-typescale-body-large-line-height\) - 36px\) \/ 2\) 0/);
+    expect(rules(".poll-admin-card .wizard-info svg")).toMatch(/width:\s*30px;\s*height:\s*30px/);
     expect(icon).toMatch(/overflow:\s*visible/);
-    expect(rules(".poll-admin-card .wizard-info::after")).toMatch(/inset:\s*-12px 0/);
+    expect(rules(".poll-admin-card .wizard-info::after")).toMatch(/inset:\s*-6px 0/);
   });
 
   it("puts a switch row's label and icon on a line of their own, the switch on the next (TWEAK07)", () => {
@@ -368,7 +432,7 @@ describe("the wizard's info icons, dialog and Choices preview (POLL-ADMIN-IMPROV
   it("keeps the info icon's 64 px target in the phone layout (TWEAK07)", () => {
     const phone = mediaBlock(read("phone-admin-m3.css"), "(max-width: 640px)");
     const own = [...phone.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selectors]) => selectors!.trim() === ".poll-admin-card .wizard-info::after");
-    expect(own.map(([, , body]) => compact(body!)).join(" ")).toMatch(/inset:\s*-20px/);
+    expect(own.map(([, , body]) => compact(body!)).join(" ")).toMatch(/inset:\s*-14px/);
   });
 
   it("leaves no .wizard-help in any file of src/public", () => {

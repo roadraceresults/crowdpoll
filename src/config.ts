@@ -95,6 +95,8 @@ export interface AppConfig {
   };
   emailTransport: EmailTransport;
   ses?: SesConfig;
+  /** Delivery reports for invitation emails (ENV_SES_CONFIGURATION_SET with ENV_EMAIL_EVENTS_TOPIC_ARN); unset → none. */
+  emailEvents?: EmailEventsConfig;
   emailFrom: string;
   /** The login page's link-preview description for a poll with neither subtitle nor message (ENV_DEFAULT_LINK_PREVIEW_MESSAGE). */
   defaultLinkPreviewMessage: string;
@@ -159,6 +161,13 @@ export interface DefaultUsed {
 }
 
 export type EmailTransport = "smtp" | "ses";
+
+export interface EmailEventsConfig {
+  /** The SES configuration set named on every invitation email. */
+  configurationSet: string;
+  /** The only SNS topic whose messages the delivery-report route accepts. */
+  topicArn: string;
+}
 
 export interface SesConfig {
   region: string;
@@ -424,6 +433,11 @@ export function loadConfig(env: Env = process.env): AppConfig {
 
   const openSearchUrl = optionalVar(env, "ENV_OPENSEARCH_URL");
   if (openSearchUrl === undefined) read.none("ENV_OPENSEARCH_URL", "none (PostgreSQL full-text search)");
+  const emailEvents = emailEventsConfig(env, emailTransport);
+  if (emailEvents === undefined) {
+    read.none("ENV_SES_CONFIGURATION_SET", "none (invitation emails are not reported on)");
+    read.none("ENV_EMAIL_EVENTS_TOPIC_ARN", "none (no delivery reports are accepted)");
+  }
   const emailAssetOrigin = originVar(env, "ENV_EMAIL_ASSET_ORIGIN");
   if (emailAssetOrigin === undefined) read.none("ENV_EMAIL_ASSET_ORIGIN", "none (each link's own origin)");
   const allowlist = allowlistFrom(env);
@@ -482,6 +496,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     },
     emailTransport,
     ses: emailTransport === "ses" ? sesConfig(env) : undefined,
+    emailEvents,
     emailFrom: read.text("ENV_EMAIL_FROM", "CrowdPoll <no-reply@mail.crowdpoll.vote>"),
     defaultLinkPreviewMessage,
     emailAssetOrigin,
@@ -684,6 +699,27 @@ function sesConfig(env: Env): SesConfig {
     accessKeyId: required("ENV_SES_ACCESS_KEY_ID"),
     secretAccessKey: required("ENV_SES_SECRET_ACCESS_KEY")
   };
+}
+
+/** The two delivery-report settings: both or neither, and only with Amazon SES. */
+function emailEventsConfig(env: Env, emailTransport: EmailTransport): EmailEventsConfig | undefined {
+  const configurationSet = optionalVar(env, "ENV_SES_CONFIGURATION_SET")?.trim() || undefined;
+  const topicArn = optionalVar(env, "ENV_EMAIL_EVENTS_TOPIC_ARN")?.trim() || undefined;
+  if (configurationSet === undefined && topicArn === undefined) return undefined;
+  if (configurationSet === undefined || topicArn === undefined) {
+    const missing = configurationSet === undefined ? "ENV_SES_CONFIGURATION_SET" : "ENV_EMAIL_EVENTS_TOPIC_ARN";
+    throw new ConfigError(`Invalid ${missing}: ENV_SES_CONFIGURATION_SET and ENV_EMAIL_EVENTS_TOPIC_ARN are set together or not at all.`);
+  }
+  if (emailTransport !== "ses") {
+    throw new ConfigError("Invalid ENV_SES_CONFIGURATION_SET: delivery reports need ENV_EMAIL_TRANSPORT=ses.");
+  }
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(configurationSet)) {
+    throw new ConfigError(`Invalid ENV_SES_CONFIGURATION_SET: "${configurationSet}" — expected up to 64 letters, digits, "_" or "-".`);
+  }
+  if (!/^arn:aws[a-z-]*:sns:[a-z0-9-]+:\d{12}:[A-Za-z0-9_-]{1,256}$/.test(topicArn)) {
+    throw new ConfigError("Invalid ENV_EMAIL_EVENTS_TOPIC_ARN: expected an SNS topic ARN, such as arn:aws:sns:ca-central-1:123456789012:email-events.");
+  }
+  return { configurationSet, topicArn };
 }
 
 /** Whether the site runs on this machine: no ingress routes `/fcaptcha`, and Spaces would be the production bucket. */

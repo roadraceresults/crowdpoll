@@ -21,18 +21,6 @@
 }
 .card-dialog > .poll-admin-card{ margin:0; }
 
-/* The button row stays at the dialog's bottom edge while the steps above it scroll; it reaches over the card's
-   bottom padding (20px on phones, phone-m3.css) so nothing shows under it. The card in the selector outweighs the
-   phone sheets' own footer padding. */
-.card-dialog .poll-admin-card .wizard-footer{
-  position:sticky;
-  bottom:0;
-  z-index:1;
-  margin-bottom:-20px;
-  padding-block:12px 20px;
-  background:var(--paper-raised);
-}
-
 .card-dialog .poll-admin-card .notes-editor-bar{ top:0; }
 
 html.card-dialog-open{ overflow:hidden; }

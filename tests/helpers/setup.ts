@@ -16,7 +16,7 @@ import { MemoryCache } from "../../src/cache/memoryCache.js";
 import { migrateToLatest } from "../../src/db/migrator.js";
 import { createDb, type Db } from "../../src/db/client.js";
 import { setTransport } from "../../src/email/mailer.js";
-import { createApp, createAppContext, type AppContext } from "../../src/server.js";
+import { createApp, createAppContext, type AppContext, type AppDeps } from "../../src/server.js";
 import { VOTE_GROUP, VOTE_STREAM } from "../../src/votes/queue.js";
 import type { ObjectStore } from "../../src/trending/publish.js";
 import { TERMS_VERSION } from "../../src/legal/version.js";
@@ -29,6 +29,8 @@ export interface CapturedMail {
   subject: string;
   text: string;
   html: string;
+  /** What the message asked Amazon SES for, when it asked for anything. */
+  ses?: { ConfigurationSetName: string; EmailTags: { Name: string; Value: string }[] };
 }
 
 export interface TestContext extends AppContext {
@@ -71,7 +73,7 @@ async function createTestDatabase(): Promise<{ url: string; drop: () => Promise<
 
 export async function startTestContext(
   envOverrides: Record<string, string> = {},
-  options: { humanCheckFetch?: typeof fetch; objectStore?: ObjectStore } = {}
+  options: { humanCheckFetch?: typeof fetch; objectStore?: ObjectStore; emailEvents?: AppDeps["emailEvents"] } = {}
 ): Promise<TestContext> {
   const database = await createTestDatabase();
   const queries: string[] = [];
@@ -108,7 +110,8 @@ export async function startTestContext(
         to: String(opts.to),
         subject: String(opts.subject),
         text: String(opts.text),
-        html: String(opts.html)
+        html: String(opts.html),
+        ...(opts.ses ? { ses: opts.ses } : {})
       });
       return { messageId: `test-${sent.length}` };
     }
@@ -118,7 +121,7 @@ export async function startTestContext(
   await cache.xgroupCreate(VOTE_STREAM, VOTE_GROUP);
   const objectStore = config.spaces ? options.objectStore ?? INERT_STORE : null;
   const auth = createAuth(db, config, cache, objectStore);
-  const context = createAppContext({ auth, db, cache, config, objectStore, humanCheckFetch: options.humanCheckFetch });
+  const context = createAppContext({ auth, db, cache, config, objectStore, humanCheckFetch: options.humanCheckFetch, emailEvents: options.emailEvents });
   const bindings = new Map<string, string>();
   const app = express();
   app.set("trust proxy", true);
@@ -158,7 +161,7 @@ export async function startTestContext(
 
 /** Removes every poll-related row so a suite can start each case from nothing. */
 export async function clearPolls(ctx: TestContext): Promise<void> {
-  await sql`truncate table device_events, line_graph_tally, line_graph_selection, vote_history, votes, poll_invitations, invitation_history, invitation_emails, poll_bans, bookmarks, user_polls, search_outbox, polls`.execute(
+  await sql`truncate table device_events, line_graph_tally, line_graph_selection, vote_history, votes, poll_invitations, invitation_history, invitation_declines, invitation_emails, poll_bans, bookmarks, user_polls, search_outbox, polls`.execute(
     ctx.db
   );
 }

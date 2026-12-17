@@ -311,7 +311,7 @@ describe("site.css fill boundary (009 FR-012)", () => {
 
 describe("Admin list icons are self-hosted SVG symbols (012 FR-039)", () => {
   // No pen: the Settings Summary's links open the editor.
-  const SYMBOLS = ["icon-copy", "icon-link", "icon-trash"];
+  const SYMBOLS = ["icon-copy", "icon-link"];
 
   // admin.html is served behind the admin gate rather than as a static file, so the
   // markup is read from disk — the same way the other page-shape tests read it.
@@ -568,7 +568,7 @@ describe("A disabled create control looks disabled (014 FR-037)", () => {
     }
     for (const sheet of ["src/public/phone-admin-m3.css", "src/public/phone-manage-m3.css"]) {
       const css = readFileSync(sheet, "utf8");
-      expect(css, sheet).toContain(".admin-toolbar{ gap:16px; min-height:30px; margin-top:4px; margin-bottom:0; }");
+      expect(css, sheet).toContain(".admin-toolbar{ gap:16px; min-height:30px; margin-top:-8px; margin-bottom:0; }");
       expect(/\.admin-toolbar \.admin-create-btn\{([^}]*)\}/.exec(css)![1], sheet).toContain("border-radius:var(--md-sys-shape-corner-full);");
     }
   });

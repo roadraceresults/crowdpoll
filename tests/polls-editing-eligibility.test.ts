@@ -191,12 +191,12 @@ describe("Explicit publish replaces autosave (011 FR-012, FR-013, FR-030)", () =
   const js = readFileSync("src/public/adminCard.js", "utf8");
 
   // The editing face's Save and Publish / Cancel bar was replaced by the wizard's
-  // footers (Cancel / Save / Publish, and Cancel / Save changes); their availability
+  // open step, which has its own Cancel and OK; their availability
   // is covered in client-admin-wizard.test.ts.
   it("keeps the back link, and publishes only from the wizard's footers", () => {
     expect(html).toContain("admin-back-link");
-    expect(js).toContain('el("button", "btn-header-primary", "Go Live")');
-    expect(js).toContain('el("button", "btn-header-primary wizard-save", "Save changes")');
+    expect(js).toContain('footerButton("btn-header-primary wizard-primary", action.text, action.label, action.run)');
+    expect(js).toContain('"btn-header-primary wizard-save" : "btn-header-ghost wizard-finish-later", "OK",');
   });
 
   it("has no autosave left — nothing PATCHes a field (FR-012)", () => {
@@ -206,8 +206,8 @@ describe("Explicit publish replaces autosave (011 FR-012, FR-013, FR-030)", () =
   });
 
   it("publishes with one request carrying the wizard's fields", () => {
-    expect(js).toContain('postWizard("/publish")');
-    expect(js).toContain('postWizard("/save")');
+    expect(js).toContain('postWizard("/publish", { stepsSeen: [...wizard.seen] })');
+    expect(js).toContain('postWizard("/save", { stepsSeen: [...wizard.seen] })');
   });
 
   it("shows the rejection reason beside State when the poll is REJECTED (FR-030)", () => {
@@ -221,11 +221,11 @@ describe("Editing surfaces prevent an inverted schedule (011 FR-047, T055)", () 
 
   it("checks the schedule in one place, for Step 5 and both footers", () => {
     expect(js).toContain("function scheduleProblem");
-    expect(js.match(/scheduleProblem\(\)/g)!.length).toBeGreaterThanOrEqual(3);
+    expect(js.match(/scheduleProblem\(/g)!.length).toBeGreaterThanOrEqual(3);
   });
 
   it("blocks publishing and explains why when start is not before end", () => {
-    expect(js).toContain('if (start && end && start >= end) return wizard.lastDateEdited === "start" ? START_AFTER_END : END_BEFORE_START;');
+    expect(js).toContain('if (start && end && start >= end) return s.lastDateEdited === "start" ? START_AFTER_END : END_BEFORE_START;');
     expect(js).toContain('const START_AFTER_END = "Start must be before end.";');
     expect(js).toContain('const END_BEFORE_START = "End must be after start.";');
   });
@@ -294,8 +294,7 @@ describe("Every exit route warns (011 FR-014, FR-016, T067-T070)", () => {
     expect(js).toContain('"Discard changes?"');
     expect(js).toContain('"Your edits will be lost."');
     expect(js).not.toContain("window.confirm");
-    expect(js).toMatch(/cancel\.addEventListener\("click", \(\) => \{ void requestCancel\(\); \}\)/);
-    expect(js).toMatch(/async function requestCancel\(\) \{\s*if \(dirty && !\(await confirmDiscard\(\)\)\) return false;/);
+    expect(js).toMatch(/async function cancelStep\(\) \{\s*if \(dirty && !\(await confirmDiscard\(\)\)\) return;/);
     expect(listJs).toMatch(/function guardNavigation[\s\S]{0,1200}await controller\.confirmDiscard\(\)/);
   });
 
@@ -420,7 +419,10 @@ describe("Action menu is rendered from the server's booleans (011 T095/T096)", (
     expect(cardJs).toMatch(/if \(current\.canRescreen\)/);
     expect(cardJs).toMatch(/if \(current\.canArchive\)/);
     expect(cardJs).not.toMatch(/if \(current\.canDelete\)/);
-    expect(cardJs).toContain('menuItem("Delete This Poll", "Delete This Poll: " + current.title');
+    expect(cardJs).not.toContain('menuItem("Delete This Poll"');
+    expect(cardJs).not.toContain('"icon-trash"');
+    expect(cardJs).toContain('el("button", "admin-state-btn card-delete-btn", "Delete poll")');
+    expect(cardJs).toContain('btn.setAttribute("aria-label", "Delete This Poll: " + current.title);');
   });
 
   it("confirms before deleting and before archiving — both are irreversible", () => {

@@ -339,7 +339,7 @@ describe("Writing from inside a session (011 regression guard)", () => {
     const res = await request(ctx.app)
       .post(`/api/admin/polls/${poll._id}/publish`)
       .set("Cookie", cookie)
-      .send({ clientGuid: "tab-A", labels: ["Tea", "Coffee"] });
+      .send({ clientGuid: "tab-A", labels: ["Tea", "Coffee"], stepsSeen: [1, 2, 3, 4, 5] });
     expect(res.status).toBe(200);
   });
 

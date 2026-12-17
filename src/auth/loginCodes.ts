@@ -16,6 +16,8 @@ export interface LoginCodeInput {
   stay: boolean;
   pid: string | null;
   tab: string | null;
+  /** The sign-in was started from Create Poll. */
+  create?: boolean;
   expiresAt: Date;
 }
 
@@ -29,6 +31,7 @@ export interface LoginCode {
   stay: boolean;
   pid: string | null;
   tab: string | null;
+  create: boolean;
 }
 
 /** The characters a code is drawn from: a–z and 2–9 without 0, o, 1, l and i, which read alike (31). */
@@ -75,7 +78,8 @@ export async function storeLoginCode(db: Db, secret: string, input: LoginCodeInp
     linkId: input.linkId,
     stay: input.stay,
     pid: input.pid,
-    tab: input.tab
+    tab: input.tab,
+    create: input.create === true
   });
   await db.transaction().execute(async (trx) => {
     await trx.deleteFrom("verification").where("identifier", "=", identifierOf(input.bindingHash)).execute();
@@ -100,7 +104,8 @@ function parseRow(bindingHash: string, raw: string): LoginCode | null {
       linkId: v.linkId,
       stay: v.stay === true,
       pid: typeof v.pid === "string" ? v.pid : null,
-      tab: typeof v.tab === "string" ? v.tab : null
+      tab: typeof v.tab === "string" ? v.tab : null,
+      create: v.create === true
     };
   } catch {
     return null;

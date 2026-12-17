@@ -23,7 +23,7 @@
   .header-search-tab-btn{ width:var(--header-search-icon-size); padding:0; }
   .site-header > .header-search-tab-btn{ margin-left:auto; }
   .header-search-tab-btn .search-icon{ box-sizing:border-box; width:var(--header-search-icon-size); height:var(--header-search-icon-size); padding:calc((var(--header-search-icon-size) - var(--header-search-icon-glyph-size)) / 2); border-radius:50%; background:var(--header-search-icon-background); color:var(--header-search-icon-color); }
-  .brand, .header-search-tab-btn, .header-nav, .header-user .avatar-btn{ flex-shrink:0; }
+  .brand, .header-search-tab-btn, .header-user .avatar-btn{ flex-shrink:0; }
   .site-header > .header-actions{ flex-shrink:1; min-width:0; }
   .site-header > .header-actions:has(#header-username){ flex-grow:1; justify-content:flex-end; margin-left:-5px; }
   .site-header > .header-actions:has(#header-username) > .header-user{ flex-grow:1; }
@@ -51,21 +51,6 @@
 
   }
 
-  .header-nav{ margin-left:auto; }
-  .header-search-tab-btn + .header-nav{ margin-left:0; }
-  .header-nav-link{
-    position:relative;
-    width:min-content;
-    height:48px;
-    padding:0;
-    margin:0;
-    white-space:normal;
-    text-align:center;
-    font-size:calc(var(--md-sys-typescale-label-small-size) * 0.7);
-    line-height:calc(var(--md-sys-typescale-label-small-size) * 0.9);
-  }
-  .header-nav-icon{ width:22px; height:22px; margin-right:4px; }
-  .header-nav-wordmark{ height:15.6px; }
   .header-actions .btn-header-ghost::after,
   .header-actions .btn-header-primary::after,
   .tab-bar-wrap .tab-refresh--icon::after,
@@ -74,7 +59,6 @@
   .back-arrow::after,
   #cookie-banner button::after{ content:''; position:absolute; inset:-8px; }
   .header-search-tab-btn::after,
-  .header-nav-link::after,
   .header-user .avatar-btn::after{ content:''; position:absolute; inset:-8px -5px; }
   .avatar-menu{ min-width:280px; }
   .avatar-menu a,
@@ -109,7 +93,7 @@
   #tabBar .tab .tab-icon,
   #tabBar .tab-group-btn .tab-icon,
   #tabBar .tab-more .tab-icon{ width:20px; height:20px; }
-  #tabBar .tab-chevron{ width:14px; height:14px; }
+  #tabBar .tab-chevron{ width:20px; height:20px; margin-block:-3px; }
   .tab-scroll-arrow:not([hidden]){ position:relative; width:32px; min-height:50px; bottom:0; overflow:visible; }
   .tab-scroll-arrow:not([hidden]){ height:32px; min-height:0; align-self:center; }
   .tab-scroll-arrow.is-idle{ animation-name:tab-arrow-pulse-small; }
@@ -255,13 +239,10 @@
 
 @media (max-width: 480px){
   .brand{ margin-left:-2px; gap:3px; }
-  .header-nav-icon{ margin-right:2px; }
   .tab-bar-wrap{ padding-left:8px; }
   #tabBar :is(.tab, .tab-group-btn, .tab-more){ padding-left:8px; padding-right:8px; }
-  .has-tab-bar .site-header .header-nav{ display:none; }
-  #tabBar .tab-create-poll{ display:inline-flex; flex:0 0 auto; align-items:center; gap:6px; min-height:50px; padding:0 8px; color:var(--header-link); text-decoration:none; }
-  #tabBar .tab-create-poll .tab-icon{ width:20px; height:20px; }
   #tabBar .tab[data-tab="home"] .tab-label{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-  #tabBar :is(.tab, .tab-group-btn, .tab-more, .tab-create-poll){ gap:4px; }
+  #tabBar :is(.tab, .tab-group-btn, .tab-more){ gap:4px; }
+  .tab-bar-wrap > .tab-create-poll{ gap:4px; }
   .header-nav-wordmark{ width:84.19px; height:18.72px; }
 }

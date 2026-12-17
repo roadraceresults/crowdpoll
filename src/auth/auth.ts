@@ -55,8 +55,12 @@ export const RATE_LIMITED = {
   requestLoginLink: "/request-login-link",
   emailChangeRequest: "/email-change-request",
   redeemInvitation: "/redeem-invitation",
-  verifyCode: "/verify-code"
+  verifyCode: "/verify-code",
+  emailEvents: "/email-events"
 } as const;
+
+/** Delivery reports accepted from one address per minute: far above what the mail service sends, far below a flood. */
+export const EMAIL_EVENTS_PER_MINUTE = 600;
 
 export const VERIFY_CODE_CHECKS_PER_WINDOW = 10;
 
@@ -242,8 +246,9 @@ export function createAuth(db: Db, config: AppConfig, cache?: Cache, store: Obje
           const stay = metadata?.stay ? "1" : "0";
           const pid = typeof metadata?.pid === "string" ? metadata.pid : "";
           const tab = parseTab(metadata?.tab);
+          const create = !pid && metadata?.create === true;
           const bind = typeof metadata?.bind === "string" ? metadata.bind : "";
-          const url = `${origin}/api/auth/verify?token=${encodeURIComponent(token)}&stay=${stay}${pid ? `&PID=${encodeURIComponent(pid)}` : ""}${pid && tab ? `&tab=${tab}` : ""}${bind ? `&bind=${encodeURIComponent(bind)}` : ""}`;
+          const url = `${origin}/api/auth/verify?token=${encodeURIComponent(token)}&stay=${stay}${pid ? `&PID=${encodeURIComponent(pid)}` : ""}${pid && tab ? `&tab=${tab}` : ""}${create ? "&create=1" : ""}${bind ? `&bind=${encodeURIComponent(bind)}` : ""}`;
           const code = typeof metadata?.code === "string" ? metadata.code : "";
           if (code && bind) {
             await storeLoginCode(db, config.betterAuthSecret, {
@@ -255,6 +260,7 @@ export function createAuth(db: Db, config: AppConfig, cache?: Cache, store: Obje
               stay: metadata?.stay === true,
               pid: pid || null,
               tab: pid ? tab : null,
+              create,
               expiresAt: new Date(Date.now() + LINK_EXPIRY_SECONDS * 1000)
             });
           }
@@ -301,7 +307,8 @@ export function createAuth(db: Db, config: AppConfig, cache?: Cache, store: Obje
         [RATE_LIMITED.requestLoginLink]: emailRateLimit(config),
         [RATE_LIMITED.emailChangeRequest]: emailRateLimit(config),
         [RATE_LIMITED.redeemInvitation]: emailRateLimit(config),
-        [RATE_LIMITED.verifyCode]: { window: emailRateLimit(config).window, max: VERIFY_CODE_CHECKS_PER_WINDOW }
+        [RATE_LIMITED.verifyCode]: { window: emailRateLimit(config).window, max: VERIFY_CODE_CHECKS_PER_WINDOW },
+        [RATE_LIMITED.emailEvents]: { window: 60, max: EMAIL_EVENTS_PER_MINUTE }
       }
     },
     advanced: {

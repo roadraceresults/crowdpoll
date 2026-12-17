@@ -193,6 +193,7 @@
   :root{ --tab-hover-opacity:0.08; --tab-press-opacity:0.2; }
   :root{ --refresh-gap:0px; }
   .tab-bar-wrap{ flex-wrap:nowrap; gap:2px; }
+  .tab-bar-wrap > .tab-create-poll{ margin-right:-8px; }
   #tabBar{
     flex:1 1 0;
     min-width:0;

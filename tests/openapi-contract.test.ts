@@ -356,3 +356,74 @@ describe("openapi.json tracks the EDITING-POLL-AVAILABLE surfaces", () => {
     expect(refusal).toContain("stashed state");
   });
 });
+
+describe("openapi.json describes set-up steps and invitation status", () => {
+  type Node = Record<string, any>;
+  const paths = spec.paths as Record<string, Node>;
+  const schemas = spec.components.schemas as Record<string, Node>;
+  const bodyOf = (route: string, method = "post") => paths[route]![method].requestBody.content["application/json"].schema.properties as Node;
+
+  it("documents stepsSeen on save and publish, keepSession on save, and the setup-incomplete refusal", () => {
+    expect(bodyOf("/api/admin/polls/{pid}/save")).toHaveProperty("stepsSeen");
+    expect(bodyOf("/api/admin/polls/{pid}/save")).toHaveProperty("keepSession");
+    expect(bodyOf("/api/admin/polls/{pid}/publish")).toHaveProperty("stepsSeen");
+    expect(bodyOf("/api/admin/polls/{pid}/publish")).not.toHaveProperty("keepSession");
+    const refusal = paths["/api/admin/polls/{pid}/publish"]!.post.responses["409"];
+    expect(refusal.description).toContain("setup-incomplete");
+    expect(JSON.stringify(refusal.content)).toContain('"missing"');
+  });
+
+  it("documents that releasing a never-saved poll discards it", () => {
+    const released = paths["/api/admin/polls/{pid}/edit-session"]!.delete.responses["200"].content["application/json"].schema.properties;
+    expect(released).toHaveProperty("discarded");
+    expect(released).toHaveProperty("pollState");
+  });
+
+  it("documents setupStepsSeen on the detail and the row, and invitationCounts on the row only", () => {
+    expect(schemaProperties(schemas.AdminPollDetail)).toHaveProperty("setupStepsSeen");
+    expect(schemaProperties(schemas.AdminPollSummary)).toHaveProperty("setupStepsSeen");
+    expect(schemaProperties(schemas.AdminPollSummary)).toHaveProperty("invitationCounts");
+    expect(schemaProperties(schemas.AdminPollDetail)).not.toHaveProperty("invitationCounts");
+    for (const name of ["Card", "Delta", "Overlay", "PollContent"]) {
+      const text = JSON.stringify(schemas[name]);
+      for (const field of ["setupStepsSeen", "invitationCounts", "statusReason", "pendingSend"]) expect(text, `${name} ${field}`).not.toContain(field);
+    }
+  });
+
+  it("enumerates the seven invitation statuses, the four reasons and the seven counts", () => {
+    expect(schemas.Invitee!.properties.status.enum).toEqual(["Waiting", "Sent", "Delivered", "Seen", "Opened", "Voted", "Couldn't deliver"]);
+    expect(schemas.Invitee!.properties.statusReason.enum).toEqual(["declined", "complaint", "bounced", "send-failed"]);
+    expect(schemas.Invitee!.properties).toHaveProperty("canFix");
+    expect(Object.keys(schemas.InvitationCounts!.properties)).toEqual(["waiting", "sent", "delivered", "seen", "opened", "voted", "failed"]);
+    expect(schemas.InviteeList!.properties.pendingSend.properties.when.enum).toEqual(["voting-starts", "start-date", "daily-limit"]);
+    expect(schemas.InviteeList!.required).toContain("counts");
+  });
+
+  it("documents the fix body, its answers and the declined outcome", () => {
+    const post = paths["/api/admin/polls/{pid}/invitees"]!.post;
+    const bodies = post.requestBody.content["application/json"].schema.oneOf as Node[];
+    expect(bodies.map((entry) => entry.required[0])).toEqual(["add", "remove", "resend", "fix"]);
+    expect(bodies[3]!.properties.fix.required).toEqual(["email", "to"]);
+    const answer = JSON.stringify(post.responses["200"]);
+    expect(answer).toContain('"fixed"');
+    expect(answer).toContain('"declined"');
+    expect(post.responses["400"].description).toContain("invalid, duplicate, banned, not-launched or declined");
+    expect(post.responses["409"].description).toContain("not-failed");
+  });
+
+  it("documents the delivery-report route with its five answers, as text posted by Amazon SNS", () => {
+    const route = paths["/api/email-events"]!.post;
+    expect(Object.keys(route.responses)).toEqual(["200", "400", "403", "404", "429"]);
+    expect(Object.keys(route.requestBody.content)).toEqual(["text/plain"]);
+    expect(route.description).toContain("ENV_EMAIL_EVENTS_TOPIC_ARN");
+    expect(route.description).toContain("Click reports are never subscribed to.");
+  });
+
+  it("documents create on the three login bodies that carry pid and tab", () => {
+    for (const route of ["/api/auth/create-account", "/api/auth/request-login-link", "/api/auth/confirm-signin"]) {
+      const properties = bodyOf(route);
+      expect(properties, route).toHaveProperty("pid");
+      expect(properties.create.type, route).toBe("boolean");
+    }
+  });
+});

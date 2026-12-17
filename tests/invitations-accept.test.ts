@@ -61,7 +61,7 @@ describe("acceptance", () => {
     expect(first).not.toBeNull();
     await request(ctx.app).get(`/?PID=${poll._id}`).set("Cookie", inviteeCookie);
     expect(new Date((await acceptedAt(poll._id))!).getTime()).toBe(new Date(first!).getTime());
-    expect(await statusOf(poll._id)).toEqual({ status: "Accepted", acceptedCount: 1 });
+    expect(await statusOf(poll._id)).toEqual({ status: "Opened", acceptedCount: 1 });
   });
 
   it("is not written while the poll is not yet shown", async () => {

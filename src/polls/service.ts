@@ -10,6 +10,7 @@ import { INVITATION_MESSAGE_MAX, LINK_PREVIEW_MESSAGE_MAX, NOTES_MAX, normalizeN
 import type { SessionCache } from "../auth/sessionCache.js";
 import type {
   Choice,
+  ChoiceMode,
   Poll,
   PollSharingMode,
   PollState,
@@ -74,6 +75,8 @@ function validateEmailList(raw: unknown, label: string): string[] {
   return out;
 }
 
+const SETUP_STEP_COUNT = 5;
+
 export function createDefaultPoll(now: Date = new Date()): Poll {
   void now;
   return {
@@ -84,7 +87,7 @@ export function createDefaultPoll(now: Date = new Date()): Poll {
     invitationMessage: "",
     linkPreviewMessage: "",
     keywords: "",
-    choiceMode: "Single-Choice Poll",
+    choiceMode: "",
 
     voteMutability: "Dynamic-Vote Poll",
     pollVisibility: "Public Poll",
@@ -109,12 +112,34 @@ export function createDefaultPoll(now: Date = new Date()): Poll {
     pollAcceptabilityScreeningAttempts: 0,
     pollRejectionReason: null,
     timeZone: null,
-    lineGraphEnabled: false,
+    lineGraphEnabled: true,
     pendingUpdate: null,
     pendingRejectionReason: null,
     votersAddChoices: false,
-    choicesInEnteredOrder: false
+    choicesInEnteredOrder: false,
+    setupStepsSeen: []
   };
+}
+
+/** The set-up steps seen so far: the stored steps and the ones just sent, 1–5 only, sorted, each once. */
+export function mergeStepsSeen(stored: readonly number[] | null, sent: unknown): number[] {
+  const steps = new Set<number>(stored ?? []);
+  if (Array.isArray(sent)) for (const step of sent) if (Number.isInteger(step)) steps.add(step as number);
+  return [...steps].filter((step) => step >= 1 && step <= SETUP_STEP_COUNT).sort((a, b) => a - b);
+}
+
+/** The steps 1–5 that are not complete: not among `steps`, or How (4) while the poll has no choice mode. */
+export function missingSetupSteps(steps: readonly number[], choiceMode: ChoiceMode): number[] {
+  const missing: number[] = [];
+  for (let step = 1; step <= SETUP_STEP_COUNT; step++) {
+    if (!steps.includes(step) || (step === 4 && choiceMode === "")) missing.push(step);
+  }
+  return missing;
+}
+
+/** Whether every set-up step is complete. */
+export function setupComplete(steps: readonly number[], choiceMode: ChoiceMode): boolean {
+  return missingSetupSteps(steps, choiceMode).length === 0;
 }
 
 export function evaluateSchedule(
@@ -1000,6 +1025,17 @@ export function applyChoiceColors(poll: Poll, colors: unknown): Choice[] {
   }));
 }
 
+/**
+ * The set-up steps a copy starts with as confirmed: the original's. A poll that has gone live passed all five, whatever
+ * it stores. The copy's schedule is cleared, so step 5 (When) is confirmed again when the original had a start or an end.
+ */
+export function copiedStepsSeen(source: Poll): number[] {
+  const before = source.pollState === "EDITING" ? source.pollStateBeforeEditUpdate ?? "INITIALIZED" : source.pollState;
+  const everLive = before !== "INITIALIZED";
+  const seen = everLive ? [1, 2, 3, 4, 5] : [...(source.setupStepsSeen ?? [])].sort((a, b) => a - b);
+  return source.startAt || source.endAt ? seen.filter((step) => step !== 5) : seen;
+}
+
 export function duplicatePoll(source: Poll, now: Date = new Date()): Poll {
   const activeChoices = [...source.choices].sort((a, b) => a.position - b.position);
   const invitedVoterList = isInvitationOnly(source) ? [...source.invitedVoterList] : [];
@@ -1043,11 +1079,12 @@ export function duplicatePoll(source: Poll, now: Date = new Date()): Poll {
     pollAcceptabilityScreeningAttempts: 0,
     pollRejectionReason: null,
     timeZone: null,
-    lineGraphEnabled: false,
+    lineGraphEnabled: true,
     pendingUpdate: null,
     pendingRejectionReason: null,
     votersAddChoices: source.votersAddChoices,
-    choicesInEnteredOrder: source.choicesInEnteredOrder
+    choicesInEnteredOrder: source.choicesInEnteredOrder,
+    setupStepsSeen: copiedStepsSeen(source)
   };
 }
 

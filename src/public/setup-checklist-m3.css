@@ -1,0 +1,653 @@
+.admin-toolbar .admin-create-btn.create-poll-mark{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  height:auto;
+  min-height:44px;
+  padding:0 8px;
+  border:1px solid var(--crowdpoll-green-100-percent);
+  border-radius:var(--md-sys-shape-corner-small);
+  background:var(--tab-bar-background);
+  color:var(--header-link);
+  cursor:pointer;
+}
+.admin-toolbar .admin-create-btn.create-poll-mark .tab-icon{ width:24px; height:24px; flex:0 0 auto; }
+.admin-toolbar .admin-create-btn.create-poll-mark:focus-visible{
+  outline:3px solid var(--crowdpoll-color-control);
+  outline-offset:2px;
+}
+
+/* ---------- The card's heading ----------
+   The Title row shows the title and subtitle, so the heading is not drawn: it stays for assistive technology and
+   names the phone dialog. A step's question that its first control asks again is kept the same way. */
+.poll-admin-card :is(.setup-heading, .wizard-panel-heading.is-implied){
+  position:absolute;
+  width:1px;
+  height:1px;
+  margin:-1px;
+  padding:0;
+  border:0;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+.poll-admin-card .setup-heading .poll-title{
+  margin:0;
+  font-family:var(--crowdpoll-branding-title-font);
+  font-weight:var(--md-sys-typescale-title-large-weight);
+  font-size:var(--md-sys-typescale-title-large-size);
+  line-height:var(--md-sys-typescale-title-large-line-height);
+  letter-spacing:var(--md-sys-typescale-title-large-tracking);
+  color:var(--md-sys-color-on-surface);
+  overflow-wrap:anywhere;
+}
+.poll-admin-card .setup-heading .poll-subtitle{
+  margin:0;
+  font-family:var(--crowdpoll-branding-title-font);
+  font-weight:var(--md-sys-typescale-body-medium-weight);
+  font-size:var(--md-sys-typescale-body-medium-size);
+  line-height:var(--md-sys-typescale-body-medium-line-height);
+  letter-spacing:var(--md-sys-typescale-body-medium-tracking);
+  color:var(--md-sys-color-on-surface);
+  overflow-wrap:anywhere;
+}
+
+/* ---------- The settings rows ----------
+   One outlined list; a row's head is its name, its values and, on a poll being set up, its status tag. The open
+   row's head takes the light control pair, and its step sits under it. */
+.poll-admin-card .setup-list{
+  list-style:none;
+  margin:0;
+  padding:0;
+  border:1px solid var(--md-sys-color-outline-variant);
+  border-radius:var(--md-sys-shape-corner-medium);
+  overflow:hidden;
+}
+.poll-admin-card .setup-row + .setup-row{ border-top:1px solid var(--md-sys-color-outline-variant); }
+.poll-admin-card .setup-row-head{
+  display:grid;
+  grid-template-columns:72px minmax(0, 1fr) auto;
+  column-gap:12px;
+  row-gap:4px;
+  align-items:start;
+  box-sizing:border-box;
+  width:100%;
+  min-height:40px;
+  margin:0;
+  padding:8px 12px;
+  border:0;
+  border-radius:0;
+  background:none;
+  color:var(--md-sys-color-on-surface);
+  text-align:left;
+  font-family:var(--crowdpoll-branding-labels-font);
+  font-size:var(--md-sys-typescale-body-medium-size);
+  font-weight:var(--md-sys-typescale-body-medium-weight);
+  line-height:var(--md-sys-typescale-body-medium-line-height);
+  letter-spacing:var(--md-sys-typescale-body-medium-tracking);
+}
+.poll-admin-card button.setup-row-head{ height:auto; cursor:pointer; }
+.poll-admin-card button.setup-row-head[aria-disabled="true"],
+.poll-admin-card button.setup-row-head[aria-expanded="true"]{ cursor:default; }
+/* The head of an open row closes it. */
+.poll-admin-card .setup-row.is-open > button.setup-row-head{ cursor:pointer; }
+.poll-admin-card button.setup-row-head:not([aria-disabled="true"], [aria-expanded="true"]):hover{
+  background:color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-hover-state-layer-opacity) * 100%), transparent);
+}
+.poll-admin-card .setup-row-head:focus-visible{
+  outline:3px solid var(--crowdpoll-color-control);
+  outline-offset:-3px;
+}
+.poll-admin-card .setup-list[aria-busy="true"] button.setup-row-head{ cursor:progress; }
+.poll-admin-card .setup-row.is-open > .setup-row-head{
+  background:var(--crowdpoll-color-light-control);
+  color:var(--crowdpoll-color-on-light-control);
+}
+.poll-admin-card .setup-row-name{
+  font-family:var(--crowdpoll-branding-title-font);
+  font-size:var(--md-sys-typescale-title-small-size);
+  font-weight:var(--md-sys-typescale-title-small-weight);
+  line-height:var(--md-sys-typescale-title-small-line-height);
+  letter-spacing:var(--md-sys-typescale-title-small-tracking);
+}
+.poll-admin-card .setup-row-value{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+/* A value's lines stand closer than body text: three quarters of its line height. */
+.poll-admin-card .setup-row-line{ padding-left:30px; overflow-wrap:anywhere; line-height:calc(var(--md-sys-typescale-body-medium-line-height) * 0.75); }
+/* A poll’s title and subtitle read as on its card: the card’s font and letter spacing. */
+.poll-admin-card .setup-row-title{
+  font-family:var(--crowdpoll-card-title-font);
+  font-size:var(--md-sys-typescale-body-large-size);
+  letter-spacing:var(--crowdpoll-card-title-tracking);
+}
+.poll-admin-card .setup-row-subtitle{
+  font-family:var(--crowdpoll-card-subtitle-font);
+  font-size:var(--md-sys-typescale-body-large-size);
+  letter-spacing:var(--crowdpoll-card-subtitle-tracking);
+}
+/* Their lines keep the three quarters, of the larger type's line height. */
+.poll-admin-card .setup-row-line:has(> .setup-row-title, > .setup-row-subtitle){ line-height:calc(var(--md-sys-typescale-body-large-line-height) * 0.75); }
+.poll-admin-card .setup-row-notes-line{
+  display:block;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+/* What to fix is the size of a value line, which it stands in for, and heavier. */
+.poll-admin-card .setup-row-problem{
+  grid-column:2 / -1;
+  font-weight:var(--md-sys-typescale-label-large-weight);
+}
+
+/* A tag carries its own ground, so it reads the same on the card in Light and in Dark. Every tag has a border, so
+   all are one size; only Problem’s shows, in the colour of its text. */
+.poll-admin-card .setup-tag{
+  grid-column:3;
+  padding:2px 8px;
+  border:1px solid transparent;
+  border-radius:var(--md-sys-shape-corner-small);
+  font-family:var(--crowdpoll-branding-poll-labels-font);
+  background:var(--setup-tag-default-background);
+  color:var(--setup-tag-on-default);
+  font-size:var(--md-sys-typescale-label-medium-size);
+  font-weight:var(--md-sys-typescale-label-medium-weight);
+  line-height:var(--md-sys-typescale-label-medium-line-height);
+  letter-spacing:var(--md-sys-typescale-label-medium-tracking);
+  white-space:nowrap;
+}
+.poll-admin-card .setup-tag[data-status="needs-input"]{ background:var(--setup-tag-needs-input-background); color:var(--setup-tag-on-needs-input); }
+.poll-admin-card .setup-tag[data-status="problem"]{ background:var(--setup-tag-problem-background); border-color:currentColor; color:var(--setup-tag-on-problem); }
+
+/* The open row's step: the list is its outline, so the step's own panel has none. */
+.poll-admin-card .setup-row-body{
+  padding:12px;
+  border-top:1px solid var(--md-sys-color-outline-variant);
+}
+.poll-admin-card .setup-row-body .wizard-panel{
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:none;
+}
+
+/* ---------- The When step's date fields on a phone ----------
+   A phone's date field is too wide to stand beside "Poll starts on" at its own width, and dropped to a line of its
+   own. There it takes what is left of the label's line and no more, so the two stay on one line. */
+@media (max-width: 640px){
+  .poll-admin-card .wizard-when .m3-radio-label:has(> .m3-datetime){ flex-wrap:nowrap; align-items:center; white-space:nowrap; }
+  .poll-admin-card .wizard-when .m3-radio-label > .m3-datetime{ flex:1 1 0; min-width:0; }
+}
+
+/* ---------- The When step's time zone line ----------
+   Little room above its words: it takes 9px back from the step's 12px gap, and the (?) button's height still adds
+   about 4px above the words. */
+.poll-admin-card .wizard-tz{ margin-top:-9px; }
+
+/* ---------- The hint under a live poll's state ----------
+   A line of its own under "Voting has started", in the type of a row's value line. It is the header's last line,
+   across the card, so the state and the icons keep the first line to themselves. */
+.poll-admin-card .card-state-hint{
+  order:1;
+  flex:1 0 100%;
+  margin:0;
+  font-family:var(--crowdpoll-branding-labels-font);
+  font-size:var(--md-sys-typescale-body-medium-size);
+  font-weight:var(--md-sys-typescale-body-medium-weight);
+  line-height:calc(var(--md-sys-typescale-body-medium-line-height) * 0.75);
+  letter-spacing:var(--md-sys-typescale-body-medium-tracking);
+  color:var(--md-sys-color-on-surface);
+  overflow-wrap:anywhere;
+}
+
+/* ---------- The open step's own buttons ----------
+   At the foot of the open step: Previous at its left edge, Next Step (or Finish set-up, or Next) at its right.
+   The step's own gap is all that stands above them. */
+.poll-admin-card .wizard-step-nav{ display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px; margin-top:0; }
+.poll-admin-card .wizard-step-nav .wizard-prev{ margin-right:auto; }
+.poll-admin-card .wizard-step-nav button.wizard-prev[hidden]{ display:none; }
+
+/* ---------- The open step's last line ----------
+   Cancel and OK, at the right, under a thin line and on the green of the open row's head: they close the step that
+   the head opened. A notice, and the line about a review, take a line of their own above them. */
+.poll-admin-card .setup-row > .wizard-footer{
+  flex:0 0 100%;
+  flex-wrap:wrap;
+  box-sizing:border-box;
+  padding:8px 12px;
+  border-top:1px solid var(--crowdpoll-color-on-light-control);
+  background:var(--crowdpoll-color-light-control);
+  color:var(--crowdpoll-color-on-light-control);
+}
+.poll-admin-card .wizard-footer > :is(.wizard-review-note, .wizard-footer-notice){ flex:1 0 100%; color:inherit; }
+.poll-admin-card > .wizard-footer-notice{ margin-top:12px; }
+/* One width for both, a little over what "Cancel" needs. */
+.poll-admin-card .wizard-footer > button{ min-width:88px; }
+/* The two buttons that move a step are arrows: Next Step points right, Previous points left, each with a notch in
+   its other end. The shape clips the button, its state layer and its ripple alike. A clipped button shows no
+   outline and no diagonal border, so Previous is drawn by its fill alone. Next Step always carries a bar along its
+   top and its bottom edge, in its text colour; keyboard focus thickens the bars, and gives Previous a pair. */
+.poll-admin-card .wizard-step-nav button:is(.wizard-next-step, .wizard-prev){
+  --step-point:12px;
+  border:0;
+  border-radius:0;
+  padding:0 calc(var(--step-point) + 10px);
+}
+.poll-admin-card .wizard-step-nav button.wizard-next-step{
+  clip-path:polygon(0 0, calc(100% - var(--step-point)) 0, 100% 50%, calc(100% - var(--step-point)) 100%, 0 100%, var(--step-point) 50%);
+}
+.poll-admin-card .wizard-step-nav button.wizard-prev{
+  clip-path:polygon(var(--step-point) 0, 100% 0, calc(100% - var(--step-point)) 50%, 100% 100%, var(--step-point) 100%, 0 50%);
+}
+.poll-admin-card .wizard-step-nav button.wizard-next-step{
+  box-shadow:inset 0 3px 0 currentColor, inset 0 -3px 0 currentColor;
+}
+.poll-admin-card .wizard-step-nav button.wizard-prev:is(:disabled, [aria-disabled="true"]){
+  background:color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+}
+.poll-admin-card .wizard-step-nav button.wizard-prev:focus-visible{
+  box-shadow:inset 0 3px 0 currentColor, inset 0 -3px 0 currentColor;
+}
+.poll-admin-card .wizard-step-nav button.wizard-next-step:focus-visible{
+  box-shadow:inset 0 5px 0 currentColor, inset 0 -5px 0 currentColor;
+}
+/* A live poll's Next is the same arrow as Next Step, in its colours; greyed like Previous when there is no next step. */
+.poll-admin-card .wizard-step-nav button.wizard-next.wizard-next-step:not(:disabled, [aria-disabled="true"]),
+.poll-admin-card .wizard-step-nav button.wizard-next.wizard-next-step:not(:disabled, [aria-disabled="true"]):hover{
+  background:var(--crowdpoll-tan-light);
+  color:#000000;
+}
+.poll-admin-card .wizard-step-nav button.wizard-next.wizard-next-step:is(:disabled, [aria-disabled="true"]){
+  background:color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+}
+.poll-admin-card .wizard-footer-notice{
+  margin:0;
+  font-size:var(--md-sys-typescale-body-medium-size);
+  font-weight:var(--md-sys-typescale-label-large-weight);
+  line-height:var(--md-sys-typescale-body-medium-line-height);
+  letter-spacing:var(--md-sys-typescale-body-medium-tracking);
+  color:var(--md-sys-color-on-surface);
+}
+.poll-admin-card .wizard-footer-notice[hidden]{ display:none; }
+
+/* On a phone a row keeps its three columns, so its value starts on the line of its name; the name's column and
+   the gaps are narrower, and the value has no indent of its own. A row is a touch target there, 48px at least. */
+@media (max-width: 640px){
+  .poll-admin-card .setup-row-head{ grid-template-columns:56px minmax(0, 1fr) auto; column-gap:8px; min-height:48px; padding:8px 16px; align-content:center; }
+  .poll-admin-card .setup-row-head .setup-row-line{ padding-left:0; }
+  .poll-admin-card .setup-row-body{ padding:12px 16px; }
+}
+
+/* A row's own control (Copy poll link on the Who row) stands at the end of the head's line; the head takes the rest,
+   and an open row's body the line under them. */
+.poll-admin-card .setup-row:has(> .setup-row-action){ display:flex; flex-wrap:wrap; align-items:center; }
+.poll-admin-card .setup-row:has(> .setup-row-action) > .setup-row-head{ flex:1 1 0; width:auto; min-width:0; }
+.poll-admin-card .setup-row:has(> .setup-row-action) > .setup-row-body{ flex:0 0 100%; }
+.poll-admin-card .setup-row-action{ flex:0 0 auto; padding-inline:4px 8px; }
+.poll-admin-card .setup-row-action > .card-copy-link{ margin:0; }
+
+/* ---------- Wording of the steps ----------
+   "Optional" beside a field that may stay empty, and "More options" over the settings most polls leave alone. */
+.poll-admin-card .setup-optional{
+  margin-left:8px;
+  font-size:var(--md-sys-typescale-label-small-size);
+  font-weight:var(--md-sys-typescale-label-small-weight);
+  line-height:var(--md-sys-typescale-label-small-line-height);
+  letter-spacing:var(--md-sys-typescale-label-small-tracking);
+  font-style:italic;
+  color:var(--md-sys-color-on-surface);
+}
+/* The link keeps its 40px (48px on a phone) to press, but half the room: it gives back half of what its height adds
+   above and below its words, the gap under it is half the step's, and so is the gap above it among a step's fields. */
+.poll-admin-card .setup-more-wrap{ display:flex; flex-direction:column; gap:6px; }
+.poll-admin-card .wizard-fields > .setup-more-wrap{ margin-top:-12px; }
+.poll-admin-card .setup-more{
+  align-self:flex-start;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  height:auto;
+  min-height:40px;
+  margin-block:-5px;
+  padding:0 12px 0 8px;
+  border:0;
+  border-radius:var(--md-sys-shape-corner-small);
+  background:none;
+  color:var(--md-sys-color-on-surface);
+  font-family:var(--crowdpoll-branding-labels-font);
+  font-size:var(--md-sys-typescale-label-large-size);
+  font-weight:var(--md-sys-typescale-label-large-weight);
+  line-height:var(--md-sys-typescale-label-large-line-height);
+  letter-spacing:var(--md-sys-typescale-label-large-tracking);
+  text-decoration:underline;
+  text-decoration-color:var(--crowdpoll-color-control);
+  text-decoration-thickness:2px;
+  text-underline-offset:3px;
+  cursor:pointer;
+}
+/* The chevron of the poll list's rows: it points down while the options are folded, and up once they are open. */
+.poll-admin-card .setup-more-chevron{
+  flex:0 0 auto;
+  width:24px;
+  height:24px;
+  fill:currentColor;
+  transition:transform 150ms;
+}
+.poll-admin-card .setup-more[aria-expanded="true"] .setup-more-chevron{ transform:rotate(180deg); }
+@media (prefers-reduced-motion: reduce){
+  .poll-admin-card .setup-more-chevron{ transition:none; }
+}
+.poll-admin-card .setup-more:focus-visible{
+  outline:3px solid var(--crowdpoll-color-control);
+  outline-offset:2px;
+}
+.poll-admin-card .setup-more-region{ display:flex; flex-direction:column; gap:12px; }
+.poll-admin-card .setup-more-region[hidden]{ display:none; }
+@media (max-width: 640px){
+  .poll-admin-card .setup-more{ min-height:48px; margin-block:-7px; }
+  .poll-admin-card .wizard-fields > .setup-more-wrap{ margin-top:-6px; }
+}
+
+/* ---------- Inviting, in the row after Go Live ---------- */
+.poll-admin-card .setup-invite{ display:flex; flex-direction:column; gap:8px; }
+.poll-admin-card .setup-invite-save-first,
+.poll-admin-card .invitees-timing{
+  margin:0;
+  font-family:var(--crowdpoll-branding-labels-font);
+  font-size:var(--md-sys-typescale-body-small-size);
+  font-weight:var(--md-sys-typescale-body-small-weight);
+  line-height:var(--md-sys-typescale-body-small-line-height);
+  letter-spacing:var(--md-sys-typescale-body-small-tracking);
+  color:var(--md-sys-color-on-surface);
+}
+.poll-admin-card .card-invitees-panel[data-readonly] .invitees-timing{ display:none; }
+/* The line that says when invitations are sent stands on the Invite button's line, before it, and takes the width
+   the button leaves. A list with nobody in it draws nothing, its top rule included. */
+.poll-admin-card .invitees-add-actions > .invitees-timing{ flex:1 1 0; min-width:0; }
+.poll-admin-card .card-invitees-panel > .invitee-list:empty{ display:none; }
+/* An invitee's row is close to its content's height: a quarter of the space it had above and below. Its menu button
+   keeps its size and reaches over the row's edges. */
+.poll-admin-card .invitee-list > .invitee-row{ min-height:0; padding:1px 0; }
+.poll-admin-card .invitee-list > .invitee-row .actions-menu-trigger{ margin-block:-4px; }
+@media (max-width: 640px){
+  .poll-admin-card .invitee-list > .invitee-row{ padding:2px 0; }
+  .poll-admin-card .invitee-list > .invitee-row .actions-menu-trigger{ margin-block:-6px; }
+}
+
+/* ---------- Invitation status ----------
+   The counts above the invitees, the line that says when the waiting ones are sent, a failed invitee's reason and the
+   field that fixes its address. */
+.poll-admin-card .invitee-counts{
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px 16px;
+  margin:0;
+  padding:0;
+  list-style:none;
+  font-family:var(--crowdpoll-branding-labels-font);
+  font-size:var(--md-sys-typescale-body-small-size);
+  font-weight:var(--md-sys-typescale-body-small-weight);
+  line-height:var(--md-sys-typescale-body-small-line-height);
+  letter-spacing:var(--md-sys-typescale-body-small-tracking);
+  color:var(--md-sys-color-on-surface);
+}
+.poll-admin-card .invitee-counts[hidden]{ display:none; }
+.poll-admin-card .invitee-count-number{ font-weight:var(--md-sys-typescale-label-large-weight); }
+.poll-admin-card .invitees-pending{
+  margin:0;
+  font-family:var(--crowdpoll-branding-labels-font);
+  font-size:var(--md-sys-typescale-body-small-size);
+  font-weight:var(--md-sys-typescale-body-small-weight);
+  line-height:var(--md-sys-typescale-body-small-line-height);
+  letter-spacing:var(--md-sys-typescale-body-small-tracking);
+  color:var(--md-sys-color-on-surface);
+}
+.poll-admin-card .invitees-pending[hidden]{ display:none; }
+.poll-admin-card .invitee-reason{
+  display:block;
+  color:var(--md-sys-color-error);
+  font-size:var(--md-sys-typescale-body-small-size);
+  line-height:var(--md-sys-typescale-body-small-line-height);
+}
+.poll-admin-card .invitee-fix{ justify-content:flex-start; }
+.poll-admin-card .invitee-fix-label{ flex:1 1 100%; }
+.poll-admin-card .invitee-fix-input{
+  flex:1 1 200px;
+  min-width:0;
+  box-sizing:border-box;
+  min-height:40px;
+  padding:0 12px;
+  border:1px solid var(--md-sys-color-outline);
+  border-radius:var(--md-sys-shape-corner-extra-small);
+  background:var(--md-sys-color-surface);
+  color:var(--md-sys-color-on-surface);
+  font-family:inherit;
+  font-size:var(--md-sys-typescale-body-large-size);
+}
+.poll-admin-card .invitee-fix-input:focus-visible{
+  outline:3px solid var(--crowdpoll-color-control);
+  outline-offset:1px;
+}
+.poll-admin-card .invitee-fix-error{
+  flex:1 1 100%;
+  margin:0;
+  color:var(--md-sys-color-error);
+  font-size:var(--md-sys-typescale-body-small-size);
+  line-height:var(--md-sys-typescale-body-small-line-height);
+}
+.poll-admin-card .invitee-fix-error[hidden]{ display:none; }
+@media (max-width: 640px){
+  .poll-admin-card .invitee-fix-input{ min-height:48px; }
+}
+
+/* ---------- The Title step's two sections ----------
+   The title with the subtitle, and the fields under More options, each stand in a rounded border on the card's own
+   colour, like a section of the Who step. */
+.poll-admin-card .wizard-field-group,
+.poll-admin-card .setup-more-region:not([hidden]):has(> .m3-field--side-label){
+  border:1px solid var(--md-sys-color-on-surface);
+  border-radius:var(--md-sys-shape-corner-medium);
+  padding:8px;
+  background:var(--paper-raised);
+}
+.poll-admin-card .wizard-field-group{ display:flex; flex-direction:column; gap:6px; }
+/* More options stands as close under the Title step's section as under the Choices step's box: the same 12px gap
+   between the step's parts, on a desktop as on a phone. */
+.poll-admin-card .wizard-step-body:has(> .wizard-field-group){ row-gap:12px; }
+.poll-admin-card .wizard-field-group .m3-field--inline .m3-field-box{ margin-right:0; }
+
+/* ---------- A field with its label at its side ----------
+   The Voting Notes and the Keywords under the Title step's More options: the label stands left of its box; the two
+   are ruled above and below as one, from the label's start to the box's end, like the line under a field with its
+   label inside. The help text and the counter are under the box. The region's two columns are shared, so the boxes
+   line up; the columns touch, and the label keeps its distance from the box by its own padding. */
+.poll-admin-card .setup-more-region:not([hidden]):has(> .m3-field--side-label){
+  display:grid;
+  grid-template-columns:max-content minmax(0, 1fr);
+  column-gap:0;
+}
+.poll-admin-card .m3-field--side-label{ display:grid; grid-template-columns:subgrid; grid-column:1 / -1; }
+.poll-admin-card .m3-field--side-label .m3-field-box{ display:contents; }
+.poll-admin-card .m3-field--side-label :is(.m3-field-box > .m3-field-label, .m3-row-heading){
+  grid-column:1;
+  align-self:stretch;
+  display:flex;
+  align-items:center;
+  padding-right:8px;
+}
+.poll-admin-card .m3-field--side-label :is(.wizard-notes, .wizard-keywords){ grid-column:2; min-width:0; }
+.poll-admin-card .m3-field--side-label :is(.m3-field-box > .m3-field-label, .m3-row-heading),
+.poll-admin-card .m3-field--side-label :is(.wizard-notes, .wizard-keywords){
+  box-shadow:inset 0 1px 0 var(--md-sys-color-on-surface), inset 0 -1px 0 var(--md-sys-color-on-surface);
+}
+.poll-admin-card .m3-field--side-label:focus-within :is(.m3-field-box > .m3-field-label, .m3-row-heading, .wizard-notes, .wizard-keywords){
+  box-shadow:inset 0 1px 0 var(--md-sys-color-on-surface), inset 0 -2px 0 var(--crowdpoll-color-control);
+}
+.poll-admin-card .m3-field--side-label.is-error :is(.m3-field-box > .m3-field-label, .m3-row-heading, .wizard-notes, .wizard-keywords){
+  box-shadow:inset 0 1px 0 var(--md-sys-color-on-surface), inset 0 -2px 0 var(--md-sys-color-error);
+}
+.poll-admin-card .m3-field--side-label .m3-field-below{ grid-column:2; }
+.poll-admin-card .m3-field--poll-notes.m3-field--side-label .wizard-notes-preview{ box-shadow:none; }
+.poll-admin-card .m3-field--poll-notes.m3-field--side-label .m3-field-support{ font-style:italic; }
+/* The words an empty box starts with are set like the Title’s: the same size, spacing and colour. The notes box is not
+   an input, so its words are drawn on the preview itself (its clamped text block shows no generated content). */
+.poll-admin-card .wizard-notes-preview[data-placeholder]::before{ content:attr(data-placeholder); }
+.poll-admin-card .wizard-notes-preview[data-placeholder]::before,
+.poll-admin-card .wizard-keywords .wizard-choices-lines.is-placeholder,
+.poll-admin-card .wizard-keywords .m3-field-input::placeholder{
+  font-family:var(--crowdpoll-branding-labels-font);
+  font-size:calc(var(--md-sys-typescale-label-small-size) * 1.25);
+  font-weight:400;
+  letter-spacing:-0.7px;
+  color:var(--md-sys-color-on-surface-variant);
+}
+/* The keywords are edited like the choices: the closed box lists them with commas between, the open one is a plain
+   list with Done at its right. */
+.poll-admin-card .wizard-keywords .wizard-choices-lines.is-placeholder{ font-style:normal; }
+.poll-admin-card .wizard-keywords .notes-editor-actions{ margin-left:auto; }
+/* Off a phone the Keywords box is as tall as the Voting Notes box: 32px for one line, the notes' 16px line and its
+   8px above and below. Its words are already centred. */
+@media not all and (max-width: 640px){
+  .poll-admin-card .m3-field--side-label .wizard-keywords .wizard-choices-preview{ min-height:32px; }
+}
+/* On a phone the Voting Notes box is as tall as the Keywords box (48px for one line), its words midway between
+   its two rules; the box is then its own touch target. */
+@media (max-width: 640px){
+  .poll-admin-card .m3-field--side-label.m3-field--poll-notes .wizard-notes-preview{ padding-block:15px; }
+  .poll-admin-card .m3-field--side-label.m3-field--poll-notes .wizard-notes-preview::after{ inset:0; }
+}
+/* On a phone the two message boxes of the Who step are 48px for one line too, the words midway between the two
+   rules; the box is then its own touch target. */
+@media (max-width: 640px){
+  .poll-admin-card :is(.m3-field--email-message, .m3-field--link-preview) .wizard-notes-preview{ padding-block:12px; }
+  .poll-admin-card :is(.m3-field--email-message, .m3-field--link-preview) .wizard-notes-preview::after{ inset:0; }
+}
+/* A help button beside a label (an option, a switch or a field) stands 6px from it: the heading’s 4px gap and 2px.
+   Beside a step’s question or the time zone it keeps its own, wider margin. */
+.poll-admin-card .m3-row-heading .wizard-info{ margin-inline-start:2px; }
+/* The When step has no question line: each group's help button stands at the right end of its first option. */
+.poll-admin-card .wizard-when .m3-radio-item > .m3-radio-text{ flex:1 1 auto; min-width:0; }
+.poll-admin-card .wizard-when .m3-row-heading{ display:flex; justify-content:space-between; }
+
+/* ---------- The open row as one block ----------
+   The open row's head and its step are two tints of one colour, the step's the paler, between two bars in the
+   tint's dark shade, with a line between the two. The step's controls keep the card's own colour. */
+.poll-admin-card .setup-row.is-open{ border-block:4px solid var(--crowdpoll-color-on-light-control); }
+.poll-admin-card .setup-row.is-open + .setup-row{ border-top:0; }
+.poll-admin-card .setup-row.is-open > .setup-row-body{
+  border-top-color:var(--crowdpoll-color-on-light-control);
+  background:var(--crowdpoll-color-light-control-alt-bg);
+}
+.poll-admin-card .setup-row-body :is(.wizard-option-group, .wizard-who-section, .m3-field-box, .m3-field--side-label :is(.wizard-notes, .wizard-keywords)){
+  background:var(--paper-raised);
+}
+
+/* ---------- A row's status icon ----------
+   A row with a status starts with its icon: a green ringed tick for Done, a red box for a step still to do, crossed
+   for a Problem. The name and the value move right and closer together, and the tag stands 4px from the row's end.
+   The box ends 5px inside the icon's own width, so the icon reaches into the gap after it: the name starts about
+   6px from the box. */
+.poll-admin-card .setup-row-icon{
+  grid-column:1;
+  width:32px;
+  height:32px;
+  margin-block:-6px;
+  margin-inline-end:-6px;
+  color:var(--md-sys-color-error);
+}
+.poll-admin-card .setup-row-icon:is([data-status="done"], [data-status="ready"]){ color:var(--crowdpoll-green-100-percent); }
+.poll-admin-card .setup-row-icon-stroke{ stroke:var(--md-sys-color-surface); stroke-width:2.4; stroke-linejoin:round; paint-order:stroke; }
+.poll-admin-card .setup-row-head:has(> .setup-row-icon){
+  grid-template-columns:32px 56px minmax(0, 1fr) auto;
+  column-gap:8px;
+  padding-inline:8px 4px;
+}
+.poll-admin-card .setup-row-head:has(> .setup-row-icon) > .setup-tag{ grid-column:4; }
+/* The name stands half as far from the icon's drawing as the column gap alone would put it. */
+.poll-admin-card .setup-row-head:has(> .setup-row-icon) > .setup-row-name{ margin-inline-start:-6px; }
+.poll-admin-card .setup-row-head:has(> .setup-row-icon) > .setup-row-problem{ grid-column:3; padding-left:8px; }
+.poll-admin-card .setup-row-head:has(> .setup-row-icon) .setup-row-line{ padding-left:8px; }
+/* A value stands where what to fix would: at the middle of its row, not at its top. A value of several lines is the
+   tallest thing in its row, so it stays where it was. */
+.poll-admin-card .setup-row-head > .setup-row-value{ align-self:center; }
+/* A row with a Problem says what to fix in place of its value, on the line of its name, in the error colour. */
+.poll-admin-card .setup-row-head:has(> .setup-row-problem) > .setup-row-value{ display:none; }
+.poll-admin-card .setup-row-head > .setup-row-problem{
+  grid-row:1;
+  align-self:center;
+  color:var(--md-sys-color-error);
+  overflow-wrap:anywhere;
+}
+@media (max-width: 640px){
+  .poll-admin-card .setup-row-head:has(> .setup-row-icon) > .setup-row-problem{ padding-left:0; }
+  .poll-admin-card .setup-row-head:has(> .setup-row-icon){ column-gap:6px; }
+  .poll-admin-card .setup-row-head:has(> .setup-row-icon) > .setup-row-name{ margin-inline-start:-5px; }
+  .poll-admin-card .setup-row-icon{ margin-inline-end:-5px; }
+  .poll-admin-card .setup-row-head:has(> .setup-row-icon) .setup-row-line{ padding-left:0; }
+}
+
+/* ---------- The read view's row of state buttons ----------
+   Four buttons on one line: the row reaches closer to its panel's sides and the buttons fill it, each taking an
+   equal share of the room left over, so a button's sides are as wide as the row allows and never under its
+   padding. */
+.poll-admin-card .card-panel.card-dates-panel .card-state-buttons{
+  flex-wrap:nowrap;
+  gap:8px;
+  margin-inline:-6px;
+}
+.poll-admin-card .card-panel.card-dates-panel .card-state-buttons > .admin-state-btn{
+  flex:1 1 auto;
+  min-width:0;
+  padding-inline:12px;
+  white-space:nowrap;
+}
+@media (max-width: 640px){
+  .poll-admin-card .card-panel.card-dates-panel .card-state-buttons{ gap:6px; margin-inline:-10px; }
+  .poll-admin-card .card-panel.card-dates-panel .card-state-buttons > .admin-state-btn{ padding-inline:8px; }
+}
+
+/* ---------- The last row: Go Live ----------
+   Not a step: it has no page. It says what stands between the poll and going live, and once nothing does it carries
+   the Go Live mark where a step has its tag. The mark is taller than a line of the row and reaches into the row's
+   padding, so the row is no taller for it. */
+.poll-admin-card .setup-final{ border-top:1px solid var(--md-sys-color-outline-variant); }
+.poll-admin-card .setup-final + .setup-row{ border-top:1px solid var(--md-sys-color-outline-variant); }
+.poll-admin-card .setup-final + .setup-row.is-open{ border-top:4px solid var(--crowdpoll-color-on-light-control); }
+.poll-admin-card .setup-row.is-open + .setup-final{ border-top:0; }
+.poll-admin-card .setup-final-head .go-live-mark{
+  grid-column:4;
+  grid-row:1;
+  align-self:center;
+  width:auto;
+  height:36px;
+  margin-block:-8px;
+}
+/* While a step is not Done the mark is there, greyed: what the steps lead to, not yet to be had. */
+.poll-admin-card .setup-final-head .go-live-mark.is-waiting{ filter:grayscale(1); opacity:0.38; }
+.poll-admin-card button.setup-final-head[aria-disabled="true"]{ cursor:progress; }
+
+/* ---------- The closed rows beside an open one ----------
+   While a step is open, each closed row shows the first line of its value only, cut where the row ends; what must
+   be fixed on a row stays. */
+.poll-admin-card .setup-list:has(> .setup-row.is-open) > .setup-row:not(.is-open) .setup-row-value > :not(:first-child){ display:none; }
+.poll-admin-card .setup-list:has(> .setup-row.is-open) > .setup-row:not(.is-open) .setup-row-value > :first-child{
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+
+/* ---------- The card in Dark ----------
+   The card reads in Dark as it does in Light, wherever it stands: in its row, whose own rule does the same for the
+   row around it, and in the phone's dialog, which no row holds. */
+:root[data-theme="dark"] :is(.card-dialog, .poll-admin-card){
+  color-scheme:light;
+  --md-sys-color-surface:#FFFFFF;
+  --md-sys-color-on-surface:#000000;
+  --md-sys-color-on-surface-variant:var(--crowdpoll-green-100-percent);
+  --md-sys-color-outline-variant:var(--crowdpoll-green-50-percent);
+  --muted:var(--crowdpoll-green-100-percent);
+  --line:var(--crowdpoll-green-50-percent);
+  --paper-raised:#FFFFFF;
+  --crowdpoll-color-light-control:var(--crowdpoll-green-10-percent);
+  --crowdpoll-color-light-control-alt-bg:var(--crowdpoll-green-5-percent);
+  --crowdpoll-color-on-light-control:var(--crowdpoll-green-100-percent);
+}

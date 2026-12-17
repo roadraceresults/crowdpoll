@@ -74,7 +74,7 @@ describe("timeZone on the admin card's writes", () => {
     const published = await request(ctx.app)
       .post(`/api/admin/polls/${other._id}/publish`)
       .set("Cookie", cookie)
-      .send({ clientGuid: "tab-1", labels: ["Yes", "No"], timeZone: "Asia/Tokyo" });
+      .send({ clientGuid: "tab-1", labels: ["Yes", "No"], timeZone: "Asia/Tokyo", stepsSeen: [1, 2, 3, 4, 5] });
     expect(published.status).toBe(200);
     expect((await stored(other._id)).time_zone).toBe("Asia/Tokyo");
   });

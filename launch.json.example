@@ -83,6 +83,9 @@
         "ENV_EMAIL_FROM": "CrowdPoll <no-reply@dev.mail.crowdpoll.vote>",
         "ENV_EMAIL_SEND_TIMEOUT": "10000",
         "ENV_EMAIL_ASSET_ORIGIN": "https://crowdpoll.vote",
+        // Delivery reports for invitation emails: both or neither. Unset in development (npm run email-event stands in).
+        // "ENV_SES_CONFIGURATION_SET": "crowdpoll-invitations",
+        // "ENV_EMAIL_EVENTS_TOPIC_ARN": "arn:aws:sns:us-east-1:123456789012:crowdpoll-email-events",
 
         // --- 5. Poll rules: what a poll may contain and what a user may keep ---
         "ENV_MIN_CHOICES": "2",
@@ -233,6 +236,9 @@
         "ENV_EMAIL_FROM": "CrowdPoll <no-reply@dev.mail.crowdpoll.vote>",
         "ENV_EMAIL_SEND_TIMEOUT": "10000",
         "ENV_EMAIL_ASSET_ORIGIN": "https://crowdpoll.vote",
+        // Delivery reports for invitation emails: both or neither. Unset in development (npm run email-event stands in).
+        // "ENV_SES_CONFIGURATION_SET": "crowdpoll-invitations",
+        // "ENV_EMAIL_EVENTS_TOPIC_ARN": "arn:aws:sns:us-east-1:123456789012:crowdpoll-email-events",
 
         // --- 5. Poll rules: what a poll may contain and what a user may keep ---
         "ENV_MIN_CHOICES": "2",
@@ -383,6 +389,9 @@
         "ENV_EMAIL_FROM": "CrowdPoll <no-reply@dev.mail.crowdpoll.vote>",
         "ENV_EMAIL_SEND_TIMEOUT": "10000",
         "ENV_EMAIL_ASSET_ORIGIN": "https://crowdpoll.vote",
+        // Delivery reports for invitation emails: both or neither. Unset in development (npm run email-event stands in).
+        // "ENV_SES_CONFIGURATION_SET": "crowdpoll-invitations",
+        // "ENV_EMAIL_EVENTS_TOPIC_ARN": "arn:aws:sns:us-east-1:123456789012:crowdpoll-email-events",
 
         // --- 5. Poll rules: what a poll may contain and what a user may keep ---
         "ENV_MIN_CHOICES": "2",
@@ -533,6 +542,9 @@
         "ENV_EMAIL_FROM": "CrowdPoll <no-reply@dev.mail.crowdpoll.vote>",
         "ENV_EMAIL_SEND_TIMEOUT": "10000",
         "ENV_EMAIL_ASSET_ORIGIN": "https://crowdpoll.vote",
+        // Delivery reports for invitation emails: both or neither. Unset in development (npm run email-event stands in).
+        // "ENV_SES_CONFIGURATION_SET": "crowdpoll-invitations",
+        // "ENV_EMAIL_EVENTS_TOPIC_ARN": "arn:aws:sns:us-east-1:123456789012:crowdpoll-email-events",
 
         // --- 5. Poll rules: what a poll may contain and what a user may keep ---
         "ENV_MIN_CHOICES": "2",
@@ -683,6 +695,9 @@
         "ENV_EMAIL_FROM": "CrowdPoll <no-reply@dev.mail.crowdpoll.vote>",
         "ENV_EMAIL_SEND_TIMEOUT": "10000",
         "ENV_EMAIL_ASSET_ORIGIN": "https://crowdpoll.vote",
+        // Delivery reports for invitation emails: both or neither. Unset in development (npm run email-event stands in).
+        // "ENV_SES_CONFIGURATION_SET": "crowdpoll-invitations",
+        // "ENV_EMAIL_EVENTS_TOPIC_ARN": "arn:aws:sns:us-east-1:123456789012:crowdpoll-email-events",
 
         // --- 5. Poll rules: what a poll may contain and what a user may keep ---
         "ENV_MIN_CHOICES": "2",
@@ -833,6 +848,9 @@
         "ENV_EMAIL_FROM": "CrowdPoll <no-reply@dev.mail.crowdpoll.vote>",
         "ENV_EMAIL_SEND_TIMEOUT": "10000",
         "ENV_EMAIL_ASSET_ORIGIN": "https://crowdpoll.vote",
+        // Delivery reports for invitation emails: both or neither. Unset in development (npm run email-event stands in).
+        // "ENV_SES_CONFIGURATION_SET": "crowdpoll-invitations",
+        // "ENV_EMAIL_EVENTS_TOPIC_ARN": "arn:aws:sns:us-east-1:123456789012:crowdpoll-email-events",
 
         // --- 5. Poll rules: what a poll may contain and what a user may keep ---
         "ENV_MIN_CHOICES": "2",
@@ -983,6 +1001,9 @@
         "ENV_EMAIL_FROM": "CrowdPoll <no-reply@dev.mail.crowdpoll.vote>",
         "ENV_EMAIL_SEND_TIMEOUT": "10000",
         "ENV_EMAIL_ASSET_ORIGIN": "https://crowdpoll.vote",
+        // Delivery reports for invitation emails: both or neither. Unset in development (npm run email-event stands in).
+        // "ENV_SES_CONFIGURATION_SET": "crowdpoll-invitations",
+        // "ENV_EMAIL_EVENTS_TOPIC_ARN": "arn:aws:sns:us-east-1:123456789012:crowdpoll-email-events",
 
         // --- 5. Poll rules: what a poll may contain and what a user may keep ---
         "ENV_MIN_CHOICES": "2",

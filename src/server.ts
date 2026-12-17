@@ -19,7 +19,9 @@ import { createFloors } from "./load/floors.js";
 import { createPageLoadBucket } from "./load/pageLoads.js";
 import { createShedding, type Shedding } from "./load/shedding.js";
 import { createApiRouter } from "./routes/api.js";
+import { createEmailEventsRouter } from "./routes/emailEvents.js";
 import { createHealthRouter } from "./routes/healthz.js";
+import type { SnsVerifier } from "./email/snsSignature.js";
 import { createPagesRouter } from "./routes/pages.js";
 import { createPrototypesRouter } from "./routes/prototypes.js";
 import { createSeoRouter } from "./routes/seo.js";
@@ -46,6 +48,8 @@ export interface AppDeps {
   objectStore: ObjectStore | null;
   /** How the human check reaches FCaptcha; tests answer for it. */
   humanCheckFetch?: typeof fetch;
+  /** How a delivery report is checked and a topic subscription confirmed; tests answer for Amazon SNS. */
+  emailEvents?: { verify?: SnsVerifier; fetch?: typeof fetch };
 }
 
 export interface AppContext extends AppDeps {
@@ -115,6 +119,8 @@ export function createApp(context: AppContext): Express {
     app.get("/api/auth/oauth2/callback/:providerId", handler);
   }
 
+  // Before the JSON parser: Amazon SNS posts its JSON as text, and this route reads its own body.
+  app.use(createEmailEventsRouter(context));
   app.use("/api", express.json());
   app.use(createTermsGate(context));
   app.use(createTabsApiRouter(context));

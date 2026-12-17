@@ -9,7 +9,7 @@ import type { Poll } from "../src/polls/store.js";
 
 const ADMIN = "admin-rows-ui@example.com";
 const HELD = "Finish editing the open poll first";
-const SCRIPTS = ["app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"];
+const SCRIPTS = ["app.js", "notesEditor.js", "discardDialog.js", "setupChecklist.js", "stateMarks.js", "adminCard.js", "adminList.js"];
 let ctx: TestContext;
 let cookie: string;
 let page: BrowserPage | null = null;
@@ -28,10 +28,10 @@ beforeEach(async () => {
   await polls(ctx).deleteMany({});
 });
 
-async function openAdmin(options: { as?: string; storage?: Record<string, string> } = {}): Promise<BrowserPage> {
+async function openAdmin(options: { as?: string; storage?: Record<string, string>; url?: string } = {}): Promise<BrowserPage> {
   const p = await openPage(ctx, "admin.html", {
     cookie: options.as ?? cookie,
-    url: "http://localhost/admin",
+    url: options.url ?? "http://localhost/admin",
     scripts: SCRIPTS,
     sessionStorage: options.storage,
     beforeScripts: (window) => {
@@ -70,7 +70,7 @@ const removePoll = (pid: string) => ctx.db.deleteFrom("polls").where("id", "=", 
 
 async function startEditing(p: BrowserPage, title: string) {
   if (!resultOf(p, title).classList.contains("admin-result--open")) await clickRow(p, title);
-  cardIn(resultOf(p, title))!.querySelector<HTMLElement>(".card-readonly .wizard-summary-link")!.click();
+  cardIn(resultOf(p, title))!.querySelector<HTMLElement>(".card-readonly button.setup-row-head")!.click();
   await p.settle(150);
   expect(p.document.querySelector(".poll-admin-card--new")).not.toBeNull();
 }
@@ -228,7 +228,8 @@ describe("U5: held during an edit", () => {
   const discardDialog = (p: BrowserPage) => p.document.querySelector<HTMLElement>('.modal[role="alertdialog"]');
 
   async function changeSomething(p: BrowserPage) {
-    editingCard(p)!.querySelectorAll<HTMLElement>(".wizard-step")[0]!.querySelector<HTMLButtonElement>("button")!.click();
+    const who = editingCard(p)!.querySelector<HTMLButtonElement>('.setup-row[data-step="1"] > button.setup-row-head')!;
+    if (who.getAttribute("aria-expanded") !== "true") who.click();
     await p.settle(50);
     const invite = editingCard(p)!.querySelector<HTMLInputElement>('.m3-radio[value="invite"]')!;
     invite.checked = true;
@@ -236,12 +237,12 @@ describe("U5: held during an edit", () => {
     await p.settle();
   }
 
-  it("leaves the edited poll's own row enabled, titled Cancel editing (TWEAK09)", async () => {
+  it("leaves the edited poll's own row enabled, titled Save and close", async () => {
     await seed("OPEN", ["Row one", "Row two"]);
     const p = await openAdmin();
     await startEditing(p, "Row one");
     expect(rowOf(p, "Row one").disabled).toBe(false);
-    expect(rowOf(p, "Row one").title).toBe("Cancel editing");
+    expect(rowOf(p, "Row one").title).toBe("Save and close");
     expect(rowOf(p, "Row two").disabled).toBe(true);
   });
 
@@ -258,26 +259,20 @@ describe("U5: held during an edit", () => {
     expect(p.document.activeElement).toBe(rowOf(p, "Row one"));
   });
 
-  it("asks before discarding a changed edit from the edited row: Keep editing keeps it, Discard ends it and closes the row (TWEAK09)", async () => {
+  it("saves a changed edit from the edited row, with no dialog, and closes the row", async () => {
     await seed("OPEN", ["Row one", "Row two"]);
     const p = await openAdmin();
     await startEditing(p, "Row one");
+    const pid = resultOf(p, "Row one").dataset.pid!;
     await changeSomething(p);
 
     await clickRow(p, "Row one");
-    expect(discardDialog(p)).not.toBeNull();
-    discardDialog(p)!.querySelector<HTMLButtonElement>(".modal-keep")!.click();
     await p.settle(300);
-    expect(editingCard(p)).not.toBeNull();
-    expect(editingCard(p)!.querySelector<HTMLInputElement>('.m3-radio[value="invite"]')!.checked).toBe(true);
-    expect(openResults(p)).toEqual([resultOf(p, "Row one")]);
-
-    await clickRow(p, "Row one");
-    discardDialog(p)!.querySelector<HTMLButtonElement>(".modal-discard")!.click();
-    await p.settle(300);
+    expect(discardDialog(p)).toBeNull();
     expect(editingCard(p)).toBeNull();
     expect(openResults(p)).toEqual([]);
     expect(rowOf(p, "Row two").disabled).toBe(false);
+    expect((await polls(ctx).findOne({ _id: pid }))!.pollSharingMode).toBe("Invitation Only");
   });
 });
 
@@ -373,6 +368,43 @@ describe("U7: the open-poll link", () => {
     expect(linkOf(resultOf(p, "Draft"))).toBeNull();
   });
 
+  it("has the Live mark over it on a poll that has gone live, and each row its state's mark", async () => {
+    const [one] = await seed("OPEN", ["Flips"]);
+    const p = await openAdmin();
+    const row = resultOf(p, "Flips");
+    const drawn = () => row.querySelector(".admin-result-state > svg.state-mark")!.getAttribute("viewBox");
+    const open = drawn();
+    expect(row.querySelector(".admin-result-row-icon-column > svg.live-mark")!.getAttribute("aria-label")).toBe("Live");
+    expect(row.querySelector(".admin-result-state")!.textContent).toBe("Voting has started");
+    await setState(one!._id, "INITIALIZED");
+    await p.settle(800);
+    expect(row.querySelector(".live-mark")).toBeNull();
+    expect(drawn()).not.toBe(open);
+    await setState(one!._id, "CLOSED");
+    await p.settle(800);
+    expect(row.querySelectorAll(".live-mark")).toHaveLength(1);
+  });
+
+  it("shows Live on a live poll the viewer cannot open, and while a live poll is edited, and a click on it opens the row", async () => {
+    await polls(ctx).insertMany([
+      makePoll({ title: "Not invited", pollState: "OPEN", pollVisibility: "Private Poll", pollSharingMode: "Invitation Only", createdById: "somebody-else", createdAt: daysAgo(1) }),
+      makePoll({ title: "Live edit", pollState: "EDITING", pollStateBeforeEditUpdate: "OPEN", createdAt: daysAgo(2) }),
+      makePoll({ title: "Set-up edit", pollState: "EDITING", pollStateBeforeEditUpdate: "INITIALIZED", createdAt: daysAgo(3) }),
+      makePoll({ title: "Being approved", pollState: "AWAITING APPROVAL", createdAt: daysAgo(4) })
+    ]);
+    const p = await openAdmin();
+    const live = (title: string) => resultOf(p, title).querySelector(".live-mark");
+    expect(live("Not invited")).not.toBeNull();
+    expect(linkOf(resultOf(p, "Not invited"))).toBeNull();
+    expect(rowOf(p, "Not invited").contains(live("Not invited"))).toBe(true);
+    expect(live("Live edit")).not.toBeNull();
+    expect(live("Set-up edit")).toBeNull();
+    expect(live("Being approved")).toBeNull();
+    live("Not invited")!.dispatchEvent(new p.window.MouseEvent("click", { bubbles: true }));
+    await p.settle(200);
+    expect(openResults(p)).toEqual([resultOf(p, "Not invited")]);
+  });
+
   it("is added or removed by a refresh on the same row element", async () => {
     const [one] = await seed("OPEN", ["Flips", "Stays"]);
     const p = await openAdmin();
@@ -406,6 +438,8 @@ describe("U7: the open-poll link", () => {
     const link = linkOf(resultOf(p, "Other"))!;
     expect(link.hasAttribute("disabled")).toBe(false);
     expect(link.hasAttribute("aria-disabled")).toBe(false);
+    p.document.querySelector<HTMLElement>('.poll-admin-card--new .setup-row[data-step="2"] > button.setup-row-head')!.click();
+    await p.settle(50);
     const title = p.document.querySelector<HTMLInputElement>('.poll-admin-card--new [id^="pollTitle-"]')!;
     title.value = "Changed";
     title.dispatchEvent(new p.window.Event("input", { bubbles: true }));
@@ -434,5 +468,75 @@ describe("U7: the open-poll link", () => {
     const q = await openAdmin({ as: creator.cookie });
     expect(linkOf(resultOf(q, "Own open"))).not.toBeNull();
     expect(linkOf(resultOf(q, "Own draft"))).toBeNull();
+  });
+});
+
+describe("Create Poll's address and button", () => {
+  it("creates one poll and opens its wizard when the page is opened at ?create=1, and takes the request out of the address", async () => {
+    const p = await openAdmin({ url: "http://localhost/admin?create=1" });
+    await p.settle(300);
+    expect(p.window.location.pathname + p.window.location.search).toBe("/admin");
+    expect(await polls(ctx).countDocuments()).toBe(1);
+    const card = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
+    expect(card).not.toBeNull();
+    expect(card.querySelector<HTMLElement>(".setup-row.is-open")!.dataset.step).toBe("1");
+  });
+
+  it("draws the button as the CreatePoll mark, named Create new poll, without a filled ground, and starts a new poll from it", async () => {
+    const p = await openAdmin();
+    const button = p.document.getElementById("createPollBtn") as HTMLButtonElement;
+    expect(button.getAttribute("aria-label")).toBe("Create new poll");
+    expect(button.classList.contains("btn-primary")).toBe(false);
+    expect(button.classList.contains("create-poll-mark")).toBe(true);
+    expect(button.querySelector("svg.tab-icon[aria-hidden='true']")).not.toBeNull();
+    expect(button.querySelector("svg.header-nav-wordmark")).not.toBeNull();
+    expect(await polls(ctx).countDocuments()).toBe(0);
+    button.click();
+    await p.settle(300);
+    expect(await polls(ctx).countDocuments()).toBe(1);
+    expect(p.document.querySelector(".poll-admin-card--new")).not.toBeNull();
+  });
+
+  it("goes to the top of the page when the card of a poll just created is closed, and only the first time", async () => {
+    await seed("OPEN", ["Older one", "Older two"]);
+    const p = await openAdmin();
+    const scrolls: unknown[][] = [];
+    p.window.scrollTo = ((...args: unknown[]) => { scrolls.push(args); }) as typeof p.window.scrollTo;
+    await p.click("#createPollBtn");
+    await p.settle(300);
+    const card = () => p.document.querySelector<HTMLElement>(".poll-admin-card")!;
+    const pid = card().dataset.pid!;
+    card().querySelector<HTMLButtonElement>(".wizard-primary")!.click();
+    await p.settle(200);
+    scrolls.length = 0;
+    card().querySelector<HTMLButtonElement>(".card-close-btn")!.click();
+    await p.settle(300);
+    const row = p.document.querySelector<HTMLButtonElement>(`#pollList .admin-result[data-pid="${pid}"] .admin-result-row`)!;
+    expect(scrolls).toEqual([[0, 0]]);
+    expect(p.document.querySelector("#pollList .admin-result-row")).toBe(row);
+    expect(p.document.activeElement).toBe(row);
+
+    row.click();
+    await p.settle(50);
+    scrolls.length = 0;
+    card().querySelector<HTMLButtonElement>(".card-close-btn")!.click();
+    await p.settle(100);
+    expect(scrolls).toEqual([]);
+  });
+
+  it("leaves no poll behind when a new poll is cancelled and closed before anything was saved", async () => {
+    const p = await openAdmin({ url: "http://localhost/admin?create=1" });
+    await p.settle(300);
+    const card = p.document.querySelector<HTMLElement>(".poll-admin-card--new")!;
+    const cancel = Array.from(card.querySelectorAll<HTMLButtonElement>(".wizard-footer button")).find((b) => b.textContent === "Cancel")!;
+    cancel.click();
+    await p.settle(100);
+    expect(await polls(ctx).countDocuments()).toBe(1);
+    expect(card.querySelector(".setup-row.is-open")).toBeNull();
+    card.querySelector<HTMLButtonElement>(".card-close-btn")!.click();
+    await p.settle(300);
+    expect(await polls(ctx).countDocuments()).toBe(0);
+    expect(p.document.querySelector("#pollList .admin-result")).toBeNull();
+    expect(p.document.querySelector(".poll-admin-card")).toBeNull();
   });
 });

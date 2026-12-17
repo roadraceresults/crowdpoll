@@ -37,27 +37,6 @@
   display:block;
 }
 
-/* Same font family/weight as the filter-bar pills, just a step larger and
-   a shade darker since it's a primary nav item rather than a secondary
-   filter. */
-.header-nav{
-  display:flex;
-  align-items:center;
-  gap:18px;
-  flex-shrink:0;
-}
-
-.header-nav-link{
-  font-family:var(--crowdpoll-branding-title-font);
-  font-weight:600;
-  font-size:14.5px;
-  color:#4F564C;
-  text-decoration:none;
-  white-space:nowrap;
-  padding:0 40px;
-}
-
-.header-nav-link:hover{ color:var(--md-sys-color-on-surface); }
 
 .header-search{
   flex:1 1 auto;
@@ -216,7 +195,6 @@
   }
   .avatar-icon{ width:28px; height:28px; }
   .brand{ gap:5px; }
-  .header-nav-link{ font-size:13px; padding:0 16px; }
 }
 
 .is-inert{

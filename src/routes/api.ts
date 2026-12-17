@@ -4,7 +4,7 @@
  * rate-limit consumption, and stay-logged-in cookie shaping live here.
  */
 import { Router, type Request, type RequestHandler, type Response } from "express";
-import { parsePid, parseTab, sharedLinkQuery, type TabName } from "../polls/sharedLink.js";
+import { parseCreate, parsePid, parseTab, sharedLinkQuery, signedInPath, type TabName } from "../polls/sharedLink.js";
 import type { AppConfig } from "../config.js";
 import {
   consumeRateLimit,
@@ -215,7 +215,8 @@ export function createApiRouter(deps: ApiDeps): Router {
     email: string,
     stay: boolean,
     pid: string | null,
-    tab: TabName | null
+    tab: TabName | null,
+    create: boolean
   ): Promise<void> {
     await supersedeLoginLinks(db, email);
     const binding = randomBytes(24).toString("base64url");
@@ -227,7 +228,7 @@ export function createApiRouter(deps: ApiDeps): Router {
       body: {
         email,
         callbackURL: "/",
-        metadata: { origin: requestOrigin(req), stay, bind: hashToken(binding), code, ...(pid ? { pid } : {}), ...(pid && tab ? { tab } : {}) }
+        metadata: { origin: requestOrigin(req), stay, bind: hashToken(binding), code, ...(pid ? { pid } : {}), ...(pid && tab ? { tab } : {}), ...(!pid && create ? { create: true } : {}) }
       },
       headers: new Headers()
     });
@@ -284,7 +285,7 @@ export function createApiRouter(deps: ApiDeps): Router {
   async function finishCreateAccount(
     req: Request,
     res: Response,
-    link: { email: string; pid: string | null; stay: boolean; tab: TabName | null },
+    link: { email: string; pid: string | null; stay: boolean; tab: TabName | null; create?: boolean },
     account: { id: string; email: string } | undefined,
     via: "link" | "code",
     useLink: () => Promise<boolean>
@@ -318,7 +319,7 @@ export function createApiRouter(deps: ApiDeps): Router {
     if (await sessions.getSession(req)) await sessions.endSession(req);
     let target: string | null = null;
     try {
-      target = await completeSignIn(req, res, await mintLoginToken(account?.email ?? link.email), link.stay, link.pid, link.tab);
+      target = await completeSignIn(req, res, await mintLoginToken(account?.email ?? link.email), link.stay, link.pid, link.tab, link.create === true);
     } catch {
       target = null;
     }
@@ -403,7 +404,7 @@ export function createApiRouter(deps: ApiDeps): Router {
           console.log(`[auth] Created pending account for ${mailer.maskAddress(email)}`);
         }
         await recordAgreement(db, sessions, accountId!);
-        await issueLoginLink(req, res, existing?.email ?? email, false, parsePid(req.body?.pid), parseTab(req.body?.tab));
+        await issueLoginLink(req, res, existing?.email ?? email, false, parsePid(req.body?.pid), parseTab(req.body?.tab), parseCreate(req.body?.create));
       } catch (err) {
         if (err instanceof mailer.MailError) {
           respondMailFailure(res);
@@ -444,14 +445,15 @@ export function createApiRouter(deps: ApiDeps): Router {
       try {
         const existing = await userIdByEmail(email);
         if (existing) {
-          await issueLoginLink(req, res, email, stay, parsePid(req.body?.pid), parseTab(req.body?.tab));
+          await issueLoginLink(req, res, email, stay, parsePid(req.body?.pid), parseTab(req.body?.tab), parseCreate(req.body?.create));
           console.log(`[auth] Login link sent to ${mailer.maskAddress(email)}`);
         } else {
           const pid = parsePid(req.body?.pid);
           const tab = parseTab(req.body?.tab);
+          const create = !pid && parseCreate(req.body?.create);
           const binding = randomBytes(24).toString("base64url");
           await supersedeLoginCodes(db, email, hashToken(binding));
-          const token = await issueCreateAccountToken(db, { email, pid, stay });
+          const token = await issueCreateAccountToken(db, { email, pid, stay, create });
           const code = generateLoginCode();
           await storeLoginCode(db, config.betterAuthSecret, {
             bindingHash: hashToken(binding),
@@ -462,12 +464,13 @@ export function createApiRouter(deps: ApiDeps): Router {
             stay,
             pid,
             tab: pid ? tab : null,
+            create,
             expiresAt: new Date(Date.now() + LINK_EXPIRY_SECONDS * 1000)
           });
           res.append("Set-Cookie", bindingCookie(binding, LINK_EXPIRY_SECONDS));
           await mailer.sendCreateAccountInvitation(
             email,
-            `${requestOrigin(req)}/create-account?token=${token}${pid ? `&${sharedLinkQuery(pid, req.body?.tab)}` : ""}`,
+            `${requestOrigin(req)}/create-account?token=${token}${pid ? `&${sharedLinkQuery(pid, req.body?.tab)}` : create ? "&create=1" : ""}`,
             code
           );
           console.log(`[auth] Login link requested for unknown address ${mailer.maskAddress(email)} — invitation sent`);
@@ -489,7 +492,8 @@ export function createApiRouter(deps: ApiDeps): Router {
     token: string,
     stay: boolean,
     pid: string | null,
-    tab: TabName | null = null
+    tab: TabName | null = null,
+    create = false
   ): Promise<string | null> {
     const verifyResponse = await auth.api.magicLinkVerify({
       query: { token, callbackURL: "/" },
@@ -522,7 +526,7 @@ export function createApiRouter(deps: ApiDeps): Router {
     }
     res.setHeader("Set-Cookie", [attrs.join("; "), bindingCookie("", 0)]);
     console.log(`[auth] Login completed (staySignedIn=${stay})`);
-    return pid ? `/?${sharedLinkQuery(pid, tab)}&signedIn=1` : "/?signedIn=1";
+    return signedInPath(pid, tab, create);
   }
 
   /** The account and request time of an unused, unexpired login link; reads only (A5). */
@@ -552,6 +556,7 @@ export function createApiRouter(deps: ApiDeps): Router {
       const stay = req.query.stay === "1";
       const pid = parsePid(req.query.PID);
       const tab = parseTab(req.query.tab);
+      const create = parseCreate(req.query.create);
       const bind = typeof req.query.bind === "string" ? req.query.bind : "";
       const binding = bindingFrom(req);
       if (config.allowlist) {
@@ -563,7 +568,7 @@ export function createApiRouter(deps: ApiDeps): Router {
         }
       }
       if (token && bind && binding && hashToken(binding) === bind) {
-        const target = await completeSignIn(req, res, token, stay, pid, tab);
+        const target = await completeSignIn(req, res, token, stay, pid, tab, create);
         res.redirect(target ?? invalidLinkPath(pid, tab));
         return;
       }
@@ -576,6 +581,7 @@ export function createApiRouter(deps: ApiDeps): Router {
       const query = new URLSearchParams({ token, stay: stay ? "1" : "0" });
       if (pid) query.set("PID", pid);
       if (pid && tab) query.set("tab", tab);
+      if (!pid && create) query.set("create", "1");
       res.redirect(`/confirm-signin?${query.toString()}`);
     })
   );
@@ -617,7 +623,7 @@ export function createApiRouter(deps: ApiDeps): Router {
           return;
         }
       }
-      const target = token ? await completeSignIn(req, res, token, req.body?.stay === true, pid, tab) : null;
+      const target = token ? await completeSignIn(req, res, token, req.body?.stay === true, pid, tab, parseCreate(req.body?.create)) : null;
       if (!target) {
         res.status(400).json({ error: INVALID_LINK, redirect: invalidLinkPath(pid, tab) });
         return;
@@ -638,7 +644,7 @@ export function createApiRouter(deps: ApiDeps): Router {
       res.status(400).json({ error: TERMS_CHANGED, code: "terms-required" });
       return;
     }
-    const link = { email: row.email, pid: row.pid, stay: row.stay, tab: parseTab(row.tab) };
+    const link = { email: row.email, pid: row.pid, stay: row.stay, tab: parseTab(row.tab), create: row.create };
     await finishCreateAccount(req, res, link, account, "code", async () => {
       const used = await useCreateAccountRow(db, row.linkId);
       await deleteLoginCode(db, row.bindingHash);
@@ -688,7 +694,7 @@ export function createApiRouter(deps: ApiDeps): Router {
       await deleteLoginCode(db, row.bindingHash);
       let target: string | null = null;
       try {
-        target = await completeSignIn(req, res, await mintLoginToken(row.email), row.stay, row.pid, parseTab(row.tab));
+        target = await completeSignIn(req, res, await mintLoginToken(row.email), row.stay, row.pid, parseTab(row.tab), row.create);
       } catch {
         target = null;
       }

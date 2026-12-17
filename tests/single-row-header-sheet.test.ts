@@ -45,28 +45,23 @@ describe("the single-row header sheet", () => {
     expect(inside).toContain('html[data-header-fit~="search-icon"] .site-header > .header-search{ flex:0 0 auto; width:var(--header-search-icon-size); height:var(--header-search-icon-size);');
   });
 
-  it("stops the Create Poll link and the user area wrapping their text", () => {
-    expect(inside).toContain(".header-nav-link, .header-user{ white-space:nowrap; }");
-  });
-
-  it("pushes the Create Poll nav against the user area once the search box has taken what it can", () => {
-    expect(inside).toContain(".header-nav{ margin-left:auto; }");
+  it("stops the user area wrapping its text, and styles no Create Poll link", () => {
+    expect(inside).toContain(".header-user{ white-space:nowrap; }");
+    expect(inside).not.toContain(".header-nav");
   });
 
   it("gives the search box back its place on the row between 641 and 767 px", () => {
     expect(inside).toMatch(/@media \(max-width: 767\.98px\)\{ \.site-header > \.header-search\{[^}]*order:0;[^}]*flex:1 1 auto;[^}]*margin-top:0;/);
   });
 
-  it("narrows, step by step, the search box to its icon, the user name down to 200 px, the Create Poll label to two lines, then hides the name; never the logo mark", () => {
+  it("narrows, step by step, the search box to its icon, the user name down to 200 px, then hides the name; never the logo mark", () => {
     expect(inside).toContain("#header-username{ min-width:0; max-width:300px; overflow:hidden; text-overflow:ellipsis; }");
     expect(inside).toContain('html[data-header-fit~="search-icon"] .site-header > .header-search{ flex:0 0 auto; width:var(--header-search-icon-size); height:var(--header-search-icon-size); min-width:0; padding:0; justify-content:center; border:0; background:var(--header-search-icon-background); }');
     expect(inside).toContain('html[data-header-fit~="search-icon"] .header-search > .search-icon-btn{ width:var(--header-search-icon-size); height:var(--header-search-icon-size); color:var(--header-search-icon-color); }');
     expect(inside).toContain('html[data-header-fit~="search-icon"] .header-search > .search-icon-btn .search-icon{ width:var(--header-search-icon-glyph-size); height:var(--header-search-icon-glyph-size); }');
     expect(inside).toContain('html[data-header-fit~="search-icon"] .header-search > :not(.search-icon-btn){ display:none; }');
     expect(inside).toContain('html[data-header-fit~="search-icon"] .site-header > .header-actions, html[data-header-fit~="search-icon"] .header-user{ flex-shrink:1; min-width:0; }');
-    // Two lines no taller than the 24 px icon.
-    expect(inside).toContain('html[data-header-fit~="wrap-create"] .header-nav-link{ width:min-content; white-space:normal; text-align:center; ' +
-      "font-size:var(--md-sys-typescale-label-medium-size); line-height:var(--md-sys-typescale-label-small-line-height); }");
+    expect(inside).not.toContain("wrap-create");
     expect(inside).toContain('html[data-header-fit~="no-name"] #header-username{ display:none; }');
     expect(inside).not.toContain("no-search");
     expect(inside).not.toContain("no-link");

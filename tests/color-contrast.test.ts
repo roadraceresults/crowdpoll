@@ -417,7 +417,13 @@ describe("CrowdPoll green shades", () => {
 
   it("draws the invitee chips in the tans, each label 4.5:1 from its chip in both schemes", () => {
     const sheet = read(path.join(publicDir, "admin-card-m3.css"));
-    const expected = { Invited: ["--crowdpoll-tan-dark", "#FFFFFF"], Accepted: ["--crowdpoll-tan-medium", "#000000"], Voted: ["--crowdpoll-tan-light", "#000000"] };
+    const expected = {
+      Sent: ["--crowdpoll-tan-dark", "#FFFFFF"],
+      Delivered: ["--crowdpoll-tan-dark", "#FFFFFF"],
+      Seen: ["--crowdpoll-tan-medium", "#000000"],
+      Opened: ["--crowdpoll-tan-medium", "#000000"],
+      Voted: ["--crowdpoll-tan-light", "#000000"]
+    };
     for (const [status, [tan, ink]] of Object.entries(expected)) {
       const rule = sheet.match(new RegExp(`\\.invitee-chip\\[data-status="${status}"\\]\\{([^}]*)\\}`))?.[1] ?? "";
       expect(rule, status).toContain(`background:var(${tan});`);
@@ -577,9 +583,6 @@ describe("CrowdPoll green shades", () => {
       const ratio = contrast("#000000", resolve("--crowdpoll-tan-light", scheme));
       expect(ratio, `${scheme}: black on the light tan is ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
     }
-    expect(body(card, ".poll-admin-card .is-complete .wizard-step-circle")).toContain("background:var(--crowdpoll-color-control);");
-    expect(body(card, ".poll-admin-card .is-incomplete .wizard-step-circle")).toContain("color:var(--crowdpoll-color-control);");
-    expect(body(card, ".poll-admin-card :is(.is-complete, .is-incomplete) .wizard-step-label")).toContain("color:var(--crowdpoll-color-control);");
     expect(body(card, ".poll-admin-card .m3-switch:checked")).toContain("background:var(--crowdpoll-color-control);");
     expect(body(search, ".admin-search .admin-checkbox input:checked")).toContain("background:var(--crowdpoll-color-control);");
   });

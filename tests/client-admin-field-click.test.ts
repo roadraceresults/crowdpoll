@@ -35,7 +35,7 @@ async function step(n: number, overrides: Partial<Poll>): Promise<BrowserPage> {
   const p = await openPage(ctx, "admin.html", {
     cookie,
     url: "http://localhost/admin",
-    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "adminCard.js", "adminList.js"]
+    scripts: ["m3-ripple.js", "app.js", "notesEditor.js", "discardDialog.js", "setupChecklist.js", "adminCard.js", "adminList.js"]
   });
   page = p;
   p.window.HTMLElement.prototype.scrollIntoView = () => {};
@@ -43,12 +43,13 @@ async function step(n: number, overrides: Partial<Poll>): Promise<BrowserPage> {
     pickers.push({ label: this.getAttribute("aria-label"), connected: this.isConnected });
   };
   await p.settle(100);
-  p.document.querySelector<HTMLElement>("#pollList .poll-admin-card .card-readonly .wizard-summary-link")!.click();
+  p.document.querySelector<HTMLElement>("#pollList .poll-admin-card .card-readonly button.setup-row-head")!.click();
   await p.settle(150);
-  wizardCard(p).querySelectorAll<HTMLElement>(".wizard-step")[n - 1]!.querySelector<HTMLButtonElement>("button")!.click();
-  await p.settle(50);
-  while (!heading(p).startsWith(`Step ${n} `)) {
-    wizardCard(p).querySelector<HTMLButtonElement>(".wizard-next")!.click();
+  const head = wizardCard(p).querySelectorAll<HTMLElement>(".setup-row")[n - 1]!.querySelector<HTMLButtonElement>("button.setup-row-head")!;
+  if (head.getAttribute("aria-expanded") !== "true") head.click();
+  await p.settle(100);
+  while (wizardCard(p).querySelector<HTMLElement>(".setup-row.is-open")?.dataset.step !== String(n)) {
+    wizardCard(p).querySelector<HTMLButtonElement>(".wizard-primary, .wizard-next")!.click();
     await p.settle(50);
   }
   return p;
@@ -94,7 +95,7 @@ describe("the date rows of step 6", () => {
     wizardCard(p).querySelector<HTMLInputElement>(`input.m3-radio[name^="${name}-"][value="on"]`)!;
 
   it("selects Poll ends on and opens its picker from a click on its support line, and again once selected", async () => {
-    const p = await step(6, { pollState: "INITIALIZED" });
+    const p = await step(5, { pollState: "INITIALIZED" });
     expect(radio(p, "ends").checked).toBe(false);
     rowOf(p, "ends").querySelector<HTMLElement>(".m3-radio-support")!.click();
     await p.settle();
@@ -108,7 +109,7 @@ describe("the date rows of step 6", () => {
   });
 
   it("opens the start picker from the Poll starts on label, and a picker from a click on the date box itself", async () => {
-    const p = await step(6, { pollState: "INITIALIZED" });
+    const p = await step(5, { pollState: "INITIALIZED" });
     rowOf(p, "starts").querySelector<HTMLElement>(".m3-radio-label")!.click();
     await p.settle();
     expect(radio(p, "starts").checked).toBe(true);
@@ -120,11 +121,44 @@ describe("the date rows of step 6", () => {
   });
 
   it("opens nothing from the start row once voting has opened", async () => {
-    const p = await step(6, { pollState: "OPEN", startAt: new Date(Date.now() - 86_400_000) });
+    const p = await step(5, { pollState: "OPEN", startAt: new Date(Date.now() - 86_400_000) });
     const row = rowOf(p, "starts");
     expect(row.classList.contains("is-disabled")).toBe(true);
     row.querySelector<HTMLElement>(".m3-radio-support")!.click();
     await p.settle();
     expect(pickers).toEqual([]);
+  });
+});
+
+describe("an option with a help button", () => {
+  const openRows = (p: BrowserPage) => Array.from(wizardCard(p).querySelectorAll<HTMLElement>(".setup-row.is-open div.m3-radio-item"));
+  const radioOf = (row: HTMLElement) => row.querySelector<HTMLInputElement>("input.m3-radio")!;
+  const unpicked = (p: BrowserPage) => openRows(p).find((row) => !radioOf(row).checked && !radioOf(row).disabled)!;
+
+  it("is selected by a click anywhere on its row, also outside its two labels", async () => {
+    const p = await step(1, { pollState: "INITIALIZED" });
+    const row = unpicked(p);
+    const { name, value } = radioOf(row);
+    row.dispatchEvent(new p.window.MouseEvent("click", { bubbles: true }));
+    await p.settle(50);
+    expect(wizardCard(p).querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`)!.checked).toBe(true);
+  });
+
+  it("is selected by a click on its text block, beside the words", async () => {
+    const p = await step(1, { pollState: "INITIALIZED" });
+    const row = unpicked(p);
+    const { name, value } = radioOf(row);
+    row.querySelector<HTMLElement>(".m3-radio-text")!.dispatchEvent(new p.window.MouseEvent("click", { bubbles: true }));
+    await p.settle(50);
+    expect(wizardCard(p).querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`)!.checked).toBe(true);
+  });
+
+  it("is not selected by its help button", async () => {
+    const p = await step(1, { pollState: "INITIALIZED" });
+    const row = unpicked(p);
+    const { name, value } = radioOf(row);
+    row.querySelector<HTMLButtonElement>("button")!.click();
+    await p.settle(50);
+    expect(wizardCard(p).querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`)!.checked).toBe(false);
   });
 });

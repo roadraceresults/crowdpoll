@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { clearPolls, forgeSession, startTestContext, type TestContext } from "./helpers/setup.js";
 import { makePoll, polls } from "./helpers/poll-fixtures.js";
 import { insertPoll, type Poll, type PollState } from "../src/polls/store.js";
-import { setTransport } from "../src/email/mailer.js";
+import { sendLoginLink, setTransport } from "../src/email/mailer.js";
 import { sendPendingInvitations, sendReminder } from "../src/invitations/sender.js";
 import { buildSweepSchedules } from "../src/polls/sweeps.js";
 
@@ -216,5 +216,112 @@ describe("the custom email message in sent invitations", () => {
     await polls(ctx).updateOne({ _id: poll._id }, { $set: { pollState: "OPEN" } });
     await tick();
     expect(ctx.sent[0]!.html).not.toContain("<div");
+  });
+});
+
+describe("what an invitation asks the mail service to report on", () => {
+  const SES = { ENV_EMAIL_TRANSPORT: "ses", ENV_SES_REGION: "ca-central-1", ENV_SES_ACCESS_KEY_ID: "key-id", ENV_SES_SECRET_ACCESS_KEY: "secret-key" };
+  const TOPIC = "arn:aws:sns:ca-central-1:123456789012:crowdpoll-email-events";
+  type Asked = { to: string; ses?: { ConfigurationSetName: string; EmailTags: { Name: string; Value: string }[] } };
+  let tagged: TestContext;
+  let taggedCookie = "";
+  let taggedCreator = "";
+  let asked: Asked[] = [];
+
+  function captureAsked(): void {
+    setTransport({
+      sendMail: async (opts: Asked) => {
+        asked.push({ to: String(opts.to), ...(opts.ses ? { ses: opts.ses } : {}) });
+        return { messageId: `test-${asked.length}` };
+      }
+    } as unknown as Transporter);
+  }
+
+  beforeAll(async () => {
+    tagged = await startTestContext({ ...SES, ENV_SES_CONFIGURATION_SET: "crowdpoll-invitations", ENV_EMAIL_EVENTS_TOPIC_ARN: TOPIC, ENV_INVITATION_RESEND_WAIT: "1000" });
+    const creator = await forgeSession(tagged, "creator-tagged@example.com");
+    taggedCookie = creator.cookie;
+    taggedCreator = creator.userId;
+  });
+  afterAll(async () => {
+    await tagged.stop();
+  });
+  beforeEach(async () => {
+    await clearPolls(tagged);
+    asked = [];
+    captureAsked();
+  });
+
+  async function openPoll(): Promise<Poll> {
+    const poll = makePoll({ pollState: "OPEN", pollVisibility: "Private Poll", pollSharingMode: "Invitation Only" });
+    await insertPoll(tagged, poll, { id: taggedCreator, name: "Cree", email: "creator-tagged@example.com" });
+    return poll;
+  }
+  const act = (pid: string, body: Record<string, unknown>) =>
+    request(tagged.app).post(`/api/admin/polls/${pid}/invitees`).set("Cookie", taggedCookie).send(body);
+  const refOf = async (pid: string, email: string) =>
+    (await tagged.db.selectFrom("poll_invitations").select("delivery_ref").where("poll_id", "=", pid).where("email", "=", email).executeTakeFirstOrThrow()).delivery_ref;
+  const expected = (ref: string | null) => ({ ConfigurationSetName: "crowdpoll-invitations", EmailTags: [{ Name: "invitation", Value: ref }] });
+
+  it("names the configuration set and the invitation's own tag on its first send", async () => {
+    const poll = await openPoll();
+    await act(poll._id, { add: "ann@example.com bob@example.com" }).expect(200);
+    await until(() => asked.length === 2);
+    const refs = [];
+    for (const mail of asked) {
+      const ref = await refOf(poll._id, mail.to);
+      expect(ref).toMatch(/^[0-9a-f]{32}$/);
+      expect(mail.ses).toEqual(expected(ref));
+      refs.push(ref);
+    }
+    expect(new Set(refs).size).toBe(2);
+  });
+
+  it("gives a resend a new tag and forgets what was reported about the earlier send", async () => {
+    const poll = await openPoll();
+    await act(poll._id, { add: "ann@example.com" }).expect(200);
+    await until(() => asked.length === 1);
+    const first = await refOf(poll._id, "ann@example.com");
+    await tagged.db
+      .updateTable("poll_invitations")
+      .set({ sent_at: new Date(Date.now() - 60_000), delivery_result: "Delivered", delivery_at: new Date(), seen_at: new Date() })
+      .where("poll_id", "=", poll._id)
+      .execute();
+    await act(poll._id, { resend: "ann@example.com" }).expect(200);
+    await until(() => asked.length === 2);
+    const second = await refOf(poll._id, "ann@example.com");
+    expect(second).toMatch(/^[0-9a-f]{32}$/);
+    expect(second).not.toBe(first);
+    expect(asked[1]!.ses).toEqual(expected(second));
+    const row = await tagged.db.selectFrom("poll_invitations").selectAll().where("poll_id", "=", poll._id).executeTakeFirstOrThrow();
+    expect([row.delivery_result, row.delivery_at, row.seen_at]).toEqual([null, null, null]);
+  });
+
+  it("tags the send that follows a fixed address with that invitation's new tag", async () => {
+    const poll = await openPoll();
+    await tagged.db.insertInto("poll_invitations").values({ poll_id: poll._id, email: "typo@exmaple.com", position: 0, sent_at: new Date(), delivery_ref: "b".repeat(32), delivery_result: "Bounced" }).execute();
+    await act(poll._id, { fix: { email: "typo@exmaple.com", to: "typo@example.com" } }).expect(200);
+    expect(asked.map((mail) => mail.to)).toEqual(["typo@example.com"]);
+    const ref = await refOf(poll._id, "typo@example.com");
+    expect(ref).not.toBe("b".repeat(32));
+    expect(asked[0]!.ses).toEqual(expected(ref));
+  });
+
+  it("asks nothing for a login email", async () => {
+    await sendLoginLink("ann@example.com", "http://localhost:8080/api/auth/verify?token=t", "a2b3");
+    expect(asked).toEqual([{ to: "ann@example.com" }]);
+  });
+
+  it("asks nothing for an invitation while the two settings are unset, though the invitation still gets its tag", async () => {
+    const poll = await seed("OPEN");
+    setTransport({
+      sendMail: async (opts: Asked) => {
+        asked.push({ to: String(opts.to), ...(opts.ses ? { ses: opts.ses } : {}) });
+        return { messageId: "plain" };
+      }
+    } as unknown as Transporter);
+    await add(poll._id, "ann@example.com").expect(200);
+    await until(() => asked.length === 1);
+    expect(asked).toEqual([{ to: "ann@example.com" }]);
   });
 });

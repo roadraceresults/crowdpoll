@@ -280,6 +280,17 @@ resource "digitalocean_app" "crowdpoll" {
           type  = "SECRET"
         }
       }
+
+      # Delivery reports for invitation emails (email-events.tf): both settings, or neither.
+      dynamic "env" {
+        for_each = local.email_events_settings
+        content {
+          key   = env.key
+          value = env.value
+          scope = "RUN_TIME"
+          type  = "GENERAL"
+        }
+      }
     }
 
     # FCaptcha's standalone server (https://github.com/WebDecoy/FCaptcha), served on this domain under /fcaptcha.

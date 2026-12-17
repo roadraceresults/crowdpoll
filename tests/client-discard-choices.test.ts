@@ -106,6 +106,19 @@ describe("leaving a changed ballot from the card", () => {
     expect(headline.querySelector(".modal-headline-icon[aria-hidden='true'] svg")).not.toBeNull();
     expect(headline.firstElementChild!.classList.contains("modal-headline-icon")).toBe(true);
     const css = readFileSync(path.resolve("src/public/discard-dialog-m3.css"), "utf8");
+    // A dialog with a headline: body-medium text in the headline's colour, actions in the headline's size and colour.
+    const text = css.slice(css.indexOf(".modal:has(> .modal-headline) > .modal-text{")).split("}")[0]!;
+    expect(text).toContain("font-size:var(--md-sys-typescale-body-medium-size);");
+    expect(text).toContain("line-height:calc(var(--md-sys-typescale-body-medium-line-height) * .75);");
+    expect(text).toContain("color:var(--md-sys-color-on-surface);");
+    const action = css.slice(css.indexOf(".modal:has(> .modal-headline) .modal-action{")).split("}")[0]!;
+    expect(action).toContain("font-family:var(--crowdpoll-branding-title-font);");
+    expect(action).toContain("font-weight:var(--md-sys-typescale-headline-small-weight);");
+    expect(action).toContain("font-size:calc(var(--md-sys-typescale-headline-small-size) * 0.75);");
+    expect(action).toContain("line-height:calc(var(--md-sys-typescale-headline-small-line-height) * 0.75);");
+    expect(action).toContain("height:auto;");
+    expect(action).toContain("min-height:40px;");
+    expect(css).toContain(".modal:has(> .modal-headline) .modal-action:not(.modal-primary){ color:var(--md-sys-color-on-surface); }");
     expect(css).toContain(".modal-headline-icon svg circle{ fill:var(--crowdpoll-color-control); }");
     expect(css).toContain(".modal-headline-icon svg g{ stroke:var(--crowdpoll-color-on-control); }");
     const subtitle = dialog.querySelector(".modal-subtitle")!;
