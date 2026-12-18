@@ -5,6 +5,48 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
+`specs/20261211-152453-USER-INTERACTION-LOGGING/plan.md` (research R1–R16, `data-model.md` — store layout and JSONL
+lines, no database; the contracts `contracts/api.md` A1–A4 and `contracts/recorder.md` C1–C8, and the quickstart live
+alongside it).
+The requirements report is `requirements/20261211-152453-user-interaction-logging/requirements-report.md`: 21 findings,
+all resolved; `requirements.md` beside it is the accurate record where the report's prose still mentions the withdrawn
+Site Settings switch.
+Decisions that are easy to get wrong:
+- **Inclusion is decided by the build only** (R2): `ENV_VERBOSE_TEST_LOGGING=true` makes `buildAssets` copy
+  `src/testRecording/client/testRecorder.js` (`__BUILD_VERSION__` stamped) and `@rrweb/record`'s UMD bundle as
+  `rrwebRecord.js` (in `LIGHTER_SCRIPTS`: minified, not obfuscated) into `dist/public`, and insert
+  `<script src="/testRecorder.js"></script>` right after each top-level page's `<head>`. With it off or unset the output
+  is byte for byte unchanged (`build-assets.test.ts`). The recorder never lives in `src/public`.
+- **Active = the switch on and the manifest lists `/testRecorder.js`** (R5, `testRecordingState` in
+  `src/testRecording/activation.ts`). Only then is `createTestRecordingRouter` mounted, after `shedOther`, and only then
+  does `GET /api/me` add `testRecording: { rrwebUrl }` for an address in `ENV_TEST_LOGGING_EMAILS`
+  (`isTester`, by `emailKeyOf`). Start-up logs exactly one `[test-recording]` line (`testRecordingLine`): available,
+  off, or the mismatch.
+- **The store does not depend on the switch** (R8, `recordingStoreFor` in `src/server.ts`): Spaces whenever configured;
+  else, outside production, `.recordings/` when the switch is on or the folder exists; else none. `AppContext` carries
+  `recordingStore`, so `recordingRetentionSweep` (daily, lock 14) and the removal in `DELETE /api/me` keep working
+  after recording is switched off. The folder store throws in production.
+- **No existing client script changes** (R10, R11): the recorder wraps `fetch` (saving the original for its own
+  sends, which it never reports), `pushState` and `replaceState`; it reads `/api/me` from a clone of the page's own
+  answer or calls it once 3 s after `load`; it never touches cookies, storage or the console, and adds no global.
+  Named moments: `vote_accepted`/`vote_refused` (POST `/api/polls/:pid/vote`), `poll_creation_submitted` only on a 2xx
+  to POST `/api/admin/polls/:pid/publish` (never on POST `/api/admin/polls`), `message_shown` only for
+  `[role=alert]`, `[role=alertdialog]`, `.m3-snackbar[role=status]` and `.profile-snackbar[role=status]`.
+- **Batches**: `{visit, seq}` header line, then events; `application/x-ndjson` every 5 s or at 256 kB, `keepalive`
+  under 60 kB; at `pagehide` `sendBeacon` parts of ≤ 60 kB as `text/plain;charset=UTF-8` Blobs, so the route's
+  parser accepts both types. A failed send is dropped, never retried.
+- **The server writes `account` and `emailDigest`** (`sha256(emailKeyOf(email))`, 16 hex) into batch 0's context
+  line, never trusting the page (R7, R9). A store failure still answers 204 and is counted in one log line a minute; the
+  route logs nothing else. `POST /api/test-recordings` is in the terms gate's `ALLOWED_API`.
+- **Retention** (R14): objects older than 90 days on either store; the orphan rule (account id not in `user`) on Spaces
+  only, since `.recordings/` also holds downloads from production.
+- **The dev tool** `devScripts/recordings.ts` (`npm run recordings -- list | play | delete`) is never deployed; its pure
+  functions (`testerLabel`, `groupSittings`, `joinVisit`, `playerPage`, `keysToDelete`) are tested in
+  `recordings-tool.test.ts`. A sitting is a tester's visits less than 30 minutes apart.
+
+No migration, no table, no cookie or storage key; one route, one optional `/api/me` field, two settings, one sweep.
+
+The preceding feature is
 `specs/20261210-220626-STREAMLINE-POLL-CREATION/plan.md` (research R1–R24, `data-model.md` — two migrations, the derived
 statuses, two settings; the contracts `contracts/ui.md` C1–C47 and `contracts/api.md` A1–A10, and the quickstart live
 alongside it).
@@ -1962,6 +2004,8 @@ All runtime configuration comes from `ENV_*` environment variables:
 | `ENV_MAX_BOOKMARKS_PER_USER` | `200` | Bookmarks per user before `409 bookmark-cap` |
 | `ENV_BOOKMARK_EXPIRY_MONTHS` | `6` | Months after a poll closes, or after its last activity, before its bookmarks are removed |
 | `ENV_PAGE_LOADS_PER_MINUTE` | `120` | Page loads per session (or address, for guests) per minute before `429 too-many-loads` |
+| `ENV_VERBOSE_TEST_LOGGING` | `false` | Build and run time: `true` → `npm run build` adds the beta-tester recorder and rrweb to `dist/public` (the recorder first in every page's `<head>`), and the server mounts `POST /api/test-recordings` when the manifest lists `/testRecorder.js`; `false` or unset → the build output is unchanged. Any other value stops the build and the app; `true` in production without `ENV_SPACES_*` stops the app |
+| `ENV_TEST_LOGGING_EMAILS` | empty | Run time, secret (`test_logging_emails` in `infra/secrets.auto.tfvars`): comma-separated beta-tester addresses, matched by `emailKey`; empty → nobody is recorded; a wildcard or a non-address stops the app |
 
 Dev defaults are set in `.vscode/launch.json` and `devScripts/launch-dev.ps1` — both are **git-ignored** by design; regenerate them locally rather than committing them.
 

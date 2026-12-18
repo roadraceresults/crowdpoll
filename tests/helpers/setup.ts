@@ -19,6 +19,7 @@ import { setTransport } from "../../src/email/mailer.js";
 import { createApp, createAppContext, type AppContext, type AppDeps } from "../../src/server.js";
 import { VOTE_GROUP, VOTE_STREAM } from "../../src/votes/queue.js";
 import type { ObjectStore } from "../../src/trending/publish.js";
+import type { RecordingStore } from "../../src/testRecording/store.js";
 import { TERMS_VERSION } from "../../src/legal/version.js";
 
 /** The agreement every create-account request now carries (A3). */
@@ -73,7 +74,13 @@ async function createTestDatabase(): Promise<{ url: string; drop: () => Promise<
 
 export async function startTestContext(
   envOverrides: Record<string, string> = {},
-  options: { humanCheckFetch?: typeof fetch; objectStore?: ObjectStore; emailEvents?: AppDeps["emailEvents"] } = {}
+  options: {
+    humanCheckFetch?: typeof fetch;
+    objectStore?: ObjectStore;
+    emailEvents?: AppDeps["emailEvents"];
+    recordingStore?: RecordingStore | null;
+    assetManifest?: Record<string, string>;
+  } = {}
 ): Promise<TestContext> {
   const database = await createTestDatabase();
   const queries: string[] = [];
@@ -121,7 +128,17 @@ export async function startTestContext(
   await cache.xgroupCreate(VOTE_STREAM, VOTE_GROUP);
   const objectStore = config.spaces ? options.objectStore ?? INERT_STORE : null;
   const auth = createAuth(db, config, cache, objectStore);
-  const context = createAppContext({ auth, db, cache, config, objectStore, humanCheckFetch: options.humanCheckFetch, emailEvents: options.emailEvents });
+  const context = createAppContext({
+    auth,
+    db,
+    cache,
+    config,
+    objectStore,
+    humanCheckFetch: options.humanCheckFetch,
+    emailEvents: options.emailEvents,
+    recordingStore: options.recordingStore ?? null,
+    assetManifest: options.assetManifest ?? {}
+  });
   const bindings = new Map<string, string>();
   const app = express();
   app.set("trust proxy", true);

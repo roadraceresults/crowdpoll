@@ -6,28 +6,25 @@ The full description, every earlier feature's decisions and the settings table a
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/20261210-220626-STREAMLINE-POLL-CREATION/plan.md` (research R1–R24, `data-model.md` — two migrations, the derived
-statuses, two settings; the contracts `contracts/ui.md` C1–C47 and `contracts/api.md` A1–A10, and the quickstart live
+`specs/20261211-152453-USER-INTERACTION-LOGGING/plan.md` (research R1–R16, `data-model.md` — store layout and JSONL
+lines, no database; the contracts `contracts/api.md` A1–A4 and `contracts/recorder.md` C1–C8, and the quickstart live
 alongside it).
-The requirements report is `requirements/20261210-220626-streamline-poll-creation/requirements-report.md`: 19 findings,
-all resolved; `requirements.md` beside it is the accurate record where the report's diagrams differ.
+The requirements report is `requirements/20261211-152453-user-interaction-logging/requirements-report.md`: 21 findings,
+all resolved; `requirements.md` beside it is the accurate record where the report's prose still mentions the withdrawn
+Site Settings switch.
 Decisions that are easy to get wrong:
-- **A step is Done only when it was left with the primary button or OK, or closed by its own row, and is valid**; a default is not Done. Status is
-  derived from `polls.setup_steps_seen` and today's validity checks, never stored (R6).
-- **`setup_steps_seen` NULL means "never saved"**: such a poll is deleted when its edit session ends; polls that existed
-  before the migration hold `{}` and are never discarded (R4).
-- **The server holds the Go Live gate**: `/publish` of a never-published poll answers 409 `setup-incomplete` unless
-  steps 1–5 are all seen (R6) and `choice_mode` is chosen (`''` on a new poll: it has no default); step 5 is left with "Finish set-up" (R9).
-- **Next saves with `/save` and `keepSession`** only for a never-published poll; on a live poll moving between rows
-  sends nothing, and OK, Close or the X is the one write (R5, R10). A press on another row, Close and the X save without passing the step.
-- **Invitation status is derived by `statusOf`**, first match wins: Voted, Opened, Couldn't deliver, Seen, Delivered,
-  Sent, Waiting; the mail service never lowers the site's own Opened or Voted (R14).
-- **Only invitation emails name the SES configuration set and tag** (the message's `ses` option, an opaque
-  `delivery_ref`, no header); click tracking is never enabled,
-  because the invitation link carries a token (R15, R16).
-- **An address that complained gets no invitation again, from anyone** (`invitation_declines`, keyed by `emailKey`);
-  sign-in email never consults it (R18).
-- **New shared wizard code goes in `setupChecklist.js`**; the twin card files are changed alike, not merged (R7).
+- **Inclusion is decided by the build only**: `ENV_VERBOSE_TEST_LOGGING=true` makes `buildAssets` copy
+  `src/testRecording/client/testRecorder.js` and rrweb into `dist/public` and put the recorder first in each page's
+  `<head>`; with it off the output is unchanged. The recorder never lives in `src/public` (R2).
+- **The server is active only when the switch is on and the manifest lists `/testRecorder.js`** (R5); otherwise no
+  route, no `/api/me` field, one log line.
+- **rrweb is loaded for testers only**, from `testRecording.rrwebUrl` on the page's own `GET /api/me` (R3, R4).
+- **No existing client script changes**: masking and named moments are done from outside, in the recorder (R10, R11).
+- **No database**: recordings are private Spaces objects `recordings/<account>/<visit>/<seq>.jsonl`, or `.recordings/`
+  on a development machine (refused in production); retention by object age, plus by missing account on Spaces only
+  (`.recordings/` also holds downloads from production). The store, the sweep and the removal on account deletion do not
+  depend on the switch (R8, R14).
+- **The server writes `account` and `emailDigest` into the context line**, never trusting the page (R7, R9).
 <!-- SPECKIT END -->
 
 ## Project Overview

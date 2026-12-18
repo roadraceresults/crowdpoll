@@ -8,8 +8,14 @@ const ASSET_EXTENSIONS = new Set([".js", ".css", ".svg", ".png", ".jpg", ".ico",
 const TRANSFORMED_EXTENSIONS = new Set([".js", ".css", ".html"]);
 const PAGE_REFERENCE = /(?:href|src)="(\/[\w.-]+\.(?:js|css|svg|png|jpg|ico|woff2))"/g;
 const SWITCH = "ENV_OBFUSCATE_ASSETS";
+const RECORDING_SWITCH = "ENV_VERBOSE_TEST_LOGGING";
+const RECORDER = "testRecorder.js";
+const RRWEB = "rrwebRecord.js";
+const BUILD_VERSION_PLACEHOLDER = "__BUILD_VERSION__";
+const HEAD_TAG = /<head(?:\s[^>]*)?>/i;
 
-export const LIGHTER_SCRIPTS: ReadonlySet<string> = new Set();
+/** Shortened but not obfuscated: third-party code, where obfuscation would only add size. */
+export const LIGHTER_SCRIPTS: ReadonlySet<string> = new Set([RRWEB]);
 
 type MinifyHtml = (html: string, options: Record<string, boolean>) => Promise<string>;
 type JoinMaps = (maps: string[], loader: () => null) => { toString(): string };
@@ -28,6 +34,10 @@ export interface BuildOptions {
   sourceMaps: boolean;
   log: (line: string) => void;
   loadTools?: () => Promise<BuildTools>;
+  /** The beta-tester recorder, copied only when ENV_VERBOSE_TEST_LOGGING=true. */
+  testRecorderSource?: string;
+  /** rrweb's record-only UMD bundle, copied beside it as rrwebRecord.js. */
+  rrwebSource?: string;
 }
 
 interface TransformedScript {
@@ -157,6 +167,36 @@ export function readObfuscateSwitch(env: NodeJS.ProcessEnv): boolean {
   throw new Error(`${SWITCH} must be "on" or "off" (got "${value}")`);
 }
 
+export function readTestRecordingSwitch(env: NodeJS.ProcessEnv): boolean {
+  const value = env[RECORDING_SWITCH];
+  if (value === undefined || value === "false") return false;
+  if (value === "true") return true;
+  throw new Error(`${RECORDING_SWITCH} must be "true" or "false" (got "${value}")`);
+}
+
+function packageVersion(): string {
+  return (JSON.parse(readFileSync(path.resolve("package.json"), "utf8")) as { version: string }).version;
+}
+
+function addTestRecording(options: BuildOptions): void {
+  const { targetDir } = options;
+  const recorderSource = options.testRecorderSource ?? path.resolve("src/testRecording/client/testRecorder.js");
+  const rrwebSource = options.rrwebSource ?? path.resolve("node_modules/@rrweb/record/dist/record.umd.cjs");
+  const stamp = `${packageVersion()}+${new Date().toISOString()}`;
+  const recorder = readFileSync(recorderSource, "utf8").split(BUILD_VERSION_PLACEHOLDER).join(stamp);
+  writeFileSync(path.join(targetDir, RECORDER), recorder);
+  // The bundle's last line points at a map that is not copied.
+  writeFileSync(path.join(targetDir, RRWEB), readFileSync(rrwebSource, "utf8").replace(/\n\/\/# sourceMappingURL=\S+\s*$/, "\n"));
+  for (const name of topLevelFiles(targetDir)) {
+    if (path.extname(name) !== ".html") continue;
+    const file = path.join(targetDir, name);
+    const page = readFileSync(file, "utf8");
+    if (!HEAD_TAG.test(page)) throw new Error(`${name} has no <head> for the test recorder`);
+    writeFileSync(file, page.replace(HEAD_TAG, (tag) => `${tag}<script src="/${RECORDER}"></script>`));
+  }
+  options.log("[build] test recording: included");
+}
+
 export function checkTransformed(name: string, source: Buffer, built: Buffer): void {
   if (source.length > 0 && source.equals(built)) throw new Error(`${name} was not transformed`);
 }
@@ -262,6 +302,7 @@ function checkBuiltFiles(targetDir: string, manifest: Record<string, string>): v
 export async function buildAssets(options: BuildOptions): Promise<void> {
   const { sourceDir, targetDir, mapsDir, log } = options;
   const transformed = readObfuscateSwitch(options.env);
+  const recording = readTestRecordingSwitch(options.env);
   const tools = transformed ? await loadInstalledTools(options.loadTools ?? loadBuildTools) : undefined;
   const joinMaps = transformed && options.sourceMaps ? await loadJoinMaps() : undefined;
 
@@ -269,6 +310,7 @@ export async function buildAssets(options: BuildOptions): Promise<void> {
   rmSync(targetDir, { recursive: true, force: true });
   cpSync(sourceDir, targetDir, { recursive: true });
   try {
+    if (recording) addTestRecording(options);
     if (tools) await transformFiles(options, tools, joinMaps);
     else log(`[build] client files: readable (${SWITCH}=off)`);
     const manifest = fingerprintAssets(targetDir);

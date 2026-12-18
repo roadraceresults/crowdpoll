@@ -771,6 +771,41 @@ Chromium-based browser (Chrome, Brave). It prints
 exit code 1, leaving the old ICO in place, when the browser is missing, fails or produces no image. It is
 not part of `npm run build`.
 
+## Beta-tester recording
+
+A build made with `ENV_VERBOSE_TEST_LOGGING=true` can record how beta testers use the site, so a developer can replay a
+visit and see where a tester got stuck. It records only signed-in testers whose addresses are in
+`ENV_TEST_LOGGING_EMAILS`; every other visitor loads the small recorder script and nothing else, and nothing is sent.
+With the setting off (the default) the built site is exactly as it was: no recorder, no recording library, no route.
+
+- **What is recorded**: what the tester saw and did on each page — the page's layout, clicks, scrolling, typing (as
+  masked characters) and page changes — plus named moments: page viewed, vote accepted or refused, poll creation
+  started, submitted or abandoned, messages shown, failed requests and script errors. Text on the page and anything
+  that looks like an email address are masked; codes and email fields are never recorded.
+- **What is not**: canvas drawing, fonts and images; anything while the tab is hidden or after 30 minutes without
+  interaction (the recording pauses and resumes). The tester sees no difference and no prompt.
+- **Where it goes**: private objects under `recordings/` in the Spaces bucket (on a development machine without
+  Spaces, the git-ignored `.recordings/` folder). They are removed after 90 days, at once when the tester deletes
+  their account, and, on Spaces, when the account no longer exists.
+
+To record a beta, put the testers' addresses in `test_logging_emails` in `infra/secrets.auto.tfvars`, set
+`ENV_VERBOSE_TEST_LOGGING = "true"` in `infra/app.tf`, apply and deploy; set it back to `"false"` and deploy to stop.
+The server prints one `[test-recording]` line at start-up saying whether recording is available and where it stores.
+
+On your own machine, look at the recordings with:
+
+```
+npm run recordings -- list                         # numbered sittings: tester, start, page loads, duration
+npm run recordings -- play 3                       # replay sitting 3 at a printed 127.0.0.1 address
+npm run recordings -- play --visit <visit id>      # replay one page load
+npm run recordings -- delete --tester <address>    # remove one tester's recordings (type DELETE to confirm)
+npm run recordings -- delete --all                 # remove every recording (type DELETE to confirm)
+```
+
+The source is the production bucket when the `ENV_SPACES_*` settings are set in your shell, else `.recordings/`;
+`play` downloads what it needs into `.recordings/` first. Set `ENV_TEST_LOGGING_EMAILS` in your shell to see
+addresses instead of account ids. The replay lists the named moments beside the player; click one to jump to it.
+
 ## Email
 
 CrowdPoll sends six messages: the log in email, the create-account invitation, the email-change verification, the
@@ -1070,6 +1105,8 @@ provider settings only with `oauth` or `both`, and administrator addresses are m
 | `ENV_PAGE_LOADS_PER_MINUTE` | `120` | Page loads per session (or address) per minute before a notice |
 | `ENV_DEVICE_EVENTS_ENABLED` | `false` | `true` records a device fingerprint at each login and vote, once the current Terms are accepted; any other value but `false` stops the app. To turn it on in production, confirm every account is a test user and tell them what is recorded, then set it in `infra/app.tf`, apply and deploy |
 | `ENV_DEVICE_EVENTS_KEY` | unset | The key fingerprints are hashed with, at least 32 characters, required when collection is on (`device_events_key` in `infra/secrets.auto.tfvars`, which Terraform requires even while collection is off). Never logged or published |
+| `ENV_VERBOSE_TEST_LOGGING` | `false` | Read by `npm run build` and by the server: `true` → the build adds the beta-tester recorder to every page and the server accepts recordings from the testers in `ENV_TEST_LOGGING_EMAILS` (see [Beta-tester recording](#beta-tester-recording)); `false` or unset → the built site is unchanged. Any other value stops the build and the app; `true` in production without the `ENV_SPACES_*` settings stops the app. Changing it needs a deploy |
+| `ENV_TEST_LOGGING_EMAILS` | empty | Comma-separated addresses of the beta testers whose visits are recorded while `ENV_VERBOSE_TEST_LOGGING` is on; empty records nobody. Production: `test_logging_emails` in the git-ignored `infra/secrets.auto.tfvars` |
 | `ENV_OBFUSCATE_ASSETS` | unset | Read by `npm run build` only, never by the running app: unset or `on` → the site's own scripts, style sheets and pages are released transformed (hard to read); `off` → they are released as written; any other value stops the build. Left unset in `infra/app.tf` |
 | `ENV_FCAPTCHA_ENABLED` | unset | `1` turns on the human check before login (the self-hosted FCaptcha service); anything else leaves it off. When on, the three below are required |
 | `ENV_FCAPTCHA_URL` | unset | Where the web service reaches FCaptcha, server to server (`${fcaptcha.PRIVATE_URL}` in `infra/app.tf`) |

@@ -1,6 +1,8 @@
 {
-    "requirements_directory": "requirements/20261210-220626-streamline-poll-creation",
+    "requirements_directory": "requirements/20261211-152453-user-interaction-logging",
     "last_written": {
+        "requirements/20261211-152453-user-interaction-logging/requirements.md": "f87266333954fb412242904cb6363ee964b6c905a44a7b498505da089812ab40",
+        "requirements/20261211-152453-user-interaction-logging/requirements-report.md": "d6fa7b92e20fa1825a25ac0bc8b7ecdf6ae1b9b0ec19757a4887a118b45728f3",
         "requirements/20261210-220626-streamline-poll-creation/requirements.md": "a5da464009cb1c8790fef34141439a03072be643a74c2d25f8243ababc441dc5",
         "requirements/20261210-220626-streamline-poll-creation/requirements-report.md": "217a615b47b62c88efc4210beaaff2ae2be37ba3ffaae7ecb79a45504e9f4327",
         "requirements/20261119-144614-poll-admin-improvements/requirements.md": "5a632c9a791267982f804fd8a086dd1c546ec635bea608e1c4397b96722c39ca",

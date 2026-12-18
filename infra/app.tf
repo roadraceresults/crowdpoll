@@ -77,6 +77,8 @@ locals {
     ENV_FCAPTCHA_ENABLED                            = "1"
     ENV_FCAPTCHA_SITE_KEY                           = "crowdpoll"
     ENV_DEVICE_EVENTS_ENABLED                       = "true"
+    # Beta-tester recording: read by the build (it adds the recorder) and by the server, so RUN_AND_BUILD_TIME.
+    ENV_VERBOSE_TEST_LOGGING = "false"
   }
 
   # Read only at run time: the build (publish-assets) runs loadConfig without the RUN_TIME secrets they depend on.
@@ -253,6 +255,13 @@ resource "digitalocean_app" "crowdpoll" {
       env {
         key   = "ENV_ALLOWED_EMAILS"
         value = var.allowed_emails
+        scope = "RUN_TIME"
+        type  = "SECRET"
+      }
+
+      env {
+        key   = "ENV_TEST_LOGGING_EMAILS"
+        value = var.test_logging_emails
         scope = "RUN_TIME"
         type  = "SECRET"
       }

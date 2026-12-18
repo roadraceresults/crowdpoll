@@ -63,6 +63,13 @@ variable "allowed_emails" {
   }
 }
 
+# The beta testers whose visits are recorded while ENV_VERBOSE_TEST_LOGGING is true; empty records nobody.
+variable "test_logging_emails" {
+  type      = string
+  sensitive = true
+  default   = ""
+}
+
 variable "device_events_key" {
   type      = string
   sensitive = true

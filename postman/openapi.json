@@ -174,6 +174,19 @@
           "everVoted": {
             "type": "boolean",
             "description": "On GET /api/me, always: true when the account has ever cast a vote in any poll, including a vote it later removed. Computed on each request, never stored; a vote cast less than about a second ago may not be counted yet. A RENDERING HINT ONLY: the home page shows a first-time voter how to vote."
+          },
+          "testRecording": {
+            "type": "object",
+            "required": [
+              "rrwebUrl"
+            ],
+            "description": "Present only for a beta tester (ENV_TEST_LOGGING_EMAILS) while recording is on: ENV_VERBOSE_TEST_LOGGING is true and the build includes the recorder. Absent for everyone else.",
+            "properties": {
+              "rrwebUrl": {
+                "type": "string",
+                "description": "The fingerprinted address of the build's rrweb recording library, which the recorder loads for this visitor only."
+              }
+            }
           }
         },
         "description": "clientSecret is never returned by any endpoint."
@@ -8073,6 +8086,88 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/test-recordings": {
+      "post": {
+        "tags": [
+          "profile"
+        ],
+        "operationId": "sendTestRecording",
+        "summary": "Store one batch of a beta tester's interaction recording",
+        "description": "Exists only while recording is on (ENV_VERBOSE_TEST_LOGGING is true and the build includes the recorder); otherwise the path answers 404 like any unknown API path. The body is newline-delimited JSON: a header line {visit, seq} and then the batch's event lines. In batch 0 the first event line is the context line; the server writes the account and emailDigest into it, never trusting the page's values. Batches are stored as private objects recordings/<account>/<visit>/<seq>.jsonl. A batch the store cannot keep is still answered 204 and counted in a log line once a minute. Allowed before the current Terms are accepted.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-ndjson": {
+              "schema": {
+                "type": "string"
+              },
+              "example": "{\"visit\":\"0b7f3c52-6d0e-4a59-9f43-0c1c2f1d9e10\",\"seq\":0}\n{\"type\":\"context\",\"account\":\"\",\"emailDigest\":\"\",\"visit\":\"0b7f3c52-6d0e-4a59-9f43-0c1c2f1d9e10\",\"page\":\"/?tab=home\"}\n{\"type\":2,\"timestamp\":1734512400000,\"data\":{}}\n"
+            },
+            "text/plain": {
+              "schema": {
+                "type": "string"
+              },
+              "description": "The same body, as a page-hide beacon sends it."
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Stored, or counted as not stored"
+          },
+          "400": {
+            "description": "Bad batch: no header line, a malformed header, a sequence outside 0–999999, no event lines, a line that is not JSON, or batch 0 not opening with the context line",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "Bad batch"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Not a beta tester (or recording is off)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "Not found"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is over 2 MB"
+          },
+          "429": {
+            "description": "More than 60 batches at once from this tester; one more is allowed each second"
           }
         }
       }

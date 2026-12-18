@@ -7,6 +7,8 @@
  * https://www.postgresql.org/docs/16/explicit-locking.html#ADVISORY-LOCKS
  */
 import { releaseOrDiscard } from "./editSession.js";
+import { removeOldAndOrphaned } from "../testRecording/retention.js";
+import type { RecordingStore } from "../testRecording/store.js";
 import { sql } from "kysely";
 import type { AppConfig } from "../config.js";
 import type { Db } from "../db/client.js";
@@ -65,7 +67,8 @@ export const SWEEP_LOCKS = {
   newest: 10,
   retention: 11,
   invitations: 12,
-  avatarRemovals: 13
+  avatarRemovals: 13,
+  recordingRetention: 14
 } as const;
 
 /**
@@ -477,11 +480,24 @@ export interface SweepServices {
   search: Search;
   budget: Budget;
   objectStore: ObjectStore | null;
+  /** Beta-tester recordings; set whenever a store exists, whether or not recording is on. */
+  recordingStore?: RecordingStore | null;
 }
 
 export function buildSweepSchedules(config: AppConfig, services: SweepServices): SweepSchedule[] {
   const { objectStore } = services;
+  const recordingStore = services.recordingStore ?? null;
   return [
+    ...(recordingStore
+      ? [
+          {
+            name: "recordingRetentionSweep",
+            intervalMs: DAY_MS,
+            lockId: SWEEP_LOCKS.recordingRetention,
+            tick: (deps: SweepDeps, now?: Date) => removeOldAndOrphaned(deps, recordingStore, now)
+          }
+        ]
+      : []),
     ...(objectStore
       ? [
           {

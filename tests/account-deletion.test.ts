@@ -1,10 +1,14 @@
 import request from "supertest";
 import { sql } from "kysely";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearPolls, forgeSession, startTestContext, type TestContext } from "./helpers/setup.js";
 import { makePoll } from "./helpers/poll-fixtures.js";
 import { insertPoll, recordVote } from "../src/polls/store.js";
 import { castVote } from "../src/votes/votePath.js";
+import { createFolderRecordingStore, type RecordingStore } from "../src/testRecording/store.js";
 
 let ctx: TestContext;
 
@@ -232,5 +236,59 @@ describe("device evidence and account deletion (R10)", () => {
     expect((await leave(leaver.cookie)).status).toBe(200);
     await collecting.consumer.runOnce();
     expect(await events()).toEqual([]);
+  });
+});
+
+describe("recordings and account deletion (R14)", () => {
+  const VISIT = "0b7f3c52-6d0e-4a59-9f43-0c1c2f1d9e10";
+  const part = (account: string) => `recordings/${account}/${VISIT}/000000.jsonl`;
+  let root: string;
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "recording-deletion-"));
+  });
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  async function withStore(env: Record<string, string>, store: RecordingStore, run: (target: TestContext) => Promise<void>) {
+    const target = await startTestContext(env, { recordingStore: store, assetManifest: { "/testRecorder.js": "a/testRecorder.js" } });
+    try {
+      await run(target);
+    } finally {
+      await target.stop();
+    }
+  }
+  const leave = (target: TestContext, cookie: string) =>
+    request(target.app).delete("/api/me").set("Host", "127.0.0.1").set("Origin", "http://127.0.0.1").set("Cookie", cookie).send({ confirm: "DELETE" });
+
+  it.each([
+    ["on", { ENV_VERBOSE_TEST_LOGGING: "true", ENV_TEST_LOGGING_EMAILS: "rec-leaver@example.org" }],
+    ["off", { ENV_VERBOSE_TEST_LOGGING: "false" }]
+  ])("removes only the leaving account's recordings, with the switch %s", async (_label, env) => {
+    const store = createFolderRecordingStore(root);
+    await withStore(env, store, async (target) => {
+      const leaver = await forgeSession(target, "rec-leaver@example.org");
+      const stayer = await forgeSession(target, "rec-stayer@example.org");
+      await store.put(part(leaver.userId), Buffer.from("{}\n"), new Date());
+      await store.put(part(stayer.userId), Buffer.from("{}\n"), new Date());
+      expect((await leave(target, leaver.cookie)).status).toBe(200);
+      expect((await store.list("recordings/")).map((o) => o.key)).toEqual([part(stayer.userId)]);
+    });
+  });
+
+  it("still deletes the account when the recordings cannot be removed, and says the sweep will", async () => {
+    const folder = createFolderRecordingStore(root);
+    const failing: RecordingStore = { ...folder, kind: folder.kind, list: folder.list, get: folder.get, put: folder.put, remove: () => Promise.reject(new Error("down")) };
+    await withStore({}, failing, async (target) => {
+      const leaver = await forgeSession(target, "rec-stuck@example.org");
+      await folder.put(part(leaver.userId), Buffer.from("{}\n"), new Date());
+      const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const res = await leave(target, leaver.cookie);
+      const lines = error.mock.calls.map((c) => c.map(String).join(" "));
+      error.mockRestore();
+      expect(res.status).toBe(200);
+      expect(lines).toContain("[test-recording] Could not remove 1 recording object(s) of a deleted account; the retention sweep will");
+    });
   });
 });
