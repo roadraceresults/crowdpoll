@@ -1342,7 +1342,7 @@ describe("the height of the set-up", () => {
 
   it("lets a status that only confirms a save leave the card by itself, and no other", () => {
     expect(checklist.statusPasses("Saved.")).toBe(true);
-    for (const message of ["", "Could not save.", "Your poll is no longer being edited in this tab.", "Your poll is being edited."]) {
+    for (const message of ["", "Could not save.", "Poll Set Up has closed in this window.", "Your poll is being edited."]) {
       expect(checklist.statusPasses(message), message).toBe(false);
     }
     expect(checklist.STATUS_PASSING_MS).toBe(5000);

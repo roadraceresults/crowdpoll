@@ -8,7 +8,7 @@ import { openPage, type BrowserPage } from "./helpers/browser.js";
 import type { Poll } from "../src/polls/store.js";
 
 const ADMIN = "admin-rows-ui@example.com";
-const HELD = "Finish editing the open poll first";
+const HELD = "Finish the open Poll Set Up first";
 const SCRIPTS = ["app.js", "notesEditor.js", "discardDialog.js", "setupChecklist.js", "stateMarks.js", "adminCard.js", "adminList.js"];
 let ctx: TestContext;
 let cookie: string;

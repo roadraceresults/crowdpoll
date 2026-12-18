@@ -30,6 +30,14 @@ describe("the poll list's marks", () => {
     expect(new Set(letters).size).toBe(POLL_STATES.length);
   });
 
+  it("draws a poll being set up as SetUpInProgress, the words of the generated SVG (TWEAK40)", () => {
+    const dir = "specs/20261210-220626-STREAMLINE-POLL-CREATION/";
+    expect(readFileSync(dir + "state-mark.py", "utf8")).toContain('("EDITING", "Set Up In Progress")');
+    // The page's copy rounds the drawing to whole units; its size is the SVG's.
+    const drawn = readFileSync(dir + "state-mark-set-up-in-progress.svg", "utf8");
+    expect(drawn).toContain('viewBox="' + load().state("EDITING")!.getAttribute("viewBox") + '"');
+  });
+
   it("has none for anything else", () => {
     expect(load().state("NO SUCH STATE")).toBeNull();
     expect(load().state("toString")).toBeNull();

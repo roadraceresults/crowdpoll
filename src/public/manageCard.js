@@ -10,8 +10,9 @@
   const CHOICE_LABEL_MAX = 35;
   const SUMMARY_CHOICES_NAMED = 5;
   const HEARTBEAT_INTERVAL_MS = 10000;
+  // TWEAK40: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
   const DISCARD_HEADLINE = "Discard changes?";
-  const DISCARD_TEXT = "Your edits will be lost.";
+  const DISCARD_TEXT = "Your Poll Set Up changes will be lost.";
 
   window.M3Ripple?.add(".modal .modal-action");
   for (const selector of [
@@ -83,7 +84,7 @@
       headline: DISCARD_HEADLINE,
       text: DISCARD_TEXT,
       actions: [
-        { label: "Keep editing", value: false, className: "modal-keep" },
+        { label: "Continue Poll Set Up", value: false, className: "modal-keep" },
         { label: "Discard", value: true, className: "modal-discard" },
       ],
       escapeValue: false,
@@ -1207,7 +1208,7 @@
             key: "linkPreviewMessage", htmlKey: "linkPreviewMessageHtml", idPrefix: "pollLinkPreviewMessage-",
             label: "Link Preview Message",
             support: "Optional. If you would like a message to be displayed in a messaging app when the poll's link is shared, enter it here.",
-            max: 100, editLabel: "Edit link preview message",
+            max: 100, editLabel: "Set Up link preview message",
             fieldClass: "m3-field--link-preview",
             placeholder: "enter your link preview message here"
           }).wrap);
@@ -1217,7 +1218,7 @@
             key: "invitationMessage", htmlKey: "invitationMessageHtml", idPrefix: "pollInvitationMessage-",
             label: "Custom Email Message",
             support: "Optional. Added to the invitation email we send to the people you invite, and shown in the link preview when the poll's link is shared.",
-            max: 1000, editLabel: "Edit custom email message",
+            max: 1000, editLabel: "Set Up custom email message",
             fieldClass: "m3-field--email-message",
             placeholder: "enter your custom email message here"
           }).wrap);
@@ -1423,7 +1424,7 @@
       return m3RichTextField({
         key: "notes", htmlKey: "notesHtml", idPrefix: "pollNotes-", label: "Voting Notes",
         support: "Optional notes to guide the voters",
-        max: window.NotesEditor.NOTES_MAX, editLabel: "Edit notes",
+        max: window.NotesEditor.NOTES_MAX, editLabel: "Set Up notes",
         info: infoButton("Voting Notes", "Voting Notes", helpLines(null, NOTES_HELP)),
         fieldClass: "m3-field--poll-notes",
         placeholder: "enter voting notes here"
@@ -1593,7 +1594,7 @@
         lines.classList.add("is-placeholder");
       }
       preview.appendChild(lines);
-      openFromBox(preview, id, "Edit choices", field.support.id, openChoicesList);
+      openFromBox(preview, id, "Set Up choices", field.support.id, openChoicesList);
       window.SetupChecklist.openOnFocus(preview, openChoicesList);
       field.box.appendChild(preview);
     }
@@ -3743,7 +3744,7 @@
       if (!ok) {
         if (list) list.removeAttribute("aria-busy");
         // TWEAK32: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
-        showLostNotice(body.message || "Your poll cannot be edited right now.");
+        showLostNotice(body.message || "You cannot Set Up your poll at this time.");
         deps.onEditEnd(current.pid);
         return;
       }
@@ -3780,8 +3781,8 @@
       deps.onEditEnd(current.pid);
       renderReadOnly();
       showLostNotice(lostStep
-        ? 'After a period of inactivity, you are no longer editing the "' + lostStep + '" step.'
-        : "Your poll is no longer being edited in this tab.");
+        ? 'After a period of inactivity, the "' + lostStep + '" Set Up step has closed.'
+        : "Poll Set Up has closed in this window.");
       focusSummary();
     }
 

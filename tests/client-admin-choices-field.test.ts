@@ -190,7 +190,7 @@ describe("U13: the Choices field", () => {
     expect(choicesField(p).querySelector(".m3-field-support")!.textContent).toBe("");
     expect(preview(p)!.querySelector(".wizard-notes-edit")).toBeNull();
     expect(editLink(p).getAttribute("role")).toBe("button");
-    expect(editLink(p).getAttribute("aria-label")).toBe("Edit choices");
+    expect(editLink(p).getAttribute("aria-label")).toBe("Set Up choices");
     await openList(p);
     expect(choicesField(p).querySelector(".m3-field-support")!.textContent).toBe("Enter each Choice on a new line.");
     expect(Array.from(wizardCard(p).querySelectorAll("button")).some((b) => b.textContent === "Paste choices")).toBe(false);

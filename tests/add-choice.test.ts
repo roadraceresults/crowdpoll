@@ -155,7 +155,7 @@ describe("POST /api/polls/:pid/choices", () => {
     const waiting = await seed(privatePoll({ pollState: "WAITING TO OPEN" }), voter);
     const closed = await seed(privatePoll({ pollState: "CLOSED" }), voter);
     const cases: [string, string, string][] = [
-      [editing._id, "POLL_EDITING", "The poll's choices are being edited. Try again shortly."],
+      [editing._id, "POLL_EDITING", "The poll's choices are being Set Up. Try again shortly."],
       [reviewed._id, "PENDING_REVIEW", "Changes are being reviewed. Try again shortly."],
       [waiting._id, "NOT_OPEN", "This poll has not started yet."],
       [closed._id, "NOT_OPEN", "This poll is not open for voting."]

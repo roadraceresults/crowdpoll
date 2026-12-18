@@ -1016,13 +1016,13 @@ describe("colors on an existing poll", () => {
     const real = p.window.fetch;
     p.window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      if (url.endsWith("/colors")) return new Response(JSON.stringify({ error: "Colors can only be saved from the open edit session." }), { status: 409, headers: { "Content-Type": "application/json" } });
+      if (url.endsWith("/colors")) return new Response(JSON.stringify({ error: "Colors can only be saved from the open Poll Set Up session." }), { status: 409, headers: { "Content-Type": "application/json" } });
       return real(input, init);
     }) as typeof fetch;
     footerButton(wizardCard(p), "OK").click();
     await p.settle(100);
     expect(wizardCard(p)).toBeTruthy();
-    expect(wizardCard(p).querySelector(".wizard-footer-notice")!.textContent).toBe("Colors can only be saved from the open edit session.");
+    expect(wizardCard(p).querySelector(".wizard-footer-notice")!.textContent).toBe("Colors can only be saved from the open Poll Set Up session.");
     expect(nameOf(colorButton(p, "Left"))).toBe("red");
   });
 });
@@ -1764,7 +1764,7 @@ describe("notes in Step 2", () => {
     expect(notesHost(p).querySelector(".wizard-notes-edit")).toBeNull();
     expect(editButton(p).getAttribute("role")).toBe("button");
     expect(editButton(p).tabIndex).toBe(0);
-    expect(editButton(p).getAttribute("aria-label")).toBe("Edit notes");
+    expect(editButton(p).getAttribute("aria-label")).toBe("Set Up notes");
     const notesField = notesHost(p).closest(".m3-field")!;
     expect(notesField.querySelector(".m3-field-support")!.textContent).toBe("Optional notes to guide the voters");
     // The label stands beside the box, and the help text under it, left of the counter.
@@ -2636,7 +2636,7 @@ describe("custom email message in Step 1", () => {
     expect(counter(page)).toBe("0 / 1000");
     expect(editButton(page).id).toMatch(/^pollInvitationMessage-/);
     expect(editButton(page).getAttribute("role")).toBe("button");
-    expect(editButton(page).getAttribute("aria-label")).toBe("Edit custom email message");
+    expect(editButton(page).getAttribute("aria-label")).toBe("Set Up custom email message");
     for (const who of ["link", "public"]) {
       await pick(page, "who", who);
       expect(messageField(page), who).toBeNull();
@@ -2827,7 +2827,7 @@ describe("link preview message in Step 1", () => {
     expect(counter(page)).toBe("0 / 100");
     expect(editButton(page).id).toMatch(/^pollLinkPreviewMessage-/);
     expect(editButton(page).getAttribute("role")).toBe("button");
-    expect(editButton(page).getAttribute("aria-label")).toBe("Edit link preview message");
+    expect(editButton(page).getAttribute("aria-label")).toBe("Set Up link preview message");
     for (const who of ["invite", "public"]) {
       await pick(page, "who", who);
       expect(messageField(page), who).toBeNull();

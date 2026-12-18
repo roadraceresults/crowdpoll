@@ -29,7 +29,7 @@ describe("editModeFor (011 FR-006/FR-008)", () => {
   it("refuses an EDITING poll as locked, with the documented message", () => {
     const r = editModeFor({ pollState: "EDITING" }, false);
     expect(r).toHaveProperty("refusal", "LOCKED");
-    expect((r as { message: string }).message).toMatch(/currently being edited.*try again shortly/i);
+    expect((r as { message: string }).message).toMatch(/currently being Set Up.*try again shortly/i);
   });
 
   it("refuses AWAITING APPROVAL and ARCHIVED as ineligible", () => {
@@ -255,7 +255,7 @@ describe("Client heartbeat and release (011 T064/T065)", () => {
     const lose = js.slice(js.indexOf("function loseSession"), js.indexOf("function update(nextPoll)"));
     expect(lose).toContain("stopHeartbeat()");
     expect(lose).toContain("renderReadOnly()");
-    expect(lose).toContain("no longer being edited in this tab");
+    expect(lose).toContain("Set Up has closed in this window");
     // It must not try to release a lock it no longer holds.
     expect(lose).not.toContain("method: \"DELETE\"");
   });
@@ -265,9 +265,9 @@ describe("Client heartbeat and release (011 T064/T065)", () => {
       const source = readFileSync("src/public/" + card, "utf8");
       const lose = source.slice(source.indexOf("function loseSession"), source.indexOf("function update(nextPoll)"));
       expect(lose, card).toContain('const lostStep = !wizard ? "" : wizard.step === INVITE_STEP ? "Invitees" : (WIZARD_STEPS[wizard.step - 1] || {}).short || "";');
-      expect(lose, card).toContain("'After a period of inactivity, you are no longer editing the \"' + lostStep + '\" step.'");
+      expect(lose, card).toContain("'After a period of inactivity, the \"' + lostStep + '\" Set Up step has closed.'");
       // With no step open, the message stays as it was.
-      expect(lose, card).toContain(': "Your poll is no longer being edited in this tab."');
+      expect(lose, card).toContain(': "Poll Set Up has closed in this window."');
       expect(lose.indexOf("const lostStep"), card).toBeLessThan(lose.indexOf("resetEditState()"));
       // A dark box over the card, not the status line, which stays until its X or a press outside it (TWEAK30).
       expect(lose, card).toContain("showLostNotice(lostStep");
@@ -314,7 +314,7 @@ describe("Every exit route warns (011 FR-014, FR-016, T067-T070)", () => {
   it("warns on Cancel and on the Back Arrow, and only when there is something to lose", () => {
     expect(js).toContain("function confirmDiscard");
     expect(js).toContain('"Discard changes?"');
-    expect(js).toContain('"Your edits will be lost."');
+    expect(js).toContain('"Your Poll Set Up changes will be lost."');
     expect(js).not.toContain("window.confirm");
     expect(js).toMatch(/async function cancelStep\(\) \{\s*if \(dirty && !\(await confirmDiscard\(\)\)\) return;/);
     expect(listJs).toMatch(/function guardNavigation[\s\S]{0,1200}await controller\.confirmDiscard\(\)/);

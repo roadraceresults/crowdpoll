@@ -189,11 +189,11 @@ export function editModeFor(
   if (poll.pollState === "EDITING") {
     return {
       refusal: "LOCKED",
-      message: "This poll is currently being edited. Please try again shortly."
+      message: "This poll is currently being Set Up. Please try again shortly."
     };
   }
   if (poll.pollState === "AWAITING APPROVAL") {
-    return { refusal: "INELIGIBLE", message: "This poll is awaiting approval and cannot be edited." };
+    return { refusal: "INELIGIBLE", message: "This poll is awaiting approval and cannot be Set Up." };
   }
   if (poll.pollState === "ARCHIVED") {
     return { refusal: "INELIGIBLE", message: "This poll is hidden." };
@@ -813,7 +813,7 @@ export function choicesFullError(maxChoices: number): ChoiceError {
 /** Choices are added only to a poll open for voting, outside an edit session and with no update under review. */
 export function assertAddableState(poll: { pollState: string; hasPendingUpdate: boolean }): void {
   if (poll.pollState === "EDITING") {
-    throw new ChoiceError(409, "The poll's choices are being edited. Try again shortly.", "POLL_EDITING");
+    throw new ChoiceError(409, "The poll's choices are being Set Up. Try again shortly.", "POLL_EDITING");
   }
   if (poll.hasPendingUpdate) {
     throw new ChoiceError(409, "Changes are being reviewed. Try again shortly.", "PENDING_REVIEW");

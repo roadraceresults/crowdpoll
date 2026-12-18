@@ -296,7 +296,7 @@ describe("Participant changes save with the poll, not on click (012 US1/US10)", 
       .set("Cookie", adminCookie)
       .send({ clientGuid: "a-different-tab", bannedVoterList: ["x@example.com"] });
     expect(res.status).toBe(409);
-    expect(res.body.error).toMatch(/being edited/i);
+    expect(res.body.error).toMatch(/being Set Up/i);
     expect((await polls(ctx).findOne({ _id: poll._id }))!.bannedVoterList).toEqual([]);
   });
 

@@ -385,7 +385,7 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
         res.status(409).json({
           granted: false,
           reason: "LOCKED",
-          message: "This poll is currently being edited. Please try again shortly."
+          message: "This poll is currently being Set Up. Please try again shortly."
         });
         return;
       }
@@ -450,7 +450,7 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
       const clientGuid = typeof req.body?.clientGuid === "string" ? req.body.clientGuid : "";
       if (poll.pollState !== "EDITING" || clientGuid === "" || poll.pollEditUpdateClientGUID !== clientGuid) {
         console.log(`[admin] Refused colors for poll ${poll._id}: no edit session held`);
-        res.status(409).json({ error: "Colors can only be saved from the open edit session." });
+        res.status(409).json({ error: "Colors can only be saved from the open Poll Set Up session." });
         return;
       }
       if (!(await hasEverBeenVotedOn(db, poll._id))) {
@@ -480,7 +480,7 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
       );
       if (!saved) {
         console.log(`[admin] Refused colors for poll ${poll._id}: the session ended`);
-        res.status(409).json({ error: "Colors can only be saved from the open edit session." });
+        res.status(409).json({ error: "Colors can only be saved from the open Poll Set Up session." });
         return;
       }
       console.log(`[admin] Saved colors of poll ${poll._id}`);
@@ -493,7 +493,7 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
     const holdsLock =
       poll.pollState === "EDITING" && clientGuid !== "" && poll.pollEditUpdateClientGUID === clientGuid;
     if (poll.pollState === "EDITING" && !holdsLock) {
-      return { refused: "This poll is currently being edited. Please try again shortly." };
+      return { refused: "This poll is currently being Set Up. Please try again shortly." };
     }
     const effective = holdsLock
       ? { ...poll, pollState: poll.pollStateBeforeEditUpdate ?? ("INITIALIZED" as const) }
@@ -719,7 +719,7 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
           decision.holdsLock ? { pollEditUpdateClientGUID: clientGuid } : {}
         );
         if (!saved) {
-          res.status(409).json({ error: "This poll is currently being edited. Please try again shortly." });
+          res.status(409).json({ error: "This poll is currently being Set Up. Please try again shortly." });
           return;
         }
         console.log(
@@ -815,7 +815,7 @@ export function createPollsApiRouter({ db, cache, config, sessions }: PollsApiDe
       if (keepSession) {
         const kept = await updatePoll(store, poll._id, $set, { pollEditUpdateClientGUID: clientGuid });
         if (!kept) {
-          res.status(409).json({ error: "This poll is no longer being edited in this tab." });
+          res.status(409).json({ error: "Poll Set Up has closed in this window." });
           return;
         }
         console.log(`[admin] Saved a set-up step of poll ${poll._id}`);

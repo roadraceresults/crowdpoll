@@ -294,7 +294,7 @@ the state's mark at the end of the title's line and, on a poll that has gone liv
 | Poll state | Mark |
 |---|---|
 | INITIALIZED | `Finishing Set Up` |
-| EDITING | `Editing` |
+| EDITING | `Set Up In Progress` |
 | AWAITING APPROVAL | `Awaiting Approval` |
 | REJECTED | `Rejected` |
 | WAITING TO OPEN | `Voting Not Started` |
@@ -335,3 +335,4 @@ SVG files beside it and `src/public/stateMarks.js`, which is not edited by hand.
 | 2026-12-15 | STREAMLINE-POLL-CREATION TWEAK138 | The eight state marks and `Live` on the poll list's rows |
 | 2026-12-15 | STREAMLINE-POLL-CREATION TWEAK140 | The state marks filled in green, with white letters; `Live` above the View Poll icon |
 | 2026-12-16 | STREAMLINE-POLL-CREATION TWEAK141 | The state marks in Oswald Medium, wider set, less slanted than their shape, every corner rounded; larger letters in `Live` |
+| 2026-12-18 | CREATEPOLL-TWEAKS TWEAK40 | EDITING's mark is `Set Up In Progress`, drawn `SetUpInProgress` (a mark's words are set without spaces) |

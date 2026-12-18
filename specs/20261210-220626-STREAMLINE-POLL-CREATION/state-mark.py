@@ -28,7 +28,8 @@ SIDE = 185              # from the shape's ends to the first and last letters, a
 ROUND = HEIGHT / 6      # the radius of all four corners, before the shape is slanted
 
 # The state each mark stands for, as the server names it.
-STATES = [("INITIALIZED", "Finishing Set Up"), ("EDITING", "Editing"), ("AWAITING APPROVAL", "Awaiting Approval"),
+# TWEAK40: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+STATES = [("INITIALIZED", "Finishing Set Up"), ("EDITING", "Set Up In Progress"), ("AWAITING APPROVAL", "Awaiting Approval"),
           ("REJECTED", "Rejected"), ("WAITING TO OPEN", "Voting Not Started"), ("OPEN", "Voting Started"),
           ("CLOSED", "Voting Ended"), ("ARCHIVED", "Hidden")]
 

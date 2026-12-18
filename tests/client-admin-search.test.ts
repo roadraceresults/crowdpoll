@@ -505,7 +505,7 @@ const rowOf = (p: BrowserPage, title: string) =>
   )!;
 const resultOf = (p: BrowserPage, title: string) => rowOf(p, title).closest<HTMLElement>(".admin-result")!;
 const cardIn = (result: HTMLElement) => result.querySelector<HTMLElement>(".admin-result-panel > .poll-admin-card");
-const HELD = "Finish editing the open poll first";
+const HELD = "Finish the open Poll Set Up first";
 
 async function search(p: BrowserPage, values: Record<string, string>) {
   await p.click(searchTab);

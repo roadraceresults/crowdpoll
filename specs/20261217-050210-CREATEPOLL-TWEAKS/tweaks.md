@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261217-050210-CREATEPOLL-TWEAKS` |
 | Tweak file created | 2026-12-17 05:02 |
-| Last updated | 2026-12-17 19:57 |
+| Last updated | 2026-12-18 12:14 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -1695,19 +1695,286 @@ by 20% of what it is now.
 
 2026-12-17 19:57
 
-## TWEAK39 <short title here>  
+## TWEAK39 List Every Editing And Edit Poll  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+In TWEAK08 I addressed inconsistent use of of setup/set-up/set up.
+
+For this TWEAK please list the uses of 
+editing, edit poll  
+
+I may try to chang these to Set Up  
+
+### RECOMMENDATION
+
+- Search `src/` (pages, client scripts, server messages) for `edit`, `edits`, `edited`, `editing` and `Edit poll`, keeping only text a user sees or hears;  
+  list each with its file and line, and change no code.  
+
+2026-12-18 10:04
+
+### ACCEPTED RECOMMENDATION
+
+Every user-facing instance, as of this tweak.  
+Each line in `adminCard.js` has a twin in `manageCard.js` (line given in brackets), and each line in `adminList.js` has one at the same line in `manageList.js`.  
+
+**`Edit poll` (the pencil that opens a poll's set-up)**  
+
+- `src/public/pollCard.js:3405` and `3470`: the pencil beside a poll's title, `title` and `aria-label` `Edit poll`;  
+  `pollCard.js:1977` sets its `aria-label` to `Edit poll: <title>`.  
+- `src/public/index.html:205`: the same pencil on a maximized card, `title` and `aria-label` `Edit poll`.  
+
+**`editing` / `being edited` (a poll held by a set-up session)**  
+
+- The card, when a session ends:  
+  - `src/public/adminCard.js:4112` (`manageCard.js:3783`): `After a period of inactivity, you are no longer editing the "<step>" step.`;  
+  - `adminCard.js:4113` (`manageCard.js:3784`): `Your poll is no longer being edited in this tab.`;  
+  - `adminCard.js:4075` (`manageCard.js:3746`): a refusal with no message of its own, `Your poll cannot be edited right now.`  
+- The discard dialog: `adminCard.js:86` (`manageCard.js:86`), the button `Keep editing`;  
+  `adminCard.js:14` (`manageCard.js:14`), its text `Your edits will be lost.`  
+- The poll list: `src/public/adminList.js:161`, a refused delete, `<title> is being edited and can not be deleted. First, finish or cancel the editing.`;  
+  `adminList.js:234`, a held row's tooltip, `Finish editing the open poll first`.  
+- Server messages a user can read:  
+  - `src/polls/service.ts:192`, `src/routes/pollsApi.ts:388`, `496` and `722`: `This poll is currently being edited. Please try again shortly.`;  
+  - `src/polls/service.ts:196`: `This poll is awaiting approval and cannot be edited.`;  
+  - `src/polls/service.ts:816`: `The poll's choices are being edited. Try again shortly.`;  
+  - `src/routes/pollsApi.ts:818`: `This poll is no longer being edited in this tab.`;  
+  - `src/routes/pollsApi.ts:453` and `483`: `Colors can only be saved from the open edit session.`  
+
+**`Edit <field>` (screen-reader names of a field's editor, not the poll's)**  
+
+- `adminCard.js:1215` (`manageCard.js:1210`) `Edit link preview message`;  
+  `adminCard.js:1225` (`manageCard.js:1220`) `Edit custom email message`;  
+  `adminCard.js:1548` (`manageCard.js:1426`) `Edit notes`;  
+  `adminCard.js:1746` (`manageCard.js:1596`) `Edit choices`;  
+  `adminCard.js:1533` `Edit keywords` (the admin card only).  
+
+**Already `Set Up`, for comparison**  
+
+- The state of a poll being edited reads `Finishing Set Up` (`adminCard.js:267`) and, on a card held elsewhere, `Finishing the Set Up in another window` (`adminCard.js:293`).  
+
+**Not shown to users, or not about a poll**  
+
+- `Edit Profile` in the avatar menu (`src/public/app.js:422`) is about the profile.  
+- The `edit=1` link parameter, the `/edit-session` routes, the `POLL_EDITING` code and the `EDITING` state name, class names, log lines and comments.  
+
+No code was changed;  
+no tests apply.  
+No artifacts needed.  
+
+2026-12-18 10:04
+
+## TWEAK40 Set Up In Place Of Editing, And Its State-Mark  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+**`Edit poll` (the pencil that opens a poll's set-up)**  
+
+Change to  
+Set Up Poll  
+
+
+**`editing` / `being edited` (a poll held by a set-up session)**  
+
+`After a period of inactivity, you are no longer editing the "<step>" step.`  
+Change to:  
+`After a period of inactivity, the "<step>" Set Up step has closed.`  
+
+
+`Your poll is no longer being edited in this tab.`  
+Change to:  
+`Poll Set Up has closed in this window.`  
+
+`Your poll cannot be edited right now.`   
+Change to:  
+`You cannot Set Up your poll at this time.`   
+
+`Keep editing`  
+Change to:    
+`Continue Poll Set Up`    
+
+`Your edits will be lost.`   
+Change to:  
+`Your Poll Set Up changes will be lost.`
+  
+`<title> is being edited and can not be deleted. First, finish or cancel the editing.`  
+Change to:  
+`<title> is being Set Up and can not be deleted. First, finish or cancel the Set Up.`  
+
+`Finish editing the open poll first`.   
+Change to:  
+`Finish the open Poll Set Up first`.
+
+`This poll is currently being edited. Please try again shortly.`  
+Change to:  
+`This poll is currently being Set Up. Please try again shortly.`  
+
+`This poll is awaiting approval and cannot be edited.`  
+Change to:  
+`This poll is awaiting approval and cannot be Set Up.`  
+
+`The poll's choices are being edited. Try again shortly.`  
+Change to:  
+`The poll's choices are being Set Up. Try again shortly.`  
+
+`This poll is no longer being edited in this tab.`  
+Change to:  
+`Poll Set Up has closed in this window.`  
+
+`Colors can only be saved from the open edit session.`   
+Change to:  
+`Colors can only be saved from the open Poll Set Up session.`  
+
+`Edit link preview message`  
+Change to:  
+`Set Up link preview message`  
+
+`Edit custom email message`  
+Change to:  
+`Set Up custom email message`  
+
+`Edit notes`  
+Change to:  
+`Set Up notes`  
+
+`Edit choices`  
+Change to:  
+`Set Up choices`  
+
+`Edit keywords`  
+Change to:  
+`Set Up keywords`    
+
+`Edit keywords`  
+Change to:  
+`Set Up keywords`    
+
+
+Finally, the "EDITING" state-mark should be updated to reflect the new terminology:
+`Editing` → `SetUpInProgress`  
+![alt text](image-45.png)  
+It will be a long state-mark and reduce how much of the title that can be rendered,  
+but it is a transitory state and will only be seen in another windows that the user has open.  
+
+### RECOMMENDATION
+
+Every wording change is made as written, in both cards, both lists, the server and the tests that quote it.  
+The pencil's `Edit poll: <title>` becomes `Set Up Poll: <title>`.  
+One point needs your choice: the state-mark's words.  
+
+- **Option A (recommended): `Set Up In Progress`, with spaces.**  
+  - Pros: reads like the other seven marks (`Finishing Set Up`, `Voting Not Started`), and `Set Up` matches the rest of this tweak.  
+  - Cons: none beyond the length you already accepted.  
+- **Option B: `SetUpInProgress`, exactly as written.**  
+  - Pros: a little shorter.  
+  - Cons: the only mark without spaces, and harder to read at 22px.  
+
+Either way:  
+
+- `specs/20261210-220626-STREAMLINE-POLL-CREATION/state-mark.py`: `("EDITING", "Editing")` takes the new words;  
+  `--all` regenerates the SVGs and `src/public/stateMarks.js`.  
+  The old `state-mark-editing.svg` is left in place.  
+- `devScripts/CROWDPOLL-BRANDMARKS-INSTRUCTIONS.md` section 5: the EDITING row, plus a History line.  
+- Server messages: `src/polls/service.ts`, `src/routes/pollsApi.ts`, and `postman/openapi.json` where it quotes them.  
+- Client: `adminCard.js`/`manageCard.js`, `adminList.js`/`manageList.js`, `pollCard.js`, `index.html`.  
+- Tests, written but not run: every test that quotes an old string (`client-admin-*`, `client-setup-checklist`, `client-card-dialog`, `polls-editing-*`, `polls-admin-wizard` and others), plus a test that the EDITING mark is drawn from the new words.  
+- `README.md` where it quotes these words.  
+
+2026-12-18 10:56
+
+### RECOMMENDATION
+
+TWEAK41 settles the choice above.  
+The generator sets a mark's words without spaces (`Finishing Set Up` is drawn `FinishingSetUp`), so Options A and B draw the same mark.  
+Single recommendation:  
+
+- `state-mark.py`: EDITING's words are `Set Up In Progress`, drawn `SetUpInProgress`, and the file is `state-mark-set-up-in-progress.svg`, like the other marks.  
+- Every other change as listed in the first recommendation.  
+
+2026-12-18 12:14
+
+### ACCEPTED RECOMMENDATION
+
+- Wording, each as written in the requirement:  
+  - `src/public/adminCard.js`, `manageCard.js`: the discard dialog's `Continue Poll Set Up` and `Your Poll Set Up changes will be lost.`;  
+    `the "<step>" Set Up step has closed.`, `Poll Set Up has closed in this window.` and `You cannot Set Up your poll at this time.`;  
+    the editors' names `Set Up link preview message`, `Set Up custom email message`, `Set Up notes`, `Set Up choices` and `Set Up keywords`.  
+  - `src/public/adminList.js`, `manageList.js`: `<title> is being Set Up and can not be deleted. First, finish or cancel the Set Up.` and `Finish the open Poll Set Up first`.  
+  - `src/public/pollCard.js`, `index.html`: the pencil's `title` and `aria-label` `Set Up Poll`, and `Set Up Poll: <title>`.  
+  - `src/polls/service.ts`, `src/routes/pollsApi.ts`: `…currently being Set Up…`, `…cannot be Set Up.`, `The poll's choices are being Set Up…`, `Poll Set Up has closed in this window.` and `…the open Poll Set Up session.`  
+  - `README.md`: the held Search tooltip.  
+- State-mark: `state-mark.py` (`("EDITING", "Set Up In Progress")`), rerun with `--all`;  
+  only EDITING changed in `src/public/stateMarks.js` (viewBox `0 0 2478.3 415`), and `state-mark-set-up-in-progress.svg` was added.  
+  `state-mark-editing.svg` is left in place, unused.  
+- `devScripts/CROWDPOLL-BRANDMARKS-INSTRUCTIONS.md` section 5: the EDITING row and a History line.  
+- `postman/openapi.json` quotes none of these messages;  
+  unchanged.  
+- Tests, updated for the new wording: `add-choice`, `client-admin-choices-field`, `client-admin-discard`, `client-admin-rows`, `client-admin-search`, `client-admin-wizard`, `client-setup-checklist`, `field-limits`, `polls-admin-participants`, `polls-editing-eligibility`, `polls-editing-lock`.  
+  Added: `client-state-marks.test.ts`, the EDITING mark has the generated SVG's size.  
+- Tests postponed (Run Tests not ticked);  
+  only `client-state-marks.test.ts` was run, to check the new test (4/4).  
+  `npx tsc --noEmit` passes.  
+  Not seen in a browser.  
+
+2026-12-18 12:14
+
+## TWEAK41 State-Mark Words Without Spaces  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+Regarding Option A from the previous tweak.  
+I want to make sure we are referring to the same thing.  
+For example, the state-mark for "Finishing Set Up" is:  
+![alt text](image-46.png)  
+i.e "FinishingSetUp"
+
+### RECOMMENDATION
+
+- Answer the question;  
+  no code change.  
+
+2026-12-18 12:14
+
+### ACCEPTED RECOMMENDATION
+
+- Yes, the same thing.  
+  `state-mark.py` joins a mark's words with no space between them, so `Finishing Set Up` is drawn `FinishingSetUp`, as `image-46.png` shows.  
+- So TWEAK40's Options A and B came to the same mark:  
+  EDITING's words are now `Set Up In Progress`, and the mark reads `SetUpInProgress`.  
+- No code changed for this tweak;  
+  no tests apply.  
+
+2026-12-18 12:14
+
+## TWEAK42 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK40 <short title here>  
+## TWEAK43 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK41 <short title here>  
+## TWEAK44 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK45 <short title here>  
+[ ] Ready for Implementation  
+[ ] Resolved  
+[ ] Run Tests  
+tweak requirements...  
+
+## TWEAK46 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  

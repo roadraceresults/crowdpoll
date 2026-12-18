@@ -75,7 +75,7 @@ describe("Editing lock (011 FR-017..FR-023)", () => {
     const second = await open(poll._id, "tab-B");
     expect(second.status).toBe(409);
     expect(second.body.reason).toBe("LOCKED");
-    expect(second.body.message).toMatch(/currently being edited.*try again shortly/i);
+    expect(second.body.message).toMatch(/currently being Set Up.*try again shortly/i);
   });
 
   it("is deliberately not re-entrant: a refresh gets a new identifier and is refused (FR-023)", async () => {

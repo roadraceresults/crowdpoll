@@ -139,7 +139,7 @@ describe("link preview message limit", () => {
   it("is 100, and the wizard carries the same number", () => {
     expect(LINK_PREVIEW_MESSAGE_MAX).toBe(100);
     expect(service.LIMITS.LINK_PREVIEW_MESSAGE_MAX).toBe(100);
-    expect(adminCard).toContain("max: 100, editLabel: \"Edit link preview message\"");
+    expect(adminCard).toContain("max: 100, editLabel: \"Set Up link preview message\"");
   });
 
   it("save accepts 100 characters and refuses 101 or a value that is not text", async () => {

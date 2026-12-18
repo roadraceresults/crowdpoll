@@ -158,7 +158,7 @@
       case "CLOSED": return title + ' has ended voting and can not be deleted. First, you must "Hide poll".';
       case "AWAITING APPROVAL":
         return title + ' is being approved and can not be deleted. Once it is approved, you must "End voting" and then "Hide poll".';
-      case "EDITING": return title + " is being edited and can not be deleted. First, finish or cancel the editing.";
+      case "EDITING": return title + " is being Set Up and can not be deleted. First, finish or cancel the Set Up.";
       default: return title + " can not be deleted now.";
     }
   }
@@ -231,7 +231,7 @@
 
   /* Create and the other views are held while a card is being edited: the draft
      lives in that card's DOM, which a view change would replace. */
-  const HELD_TITLE = "Finish editing the open poll first";
+  const HELD_TITLE = "Finish the open Poll Set Up first";
   const EDITED_TITLE = "Save and close";
 
   function refreshCreateButton() {

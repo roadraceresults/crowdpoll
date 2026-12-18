@@ -100,10 +100,10 @@ describe("the Not Saved dialog", () => {
     expect(box).not.toBeNull();
     expect(box.getAttribute("aria-modal")).toBe("true");
     expect(p.document.getElementById(box.getAttribute("aria-labelledby")!)!.textContent).toBe("Discard changes?");
-    expect(p.document.getElementById(box.getAttribute("aria-describedby")!)!.textContent).toBe("Your edits will be lost.");
+    expect(p.document.getElementById(box.getAttribute("aria-describedby")!)!.textContent).toBe("Your Poll Set Up changes will be lost.");
     const keep = box.querySelector(".modal-keep") as HTMLButtonElement;
     const discard = box.querySelector(".modal-discard") as HTMLButtonElement;
-    expect([keep.textContent, discard.textContent]).toEqual(["Keep editing", "Discard"]);
+    expect([keep.textContent, discard.textContent]).toEqual(["Continue Poll Set Up", "Discard"]);
     expect(p.document.activeElement).toBe(keep);
     keydown(p, "Tab");
     expect(p.document.activeElement).toBe(discard);
@@ -112,7 +112,7 @@ describe("the Not Saved dialog", () => {
   });
 
   for (const [how, answer] of [
-    ["Keep editing", (p: BrowserPage) => (dialog(p)!.querySelector(".modal-keep") as HTMLButtonElement).click()],
+    ["Continue Poll Set Up", (p: BrowserPage) => (dialog(p)!.querySelector(".modal-keep") as HTMLButtonElement).click()],
     ["Escape", (p: BrowserPage) => keydown(p, "Escape")],
     ["a click outside", (p: BrowserPage) => (p.document.querySelector(".modal-backdrop") as HTMLElement).click()]
   ] as const) {

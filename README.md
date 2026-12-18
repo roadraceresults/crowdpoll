@@ -343,7 +343,7 @@ delivery network.
   many polls matched ("12 polls match."). Click a row, or press Enter or Space on it, to open that poll's card under
   it; click it again to close it. One card is open at a time, and a list with a single poll opens it for you. The
   list keeps itself current without opening, closing or moving anything. While you edit a poll, the rows, the view
-  tabs, **Search** and **Clear** are held ("Finish editing the open poll first") until you close the step. The
+  tabs, **Search** and **Clear** are held ("Finish the open Poll Set Up first") until you close the step. The
   edited poll's own row saves the step that is open and closes the card.
 - **On a phone** — on `/manage` and `/admin`, a tapped row's card opens over the page, just under the site header,
   which stays visible and usable; the rest of the page is dimmed and does not scroll. The card keeps its usual width,
