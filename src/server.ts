@@ -1,6 +1,7 @@
 import compression from "compression";
 import express, { type Express, type NextFunction, type Request, type Response } from "express";
 import { toNodeHandler } from "better-auth/node";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { loadConfig, ConfigError, PROVIDER_NAMES, type AppConfig } from "./config.js";
@@ -34,6 +35,10 @@ import { createRosterCache, type RosterCache } from "./votes/rosterCache.js";
 import { createConsumer, type Consumer } from "./votes/consumer.js";
 import { createLiveRegistry, type LiveRegistry } from "./live/registry.js";
 import { VOTE_STREAM, VOTE_GROUP } from "./votes/queue.js";
+import { createAssetUrl, readAssetManifest } from "./routes/assets.js";
+import { testRecordingState, type TestRecordingState } from "./testRecording/activation.js";
+import { createFolderRecordingStore, createSpacesRecordingStore, type RecordingStore } from "./testRecording/store.js";
+import { createTestRecordingRouter } from "./testRecording/router.js";
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "public");
 
@@ -46,6 +51,10 @@ export interface AppDeps {
   objectStore: ObjectStore | null;
   /** How the human check reaches FCaptcha; tests answer for it. */
   humanCheckFetch?: typeof fetch;
+  /** Where beta-tester recordings are kept, whether or not recording is on; null when there is nowhere. */
+  recordingStore?: RecordingStore | null;
+  /** The build's asset manifest; read from the served folder when not given. */
+  assetManifest?: Record<string, string>;
 }
 
 export interface AppContext extends AppDeps {
@@ -63,6 +72,11 @@ export interface AppContext extends AppDeps {
   rosters: RosterCache;
   consumer: Consumer;
   live: LiveRegistry;
+  recordingStore: RecordingStore | null;
+  /** Whether beta-tester recording is on for this server: the switch, and the recorder in the build. */
+  testRecording: TestRecordingState;
+  /** The fingerprinted address of a built asset. */
+  assetUrl: (reference: string) => string;
 }
 
 export function createAppContext(deps: AppDeps): AppContext {
@@ -89,7 +103,29 @@ export function createAppContext(deps: AppDeps): AppContext {
   const live = createLiveRegistry({ db: deps.db, cache: deps.cache, config: deps.config, rosters });
   const humanCheck = deps.config.humanCheck ? createHumanCheck(deps.config.humanCheck, deps.config.publicOrigin, deps.humanCheckFetch) : null;
   const abuse = { ipVoteCap: 0, humanCheckSkipped: 0 };
-  return { ...deps, sessions, budget, shedding, floors, pageLoads, abuse, humanCheck, trendingPublisher, newestPublisher, search, rosters, consumer, live };
+  const manifest = deps.assetManifest ?? readAssetManifest(publicDir);
+  const testRecording = testRecordingState(deps.config, manifest);
+  const assetUrl = createAssetUrl(manifest, deps.config);
+  const recordingStore = deps.recordingStore ?? null;
+  return {
+    ...deps,
+    sessions,
+    budget,
+    shedding,
+    floors,
+    pageLoads,
+    abuse,
+    humanCheck,
+    trendingPublisher,
+    newestPublisher,
+    search,
+    rosters,
+    consumer,
+    live,
+    recordingStore,
+    testRecording,
+    assetUrl
+  };
 }
 
 export function createApp(context: AppContext): Express {
@@ -120,6 +156,9 @@ export function createApp(context: AppContext): Express {
   app.use(createTabsApiRouter(context));
   app.use(createVoteRouter(context));
   app.use(shedding.shedOther);
+  if (context.testRecording.active && context.recordingStore) {
+    app.use(createTestRecordingRouter({ sessions: context.sessions, cache, store: context.recordingStore, config }));
+  }
   app.use(createSeoRouter(context));
   app.use(createPagesRouter(context));
   app.use(createApiRouter(context));
@@ -152,6 +191,30 @@ export function createApp(context: AppContext): Express {
 function providerList(config: AppConfig): string {
   const names = Object.keys(config.oauthProviders).map((key) => PROVIDER_NAMES[key as keyof typeof PROVIDER_NAMES]);
   return names.length > 0 ? names.join(", ") : "none";
+}
+
+/**
+ * Where beta-tester recordings are kept, whether or not recording is on, so retention and account deletion keep working
+ * after it is switched off: Spaces when configured; otherwise, outside production, the .recordings folder when recording
+ * is on or the folder already exists; otherwise nowhere.
+ */
+export function recordingStoreFor(config: AppConfig, folder = path.resolve(".recordings")): RecordingStore | null {
+  if (config.spaces) return createSpacesRecordingStore(config.spaces);
+  if (process.env.NODE_ENV === "production") return null;
+  if (config.testRecording.enabled || existsSync(folder)) return createFolderRecordingStore(folder);
+  return null;
+}
+
+/** The one start-up line about beta-tester recording. */
+export function testRecordingLine(context: Pick<AppContext, "config" | "testRecording" | "recordingStore">): string {
+  const store = !context.recordingStore ? "none" : context.recordingStore.kind === "spaces" ? "spaces" : "folder .recordings";
+  if (context.testRecording.reason === "active") {
+    return `[test-recording] Recording available for ${context.config.testRecording.testerKeys.size} tester(s); store: ${store}`;
+  }
+  if (context.testRecording.reason === "no-recorder") {
+    return "[test-recording] ENV_VERBOSE_TEST_LOGGING is true but this build has no recorder; recording is off";
+  }
+  return `[test-recording] Recording off; store: ${store}`;
 }
 
 export function defaultsUsedLines(config: AppConfig): string[] {
@@ -214,7 +277,8 @@ export async function startServer(): Promise<void> {
     logAppleSecretExpiry();
     stopAppleRefresh = startAppleSecretRefresh(auth.options.socialProviders.apple!, apple);
   }
-  const context = createAppContext({ auth, db, cache, config, objectStore });
+  const context = createAppContext({ auth, db, cache, config, objectStore, recordingStore: recordingStoreFor(config) });
+  console.log(testRecordingLine(context));
   if (context.search.openSearch) {
     try {
       await context.search.openSearch.ensureIndex();

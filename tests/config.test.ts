@@ -964,3 +964,54 @@ describe("ENV_DEFAULT_LINK_PREVIEW_MESSAGE", () => {
     expect(() => loadConfig(baseEnv({ ENV_DEFAULT_LINK_PREVIEW_MESSAGE: "x".repeat(301) }))).toThrow(/ENV_DEFAULT_LINK_PREVIEW_MESSAGE.*300/);
   });
 });
+
+describe("ENV_VERBOSE_TEST_LOGGING and ENV_TEST_LOGGING_EMAILS", () => {
+  it("is off by default and lists the default", () => {
+    const config = loadConfig(baseEnv());
+    expect(config.testRecording.enabled).toBe(false);
+    expect(config.testRecording.testerKeys.size).toBe(0);
+    expect(defaultOf(config, "ENV_VERBOSE_TEST_LOGGING")).toBe("false (no tester recording)");
+  });
+
+  it("reads true and false", () => {
+    expect(loadConfig(baseEnv({ ENV_VERBOSE_TEST_LOGGING: "true" })).testRecording.enabled).toBe(true);
+    expect(loadConfig(baseEnv({ ENV_VERBOSE_TEST_LOGGING: "false" })).testRecording.enabled).toBe(false);
+  });
+
+  it("refuses any other value, naming the variable", () => {
+    expect(() => loadConfig(baseEnv({ ENV_VERBOSE_TEST_LOGGING: "yes" }))).toThrow(ConfigError);
+    expect(() => loadConfig(baseEnv({ ENV_VERBOSE_TEST_LOGGING: "yes" }))).toThrow(/ENV_VERBOSE_TEST_LOGGING/);
+  });
+
+  it("keeps the testers by email key", () => {
+    const config = loadConfig(baseEnv({ ENV_TEST_LOGGING_EMAILS: "A.B+x@gmail.com, c@d.org" }));
+    expect([...config.testRecording.testerKeys].sort()).toEqual(["ab@gmail.com", "c@d.org"]);
+  });
+
+  it("refuses an entry that is not an address", () => {
+    expect(() => loadConfig(baseEnv({ ENV_TEST_LOGGING_EMAILS: "someone" }))).toThrow(ConfigError);
+    expect(() => loadConfig(baseEnv({ ENV_TEST_LOGGING_EMAILS: "*@crowdpoll.vote" }))).toThrow(/ENV_TEST_LOGGING_EMAILS/);
+  });
+
+  it("allows an empty list with the switch on", () => {
+    const config = loadConfig(baseEnv({ ENV_VERBOSE_TEST_LOGGING: "true", ENV_TEST_LOGGING_EMAILS: "" }));
+    expect(config.testRecording).toEqual({ enabled: true, testerKeys: new Set() });
+  });
+});
+
+describe("ENV_VERBOSE_TEST_LOGGING in production", () => {
+  it("refuses the switch on without ENV_SPACES_*, naming them", () => {
+    const env = baseEnv({ NODE_ENV: "production", ENV_VERBOSE_TEST_LOGGING: "true", ENV_PUBLIC_ORIGIN: "https://crowdpoll.vote" });
+    expect(() => loadConfig(env)).toThrow(ConfigError);
+    expect(() => loadConfig(env)).toThrow(/ENV_SPACES_\*/);
+  });
+
+  it("loads the same settings outside production", () => {
+    expect(loadConfig(baseEnv({ ENV_VERBOSE_TEST_LOGGING: "true" })).testRecording.enabled).toBe(true);
+  });
+
+  it("loads in production when the switch is off", () => {
+    const env = baseEnv({ NODE_ENV: "production", ENV_VERBOSE_TEST_LOGGING: "false", ENV_PUBLIC_ORIGIN: "https://crowdpoll.vote" });
+    expect(loadConfig(env).testRecording.enabled).toBe(false);
+  });
+});

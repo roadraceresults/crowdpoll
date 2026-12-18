@@ -13,16 +13,30 @@ export const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
  * copies (from the CDN when Spaces is configured, from this instance otherwise), the
  * legal pages' dates from version.ts, and with a validator, so a reload costs nothing when nothing changed.
  */
-export function createAssetServing(publicDir: string, config: Pick<AppConfig, "spaces"> & Partial<Pick<AppConfig, "publicOrigin">>) {
+/** The build's asset manifest (reference → fingerprinted path); empty when the site runs unbuilt. */
+export function readAssetManifest(publicDir: string): Record<string, string> {
   const manifestPath = path.join(publicDir, "asset-manifest.json");
-  const manifest: Record<string, string> = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : {};
-  const cdn = config.spaces ? `${config.spaces.cdnUrl.replace(/\/$/, "")}/assets` : "/assets";
-  const pages = new Map<string, { html: string; etag: string; mtimeMs: number }>();
+  return existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : {};
+}
 
-  function assetUrl(reference: string): string {
+function assetsBase(config: Pick<AppConfig, "spaces">): string {
+  return config.spaces ? `${config.spaces.cdnUrl.replace(/\/$/, "")}/assets` : "/assets";
+}
+
+/** The address a page uses for an asset: its fingerprinted copy when the build made one. */
+export function createAssetUrl(manifest: Record<string, string>, config: Pick<AppConfig, "spaces">): (reference: string) => string {
+  const cdn = assetsBase(config);
+  return (reference) => {
     const fingerprinted = manifest[reference];
     return fingerprinted ? `${cdn}/${fingerprinted}` : reference;
-  }
+  };
+}
+
+export function createAssetServing(publicDir: string, config: Pick<AppConfig, "spaces"> & Partial<Pick<AppConfig, "publicOrigin">>) {
+  const manifest = readAssetManifest(publicDir);
+  const cdn = assetsBase(config);
+  const pages = new Map<string, { html: string; etag: string; mtimeMs: number }>();
+  const assetUrl = createAssetUrl(manifest, config);
 
   /** The page with its asset references rewritten; a canonical path adds the page's canonical link. */
   function render(name: string, canonicalPath?: string): { html: string; etag: string } {
@@ -59,5 +73,5 @@ export function createAssetServing(publicDir: string, config: Pick<AppConfig, "s
     setHeaders: (res) => res.setHeader("Cache-Control", IMMUTABLE_CACHE)
   });
 
-  return { sendPage, pageHtml: (name: string) => render(name).html, fingerprinted, assetUrl, assetsBaseUrl: config.spaces ? cdn : "" };
+  return { sendPage, pageHtml: (name: string) => render(name).html, fingerprinted, assetUrl, assetsBaseUrl: config.spaces ? cdn : "", manifest };
 }

@@ -57,6 +57,9 @@ import { requireHumanCheck, type HumanCheck } from "../auth/humanCheck.js";
 import { listingMaxAgeMs } from "../trending/publish.js";
 import { isSignInDue, keyedDeviceHashes, recordSignInEvent } from "../votes/deviceEvents.js";
 import { hasEverVoted } from "../votes/votePath.js";
+import { isTester, RRWEB_REFERENCE, type TestRecordingState } from "../testRecording/activation.js";
+import type { RecordingStore } from "../testRecording/store.js";
+import { removeAccountRecordings } from "../testRecording/retention.js";
 
 export interface ApiDeps {
   auth: Auth;
@@ -67,6 +70,9 @@ export interface ApiDeps {
   pageLoads: RequestHandler;
   humanCheck: HumanCheck | null;
   abuse: { humanCheckSkipped: number };
+  testRecording: TestRecordingState;
+  assetUrl: (reference: string) => string;
+  recordingStore: RecordingStore | null;
 }
 
 const EMAIL_MAX = 200;
@@ -131,6 +137,17 @@ const wrap =
   (req, res, next) => {
     fn(req, res).catch(next);
   };
+
+/** A deleted account's recordings go at once; what cannot be removed now, the retention sweep removes later. */
+async function removeDeletedAccountRecordings(store: RecordingStore, accountId: string): Promise<void> {
+  let count = 0;
+  try {
+    count = (await store.list(`recordings/${accountId}/`)).length;
+    await removeAccountRecordings(store, accountId);
+  } catch {
+    console.error(`[test-recording] Could not remove ${count} recording object(s) of a deleted account; the retention sweep will`);
+  }
+}
 
 export function createApiRouter(deps: ApiDeps): Router {
   const { auth, db, cache, config, sessions, pageLoads } = deps;
@@ -873,7 +890,10 @@ export function createApiRouter(deps: ApiDeps): Router {
         privacyUpdated: acceptedVersion < PRIVACY_UPDATED,
         colorScheme: colorSchemeOf(session.user),
         // A rendering hint: the page shows a first-time voter how to vote.
-        everVoted: await hasEverVoted(db, user.email)
+        everVoted: await hasEverVoted(db, user.email),
+        ...(deps.testRecording.active && isTester(config, user.email)
+          ? { testRecording: { rrwebUrl: deps.assetUrl(RRWEB_REFERENCE) } }
+          : {})
       });
     })
   );
@@ -933,6 +953,7 @@ export function createApiRouter(deps: ApiDeps): Router {
       console.log(
         `[account] Deleted account for ${mailer.maskAddress(address)}: ${deletion.pollsDeleted} poll(s) deleted, ${deletion.votesAnonymized} vote(s) anonymized`
       );
+      if (deps.recordingStore) await removeDeletedAccountRecordings(deps.recordingStore, session.user.id);
       res.setHeader("Set-Cookie", "session_token=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax");
       try {
         await mailer.sendAccountDeleted(requestOrigin(req), address);

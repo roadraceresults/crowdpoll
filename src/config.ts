@@ -106,6 +106,8 @@ export interface AppConfig {
   humanCheck: HumanCheckConfig | null;
   /** Device evidence collection (ENV_DEVICE_EVENTS_*); the key is empty while it is off. */
   deviceEvents: DeviceEventsConfig;
+  /** Beta-tester recording (ENV_VERBOSE_TEST_LOGGING, ENV_TEST_LOGGING_EMAILS): the switch and the testers' email keys. */
+  testRecording: TestRecordingConfig;
   emailSendTimeoutMs: number;
   sessionCacheTtlMs: number;
   maxPollsSearchResults: number;
@@ -164,6 +166,11 @@ export interface SesConfig {
   region: string;
   accessKeyId: string;
   secretAccessKey: string;
+}
+
+export interface TestRecordingConfig {
+  enabled: boolean;
+  testerKeys: Set<string>;
 }
 
 export interface SpacesConfig {
@@ -442,6 +449,13 @@ export function loadConfig(env: Env = process.env): AppConfig {
     if (!env[name]) read.none(name, "none (emails logged to the console, not sent)");
   }
   const spaces = spacesConfig(env, read, publicOrigin);
+  const testRecording = testRecordingConfig(env);
+  if (!testRecording.enabled) read.none("ENV_VERBOSE_TEST_LOGGING", "false (no tester recording)");
+  if (testRecording.enabled && spaces === undefined && env.NODE_ENV === "production") {
+    throw new ConfigError(
+      "ENV_VERBOSE_TEST_LOGGING is true in production, so the ENV_SPACES_* settings must be set: recordings are never kept on the instance's disk."
+    );
+  }
 
   return {
     port: read.int("ENV_PORT", 8080),
@@ -488,6 +502,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     allowlist,
     humanCheck,
     deviceEvents,
+    testRecording,
     emailSendTimeoutMs: read.int("ENV_EMAIL_SEND_TIMEOUT", 10_000),
     sessionCacheTtlMs: read.int("ENV_SESSION_CACHE_TTL", 300_000),
     maxPollsSearchResults,
@@ -581,6 +596,23 @@ function deviceEventsConfig(env: Env): DeviceEventsConfig {
     throw new ConfigError(`ENV_DEVICE_EVENTS_ENABLED is true, so ENV_DEVICE_EVENTS_KEY must be set, with at least ${MIN_DEVICE_EVENTS_KEY_LENGTH} characters.`);
   }
   return { enabled: true, key };
+}
+
+function testRecordingConfig(env: Env): TestRecordingConfig {
+  const raw = env.ENV_VERBOSE_TEST_LOGGING?.trim() ?? "";
+  if (raw !== "" && raw !== "true" && raw !== "false") {
+    throw new ConfigError(`Invalid ENV_VERBOSE_TEST_LOGGING: "${raw}" — expected true or false.`);
+  }
+  const testerKeys = new Set<string>();
+  for (const entry of (env.ENV_TEST_LOGGING_EMAILS ?? "").split(",")) {
+    const address = entry.trim().toLowerCase();
+    if (address.length === 0) continue;
+    if (address.includes("*") || !EMAIL_PATTERN.test(address)) {
+      throw new ConfigError(`Invalid ENV_TEST_LOGGING_EMAILS: "${address}" is not an email address.`);
+    }
+    testerKeys.add(emailKeyOf(address));
+  }
+  return { enabled: raw === "true", testerKeys };
 }
 
 const SPACES_VARIABLES = [

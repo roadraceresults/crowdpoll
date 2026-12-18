@@ -1390,6 +1390,7 @@ side and the ballot when the setting is on. Colours follow the choice, so reorde
 | retention: expired sessions, links, email changes and rate-limit rows; `invitation_emails` older than 24 hours; `vote_history` partitions older than 12 months; `device_events` partitions older than 3 months, and the coverage line | daily | 11 |
 | invitations: claim and send the pending invitations of every open Invitation Only poll | `ENV_INVITATION_SWEEP_INTERVAL` | 12 |
 | avatar removal: delete up to 100 queued objects from Spaces; only when Spaces is configured | 5 minutes | 13 |
+| recording retention: beta-tester recording objects older than 90 days, and on Spaces those of accounts that no longer exist; whenever a recording store exists, whether or not recording is on | daily | 14 |
 
 ```mermaid
 gantt
@@ -1960,11 +1961,66 @@ sequenceDiagram
   the Who voted report shows "Deleted user"), their invitations (by email key, with their invitation history), bookmarks, `user_polls` and login links are deleted,
   bans are kept, and the user row goes, taking sessions with it. The address is added to `deleted-accounts` first and
   removed again if the transaction fails; afterwards the cached sessions, rosters and counters are dropped and the
-  "account deleted" notice is sent.
+  "account deleted" notice is sent. The account's beta-tester recordings, if any store exists, are then removed.
 - **Fonts** are served by CrowdPoll from `src/public/fonts/` (`/fonts/fonts.css`, which the page rewrite leaves on the
   instance); no page loads anything from another origin. `maskIp` masks the IP in the rate-limit and abuse log lines.
 - **"Ever voted"** (which freezes a poll's fields) reads `polls.ever_voted`, set by every `vote_history` insert, so
   the retention sweep can drop old history partitions.
+
+## Beta-tester recording
+
+A build switch, not a site setting: `ENV_VERBOSE_TEST_LOGGING=true` at build time makes `buildAssets`
+(`devScripts/assetTransform.ts`) copy `src/testRecording/client/testRecorder.js` (its `__BUILD_VERSION__` stamped with
+the package version and build time) and `@rrweb/record`'s UMD bundle, as `rrwebRecord.js` (minified, not obfuscated),
+into `dist/public`, and insert `<script src="/testRecorder.js"></script>` as the first child of every page's
+`<head>`. With the switch off or unset the output is byte for byte what it was; the recorder never lives in
+`src/public`.
+
+```mermaid
+sequenceDiagram
+  participant P as Page (tester)
+  participant R as testRecorder.js
+  participant S as Web instance
+  participant B as Spaces recordings/
+  P->>S: GET /api/me
+  S-->>P: { …, testRecording: { rrwebUrl } } (testers only)
+  R->>R: reads the page's own answer (a clone)
+  R->>S: GET rrwebUrl (fingerprinted asset)
+  loop every 5 s, or at 256 kB
+    R->>S: POST /api/test-recordings (x-ndjson: {visit, seq} + events)
+    S->>B: PUT recordings/<account>/<visit>/<seq>.jsonl (private)
+    S-->>R: 204
+  end
+  R->>S: pagehide: sendBeacon text/plain parts of ≤ 60 kB
+```
+
+- **Active** means the switch is on and the build's manifest lists `/testRecorder.js` (`src/testRecording/activation.ts`).
+  Only then is `POST /api/test-recordings` (`src/testRecording/router.ts`) mounted, after `shedOther`, and only then
+  does `GET /api/me` add `testRecording.rrwebUrl` for an address in `ENV_TEST_LOGGING_EMAILS`. The start-up log has
+  one `[test-recording]` line: available (with the tester count and the store), off, or the mismatch of a switch that is
+  on with a build that has no recorder.
+- **The recorder** is an IIFE with no global. It wraps `fetch` (keeping the original for its own sends),
+  `pushState` and `replaceState`, and listens for `error`, `unhandledrejection` and `popstate`; it changes nothing
+  the page's scripts see. For a non-tester it loads and sends nothing. Masking (all text, inputs, anything that looks like
+  an address, email fields and one-time codes) and address cleaning (path plus `tab`, `q`, `pid`) happen in the
+  browser; named moments are rrweb custom events derived from the page's own requests, clicks and alerts. It pauses while
+  hidden or after 30 minutes idle and resumes with a fresh full snapshot.
+- **The route** answers 401 without a session, 404 for a non-tester, 400 for a malformed batch, 413 over 2 MB and 429
+  past 60 batches (one more per second, `test-rec:<account>` token bucket); it is allowed before the Terms are accepted.
+  For batch 0 the server writes `account` and `emailDigest` (`sha256(emailKey)`, 16 hex) into the context line,
+  never trusting the page. A store failure still answers 204 and is counted in one log line a minute; nothing else is
+  logged.
+- **The store** (`src/testRecording/store.ts`): private Spaces objects under `recordings/` (metadata `received-at`,
+  `account`), or on a development machine without Spaces the git-ignored `.recordings/` folder, which is refused in
+  production. It is created whenever Spaces is configured, or locally when the switch is on or the folder exists, so
+  retention and account deletion keep working after recording is switched off. There is no database table.
+- **Retention**: the daily `recordingRetentionSweep` (lock 14) removes objects older than 90 days and, on Spaces only,
+  those of account ids no longer in `user` (the local folder also holds downloads from production). `DELETE /api/me`
+  removes `recordings/<id>/` after the account is deleted; on failure it logs a count and leaves the rest to the sweep.
+- **The dev tool** `devScripts/recordings.ts` (`npm run recordings -- list | play | delete`) reads production Spaces
+  when `ENV_SPACES_*` are set in the developer's shell, else `.recordings/`; it groups visits into sittings (less than
+  30 minutes apart), downloads and joins a visit's parts by sequence, and serves a replay page with `rrweb-player`
+  (copied from `node_modules`) on `127.0.0.1`. Nothing of it is deployed.
 
 ## Human check before login
 

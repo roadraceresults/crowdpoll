@@ -21,7 +21,8 @@ const ALLOWED_API = new Set([
   "GET /api/auth/link-info",
   "GET /api/invitations/link-info",
   "POST /api/invitations/redeem",
-  "GET /api/me/email-change/verify"
+  "GET /api/me/email-change/verify",
+  "POST /api/test-recordings"
 ]);
 
 export function hasAcceptedTerms(session: Session): boolean {

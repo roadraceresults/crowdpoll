@@ -12,6 +12,7 @@ import {
   checkCompiles,
   checkCompressedSize,
   checkTransformed,
+  decoderPrefix,
   loadBuildTools,
   transformScript,
   type BuildTools
@@ -493,6 +494,116 @@ describe("a page edited while the server runs (TWEAK184)", () => {
       expect(serving.pageHtml("page.html")).toContain("second");
     } finally {
       rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("the beta-tester recording switch, on", () => {
+  const onBuild = once(() =>
+    buildInto(temporaryDir(perFile), { env: { ENV_VERBOSE_TEST_LOGGING: "true", ENV_OBFUSCATE_ASSETS: "on" } })
+  );
+
+  it("adds the recorder and rrweb as top-level built files listed in the manifest", async () => {
+    const { targetDir, lines } = await onBuild();
+    expect(topLevel(targetDir, ".js")).toEqual(expect.arrayContaining(["testRecorder.js", "rrwebRecord.js"]));
+    const manifest: Record<string, string> = JSON.parse(text(targetDir, "asset-manifest.json"));
+    expect(manifest["/testRecorder.js"]).toBeDefined();
+    expect(manifest["/rrwebRecord.js"]).toBeDefined();
+    expect(lines).toContain("[build] test recording: included");
+    expectTwoCopies(targetDir);
+  });
+
+  it("puts the recorder first in every page's head", async () => {
+    const { targetDir } = await onBuild();
+    for (const page of topLevel(targetDir, ".html")) {
+      const first = cheerio.load(text(targetDir, page))("head").children().first();
+      expect(first.prop("tagName"), page).toBe("SCRIPT");
+      expect(first.attr("src"), page).toBe("/testRecorder.js");
+    }
+  });
+
+  it("minifies rrweb without obfuscating it, and it still defines rrwebRecord", async () => {
+    const { targetDir } = await onBuild();
+    const rrweb = text(targetDir, "rrwebRecord.js");
+    expect(rrweb).not.toContain(decoderPrefix("rrwebRecord.js"));
+    const sandbox: Record<string, unknown> = {};
+    vm.runInNewContext(rrweb, sandbox, { filename: "rrwebRecord.js" });
+    const global = sandbox.rrwebRecord as { record?: { addCustomEvent?: unknown } } | undefined;
+    expect(typeof global?.record).toBe("function");
+    expect(typeof global?.record?.addCustomEvent).toBe("function");
+  });
+
+  it("stamps the build version into the recorder", async () => {
+    const { targetDir } = await build({ env: { ENV_VERBOSE_TEST_LOGGING: "true", ENV_OBFUSCATE_ASSETS: "off" } });
+    const recorder = text(targetDir, "testRecorder.js");
+    expect(recorder).not.toContain("__BUILD_VERSION__");
+    const version: string = JSON.parse(readFileSync("package.json", "utf8")).version;
+    expect(recorder).toContain(`${version}+`);
+    const obfuscated = text((await onBuild()).targetDir, "testRecorder.js");
+    expect(obfuscated).not.toContain("__BUILD_VERSION__");
+  });
+
+  it("stops the build for any value other than true or false", async () => {
+    const { message, targetDir } = await rejectedBuild({ env: { ENV_VERBOSE_TEST_LOGGING: "maybe" } });
+    expect(message).toBe('ENV_VERBOSE_TEST_LOGGING must be "true" or "false" (got "maybe")');
+    expect(existsSync(targetDir)).toBe(false);
+  });
+});
+
+describe("the beta-tester recording switch, off (FR-006)", () => {
+  const RECORDING_TEXT = /testRecorder|rrweb/;
+  const unsetBuild = once(() => buildInto(temporaryDir(perFile), { env: { ENV_OBFUSCATE_ASSETS: "off" } }));
+  const falseBuild = once(() =>
+    buildInto(temporaryDir(perFile), { env: { ENV_VERBOSE_TEST_LOGGING: "false", ENV_OBFUSCATE_ASSETS: "off" } })
+  );
+
+  function filesUnder(dir: string): string[] {
+    return (readdirSync(dir, { recursive: true, withFileTypes: true }) as import("node:fs").Dirent[])
+      .filter((entry) => entry.isFile())
+      .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"))
+      .sort();
+  }
+
+  it.each([
+    ["unset", unsetBuild],
+    ["false", falseBuild]
+  ])("with the switch %s, no built file or manifest key mentions the recorder or rrweb", async (_label, built) => {
+    const { targetDir, lines } = await built();
+    for (const file of filesUnder(targetDir)) {
+      expect(file, file).not.toMatch(RECORDING_TEXT);
+      expect(readFileSync(path.join(targetDir, file), "latin1"), file).not.toMatch(RECORDING_TEXT);
+    }
+    const manifest: Record<string, string> = JSON.parse(text(targetDir, "asset-manifest.json"));
+    expect(Object.keys(manifest).filter((key) => RECORDING_TEXT.test(key))).toEqual([]);
+    expect(lines.join("\n")).not.toContain("test recording");
+  });
+
+  it("builds the same bytes with the switch unset and false, and adds no page script", async () => {
+    const unset = await unsetBuild();
+    const off = await falseBuild();
+    const files = filesUnder(unset.targetDir);
+    expect(filesUnder(off.targetDir)).toEqual(files);
+    for (const file of files) {
+      expect(readFileSync(path.join(off.targetDir, file)).equals(readFileSync(path.join(unset.targetDir, file))), file).toBe(true);
+    }
+    const scriptsOf = (html: string) =>
+      cheerio
+        .load(html)("script[src]")
+        .map((_i, el) => cheerio.load(html)(el).attr("src")!.replace(/^\/assets\/[^/]+\//, "/"))
+        .get()
+        .map((src) => path.posix.basename(src));
+    expect(topLevel(unset.targetDir, ".html").length).toBeGreaterThan(0);
+    for (const page of topLevel(unset.targetDir, ".html")) {
+      const source = scriptsOf(readFileSync(path.join(FIXTURE, page), "utf8"));
+      for (const src of scriptsOf(text(unset.targetDir, page))) expect(source, `${page}: ${src}`).toContain(src);
+    }
+  });
+
+  it("keeps the recorder and rrweb out of src/public", () => {
+    for (const file of readdirSync(SITE, { recursive: true }) as string[]) {
+      const full = path.join(SITE, file);
+      if (!/\.(html|js|css|json|txt|svg)$/.test(file)) continue;
+      expect(readFileSync(full, "utf8"), file).not.toMatch(RECORDING_TEXT);
     }
   });
 });

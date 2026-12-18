@@ -6,21 +6,25 @@ The full description, every earlier feature's decisions and the settings table a
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/20261209-121846-STREAMLINE-VOTING/plan.md` (research R1–R16, `data-model.md` — one index, one derived field, page
-state; the contracts `contracts/ui.md` C1–C35 and `contracts/api.md`, and the quickstart live alongside it).
-The requirements report is `requirements/20261209-121846-streamline-voting/requirements-report.md`: 16 findings, all
-resolved; `requirements.md` beside it is the accurate record where the report's diagrams differ.
+`specs/20261211-152453-USER-INTERACTION-LOGGING/plan.md` (research R1–R16, `data-model.md` — store layout and JSONL
+lines, no database; the contracts `contracts/api.md` A1–A4 and `contracts/recorder.md` C1–C8, and the quickstart live
+alongside it).
+The requirements report is `requirements/20261211-152453-user-interaction-logging/requirements-report.md`: 21 findings,
+all resolved; `requirements.md` beside it is the accurate record where the report's prose still mentions the withdrawn
+Site Settings switch.
 Decisions that are easy to get wrong:
-- **The vote gesture is decided once, by `voteGesture(poll)`**: `'tap'` only for a `Single-Choice Poll` that is a
-  `Dynamic-Vote Poll`; every other poll is `'select'` and keeps the card's ballot face, in place (R1, R4).
-- **A tap marks the bar at once but the counts are the server's**: they move when the vote's answer arrives; a refusal
-  puts the earlier choices back and says why on the card (R2).
-- **Votes wait in the page, never "please wait"**: `VoteClient.enqueue` sends one at a time after `nextAllowedAt`; the
-  server's vote floor is not changed or bypassed (R7).
-- **The first-vote hint comes from `everVoted` on `GET /api/me`**, never from browser storage, so `privacy.html` does not
-  change (R12).
-- **The voting deck sequences ordinary cards** (`PollCard.mount` with `deck: true`); only activity after the vote holds
-  its 3-second advance, a resting pointer or focus does not (R13).
+- **Inclusion is decided by the build only**: `ENV_VERBOSE_TEST_LOGGING=true` makes `buildAssets` copy
+  `src/testRecording/client/testRecorder.js` and rrweb into `dist/public` and put the recorder first in each page's
+  `<head>`; with it off the output is unchanged. The recorder never lives in `src/public` (R2).
+- **The server is active only when the switch is on and the manifest lists `/testRecorder.js`** (R5); otherwise no
+  route, no `/api/me` field, one log line.
+- **rrweb is loaded for testers only**, from `testRecording.rrwebUrl` on the page's own `GET /api/me` (R3, R4).
+- **No existing client script changes**: masking and named moments are done from outside, in the recorder (R10, R11).
+- **No database**: recordings are private Spaces objects `recordings/<account>/<visit>/<seq>.jsonl`, or `.recordings/`
+  on a development machine (refused in production); retention by object age, plus by missing account on Spaces only
+  (`.recordings/` also holds downloads from production). The store, the sweep and the removal on account deletion do not
+  depend on the switch (R8, R14).
+- **The server writes `account` and `emailDigest` into the context line**, never trusting the page (R7, R9).
 <!-- SPECKIT END -->
 
 ## Project Overview
