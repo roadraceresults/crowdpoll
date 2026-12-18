@@ -188,7 +188,7 @@
 .poll-admin-card .card-readonly-header{
   box-sizing:border-box;
   min-height:40px;
-  margin:-17px -19px 12px;
+  margin:-17px -19px 6px;
   padding:0 12px 0 16px;
   border:1px solid var(--crowdpoll-color-control);
   border-radius:20px 20px 0 0;
@@ -201,6 +201,22 @@
 @media (max-width: 640px){
   .poll-admin-card .card-readonly-header{ margin-top:-11px; margin-inline:-21px; }
 }
+/* TWEAK16: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+   Half the space under the header: 6px, and on a phone 8px, over the phone sheet's 16px. In the card's dialog, the
+   corners outside the header's rounded ones, and the strip above it, take the colour of the site header above them
+   (TWEAK20: See specs\20261217-050210-CREATEPOLL-TWEAKS for details). The site header shows its row background,
+   on --crowdpoll-green-40-percent; --header-paper under it is another colour (TWEAK22). */
+@media (max-width: 640px){
+  .poll-admin-card .card-readonly-header.card-header{ margin-bottom:8px; }
+}
+.card-dialog > .poll-admin-card:has(> .card-readonly-header){
+  background-image:linear-gradient(var(--crowdpoll-green-40-percent), var(--crowdpoll-green-40-percent));
+  background-repeat:no-repeat;
+  background-size:100% 20px;
+}
+/* TWEAK18: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. The card's own top corners were as round as the header's, so the band
+   never showed: in the dialog they are square, and the band fills what the header's corners leave. */
+.card-dialog > .poll-admin-card:has(> .card-readonly-header){ border-top-left-radius:0; border-top-right-radius:0; }
 .poll-admin-card .card-readonly-header .card-state-value{
   font-family:var(--crowdpoll-branding-title-font);
   font-size:var(--md-sys-typescale-title-small-size);
@@ -212,6 +228,14 @@
 .poll-admin-card .card-readonly-header :is(.admin-icon-btn, .actions-menu-trigger){ color:var(--crowdpoll-color-on-alternate-control); }
 /* TWEAK06: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. */
 .poll-admin-card .card-readonly-header .card-close{ border-width:2px; }
+/* TWEAK17: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+   The Close ring takes the X's colour, and the X is drawn as thick as the Duplicate icon's boxes: 2px in a 24px
+   icon, and 2px × 28 / 24 in a phone's 28px one. */
+.poll-admin-card .card-readonly-header .card-close{ border-color:currentColor; }
+.poll-admin-card .card-readonly-header .card-close path{ stroke-width:2px; vector-effect:non-scaling-stroke; }
+@media (max-width: 640px){
+  .poll-admin-card .card-readonly-header .card-close path{ stroke-width:calc(2px * 28 / 24); }
+}
 
 /* ---------- The dates panel ----------
    TWEAK03: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. */
@@ -235,6 +259,57 @@
   letter-spacing:var(--md-sys-typescale-body-medium-tracking);
   color:var(--md-sys-color-on-surface);
   overflow-wrap:anywhere;
+}
+/* TWEAK10: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+   With a hint, the header is a grid: the icons span both lines at the right, the state sits on the hint, and a
+   state of several lines makes the header taller. */
+.poll-admin-card .card-readonly-header:has(> .card-state-hint){
+  display:grid;
+  grid-template-columns:minmax(0, 1fr) auto;
+  row-gap:0;
+}
+/* TWEAK18: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+   The icons stand at the top, and the state's words as far below the top as the icons' glyphs: half of the button
+   less the glyph (40px, 24px; on a phone 48px, 28px) less the half-leading of Title Small (20px for 14px; 25px for
+   18px). Under the icons' height the space falls under the hint, not between the state and the hint. */
+.poll-admin-card .card-readonly-header:has(> .card-state-hint){ grid-template-rows:auto 1fr; }
+.poll-admin-card .card-readonly-header:has(> .card-state-hint) > .card-state{ grid-area:1 / 1; align-self:start; padding-top:5px; }
+@media (max-width: 640px){
+  .poll-admin-card .card-readonly-header:has(> .card-state-hint) > .card-state{ padding-top:6.5px; }
+}
+/* TWEAK21: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. */
+.poll-admin-card .card-readonly-header:has(> .card-state-hint) > .card-state-hint{ grid-area:2 / 1; align-self:start; padding-block:4px; }
+.poll-admin-card .card-readonly-header:has(> .card-state-hint) > .card-actions{ grid-area:1 / 2 / 3 / 3; align-self:start; }
+/* TWEAK33: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+   Without a hint too, the state's words start level with the icons' glyphs, by the same measure as TWEAK18's. */
+.poll-admin-card .card-readonly-header > .card-state{ align-self:start; padding-top:5px; }
+.poll-admin-card .card-readonly-header > .card-actions{ align-self:start; }
+@media (max-width: 640px){
+  .poll-admin-card .card-readonly-header > .card-state{ padding-top:6.5px; }
+}
+
+/* TWEAK34: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+   The rich text editor: a short toolbar on top, and the bar at its foot holding the counter at the left and Done at
+   the right, kept in sight at the bottom while the text is long. The keywords box keeps its bar on top. */
+.poll-admin-card .notes-editor > .notes-editor-toolbar{ padding:0 8px; }
+.poll-admin-card .notes-editor > .notes-editor-toolbar > .notes-editor-mark{ min-height:24px; }
+.poll-admin-card .notes-editor > .notes-editor-bar{ top:auto; bottom:0; border-top:1px solid var(--md-sys-color-outline-variant); border-radius:0 0 var(--md-sys-shape-corner-small) var(--md-sys-shape-corner-small); }
+.poll-admin-card .notes-editor-bar > .notes-editor-counter{ padding:0; text-align:left; color:inherit; }
+.poll-admin-card .notes-editor-bar > .notes-editor-counter.is-error{ color:var(--md-sys-color-error); }
+
+/* TWEAK37: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+   The open Choices box: its bar holds the count at the left, the help or the error in the middle and Done at the right. */
+.poll-admin-card .choices-done-row{ align-items:center; gap:8px; }
+.poll-admin-card .choices-done-row > .m3-field-below{ flex:1 1 auto; min-width:0; display:flex; align-items:center; gap:8px; padding:0; }
+.poll-admin-card .choices-done-row > .m3-field-below > .m3-field-counter{ order:-1; flex:none; }
+.poll-admin-card .choices-done-row > .m3-field-below > .m3-field-support{ flex:1 1 auto; min-width:0; margin:0; text-align:center; }
+
+/* TWEAK38: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+   The box for invitees' addresses is 80% of the height its three rows gave it: the lines, the padding above and below
+   (10px, on a phone 16px) and the border. It can still be dragged taller. */
+.poll-admin-card textarea.invitees-input{ min-height:0; height:calc(0.8 * (3 * var(--md-sys-typescale-body-medium-line-height) + 22px)); }
+@media (max-width: 640px){
+  .poll-admin-card textarea.invitees-input{ height:calc(0.8 * (3 * var(--md-sys-typescale-body-large-line-height) + 34px)); }
 }
 
 /* ---------- The open step's own buttons ----------
@@ -292,7 +367,7 @@
 .poll-admin-card .wizard-step-nav button.wizard-next.wizard-next-step:not(:disabled, [aria-disabled="true"]),
 .poll-admin-card .wizard-step-nav button.wizard-next.wizard-next-step:not(:disabled, [aria-disabled="true"]):hover{
   background:var(--crowdpoll-tan-light);
-  color:#000000;
+  color:var(--crowdpoll-color-on-alternate-control);
 }
 .poll-admin-card .wizard-step-nav button.wizard-next.wizard-next-step:is(:disabled, [aria-disabled="true"]){
   background:color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
@@ -401,6 +476,41 @@
 /* The line that says when invitations are sent stands on the Invite button's line, before it, and takes the width
    the button leaves. A list with nobody in it draws nothing, its top rule included. */
 .poll-admin-card .invitees-add-actions > .invitees-timing{ flex:1 1 0; min-width:0; }
+
+/* TWEAK24: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. */
+.poll-admin-card:has(> .setup-greeting:not([hidden])){ position:relative; }
+.poll-admin-card > .setup-greeting{
+  position:absolute;
+  z-index:3;
+  right:12px;
+  box-sizing:border-box;
+  width:min(260px, calc(100% - 24px));
+  display:flex;
+  flex-direction:column;
+  padding:10px 6px 10px 14px;
+  border-radius:var(--md-sys-shape-corner-extra-small);
+  background:var(--md-sys-color-inverse-surface);
+  color:var(--md-sys-color-inverse-on-surface);
+  box-shadow:var(--md-sys-elevation-3);
+  font:400 var(--md-sys-typescale-body-medium-size)/var(--md-sys-typescale-body-medium-line-height) var(--crowdpoll-branding-labels-font);
+  line-height:calc(var(--md-sys-typescale-body-medium-line-height) - 2px);
+}
+.poll-admin-card > .setup-greeting[hidden]{ display:none; }
+.poll-admin-card .setup-greeting-text{ min-width:0; }
+/* TWEAK35: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+   The X on a line of its own at the top right, drawn as the card's Close X with no ring; the text starts under it. */
+.poll-admin-card .setup-greeting-close{ order:-1; align-self:flex-end; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; width:24px; height:24px; min-width:0; min-height:0; margin:-4px 0 0; padding:0; border:0; border-radius:var(--md-sys-shape-corner-full); background:transparent; color:inherit; cursor:pointer; }
+.poll-admin-card .setup-greeting-close svg{ width:18px; height:18px; }
+.poll-admin-card .setup-greeting-close path{ stroke-width:2px; vector-effect:non-scaling-stroke; }
+.poll-admin-card .setup-greeting-close:focus-visible{ outline:2px solid currentColor; outline-offset:-2px; }
+/* TWEAK15: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+   The count of invitations stands at the left of the Invite button's line, and the counts by status follow that line
+   4px below it (the panel's gap is 12px, 8px on a phone, where the line also has 8px below it). */
+.poll-admin-card .invitees-add-actions > .invitees-capacity{ margin-right:auto; text-align:left; }
+.poll-admin-card .card-invitees-panel > .invitees-add + .invitee-counts{ margin-top:-8px; }
+@media (max-width: 640px){
+  .poll-admin-card .card-invitees-panel > .invitees-add + .invitee-counts{ margin-top:-12px; }
+}
 .poll-admin-card .card-invitees-panel > .invitee-list:empty{ display:none; }
 /* An invitee's row is close to its content's height: a quarter of the space it had above and below. Its menu button
    keeps its size and reaches over the row's edges. */
@@ -526,6 +636,11 @@
 .poll-admin-card .m3-field--side-label .m3-field-below{ grid-column:2; }
 .poll-admin-card .m3-field--poll-notes.m3-field--side-label .wizard-notes-preview{ box-shadow:none; }
 .poll-admin-card .m3-field--poll-notes.m3-field--side-label .m3-field-support{ font-style:italic; }
+/* TWEAK36: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+   The Voting Notes' label and its help button stand above the box, unruled, and the box and the line under it span
+   both columns; the Keywords keep their label at the side. */
+.poll-admin-card .m3-field--side-label.m3-field--poll-notes:is(*, :focus-within, .is-error) :is(.m3-field-box > .m3-field-label, .m3-row-heading){ grid-column:1 / -1; padding:0 0 4px; box-shadow:none; }
+.poll-admin-card .m3-field--side-label.m3-field--poll-notes :is(.wizard-notes, .m3-field-below){ grid-column:1 / -1; }
 /* The words an empty box starts with are set like the Title’s: the same size, spacing and colour. The notes box is not
    an input, so its words are drawn on the preview itself (its clamped text block shows no generated content). */
 .poll-admin-card .wizard-notes-preview[data-placeholder]::before{ content:attr(data-placeholder); }
@@ -533,7 +648,8 @@
 .poll-admin-card .wizard-keywords .wizard-choices-lines.is-placeholder,
 .poll-admin-card .wizard-keywords .m3-field-input::placeholder{
   font-family:var(--crowdpoll-branding-labels-font);
-  font-size:calc(var(--md-sys-typescale-label-small-size) * 1.25);
+  /* TWEAK14: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. */
+  font-size:var(--md-sys-typescale-body-medium-size);
   font-weight:400;
   letter-spacing:-0.7px;
   color:var(--md-sys-color-on-surface-variant);
@@ -678,13 +794,13 @@
    row around it, and in the phone's dialog, which no row holds. */
 :root[data-theme="dark"] :is(.card-dialog, .poll-admin-card){
   color-scheme:light;
-  --md-sys-color-surface:#FFFFFF;
-  --md-sys-color-on-surface:#000000;
+  --md-sys-color-surface:var(--crowdpoll-color-on-control);
+  --md-sys-color-on-surface:var(--crowdpoll-color-on-alternate-control);
   --md-sys-color-on-surface-variant:var(--crowdpoll-green-100-percent);
   --md-sys-color-outline-variant:var(--crowdpoll-green-50-percent);
   --muted:var(--crowdpoll-green-100-percent);
   --line:var(--crowdpoll-green-50-percent);
-  --paper-raised:#FFFFFF;
+  --paper-raised:var(--crowdpoll-color-on-control);
   --crowdpoll-color-light-control:var(--crowdpoll-green-10-percent);
   --crowdpoll-color-light-control-alt-bg:var(--crowdpoll-green-5-percent);
   --crowdpoll-color-on-light-control:var(--crowdpoll-green-100-percent);

@@ -1077,7 +1077,8 @@ describe("the poll state buttons styled like Invite (TWEAK29)", () => {
 describe("the editors' Done bar in the phone card dialog (TWEAK40)", () => {
   it("sticks to the dialog's top, not a header height below it", () => {
     const dialog = readFileSync(path.join(publicDir, "card-dialog-m3.css"), "utf8");
-    expect(dialog).toContain(".card-dialog .poll-admin-card .notes-editor-bar{ top:0; }");
+    // Under the card's sticky header (TWEAK26).
+    expect(dialog).toContain(".card-dialog .poll-admin-card .notes-editor-bar{ top:var(--card-dialog-header, 0px); }");
     for (const sheet of ["admin-card-m3.css", "manage-card-m3.css"]) {
       const css = readFileSync(path.join(publicDir, sheet), "utf8");
       const at = css.indexOf(".poll-admin-card .notes-editor-bar{");

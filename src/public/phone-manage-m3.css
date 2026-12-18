@@ -36,8 +36,6 @@
     background:var(--crowdpoll-color-control);
     vertical-align:middle;
   }
-  /* The query form reaches both edges of the screen, as the list of polls does. Its first and last rows, the two
-     Run query rows, stand as far from its top and bottom as from the fields beside them. */
   .admin-search{ gap:9px; width:auto; margin-inline:-14px; margin-bottom:16px; padding-block:9px; }
   .admin-search-notice{ width:100%; margin:0 0 16px; }
   .admin-search-notice,
@@ -318,9 +316,7 @@
     border-inline:0;
     border-radius:0;
   }
-  /* Not over "Live", which opens the row. */
   .admin-result-open::after{ inset:-4px -8px -8px; }
-  /* The bar ends at the screen's edges, and so does its touch area: past them the page would scroll sideways. */
   .admin-search-toggle::after{ inset:-8px 0; }
   .admin-result:is(:first-child, :last-child){ border-radius:0; }
   .admin-result-panel{ padding-inline:0; }

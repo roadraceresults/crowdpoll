@@ -269,6 +269,14 @@ describe("Client heartbeat and release (011 T064/T065)", () => {
       // With no step open, the message stays as it was.
       expect(lose, card).toContain(': "Your poll is no longer being edited in this tab."');
       expect(lose.indexOf("const lostStep"), card).toBeLessThan(lose.indexOf("resetEditState()"));
+      // A dark box over the card, not the status line, which stays until its X or a press outside it (TWEAK30).
+      expect(lose, card).toContain("showLostNotice(lostStep");
+      expect(lose, card).not.toContain("showStatus(");
+      const notice = source.slice(source.indexOf("function showLostNotice"), source.indexOf("function greet()"));
+      expect(notice, card).toContain("document.addEventListener(\"click\", pressOutsideLostNotice, true);");
+      expect(notice, card).toContain("if (!lostNotice.contains(event.target)) dropLostNotice();");
+      expect(notice, card).not.toContain("setTimeout");
+      expect(source, card).toContain("card.replaceChildren(status, ...(wizard ? [greeting] : [lostNotice]),");
     }
   });
 

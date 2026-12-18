@@ -73,7 +73,10 @@ describe("notes editor", () => {
   it("builds the bar, the three-button toolbar and the text box, and moves the focus in", () => {
     const page = openPage();
     page.api.open(page.host, { html: "<strong>Hi</strong>", onDone: () => {}, confirmDiscard: async () => true });
-    expect(page.host.querySelector(".notes-editor-heading")!.textContent).toBe("Notes");
+    // No heading; the toolbar, the text, then the bar with the counter and Done at the foot (TWEAK34).
+    expect(page.host.querySelector(".notes-editor-heading")).toBeNull();
+    expect([...page.host.querySelector(".notes-editor")!.children].map((c) => c.className)).toEqual(["notes-editor-toolbar", "notes-editor-text", "notes-editor-bar"]);
+    expect([...page.host.querySelector(".notes-editor-bar")!.children].map((c) => c.className)).toEqual(["notes-editor-counter", "notes-editor-actions"]);
     expect([...page.host.querySelectorAll(".notes-editor-actions button")].map((b) => b.textContent)).toEqual(["Done"]);
     const marks = [...page.host.querySelectorAll<HTMLElement>(".notes-editor-toolbar button")];
     expect(marks.map((b) => b.getAttribute("aria-label"))).toEqual(["Bold", "Italic", "Underline"]);
@@ -151,7 +154,6 @@ describe("notes editor", () => {
     page.api.open(page.host, {
       html: "", max: 1000, label: "Custom Email Message", onDone: (text: string) => done.push(text), confirmDiscard: async () => true
     });
-    expect(page.host.querySelector(".notes-editor-heading")!.textContent).toBe("Custom Email Message");
     expect(page.host.querySelector(".notes-editor")!.getAttribute("aria-label")).toBe("Custom Email Message editor");
     expect(textBox(page).getAttribute("aria-label")).toBe("Custom Email Message");
     expect(page.host.querySelector(".notes-editor-counter")!.textContent).toBe("0 / 1000");

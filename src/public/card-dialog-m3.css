@@ -21,7 +21,13 @@
 }
 .card-dialog > .poll-admin-card{ margin:0; }
 
-.card-dialog .poll-admin-card .notes-editor-bar{ top:0; }
+/* TWEAK26: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. */
+.card-dialog::after{ content:""; display:block; height:var(--card-dialog-room, 0px); }
+.card-dialog > .poll-admin-card > .card-readonly-header{ position:sticky; top:0; z-index:4; }
+/* TWEAK28: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. */
+.card-dialog .setup-row.is-open > .setup-row-head{ scroll-margin-top:var(--card-dialog-header, 0px); }
+
+.card-dialog .poll-admin-card .notes-editor-bar{ top:var(--card-dialog-header, 0px); }
 
 html.card-dialog-open{ overflow:hidden; }
 

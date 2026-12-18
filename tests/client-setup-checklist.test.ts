@@ -156,7 +156,8 @@ for (const pageKind of PAGES) {
       return box()!;
     }
     async function press(p: BrowserPage) {
-      primary(p).click();
+      // The last step has no step button (TWEAK29): OK finishes it.
+      (primary(p) ?? wizard(p).querySelector<HTMLButtonElement>(".wizard-finish-later")!).click();
       await p.settle(150);
     }
     async function newPoll(p: BrowserPage) {
@@ -361,8 +362,8 @@ for (const pageKind of PAGES) {
         await press(p);
         record();
         await press(p);
-        record();
-        expect(labels).toEqual(["Next Step: Title", "Next Step: Choices", "Next Step: How", "Next Step: When", "Finish set-up"]);
+        expect(primary(p)).toBeNull();
+        expect(labels).toEqual(["Next Step: Title", "Next Step: Choices", "Next Step: How", "Next Step: When"]);
       });
 
       it("saves the draft on each press, keeping the wizard open on the next row", async () => {
@@ -440,14 +441,14 @@ for (const pageKind of PAGES) {
         expect(statuses(p)[3]).toBe("done");
       });
 
-      it("closes every row with Finish set-up on the last step, and only then offers Go Live", async () => {
+      it("closes every row with OK on the last step, and only then offers Go Live", async () => {
         const p = await open();
         await newPoll(p);
         await passFirstThree(p);
         howMany(p, "one").click();
         await press(p);
-        expect(primary(p).textContent).toBe("Finish set-up");
-        expect(footerButtons(p)).not.toContain("Go Live");
+        expect(primary(p)).toBeNull();
+        expect(footerButtons(p)).toEqual(["Previous", "Cancel", "OK"]);
         await press(p);
         await p.settle(200);
         expect(openRows(p)).toEqual([]);
@@ -504,7 +505,7 @@ for (const pageKind of PAGES) {
         expect(stored.title).toBe("Half done");
         expect(stored.pollState).toBe("INITIALIZED");
         expect(stored.setupStepsSeen).toEqual([1, 2]);
-        expect(p.document.querySelector(`#pollList .admin-result[data-pid="${pid}"]`)!.textContent).toContain("Poll setup incomplete");
+        expect(p.document.querySelector(`#pollList .admin-result[data-pid="${pid}"]`)!.textContent).toContain("Poll Set Up incomplete");
       });
 
       it("asks before Cancel discards an unsaved answer", async () => {
@@ -609,7 +610,9 @@ describe("the words an empty Voting Notes or Keywords box starts with", () => {
     const rule = sheet.slice(sheet.indexOf(".poll-admin-card .wizard-notes-preview[data-placeholder]::before,")).split("}")[0]!;
     expect(rule).toContain(".poll-admin-card .wizard-keywords .wizard-choices-lines.is-placeholder,");
     expect(rule).toContain(".poll-admin-card .wizard-keywords .m3-field-input::placeholder{");
-    expect(rule).toContain("font-size:calc(var(--md-sys-typescale-label-small-size) * 1.25);");
+    // A plain token, as the sheet's tokens-only rule asks (TWEAK14): Body Medium, the nearest to the Title's 1.25 × Label Small.
+    expect(rule).toContain("font-size:var(--md-sys-typescale-body-medium-size);");
+    expect(rule).not.toContain("font-size:calc(");
     expect(rule).toContain("letter-spacing:-0.7px;");
     expect(rule).toContain("color:var(--md-sys-color-on-surface-variant);");
     for (const card of ["manage-card-m3.css", "admin-card-m3.css"]) {
@@ -954,7 +957,18 @@ describe("the card’s header and dates panel", () => {
   });
 
   it("reaches the card's edges and top, over the card's own border, on a phone too", () => {
-    expect(ruleOf(".poll-admin-card .card-readonly-header")).toContain("margin:-17px -19px 12px;");
+    // TWEAK16: half the space under the header, 6px, and 8px on a phone, over the phone sheet's 16px.
+    expect(ruleOf(".poll-admin-card .card-readonly-header")).toContain("margin:-17px -19px 6px;");
+    expect(sheet).toMatch(/@media \(max-width: 640px\)\{\s*\.poll-admin-card \.card-readonly-header\.card-header\{ margin-bottom:8px; \}/);
+    // TWEAK16: in the dialog, the corners outside the header's own take the site header's colour.
+    const corners = ruleOf(".card-dialog > .poll-admin-card:has(> .card-readonly-header)");
+    // TWEAK20, TWEAK22: the colour the site header shows, the green of its row background (--header-row-background).
+    expect(corners).toContain("background-image:linear-gradient(var(--crowdpoll-green-40-percent), var(--crowdpoll-green-40-percent));");
+    expect(readFileSync("src/public/m3-tokens.css", "utf8")).toMatch(/--header-row-background:[^;]*var\(--crowdpoll-green-40-percent\);/);
+    expect(corners).toContain("background-repeat:no-repeat;");
+    expect(corners).toContain("background-size:100% 20px;");
+    // TWEAK18: the card's own top corners are square in the dialog, or the band never shows.
+    expect(sheet).toContain(".card-dialog > .poll-admin-card:has(> .card-readonly-header){ border-top-left-radius:0; border-top-right-radius:0; }");
     expect(sheet).toMatch(/@media \(max-width: 640px\)\{\s*\.poll-admin-card \.card-readonly-header\{ margin-top:-11px; margin-inline:-21px; \}/);
   });
 
@@ -979,6 +993,10 @@ describe("the card’s header and dates panel", () => {
 
   it("draws the Close X's ring 2px thick, as thick as the Duplicate and Copy link icons' lines", () => {
     expect(sheet).toContain(".poll-admin-card .card-readonly-header .card-close{ border-width:2px; }");
+    // TWEAK17: the ring in the X's colour, the X as thick as the Duplicate icon's boxes.
+    expect(sheet).toContain(".poll-admin-card .card-readonly-header .card-close{ border-color:currentColor; }");
+    expect(sheet).toContain(".poll-admin-card .card-readonly-header .card-close path{ stroke-width:2px; vector-effect:non-scaling-stroke; }");
+    expect(sheet).toMatch(/@media \(max-width: 640px\)\{\s*\.poll-admin-card \.card-readonly-header \.card-close path\{ stroke-width:calc\(2px \* 28 \/ 24\); \}/);
     for (const page of ["admin.html", "manage.html"]) {
       const html = readFileSync("src/public/" + page, "utf8");
       for (const id of ["icon-copy", "icon-link"]) {
@@ -1003,6 +1021,17 @@ describe("the card’s header and dates panel", () => {
 describe("the hint under a live poll’s state", () => {
   it("is a line of its own in the type of a row’s value line", () => {
     const sheet = readFileSync("src/public/setup-checklist-m3.css", "utf8");
+    // TWEAK10: with a hint, the header is a grid, the icons spanning both lines, the state resting on the hint.
+    const grid = sheet.slice(sheet.indexOf(".poll-admin-card .card-readonly-header:has(> .card-state-hint){")).split("}")[0]!;
+    expect(grid).toContain("display:grid;");
+    expect(grid).toContain("grid-template-columns:minmax(0, 1fr) auto;");
+    expect(grid).toContain("row-gap:0;");
+    expect(sheet).toContain(".poll-admin-card .card-readonly-header:has(> .card-state-hint) > .card-state{ grid-area:1 / 1; align-self:start; padding-top:5px; }");
+    // TWEAK18: the icons at the top, the state's words level with their glyphs, the spare height under the hint.
+    expect(sheet).toContain(".poll-admin-card .card-readonly-header:has(> .card-state-hint){ grid-template-rows:auto 1fr; }");
+    expect(sheet).toMatch(/@media \(max-width: 640px\)\{\s*\.poll-admin-card \.card-readonly-header:has\(> \.card-state-hint\) > \.card-state\{ padding-top:6\.5px; \}/);
+    expect(sheet).toContain(".poll-admin-card .card-readonly-header:has(> .card-state-hint) > .card-state-hint{ grid-area:2 / 1; align-self:start; padding-block:4px; }");
+    expect(sheet).toContain(".poll-admin-card .card-readonly-header:has(> .card-state-hint) > .card-actions{ grid-area:1 / 2 / 3 / 3; align-self:start; }");
     const rule = sheet.slice(sheet.indexOf(".poll-admin-card .card-state-hint{")).split("}")[0]!;
     expect(rule).toContain("order:1;");
     expect(rule).toContain("flex:1 0 100%;");
@@ -1021,7 +1050,7 @@ describe("a live poll’s Next button", () => {
     }
     const rule = sheet.slice(sheet.indexOf('.poll-admin-card .wizard-step-nav button.wizard-next.wizard-next-step:not(:disabled, [aria-disabled="true"]):hover{')).split("}")[0]!;
     expect(rule).toContain("background:var(--crowdpoll-tan-light);");
-    expect(rule).toContain("color:#000000;");
+    expect(rule).toContain("color:var(--crowdpoll-color-on-alternate-control);");
     expect(sheet).toContain('.poll-admin-card .wizard-step-nav button.wizard-next.wizard-next-step:is(:disabled, [aria-disabled="true"]){');
   });
 });
@@ -1097,7 +1126,8 @@ describe("the line spacing of a row’s value", () => {
     expect(sheet).toContain(".poll-admin-card .setup-row-line{ padding-left:30px; overflow-wrap:anywhere; line-height:calc(var(--md-sys-typescale-body-medium-line-height) * 0.75); }");
     // A line holding the title or subtitle is spaced the same way, from the larger text it holds.
     expect(sheet).toContain(".poll-admin-card .setup-row-line:has(> .setup-row-title, > .setup-row-subtitle){ line-height:calc(var(--md-sys-typescale-body-large-line-height) * 0.75); }");
-    expect(sheet.split("line-height:calc(").length - 1).toBe(3);
+    // Three more are the dates panel's (TWEAK03): its labels, its values, and its labels on a phone.
+    expect(sheet.split("line-height:calc(").length - 1).toBe(6);
   });
 
   it("sets a poll’s title and subtitle body-large in the Title row, on lines three quarters of that type’s line height", () => {
@@ -1139,11 +1169,11 @@ describe("the list’s last row, Go Live", () => {
 
   it("says to complete the steps, with the crossed box, while a step is not Done, and carries on when pressed", () => {
     let pressed = 0;
-    const list = draw({ state: "blocked", onPress: () => { pressed++; }, label: "Continue setting up poll: Bake sale, at Title" });
+    const list = draw({ state: "blocked", onPress: () => { pressed++; }, label: "Bake sale: finish Set Up at Title and Notes step" });
     expect(last(list).dataset.state).toBe("blocked");
     expect(headOf(list).tagName).toBe("BUTTON");
     expect(headOf(list).classList.contains("card-continue-setup")).toBe(true);
-    expect(headOf(list).getAttribute("aria-label")).toBe("Continue setting up poll: Bake sale, at Title");
+    expect(headOf(list).getAttribute("aria-label")).toBe("Bake sale: finish Set Up at Title and Notes step");
     expect(headOf(list).querySelector(".setup-row-name")!.textContent).toBe("Go Live");
     const words = headOf(list).querySelector(".setup-row-problem")!.textContent;
     expect(shapes(list)).toEqual(["rect", "path", "path"]);
@@ -1155,7 +1185,7 @@ describe("the list’s last row, Go Live", () => {
     headOf(list).click();
     expect(pressed).toBe(1);
     expect(headOf(draw({ state: "blocked" })).tagName).toBe("DIV");
-    expect(words).toBe("Complete all of the steps");
+    expect(words).toBe("Complete all the steps above");
   });
 
   it("offers Go Live across the whole row, with an empty ring and the mark, once every step is Done", () => {
@@ -1268,13 +1298,45 @@ describe("the height of the set-up", () => {
     expect(sheet).toContain(".poll-admin-card .invitees-add-actions > .invitees-timing{ flex:1 1 0; min-width:0; }");
     for (const card of ["manageCard.js", "adminCard.js"]) {
       const js = readFileSync("src/public/" + card, "utf8");
-      expect(js, card).toContain("actions.append(timing, invite);");
-      expect(js, card).toContain("panel.append(heading, add, tally, waitingLine, list, pager);");
+      expect(js, card).toContain("actions.append(capacity, timing, invite);");
+      expect(js, card).toContain("panel.append(add, tally, waitingLine, list, pager);");
     }
     expect(sheet).toContain(".poll-admin-card .card-invitees-panel > .invitee-list:empty{ display:none; }");
     // An invitee's row keeps a quarter of the space it had above and below.
     expect(sheet).toContain(".poll-admin-card .invitee-list > .invitee-row{ min-height:0; padding:1px 0; }");
     expect(sheet).toContain("  .poll-admin-card .invitee-list > .invitee-row{ padding:2px 0; }");
+  });
+
+  it("puts the Voting Notes' label above its box, and keeps the Keywords' at the side (TWEAK36)", () => {
+    const sheet = readFileSync("src/public/setup-checklist-m3.css", "utf8");
+    expect(sheet).toContain(".poll-admin-card .m3-field--side-label.m3-field--poll-notes:is(*, :focus-within, .is-error) :is(.m3-field-box > .m3-field-label, .m3-row-heading){ grid-column:1 / -1; padding:0 0 4px; box-shadow:none; }");
+    expect(sheet).toContain(".poll-admin-card .m3-field--side-label.m3-field--poll-notes :is(.wizard-notes, .m3-field-below){ grid-column:1 / -1; }");
+  });
+
+  it("lays the open Choices box's bar out as count, help or error, then Done (TWEAK37)", () => {
+    const sheet = readFileSync("src/public/setup-checklist-m3.css", "utf8");
+    expect(sheet).toContain(".poll-admin-card .choices-done-row > .m3-field-below > .m3-field-counter{ order:-1; flex:none; }");
+    expect(sheet).toContain(".poll-admin-card .choices-done-row > .m3-field-below > .m3-field-support{ flex:1 1 auto; min-width:0; margin:0; text-align:center; }");
+  });
+
+  it("makes the invitees' address box 80% of its three rows' height (TWEAK38)", () => {
+    const sheet = readFileSync("src/public/setup-checklist-m3.css", "utf8");
+    expect(sheet).toContain(".poll-admin-card textarea.invitees-input{ min-height:0; height:calc(0.8 * (3 * var(--md-sys-typescale-body-medium-line-height) + 22px)); }");
+    expect(sheet).toContain("  .poll-admin-card textarea.invitees-input{ height:calc(0.8 * (3 * var(--md-sys-typescale-body-large-line-height) + 34px)); }");
+  });
+
+  it("draws the rich text editor with a short toolbar and its bar at the foot (TWEAK34)", () => {
+    const sheet = readFileSync("src/public/setup-checklist-m3.css", "utf8");
+    expect(sheet).toContain(".poll-admin-card .notes-editor > .notes-editor-toolbar > .notes-editor-mark{ min-height:24px; }");
+    expect(sheet).toContain(".poll-admin-card .notes-editor > .notes-editor-bar{ top:auto; bottom:0;");
+    expect(sheet).toContain(".poll-admin-card .notes-editor-bar > .notes-editor-counter{ padding:0; text-align:left; color:inherit; }");
+  });
+
+  it("starts the header's state level with the tops of the icons' glyphs, with or without a hint (TWEAK33)", () => {
+    const sheet = readFileSync("src/public/setup-checklist-m3.css", "utf8");
+    expect(sheet).toContain(".poll-admin-card .card-readonly-header > .card-state{ align-self:start; padding-top:5px; }");
+    expect(sheet).toContain(".poll-admin-card .card-readonly-header > .card-actions{ align-self:start; }");
+    expect(sheet).toContain("  .poll-admin-card .card-readonly-header > .card-state{ padding-top:6.5px; }");
   });
 
   it("lets a status that only confirms a save leave the card by itself, and no other", () => {
@@ -1287,8 +1349,42 @@ describe("the height of the set-up", () => {
     expect(checklist.statusPassingMs("Could not save.")).toBe(0);
     expect(checklist.statusPassingMs("")).toBe(0);
     // A new poll's greeting stays longer, and leaves too.
-    expect(checklist.NEW_POLL_STATUS).toBe("This is your new poll. Proceed through every step below to set it up.");
-    expect(checklist.statusPassingMs(checklist.NEW_POLL_STATUS)).toBe(20000);
+    expect(checklist.NEW_POLL_STATUS).toBe("This is your new poll. Proceed through every step below to complete the Set Up.");
+    // The greeting is no status line any more: it is a box of its own, shown for NEW_POLL_STATUS_MS.
+    expect(checklist.statusPassingMs(checklist.NEW_POLL_STATUS)).toBe(0);
+    expect(checklist.NEW_POLL_STATUS_MS).toBe(10000);
+    const sheet0 = () => readFileSync("src/public/setup-checklist-m3.css", "utf8");
+    let closed = 0;
+    const box = checklist.greeting(() => { closed += 1; });
+    expect(box.className).toBe("setup-greeting");
+    expect(box.getAttribute("role")).toBe("status");
+    expect(box.hidden).toBe(true);
+    expect(box.querySelector(".setup-greeting-text").textContent).toBe(checklist.NEW_POLL_STATUS);
+    const x = box.querySelector("button.setup-greeting-close");
+    expect(x.getAttribute("aria-label")).toBe("Close");
+    // The card's Close X, not a letter (TWEAK35).
+    expect(x.textContent).toBe("");
+    expect(x.querySelector("svg path").getAttribute("d")).toBe("M6 6l12 12M18 6L6 18");
+    expect(sheet0()).toContain(".poll-admin-card .setup-greeting-close{ order:-1; align-self:flex-end;");
+    expect(sheet0()).toContain("  line-height:calc(var(--md-sys-typescale-body-medium-line-height) - 2px);");
+    expect(sheet0()).toContain("  padding:10px 6px 10px 14px;");
+    x.click();
+    expect(closed).toBe(1);
+    // Any other control of the card sends it away early (TWEAK27); its own X and plain text do not count.
+    const holder = box.ownerDocument.createElement("div");
+    holder.innerHTML = '<button type="button"><span>Who</span></button><input><p>Text</p>';
+    holder.append(box);
+    const pressOn = (target: Element) => checklist.pressesControl({ target }, box);
+    expect(pressOn(holder.querySelector("span")!)).toBe(true);
+    expect(pressOn(holder.querySelector("input")!)).toBe(true);
+    expect(pressOn(holder.querySelector("p")!)).toBe(false);
+    expect(pressOn(x)).toBe(false);
+    // Another message in the same box (TWEAK30).
+    expect(checklist.greeting(() => {}, "Gone.").querySelector(".setup-greeting-text").textContent).toBe("Gone.");
+    const sheet = readFileSync("src/public/setup-checklist-m3.css", "utf8");
+    const greetingRule = sheet.slice(sheet.indexOf(".poll-admin-card > .setup-greeting{"));
+    expect(greetingRule.slice(0, greetingRule.indexOf("}"))).toContain("background:var(--md-sys-color-inverse-surface);");
+    expect(sheet).toContain(".poll-admin-card:has(> .setup-greeting:not([hidden])){ position:relative; }");
     for (const card of ["manageCard.js", "adminCard.js"]) {
       const js = readFileSync("src/public/" + card, "utf8");
       expect(js, card).toContain("if (passingMs) statusTimer = setTimeout(() => showStatus(\"\"), passingMs);");
@@ -1325,7 +1421,10 @@ describe("the open row as one block", () => {
 describe("the card in Dark", () => {
   it("takes the Light colours in its row and in the phone's dialog, with the values its row uses", () => {
     const sheet = readFileSync("src/public/setup-checklist-m3.css", "utf8");
-    const rule = sheet.slice(sheet.indexOf(':root[data-theme="dark"] :is(.card-dialog, .poll-admin-card){')).split("}")[0]!;
+    // The sheet names its white and black by tokens that are white and black in both schemes (TWEAK13).
+    const rule = sheet.slice(sheet.indexOf(':root[data-theme="dark"] :is(.card-dialog, .poll-admin-card){')).split("}")[0]!
+      .replaceAll("var(--crowdpoll-color-on-control)", "#FFFFFF")
+      .replaceAll("var(--crowdpoll-color-on-alternate-control)", "#000000");
     expect(rule).toContain("color-scheme:light;");
     expect(rule).toContain("--crowdpoll-color-light-control-alt-bg:var(--crowdpoll-green-5-percent);");
     for (const search of ["manage-search-m3.css", "admin-search-m3.css"]) {
@@ -1335,5 +1434,14 @@ describe("the card in Dark", () => {
       expect(declarations.length, search).toBeGreaterThan(5);
       for (const declaration of declarations) expect(rule, search).toContain(declaration + ";");
     }
+  });
+});
+
+describe("the open Invitees panel (TWEAK15)", () => {
+  const sheet = readFileSync("src/public/setup-checklist-m3.css", "utf8");
+  it("puts the count at the left of the Invite button's line, the counts by status 4px under it", () => {
+    expect(sheet).toContain(".poll-admin-card .invitees-add-actions > .invitees-capacity{ margin-right:auto; text-align:left; }");
+    expect(sheet).toContain(".poll-admin-card .card-invitees-panel > .invitees-add + .invitee-counts{ margin-top:-8px; }");
+    expect(sheet).toMatch(/@media \(max-width: 640px\)\{\s*\.poll-admin-card \.card-invitees-panel > \.invitees-add \+ \.invitee-counts\{ margin-top:-12px; \}/);
   });
 });

@@ -7,6 +7,9 @@
   const STAYS_ACTIVE = "#site-header, .card-dialog-scrim, .card-dialog, .m3-snackbar, .modal-backdrop";
   const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
   const HISTORY_KEY = "cardDialogPid";
+  // TWEAK26: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+  const CARD_HEADER = ":scope > .card-readonly-header";
+  const LAST_SHOWN = ".card-dates-panel";
 
   let shown = null;
   let ignoreNextPopstate = false;
@@ -63,6 +66,19 @@
     dialog.box.style.setProperty("--card-dialog-grown", height + "px");
   }
 
+  // Room under the card, so it can be scrolled up until only its header and the part from its dates panel down show.
+  function leaveRoom(dialog) {
+    const header = dialog.element.querySelector(CARD_HEADER);
+    const last = dialog.element.querySelector(LAST_SHOWN);
+    let room = 0;
+    if (header && last) {
+      const kept = header.offsetHeight + dialog.element.getBoundingClientRect().bottom - last.getBoundingClientRect().top;
+      room = Math.max(0, dialog.box.clientHeight - kept);
+    }
+    dialog.box.style.setProperty("--card-dialog-room", room + "px");
+    dialog.box.style.setProperty("--card-dialog-header", (header ? header.offsetHeight : 0) + "px");
+  }
+
   function focusFirstControl(element) {
     const target = element.querySelector(FOCUSABLE);
     if (target) target.focus({ preventScroll: true });
@@ -94,15 +110,21 @@
       grown: 0, inerted: [], historyPushed: false, observer: null
     };
     scrim.addEventListener("click", () => { void dismiss("scrim"); });
+    // The room under the card is the box's own: a press there is a press on the scrim.
+    box.addEventListener("click", (event) => { if (event.target === box) void dismiss("scrim"); });
     (document.querySelector("body > .page") || document.body).append(scrim, box);
     shown = dialog;
     makePageInert(dialog);
     document.documentElement.classList.add("card-dialog-open");
     if (typeof ResizeObserver === "function") {
-      dialog.observer = new ResizeObserver(() => growToCard(dialog));
+      dialog.observer = new ResizeObserver(() => {
+        growToCard(dialog);
+        leaveRoom(dialog);
+      });
       dialog.observer.observe(element);
     }
     growToCard(dialog);
+    leaveRoom(dialog);
     if (previous && previous.historyPushed) {
       history.replaceState(Object.assign({}, history.state, { [HISTORY_KEY]: dialog.pid }), "");
       dialog.historyPushed = true;
@@ -144,6 +166,8 @@
     keepScrollOnBack(false);
     void dismiss("back");
   });
+
+  window.addEventListener("resize", () => { if (shown) leaveRoom(shown); });
 
   // A confirmation closes itself on Escape before this key reaches the window, so whether one was open is noted first.
   window.addEventListener("keydown", (event) => {

@@ -28,7 +28,7 @@ SIDE = 185              # from the shape's ends to the first and last letters, a
 ROUND = HEIGHT / 6      # the radius of all four corners, before the shape is slanted
 
 # The state each mark stands for, as the server names it.
-STATES = [("INITIALIZED", "Setting Up"), ("EDITING", "Editing"), ("AWAITING APPROVAL", "Awaiting Approval"),
+STATES = [("INITIALIZED", "Finishing Set Up"), ("EDITING", "Editing"), ("AWAITING APPROVAL", "Awaiting Approval"),
           ("REJECTED", "Rejected"), ("WAITING TO OPEN", "Voting Not Started"), ("OPEN", "Voting Started"),
           ("CLOSED", "Voting Ended"), ("ARCHIVED", "Hidden")]
 

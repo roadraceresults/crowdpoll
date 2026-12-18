@@ -1920,7 +1920,7 @@ function initPollCard(viewport, opts){
   */
   var STATE_TITLES = {
     'INITIALIZED': 'Waiting to "Go Live"',
-    'EDITING': 'Setting up',
+    'EDITING': 'Finishing Set Up',
     'AWAITING APPROVAL': 'Being approved',
     'REJECTED': 'Rejected',
     'ARCHIVED': 'Hidden'

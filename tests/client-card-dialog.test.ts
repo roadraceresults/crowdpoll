@@ -238,6 +238,35 @@ describe("CardDialog", () => {
     expect(p.document.activeElement).toBe(opener);
   });
 
+  it("keeps the card's header in place and leaves room to scroll the card up to its dates panel; the room dismisses like the scrim (TWEAK26)", async () => {
+    const h = await open("admin");
+    const { p } = h;
+    const element = p.document.createElement("div");
+    element.className = "poll-admin-card";
+    element.innerHTML = '<div class="card-readonly-header"></div><div class="card-readonly"><div class="card-dates-panel"></div></div>';
+    const header = element.querySelector<HTMLElement>(".card-readonly-header")!;
+    Object.defineProperty(header, "offsetHeight", { configurable: true, value: 60 });
+    element.getBoundingClientRect = () => ({ top: 0, bottom: 900 }) as DOMRect;
+    element.querySelector<HTMLElement>(".card-dates-panel")!.getBoundingClientRect = () => ({ top: 700, bottom: 860 }) as DOMRect;
+    const calls: string[] = [];
+    p.window.CardDialog.open(element, { onDismiss: (reason: string) => { calls.push(reason); } });
+    const box = dialog(p)!;
+    Object.defineProperty(box, "clientHeight", { configurable: true, value: 640 });
+    h.resize(element, 900);
+    // 640 high, less the header (60) and the card from its dates panel down (900 - 700).
+    expect(box.style.getPropertyValue("--card-dialog-room")).toBe("380px");
+    expect(box.style.getPropertyValue("--card-dialog-header")).toBe("60px");
+    element.click();
+    expect(calls).toEqual([]);
+    box.click();
+    expect(calls).toEqual(["scrim"]);
+    p.window.CardDialog.close();
+    await p.settle(100);
+    const css = readFileSync(path.resolve("src/public/card-dialog-m3.css"), "utf8");
+    expect(css).toContain(".card-dialog::after{ content:\"\"; display:block; height:var(--card-dialog-room, 0px); }");
+    expect(css).toContain(".card-dialog > .poll-admin-card > .card-readonly-header{ position:sticky; top:0; z-index:4; }");
+  });
+
   it("keeps the tallest height the card has had since it opened, and starts again on the next open", async () => {
     const h = await open("admin");
     const { p } = h;
@@ -441,6 +470,40 @@ describe("editing in the dialog", () => {
     expect(grown()).toBe("700px");
   });
 
+  it("scrolls the dialog back to the card's top when OK or Cancel closes the step (TWEAK29)", async () => {
+    await seed("admin", { title: "Draft poll", pollState: "INITIALIZED" }, { title: "Other poll", pollState: "INITIALIZED" });
+    const h = await open("admin");
+    await tapRow(h, "Draft poll");
+    // jsdom keeps no scroll position: the dialog's is held here.
+    let top = 0;
+    Object.defineProperty(dialog(h.p)!, "scrollTop", { configurable: true, get: () => top, set: (value: number) => { top = value; } });
+    for (const press of ["Cancel", "OK"]) {
+      await startEditing(h);
+      top = 300;
+      button(dialogCard(h.p)!, press).click();
+      await h.p.settle(300);
+      expect(dialogCard(h.p)!.querySelector(".setup-row.is-open"), press).toBeNull();
+      expect(dialog(h.p)!.scrollTop, press).toBe(0);
+    }
+  });
+
+  it("brings the open step's head to the dialog's top, under the card's header (TWEAK28)", async () => {
+    await seed("admin", { title: "Draft poll", pollState: "INITIALIZED" }, { title: "Other poll", pollState: "INITIALIZED" });
+    const h = await open("admin");
+    await tapRow(h, "Draft poll");
+    await startEditing(h);
+    const blocks: string[] = [];
+    h.p.window.HTMLElement.prototype.scrollIntoView = function (this: HTMLElement, options?: boolean | ScrollIntoViewOptions) {
+      if (this.matches(".setup-row.is-open > .setup-row-head")) blocks.push(String(typeof options === "object" ? options.block : options));
+    };
+    dialogCard(h.p)!.querySelector<HTMLButtonElement>(".wizard-primary")!.click();
+    await h.p.settle(200);
+    expect(blocks).toContain("start");
+    expect(blocks).not.toContain("nearest");
+    const css = readFileSync(path.resolve("src/public/card-dialog-m3.css"), "utf8");
+    expect(css).toContain(".card-dialog .setup-row.is-open > .setup-row-head{ scroll-margin-top:var(--card-dialog-header, 0px); }");
+  });
+
   it("does not scroll the row behind the dialog when the step changes", async () => {
     await seed("admin", { title: "Draft poll", pollState: "INITIALIZED" }, { title: "Other poll", pollState: "INITIALIZED" });
     const h = await open("admin");
@@ -538,7 +601,7 @@ describe("closing (/admin)", () => {
     const heads = dialogCard(h.p)!.querySelectorAll<HTMLButtonElement>(".card-readonly .setup-row > button.setup-row-head");
     heads[heads.length - 1]!.click();
     await h.p.settle(200);
-    button(dialogCard(h.p)!, "Finish set-up").click();
+    button(dialogCard(h.p)!, "OK").click();
     await h.p.settle(200);
     dialogCard(h.p)!.querySelector<HTMLButtonElement>("button.setup-go-live")!.click();
     await h.p.settle(500);

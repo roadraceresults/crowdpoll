@@ -230,13 +230,17 @@ describe("U13: the Choices field", () => {
     expect(previewLines(p)).toEqual(["Option 1", "Option 2", "Option 3"]);
   });
 
-  it("puts the Done row under the help line, which closes the list", async () => {
+  it("puts the count, the help line and Done in the row at the field's foot, whose Done closes the list (TWEAK37)", async () => {
     const p = await stepThree({ pollState: "INITIALIZED", choices: labels(2) });
     await openList(p);
     const field = wizardCard(p).querySelector<HTMLElement>(".m3-field--choices")!;
     const row = field.querySelector<HTMLElement>(":scope > .choices-done-row")!;
-    expect(row.previousElementSibling!.classList.contains("m3-field-below")).toBe(true);
-    expect(row.previousElementSibling!.querySelector(".m3-field-support")!.textContent).toBe("Enter each Choice on a new line.");
+    expect(row).toBe(field.lastElementChild);
+    const below = row.querySelector<HTMLElement>(":scope > .m3-field-below")!;
+    expect(below).toBe(row.firstElementChild);
+    expect(below.querySelector(".m3-field-support")!.textContent).toBe("Enter each Choice on a new line.");
+    expect(below.querySelector(".m3-field-counter")!.textContent).toMatch(/ choices$/);
+    expect(field.querySelector(":scope > .m3-field-below")).toBeNull();
     expect(Array.from(row.querySelectorAll("button")).map((b) => b.textContent)).toEqual(["Done"]);
     await typeChoices(p, "Red\nBlue");
     row.querySelector<HTMLElement>(".notes-editor-done")!.click();

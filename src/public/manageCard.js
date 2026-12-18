@@ -262,9 +262,10 @@
     );
   }
 
+  // TWEAK11: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
   const STATE_WORDS = {
-    "INITIALIZED": ["Poll setup incomplete", "poll setup incomplete"],
-    "EDITING": ["Setting up", "setting up"],
+    "INITIALIZED": ["Poll Set Up incomplete", "poll Set Up incomplete"],
+    "EDITING": ["Finishing Set Up", "finishing Set Up"],
     "AWAITING APPROVAL": ["Being approved", "being approved"],
     "REJECTED": ["Rejected", "rejected"],
     "WAITING TO OPEN": ["Waiting for voting to start", "waiting for voting to start"],
@@ -289,11 +290,11 @@
   }
   // The state of a card that is not being edited here: a poll being edited is being edited somewhere else.
   function cardStateWords(state) {
-    return state === "EDITING" ? "Setting up in another tab" : stateWords(state);
+    return state === "EDITING" ? "Finishing the Set Up in another window" : stateWords(state);
   }
   function rowStateWords(poll) {
     const passed = (poll.setupStepsSeen || []).length >= window.SetupChecklist.STEP_COUNT;
-    if (poll.pollState === "INITIALIZED" && passed && readyToGoLive(poll)) return "Poll setup incomplete. Last step: (Go Live)";
+    if (poll.pollState === "INITIALIZED" && passed && readyToGoLive(poll)) return "Poll Set Up incomplete. Last step: (Go Live)";
     return stateWords(poll.pollState);
   }
   // An invitation-only poll's invitees in one line: how many, how many voted, how many could not be reached.
@@ -515,8 +516,45 @@
     }
 
     // The greeting of a new poll has done its work once its creator moves on to the next step.
+    // TWEAK24: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+    const greeting = window.SetupChecklist.greeting(() => dropGreeting());
+    let greetingTimer = null;
+    // TWEAK27: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+    card.addEventListener("click", (event) => {
+      if (!greeting.hidden && window.SetupChecklist.pressesControl(event, greeting)) dropGreeting();
+    }, true);
+
+    // TWEAK30: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+    // Why the editing stopped: it stays until its X, or any press outside it.
+    const lostNotice = window.SetupChecklist.greeting(() => dropLostNotice(), "");
+
+    function showLostNotice(text) {
+      lostNotice.querySelector(".setup-greeting-text").textContent = text;
+      lostNotice.hidden = false;
+      window.SetupChecklist.placeGreeting(lostNotice, card);
+      document.addEventListener("click", pressOutsideLostNotice, true);
+    }
+
+    function pressOutsideLostNotice(event) {
+      if (!lostNotice.contains(event.target)) dropLostNotice();
+    }
+
+    function dropLostNotice() {
+      lostNotice.hidden = true;
+      document.removeEventListener("click", pressOutsideLostNotice, true);
+    }
+
+    function greet() {
+      greeting.hidden = false;
+      window.SetupChecklist.placeGreeting(greeting, card);
+      clearTimeout(greetingTimer);
+      greetingTimer = setTimeout(dropGreeting, window.SetupChecklist.NEW_POLL_STATUS_MS);
+    }
+
     function dropGreeting() {
-      if (status.textContent === window.SetupChecklist.NEW_POLL_STATUS) showStatus("");
+      clearTimeout(greetingTimer);
+      greetingTimer = null;
+      greeting.hidden = true;
     }
 
     function pollUrl(suffix) {
@@ -1078,9 +1116,10 @@
       }));
     }
 
-    // What the rows show: a poll that has gone live has a status only on a row that needs fixing.
+    // What the rows show: each step's status, a Done step's tick included on a poll that has gone live.
+    // TWEAK19: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
     function shownStatuses() {
-      return stepStatuses().map((status) => (existing && status === "done" ? null : status));
+      return stepStatuses();
     }
 
     function stepProblems(s = wizard) {
@@ -1612,7 +1651,11 @@
         box.setAttribute("enterkeyhint", "enter");
         box.setAttribute("aria-describedby", field.support.id);
         field.box.append(box);
-        field.wrap.append(buildChoicesBar());
+        // TWEAK37: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. The count, the help or the error, and Done
+        // share the bar at the field's foot.
+        const bar = buildChoicesBar();
+        bar.prepend(field.wrap.querySelector(":scope > .m3-field-below"));
+        field.wrap.append(bar);
         window.SetupChecklist.whenLeft(field.wrap, leaveChoicesList);
       } else {
         buildChoicesPreview(field, id);
@@ -2145,7 +2188,8 @@
         forward = footerButton("btn-header-ghost wizard-next wizard-next-step", following ? "Next Step: " + following.short : "Next Step",
           following ? "Go to " + following.name : "Next step", () => goToStep(wizard.step + 1));
         if (!following) forward.disabled = true;
-      } else {
+      } else if (wizard.step < WIZARD_STEPS.length) {
+        // TWEAK29: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. The last step has no step button: OK finishes it.
         const action = primaryStep();
         forward = footerButton("btn-header-primary wizard-primary", action.text, action.label, action.run);
         if (action.title) {
@@ -2153,8 +2197,8 @@
           forward.classList.add("wizard-next-step");
         }
       }
-      if (duplicate && !forward.disabled) block(forward, "Remove the duplicate choice first.");
-      nav.append(prevButton(), forward);
+      if (forward && duplicate && !forward.disabled) block(forward, "Remove the duplicate choice first.");
+      nav.append(prevButton(), ...(forward ? [forward] : []));
       return nav;
     }
 
@@ -2201,47 +2245,21 @@
       });
     }
 
-    // The step button of a poll being set up saves and moves on, or on the last step ("Finish set-up") closes it.
+    // The step button of a poll being set up saves and moves on; the last step has none.
     function primaryStep() {
       const step = wizard.step;
-      if (step < WIZARD_STEPS.length) {
-        const text = "Next Step: " + WIZARD_STEPS[step].short;
-        return { text, title: text, label: "Save and go to " + WIZARD_STEPS[step].name, run: () => { dropGreeting(); return once(() => leaveStep(step + 1)); } };
-      }
-      return { text: "Finish set-up", label: "Save and finish setting up", run: () => once(finishStep) };
+      const text = "Next Step: " + WIZARD_STEPS[step].short;
+      return { text, title: text, label: "Save and go to " + WIZARD_STEPS[step].name, run: () => { dropGreeting(); return once(() => leaveStep(step + 1)); } };
     }
 
-    // The last row's words once every step is Done: an invitation-only poll says how many it will invite.
-    function goLiveWords() {
-      const invited = wizard.who === "invite" ? invitedCount() : 0;
-      return invited > 0 ? 'Final step: Click "Go Live" and invite ' + invited : "";
-    }
-
-    // An invitation-only poll with nobody invited has no voters: Go Live asks first.
+    // TWEAK07: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. Go Live asks nothing, even with nobody invited.
     async function goLive() {
-      if (wizard.who === "invite" && invitedCount() === 0) {
-        const invite = await window.DiscardDialog.ask({
-          headline: "Nobody is invited yet",
-          text: "Only people you invite can vote in this poll.",
-          actions: [
-            { label: "Invite people", value: true, className: "modal-keep" },
-            { label: "Go Live anyway", value: false, className: "modal-discard" }
-          ],
-          escapeValue: true,
-          backdropValue: true
-        });
-        if (!wizard) return;
-        if (invite) {
-          await goToStep(INVITE_STEP);
-          return;
-        }
-      }
       await publishWizard();
     }
 
-    // The invitees row saves its invitations itself: it has Cancel and OK only while something else on it is unsaved.
+    // TWEAK07: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. The invitees row has Cancel and OK too.
     function hasFooter() {
-      return wizard.step !== 0 && (wizard.step !== INVITE_STEP || dirty);
+      return wizard.step !== 0;
     }
 
     function refreshFooter() {
@@ -2263,9 +2281,10 @@
 
     function buildFooter() {
       const footer = el("div", "wizard-footer");
-      const cancel = footerButton("btn-header-ghost wizard-cancel", "Cancel", "Cancel the changes to this step: " + current.title, () => once(cancelStep));
+      const cancel = footerButton("btn-header-ghost wizard-cancel", "Cancel", "Cancel the changes to this step: " + current.title,
+        () => once(cancelStep).then(() => window.SetupChecklist.toCardTop(card)));
       const ok = footerButton(existing ? "btn-header-primary wizard-save" : "btn-header-ghost wizard-finish-later", "OK",
-        "Save and close this step: " + current.title, () => once(finishStep));
+        "Save and close this step: " + current.title, () => once(finishStep).then(() => window.SetupChecklist.toCardTop(card)));
       const why = duplicateMessage() ? "Remove the duplicate choice first." : existing && dirty ? liveProblem() : "";
       if (why) block(ok, why);
       else ok.title = "Save and close this step";
@@ -2679,7 +2698,7 @@
       if (unfinished) {
         return {
           state: "blocked",
-          label: "Continue setting up poll: " + current.title + ", at " + WIZARD_STEPS[unfinished - 1].name,
+          label: current.title + ": finish Set Up at " + WIZARD_STEPS[unfinished - 1].name + " step",
           onPress: () => { void requestEdit(unfinished); }
         };
       }
@@ -2702,13 +2721,13 @@
       if (window.SetupChecklist.firstNotDone(stepStatuses())) {
         return {
           state: "blocked",
-          label: "Continue setting up poll: " + current.title,
+          label: current.title + ": finish Set Up",
           // Asked when it is pressed: the row stays as drawn while the steps above it change.
           onPress: () => { void goToStep(window.SetupChecklist.firstNotDone(stepStatuses())); }
         };
       }
-      const words = goLiveWords();
-      return { state: "ready", words, label: (words ? "Go Live and invite " + invitedCount() : "Go Live") + ": " + current.title, onPress: () => { void goLive(); } };
+      // TWEAK13: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+      return { state: "ready", label: "Go Live: " + current.title, onPress: () => { void goLive(); } };
     }
 
     // No pen: a row of the settings list opens the editor instead.
@@ -2741,7 +2760,7 @@
       header.appendChild(stateWrap);
       // A line of the header itself, placed last by the sheet, so it never pushes the icons off the first line.
       if (current.pollState === "OPEN" && (wizard || canOpenEditor())) {
-        header.appendChild(el("p", "card-state-hint", "Click a step below to make a change"));
+        header.appendChild(el("p", "card-state-hint", stateHint()));
       }
 
       const icons = el("div", "card-actions");
@@ -2827,7 +2846,8 @@
       if (current.canCopyLink && whoFromPoll(current) === "link") rows[0] = { ...rows[0], action: copyLinkButton() };
       return window.SetupChecklist.render({
         rows,
-        statuses: setup ? readOnlyStatuses() : null,
+        // TWEAK19: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. A poll that has gone live ticks every step.
+        statuses: setup ? readOnlyStatuses() : WIZARD_STEPS.map(() => "done"),
         visited: stepVisited,
         problems: setup ? stepProblems(answers) : null,
         openStep: inviteOpen && showsInvitees() ? INVITE_STEP : 0,
@@ -2835,7 +2855,8 @@
         onOpen: canOpenEditor() ? (n) => { void requestEdit(n); } : null,
         plain: (n) => !STEP_FIELDS[n].some((field) => canChange(field)),
         final: readOnlyFinal(),
-        after: readOnlyInviteRow()
+        after: readOnlyInviteRow(),
+        foot: inviteOpen && showsInvitees() ? readOnlyInviteFooter() : null
       });
     }
 
@@ -2905,7 +2926,7 @@
       body.append(buildHeading(wizard || readOnlyAnswers()), wizard ? buildChecklist() : buildReadOnlyRows(),
                   dates,
                   ...(phone && !showsInvitees() ? [] : [readOnlyPanel("card-counts-panel", counts)]));
-      card.replaceChildren(status, buildReadOnlyHeader(now), body,
+      card.replaceChildren(status, ...(wizard ? [greeting] : [lostNotice]), buildReadOnlyHeader(now), body,
         ...(wizard && !body.querySelector(".wizard-footer") ? [footerNotice()] : []), closeFooter());
       if (focused && focused.isConnected) {
         focused.focus({ preventScroll: true });
@@ -2943,7 +2964,14 @@
       const lines = INVITEE_STATUSES.filter(([, key]) => counts && counts[key] > 0)
         .map(([status, key]) => counts[key].toLocaleString() + " " + status);
       if (!lines.length && invitedCount() > 0) lines.push(invitedCount().toLocaleString() + " invited");
-      return lines.length ? lines : ["Enter email addresses"];
+      // TWEAK07: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+      if (lines.length) return lines;
+      return ["Enter email addresses", isWizardPoll() ? 'You may do this after "Go Live".' : "You may come back later to do this."];
+    }
+
+    // The line under a live poll's state: what is left to do while an invitation-only poll has nobody invited.
+    function stateHint() {
+      return showsInvitees() && invitedCount() === 0 ? "Final step: add email addresses to Invite participants." : "Click a step below to make a change";
     }
 
     function inviteRow(handlers) {
@@ -2971,6 +2999,24 @@
       });
     }
 
+    // TWEAK07: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. The open invitees row of the read view closes with Cancel or OK, as a step does; its invitations are
+    // already sent, so both close it, and Cancel drops addresses typed and not yet invited.
+    function readOnlyInviteFooter() {
+      const footer = el("div", "wizard-footer");
+      const close = () => {
+        inviteOpen = false;
+        renderReadOnly();
+        const head = card.querySelector('.card-readonly .setup-row[data-step="' + INVITE_STEP + '"] > button.setup-row-head');
+        if (head) head.focus();
+        window.SetupChecklist.toCardTop(card);
+      };
+      const cancel = footerButton("btn-header-ghost wizard-cancel", "Cancel", "Cancel the changes to this step: " + current.title, close);
+      const ok = footerButton("btn-header-ghost wizard-finish-later", "OK", "Save and close this step: " + current.title, close);
+      ok.title = "Save and close this step";
+      footer.append(cancel, ok);
+      return footer;
+    }
+
     function readOnlyInviteBlock() {
       const block = el("div", "setup-invite");
       block.appendChild(inviteesPanel());
@@ -2986,6 +3032,8 @@
       const list = card.querySelector(".card-readonly .setup-list");
       const after = readOnlyInviteRow();
       if (list && after) window.SetupChecklist.refresh(list, { rows: [], after });
+      const hint = card.querySelector(".card-readonly-header .card-state-hint");
+      if (hint) hint.textContent = stateHint();
     }
 
     function showsInvitees() {
@@ -3073,14 +3121,11 @@
       }
       const id = "invitees-" + current.pid;
       const panel = el("section", "card-panel card-invitees-panel");
-      panel.setAttribute("aria-labelledby", id + "-title");
-
-      const heading = el("div", "invitees-heading");
-      const title = el("h3", "invitees-title", "Invitees");
-      title.id = id + "-title";
+      // TWEAK15: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. The row already names the panel, so it shows no heading;
+      // how many may be invited stands on the Invite button's line, at its left.
+      panel.setAttribute("aria-label", "Invitees");
       const capacity = el("span", "invitees-capacity");
       capacity.dataset.count = "capacity";
-      heading.append(title, capacity);
 
       const add = el("div", "invitees-add");
       const input = el("textarea", "invitees-input");
@@ -3095,7 +3140,7 @@
       invite.type = "button";
       // When the invitations are sent, on the Invite button's own line, before it.
       const timing = el("p", "invitees-timing");
-      actions.append(timing, invite);
+      actions.append(capacity, timing, invite);
       const results = el("div", "invitees-results");
       results.id = id + "-results";
       results.hidden = true;
@@ -3115,7 +3160,7 @@
       pager.append(range, pagerButton(-1, "Previous invitees", "M15 6l-6 6 6 6"),
                    pagerButton(1, "Next invitees", "M9 6l6 6-6 6"));
 
-      panel.append(heading, add, tally, waitingLine, list, pager);
+      panel.append(add, tally, waitingLine, list, pager);
       invite.addEventListener("click", addInvitees);
       input.addEventListener("keydown", (event) => {
         if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
@@ -3697,7 +3742,8 @@
       }
       if (!ok) {
         if (list) list.removeAttribute("aria-busy");
-        showStatus(body.message || "Your poll cannot be edited right now.");
+        // TWEAK32: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+        showLostNotice(body.message || "Your poll cannot be edited right now.");
         deps.onEditEnd(current.pid);
         return;
       }
@@ -3720,7 +3766,7 @@
       deps.onEditStart(current.pid);
       renderWizard();
       revealOpenRow();
-      if (created) showStatus(window.SetupChecklist.NEW_POLL_STATUS);
+      if (created) greet();
       startHeartbeat();
     }
 
@@ -3733,7 +3779,7 @@
       resetEditState();
       deps.onEditEnd(current.pid);
       renderReadOnly();
-      showStatus(lostStep
+      showLostNotice(lostStep
         ? 'After a period of inactivity, you are no longer editing the "' + lostStep + '" step.'
         : "Your poll is no longer being edited in this tab.");
       focusSummary();

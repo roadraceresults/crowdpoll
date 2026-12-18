@@ -461,17 +461,17 @@ describe("poll states in words on Manage Your Polls (TWEAK253)", () => {
     const p = await openManage(creator.cookie);
     const words = (p.window as unknown as { AdminCard: { stateWords(state: string): string } }).AdminCard.stateWords;
     expect(["INITIALIZED", "EDITING", "AWAITING APPROVAL", "REJECTED", "WAITING TO OPEN", "OPEN", "CLOSED", "ARCHIVED"].map(words))
-      .toEqual(["Poll setup incomplete", "Setting up", "Being approved", "Rejected", "Waiting for voting to start",
+      .toEqual(["Poll Set Up incomplete", "Finishing Set Up", "Being approved", "Rejected", "Waiting for voting to start",
         "Voting has started", "Voting has ended", "Hidden"]);
   });
 
   it("says on a card that a poll being set up is set up in another tab, and nowhere else", () => {
     for (const card of ["manageCard.js", "adminCard.js"]) {
       const js = readFileSync("src/public/" + card, "utf8");
-      expect(js, card).toContain('return state === "EDITING" ? "Setting up in another tab" : stateWords(state);');
+      expect(js, card).toContain('return state === "EDITING" ? "Finishing the Set Up in another window" : stateWords(state);');
       expect(js, card).toContain('el("span", "card-state-value", cardWords())');
       expect(js, card).toContain("return wizard ? stateWords(wordedState()) : cardStateWords(current.pollState);");
-      expect(js.split("Setting up in another tab").length - 1, card).toBe(1);
+      expect(js.split("Finishing the Set Up in another window").length - 1, card).toBe(1);
       expect(js.split("cardStateWords(").length - 1, card).toBe(2);
     }
   });
@@ -551,7 +551,8 @@ describe("poll states in words on Manage Your Polls (TWEAK253)", () => {
     for (const page of ["src/public/manage.html", "src/public/admin.html"]) {
       const html = readFileSync(path.resolve(page), "utf8");
       expect(html, page).toContain('<label for="search-state">Poll State</label>');
-      expect(html, page).toContain('<option value="INITIALIZED">Poll setup incomplete</option>');
+      expect(html, page).toContain('<option value="INITIALIZED">Poll Set Up incomplete</option>');
+      expect(html, page).toContain('<option value="EDITING">Finishing Set Up</option>');
       expect(html, page).toContain('<option value="OPEN">Voting has started</option><option value="CLOSED">Voting has ended</option>');
       expect(html, page).not.toContain(">OPEN</option>");
     }

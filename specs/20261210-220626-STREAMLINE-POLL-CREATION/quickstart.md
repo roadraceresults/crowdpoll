@@ -35,11 +35,11 @@ npm run build && npm run test:built     # the new client files survive the asset
 2. Tap the How row: it opens, although the rows above it are not done; tap the Who row to go back.
 3. Press "Next Step: Title" without changing anything: row 1 has a green tick and no tag.
 4. Press "Next Step: Choices" with no title: the Title row reads Fix and says to give the poll a title.
-5. Fix the title, add two choices, and press the primary button through to "Finish set-up": every row has a green tick and no tag, all
+5. Fix the title, add two choices, and press the primary button through to the last step, then OK: every row has a green tick and no tag, all
    are closed, the card looks as it did before a row was opened, and the last row offers Go Live.
 6. Reload the page at any point after a Next: the same values and statuses come back.
 7. Start another poll, press "OK" on step 3: the list shows "Poll setup incomplete"; its read view's
-   last row, Go Live, says "Complete all of the steps"; pressing it opens the Choices row.
+   last row, Go Live, says "Complete all the steps above"; pressing it opens the Choices row.
 8. Both colour schemes: the four tags are readable, and only the tag is coloured.
 
 ### 3. Read view and editing (C27–C30)
@@ -59,8 +59,8 @@ optional fields, "More options" where listed, every (?) still present.
 1. Step 1, choose "Only people you invite": an Invitees row appears under the Go Live row, reading "Enter email
    addresses" and "Needs input". Open it and add three addresses: each reads Waiting, and the row reads "3 Waiting"
    with a tick.
-2. Finish the set-up: the Go Live row reads 'Final step: Click "Go Live" and invite 3'.
-3. On another poll invite nobody: Go Live asks first, and "Invite people" opens the Invitees row.
+2. Finish the Set Up: the Go Live row reads 'Final step: Click "Go Live"', with no count.
+3. On another poll invite nobody: Go Live goes live at once, and the Invitees row reads "You may come back later to do this.".
 4. On the live poll's card, select the Invitees row: the panel opens in place, and the poll is not put into editing.
 
 ### 6. Invitation status (C41–C46, A6–A8)

@@ -122,13 +122,13 @@
     const root = el("section", "notes-editor");
     root.setAttribute("aria-label", label + " editor");
 
+    // TWEAK34: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. No heading (the field's label names it), and the bar
+    // with the counter at its left and Done at its right is at the foot.
     const bar = el("div", "notes-editor-bar");
-    const heading = el("h3", "notes-editor-heading", label);
     const actions = el("div", "notes-editor-actions");
     const done = el("button", "notes-editor-done", "Done");
     done.type = "button";
     actions.append(done);
-    bar.append(heading, actions);
 
     const toolbar = el("div", "notes-editor-toolbar");
     toolbar.setAttribute("role", "toolbar");
@@ -155,7 +155,8 @@
     const counter = el("p", "notes-editor-counter");
     counter.setAttribute("aria-live", "polite");
 
-    root.append(bar, toolbar, text, counter);
+    bar.append(counter, actions);
+    root.append(toolbar, text, bar);
     host.replaceChildren(root);
 
     const initial = serialize(text);

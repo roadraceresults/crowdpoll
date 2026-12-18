@@ -125,8 +125,12 @@ describe("where the panel shows", () => {
     const labels = Array.from(p.document.querySelectorAll(".card-counts-panel .card-field-label")).map((n) => n.textContent);
     expect(labels).toEqual(["Voter Count", "Invitations", "Banned Voter Count"]);
     expect(p.document.querySelector('.card-counts-panel [data-count="invitation-summary"]')!.textContent).toBe("1 invited");
-    expect(panel.querySelector(".invitees-title")!.textContent).toBe("Invitees");
+    // TWEAK15: no heading; the count stands first on the Invite button's line.
+    expect(panel.querySelector(".invitees-title")).toBeNull();
+    expect(panel.getAttribute("aria-label")).toBe("Invitees");
     expect(panel.querySelector(".invitees-capacity")!.textContent).toBe("1 of 20 per poll");
+    expect(Array.from(panel.querySelector(".invitees-add-actions")!.children).map((child) => child.className))
+      .toEqual(["invitees-capacity", "invitees-timing", "invitees-invite-btn"]);
     for (const cls of ["invitees-input", "invitees-invite-btn", "invitees-results", "invitee-list"]) {
       expect(panel.querySelector("." + cls), cls).not.toBeNull();
     }
@@ -166,12 +170,15 @@ describe("where the panel shows", () => {
     const row = wizard.querySelector<HTMLElement>("li.setup-row--after")!;
     expect(row.dataset.step).toBe("6");
     expect(row.dataset.status).toBe("needs-input");
-    expect(row.querySelector(".setup-row-line")!.textContent).toBe("Enter email addresses");
+    expect(Array.from(row.querySelectorAll(".setup-row-line")).map((line) => line.textContent))
+      .toEqual(["Enter email addresses", 'You may do this after "Go Live".']);
     expect(row.querySelector(".setup-tag")!.textContent).toBe("Needs input");
     row.querySelector<HTMLButtonElement>("button.setup-row-head")!.click();
     await p.settle();
-    // The invitees row saves its invitations itself, so it has no Cancel and OK until something else is unsaved.
-    expect(wizard.querySelectorAll(".wizard-footer").length).toBe(0);
+    // The open invitees row has Cancel and OK, as a step has (TWEAK07).
+    expect(wizard.querySelectorAll(".wizard-footer").length).toBe(1);
+    expect(Array.from(wizard.querySelectorAll(".wizard-footer > button")).map((button) => button.textContent)).toEqual(["Cancel", "OK"]);
+    expect(wizard.querySelector(".wizard-footer")!.parentElement!.getAttribute("data-step")).toBe("6");
     const panel = wizard.querySelector<HTMLElement>(".card-invitees-panel")!;
     expect(wizard.querySelectorAll(".card-invitees-panel").length).toBe(1);
     expect(panel.closest(".setup-row")!.getAttribute("data-step")).toBe("6");

@@ -68,6 +68,7 @@ These colours are the brand: their values never change, in either scheme.
 | `--on-header-button` | `--header-button` | 4.5 | both | the header's filled button's text |
 | `--md-sys-color-on-surface-variant` | `--paper-raised` | 4.5 | both | radio and checkbox rings |
 | `--md-sys-color-outline` | `--paper-raised` | 3 | both | the admin search field's border; the verification code boxes |
+| `--md-sys-color-on-surface` | `--crowdpoll-color-light-control` | 4.5 | both | the admin and manage cards' status line (`.card-status-line`) |
 | `--crowdpoll-color-on-light-control` | `--crowdpoll-color-light-control` | 4.5 | both | text on a tinted area: panels, dialogs, tables; the glyph on a filled icon button (Refresh, back arrow, phone vote bar) |
 | `--on-admin-row-alternate` | `--admin-row-alternate` | 4.5 | both | the text of every other admin result, and of an open one |
 | `--crowdpoll-color-on-alternate-control` | `--crowdpoll-color-alternate-control` | 4.5 | both | an open admin list row's text; an editing footer's Save, Cancel and Finish later |
@@ -252,6 +253,14 @@ White is not one of them: it stays `#FFFFFF`. The Google sign-in button's border
 `--line` and `--track` are 20%; their other colours are their own.
 
 ## Change log
+
+### 2026-12-17 — the 20% green behind tinted areas, in Light
+
+CREATEPOLL-TWEAKS TWEAK13 records two changes STREAMLINE-POLL-CREATION made in the code. In Light,
+`--crowdpoll-color-light-control` is the 20% green (`#D5E1DA`), not the 10% (`#EAF0ED`): text on it in
+`--crowdpoll-color-on-light-control`, the 100% green, stands at 4.79:1 (it was 5.58:1); Dark is unchanged. The admin and
+manage cards' status line (`.card-status-line`, STREAMLINE-POLL-CREATION TWEAK107) writes its text in
+`--md-sys-color-on-surface` on that tint, a new Required pair: Light black on the 20% green, 15.61:1.
 
 ### 2026-12-10 — brushed metal behind the page, in Light
 

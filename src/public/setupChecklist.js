@@ -290,7 +290,17 @@
   /** Brings the open row's head into view. */
   function reveal(list) {
     var head = list.querySelector(".setup-row.is-open > .setup-row-head");
-    if (head && typeof head.scrollIntoView === "function") head.scrollIntoView({ block: "nearest" });
+    // In the phone's card dialog the open step's head goes to the top, under the card's sticky header.
+    // TWEAK28: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+    var top = Boolean(list.closest(".card-dialog"));
+    if (head && typeof head.scrollIntoView === "function") head.scrollIntoView({ block: top ? "start" : "nearest" });
+  }
+
+  /** Scrolls the phone's card dialog back to the card's top once no step is open. */
+  // TWEAK29: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+  function toCardTop(card) {
+    var box = card.closest(".card-dialog");
+    if (box && !card.querySelector(".setup-row.is-open")) box.scrollTop = 0;
   }
 
   /** How long a status that only confirms a save stays on the card. */
@@ -302,13 +312,44 @@
   }
 
   /** What the card says when its poll has just been created, and how long it says it. */
-  var NEW_POLL_STATUS = "This is your new poll. Proceed through every step below to set it up.";
-  var NEW_POLL_STATUS_MS = 20000;
+  // TWEAK11: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+  var NEW_POLL_STATUS = "This is your new poll. Proceed through every step below to complete the Set Up.";
+  var NEW_POLL_STATUS_MS = 10000;
 
   /** How long a status stays before it leaves the card by itself; 0 for one that stays until it is replaced. */
   function statusPassingMs(message) {
-    if (message === NEW_POLL_STATUS) return NEW_POLL_STATUS_MS;
     return statusPasses(message) ? STATUS_PASSING_MS : 0;
+  }
+
+  /** The new poll's greeting, or with `text` another message: a dark box over the card's first step, with a Close X that runs onClose. */
+  // TWEAK24: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+  // TWEAK30: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+  function greeting(onClose, text) {
+    var box = el("div", "setup-greeting");
+    box.setAttribute("role", "status");
+    box.hidden = true;
+    // TWEAK35: See specs\20261217-050210-CREATEPOLL-TWEAKS for details. The X of the card's Close icon.
+    var close = el("button", "setup-greeting-close");
+    close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    close.type = "button";
+    close.setAttribute("aria-label", "Close");
+    close.addEventListener("click", onClose);
+    box.append(el("span", "setup-greeting-text", text === undefined ? NEW_POLL_STATUS : text), close);
+    return box;
+  }
+
+  /** Whether a press lands on one of the card's controls, other than the greeting's own X. */
+  // TWEAK27: See specs\20261217-050210-CREATEPOLL-TWEAKS for details.
+  var CONTROLS = "button, a[href], input, select, textarea, label, [role=button], [role=menuitem], [contenteditable=true]";
+  function pressesControl(event, box) {
+    var target = event.target;
+    return Boolean(target && target.closest && target.closest(CONTROLS) && !box.contains(target));
+  }
+
+  /** Sets the greeting's top level with the card's first step row. */
+  function placeGreeting(box, card) {
+    var row = card.querySelector(".setup-row");
+    box.style.top = row ? row.getBoundingClientRect().top - card.getBoundingClientRect().top + "px" : "";
   }
 
   // ---------- The keyboard in an open step ----------
@@ -529,6 +570,10 @@
     NEW_POLL_STATUS: NEW_POLL_STATUS,
     NEW_POLL_STATUS_MS: NEW_POLL_STATUS_MS,
     statusPassingMs: statusPassingMs,
+    greeting: greeting,
+    placeGreeting: placeGreeting,
+    pressesControl: pressesControl,
+    toCardTop: toCardTop,
     STATUS_WORDS: STATUS_WORDS,
     statusIcon: statusIcon,
     chevron: chevron,

@@ -2,6 +2,7 @@
  * Inviting people while a poll is set up: the Invitees panel inside the row after Go Live, when the emails go out, and what Go Live
  * says and asks. Once on the administrator's page, once on any other creator's.
  */
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { forgeSession, startTestContext, type TestContext } from "./helpers/setup.js";
 import { makePoll, polls } from "./helpers/poll-fixtures.js";
@@ -111,7 +112,7 @@ for (const pageKind of PAGES) {
     async function closeRows(p: BrowserPage) {
       wizard(p).querySelector<HTMLElement>('.setup-row[data-step="5"] > button.setup-row-head')!.click();
       await p.settle(100);
-      primary(p).click();
+      wizard(p).querySelector<HTMLButtonElement>(".wizard-finish-later")!.click();
       await p.settle(400);
     }
 
@@ -127,7 +128,7 @@ for (const pageKind of PAGES) {
       expect(row.previousElementSibling!.classList.contains("setup-final")).toBe(true);
       expect(row.nextElementSibling).toBeNull();
       expect(row.querySelector(".setup-row-name")!.textContent).toBe("Invitees");
-      expect(inviteLines(p)).toEqual(["Enter email addresses"]);
+      expect(inviteLines(p)).toEqual(["Enter email addresses", 'You may do this after "Go Live".']);
       expect(row.querySelector(".setup-row-icon")!.getAttribute("data-status")).toBe("needs-input");
       expect(row.querySelector(".setup-tag")!.textContent).toBe("Needs input");
       expect(row.querySelector(".setup-row-head")!.hasAttribute("aria-disabled")).toBe(false);
@@ -210,44 +211,29 @@ for (const pageKind of PAGES) {
       expect(emails(p)).toEqual(["ann@example.com", "bob@example.com"]);
     });
 
-    it("names how many people Go Live invites", async () => {
+    it("names no count of the people Go Live invites (TWEAK13)", async () => {
       const p = await openPageWith({ ...INVITE_ONLY });
       await editAt(p, 1);
       await invite(p, "ann@example.com, bob@example.com\ncat@example.com");
       expect(emails(p)).toHaveLength(3);
       await closeRows(p);
-      expect(goLiveWords(p)).toBe('Final step: Click "Go Live" and invite 3');
+      expect(goLiveWords(p)).toBe('Final step: Click "Go Live"');
       expect(Array.from(goLiveRow(p).querySelectorAll(".setup-row-line")).map((node) => node.textContent))
-        .toEqual(['Final step: Click "Go Live" and invite 3', "You may come back later to do this."]);
-      expect(goLiveRow(p).getAttribute("aria-label")).toContain("Go Live and invite 3: ");
+        .toEqual(['Final step: Click "Go Live"', "You may come back later to do this."]);
+      expect(goLiveRow(p).getAttribute("aria-label")).toMatch(/^Go Live: /);
       expect(wizard(p).querySelector(".wizard-primary")).toBeNull();
     });
 
-    it("asks before going live with nobody invited: Invite people opens the Invitees row, Go Live anyway goes live", async () => {
+    it("goes live with nobody invited without asking, then asks for addresses in the row and the hint (TWEAK07)", async () => {
       const p = await openPageWith({ ...INVITE_ONLY });
       await editAt(p, 1);
       const pid = wizard(p).dataset.pid!;
       await closeRows(p);
       expect(goLiveWords(p)).toBe('Final step: Click "Go Live"');
       goLiveRow(p).click();
-      await p.settle(300);
-      const dialog = () => p.document.querySelector<HTMLElement>('.modal[role="alertdialog"]');
-      expect(dialog()!.querySelector(".modal-headline")!.textContent).toBe("Nobody is invited yet");
-      const actions = () => Array.from(dialog()!.querySelectorAll<HTMLButtonElement>("button"));
-      expect(actions().map((button) => button.textContent)).toEqual(["Invite people", "Go Live anyway"]);
-      expect(sent.some((request) => request.url.endsWith("/publish"))).toBe(false);
-      actions()[0]!.click();
-      await p.settle(150);
-      expect(dialog()).toBeNull();
-      expect(wizard(p).querySelector<HTMLElement>(".setup-row.is-open")!.dataset.step).toBe("6");
-      expect(panel(p)).not.toBeNull();
-      expect((await polls(ctx).findOne({ _id: pid }))!.pollState).toBe("EDITING");
-
-      await closeRows(p);
-      goLiveRow(p).click();
-      await p.settle(300);
-      actions()[1]!.click();
       await p.settle(500);
+      expect(p.document.querySelector('.modal[role="alertdialog"]')).toBeNull();
+      expect(sent.some((request) => request.url.endsWith("/publish"))).toBe(true);
       expect(p.document.querySelector(".poll-admin-card--new")).toBeNull();
       expect(["EDITING", "INITIALIZED"]).not.toContain((await polls(ctx).findOne({ _id: pid }))!.pollState);
     });
@@ -295,3 +281,34 @@ for (const pageKind of PAGES) {
     });
   });
 }
+
+describe("the Invitees row of a live poll with nobody invited (TWEAK07)", () => {
+  for (const name of ["adminCard.js", "manageCard.js"]) {
+    const js = readFileSync("src/public/" + name, "utf8");
+
+    it(name + ": says when addresses may be added, before and after Go Live", () => {
+      expect(js).toContain(`return ["Enter email addresses", isWizardPoll() ? 'You may do this after "Go Live".' : "You may come back later to do this."];`);
+    });
+
+    it(name + ": puts the last thing to do in the live poll's hint", () => {
+      expect(js).toContain('return showsInvitees() && invitedCount() === 0 ? "Final step: add email addresses to Invite participants." : "Click a step below to make a change";');
+      expect(js).toContain('header.appendChild(el("p", "card-state-hint", stateHint()));');
+      // Inviting from the open row updates the hint with the row.
+      const refresh = js.slice(js.indexOf("function refreshInviteRow"), js.indexOf("function showsInvitees"));
+      expect(refresh).toContain("hint.textContent = stateHint();");
+    });
+
+    it(name + ": closes the read view's open Invitees row with Cancel or OK", () => {
+      expect(js).toContain("foot: inviteOpen && showsInvitees() ? readOnlyInviteFooter() : null");
+      const footer = js.slice(js.indexOf("function readOnlyInviteFooter"), js.indexOf("function readOnlyInviteBlock"));
+      expect(footer).toContain('footerButton("btn-header-ghost wizard-cancel", "Cancel",');
+      expect(footer).toContain('footerButton("btn-header-ghost wizard-finish-later", "OK",');
+      expect(footer).toContain("inviteOpen = false;");
+    });
+
+    it(name + ": goes live without the Nobody is invited yet question", () => {
+      expect(js).not.toContain("Nobody is invited yet");
+      expect(js).toContain("return wizard.step !== 0;");
+    });
+  }
+});

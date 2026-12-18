@@ -374,8 +374,8 @@ delivery network.
   saves without a message. On a first set-up any row opens when you select it, so the steps can be done in any order; the rows'
   icons show which are left, and Go Live waits for all five.
 - **One forward button** — the card looks the same whether or not a step is open: pressing a row opens its step in place. At the foot of the open step are **Previous** at the left and the step button at the right, then, on a line of their own, **Cancel** and **OK**, which both close the step. The one prominent
-  button reads **Next Step: Title**, **Next Step: Choices**, **Next Step: How**, **Next Step: When** (its tooltip says the same), and on the last step
-  **Finish set-up**; each press saves the poll, marks the step as passed and opens the next row. If the save fails the
+  button reads **Next Step: Title**, **Next Step: Choices**, **Next Step: How**, **Next Step: When** (its tooltip says the same); the last step has none, and its
+  **OK** finishes the set-up. Each press saves the poll, marks the step as passed and opens the next row. If the save fails the
   row stays open with your answers and a line above **OK** says the step was not saved. The list's last row leads
   to the first row that is not Done, and reads **Go Live** only when all five are Done; Go Live
   sends the poll to be reviewed. **Previous** goes back a row and is not shown on the first step (it and the Next Step button are drawn as arrows, pointing left and right; from the keyboard, **Tab** goes from a step's fields straight to its Next Step button, **Enter** on an option moves on, and **Ctrl+Enter** in the Choices box goes to the next step; the Choices box opens for typing when the focus reaches it and closes, keeping the text, when the focus leaves it), **OK** saves the step, marks it as passed and closes it, and **Cancel** takes back what you changed on it,
@@ -384,7 +384,7 @@ delivery network.
   are public (a creator's start as *Anyone you send the link to*) and let voters change their vote unless you choose
   otherwise.
 - **Go Live, the last row** — under the five steps the list ends with a **Go Live** row, which is not a step and has no
-  page. While a step is not Done it shows the crossed box and "Complete all of the steps", and pressing it opens the
+  page. While a step is not Done it shows the crossed box and "Complete all the steps above", and pressing it opens the
   first row that is not Done. Once every row is Done it shows an empty green ring, 'Final step: Click "Go Live"' and
   the Go Live mark, and the whole row goes live. On a poll that has gone live it shows the tick and "Your poll is
   live." There is no **Continue set-up** button. A poll that was being set up
@@ -423,7 +423,7 @@ delivery network.
   order entered".
 - **Notes** — Title & Tags has a **Notes** field after Subtitle: up to 6000 characters of text with
   **bold**, *italic* and underline (the toolbar, or Ctrl/⌘+B, I, U) and line breaks; pasted text
-  keeps no formatting. **... edit ⌄** opens the editor in place; **Done** keeps the notes in the
+  keeps no formatting. **... edit ⌄** opens the editor in place; **Done** (at its foot, beside the character count) keeps the notes in the
   wizard, **Cancel** or **Escape** drops the change (asking first), and the step button
   keeps it. The notes are saved with the step button, **OK** or **Go Live**, are screened with the
   title, subtitle and choices, and on a poll with votes wait for review like a changed subtitle.
@@ -448,7 +448,7 @@ delivery network.
   choice a voter added while it was open; only the choices you removed are deleted. A duplicate keeps
   the switch as it was, and its choices, but not who added them.
 - **Editing a poll** — select the settings row you want to change and the editor opens at that row. A poll that has
-  gone live opens with all five rows Done and every row reachable; its open step has the same **Previous**, **Next**,
+  gone live opens with all five rows Done, each with its tick, and every row reachable; its open step has the same **Previous**, **Next**,
   **Cancel** and **OK**. Moving between the rows sends nothing: your changes are kept in the card until **OK**, **Close** or the **X** sends
   them all, since one save can send the poll to be reviewed. **OK** says why while a setting is invalid, and **Cancel** takes back every change not yet sent.
   Only what the poll's state allows can change: everything until the poll has
@@ -485,10 +485,10 @@ whatever is stored for their account.
   Deleting (the **Delete poll** button beside **Hide poll**; there is no trash icon and no ⋮ item for it) is always offered; on a poll that cannot be deleted yet it opens a
   dialog, with only **OK**, saying why and what to do first (e.g. "End voting" and then "Hide poll").
   On `/manage` and `/admin` the states and the messages about them are in words a voter would use:
-  *Poll setup incomplete* (INITIALIZED), *Setting up* (EDITING; on a card, *Setting up in another tab*), *Being approved* (AWAITING APPROVAL), *Rejected*,
+  *Poll Set Up incomplete* (INITIALIZED), *Finishing Set Up* (EDITING; on a card, *Finishing the Set Up in another window*), *Being approved* (AWAITING APPROVAL), *Rejected*,
   *Waiting for voting to start*, *Voting has started*, *Voting has ended* and *Hidden* (ARCHIVED), in the cards
   and the search dialog's *Poll State* field; a row of the list shows its state as a mark at the end of the title's line
-  (*Setting Up*, *Editing*, *Awaiting Approval*, *Rejected*, *Voting Not Started*, *Voting Started*, *Voting Ended*, *Hidden*),
+  (*Finishing Set Up*, *Editing*, *Awaiting Approval*, *Rejected*, *Voting Not Started*, *Voting Started*, *Voting Ended*, *Hidden*),
   and **Live** at its start once the poll has gone live, with the View Poll icon under it if you can open the poll; voting starts and ends rather than opens and closes, everywhere
   (*Voting starts …, and ends …*, *Voting ended …* on a closed poll's card). The state buttons read **Start voting**,
   **End voting** and **Hide poll**,
@@ -508,14 +508,15 @@ whatever is stored for their account.
 
 **Inviting people.** On an *Only people you invite* poll, the list ends with an **Invitees** row, under
 the Go Live row, while setting the poll up and after it is live. Until somebody is invited it reads "Enter email addresses" and
-"Needs input"; after that it has a tick and one line per status that anybody holds ("3 Waiting", "2 Sent", "1 Voted").
+"Needs input", with 'You may do this after "Go Live".' before Go Live and "You may come back later to do this." after it, when
+the live poll's hint reads "Final step: add email addresses to Invite participants."; after that it has a tick and one line per status that anybody holds ("3 Waiting", "2 Sent", "1 Voted").
 Select the row to open the **Invitees** panel in it, and select it again to close it; on the card of a poll that is not being edited it
 opens in place. Enter the email addresses, one per line (commas and
 spaces separate them too), and choose **Invite**; any address that could not be added stays in the field with the reason.
 Each person gets one email from CrowdPoll inviting them in your name, sent when voting starts — a line under the box
 says so, with the date for a poll that starts later — and people added before then wait. The **Go Live** row then reads
-'Final step: Click "Go Live" and invite N'; with nobody invited it first asks "Nobody is invited yet", offering **Invite people**, which opens the Invitees row, or
-**Go Live anyway**. On a live poll switched to *Only people you invite*, save that change first, then invite.
+'Final step: Click "Go Live"', and it goes live at once, with or without anybody invited. The open Invitees row ends
+with **Cancel** and **OK**, as a step does; both close it. On a live poll switched to *Only people you invite*, save that change first, then invite.
 
 Each row shows one of seven statuses:
 

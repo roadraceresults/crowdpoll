@@ -293,7 +293,7 @@ the state's mark at the end of the title's line and, on a poll that has gone liv
 
 | Poll state | Mark |
 |---|---|
-| INITIALIZED | `Setting Up` |
+| INITIALIZED | `Finishing Set Up` |
 | EDITING | `Editing` |
 | AWAITING APPROVAL | `Awaiting Approval` |
 | REJECTED | `Rejected` |

@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261217-050210-CREATEPOLL-TWEAKS` |
 | Tweak file created | 2026-12-17 05:02 |
-| Last updated | 2026-12-17 12:08 |
+| Last updated | 2026-12-17 19:57 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -310,14 +310,91 @@ have about the same thickness as the lines of the "Duplicate" icon and the "Copy
 
 2026-12-17 11:34
 
-## TWEAK07 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
+## TWEAK07 Invitees Row Words, No Nobody-Invited Dialog, OK And Cancel  
+[x] Ready for Implementation  
+[X] Resolved  
 [ ] Run Tests  
 
-After clicking the "Finish 
-
+1. click the "Finish Set Up" button on the When step:  
 ![alt text](image-7.png)
+
+2. for the Invitees row:  
+![alt text](image-9.png)  
+Change the text on the "Invitees" step from:  
+"Enter email addresses"  
+to: 
+```
+Enter email addresses
+You may do this after "Go Live".    
+```
+3. The "Nobody is invited yet" dialog can be removed.  
+The state will be "Go Live anyway"  
+![alt text](image-10.png)     
+
+4.  
+![alt text](image-11.png)  
+When the poll is Live but no Invitees have been entered,  
+Change the text from:  
+"Enter email addresses"
+To: 
+```
+Enter email addresses
+You may come back later to do this.  
+```
+
+When the poll is "Live" and there are no Invitees:  
+change the card-state-hint  
+from:  
+"Click a step below to make a change"  
+to: 
+Final step: add email addresses to Invite participants.
+
+5.  
+![alt text](image-12.png)  
+When the Invitees step is open  
+is needs an OK Cancel row like the other steps:  
+![alt text](image-13.png)
+
+### RECOMMENDATION
+
+In `src/public/adminCard.js` and `src/public/manageCard.js` alike:  
+
+1. Item 1 sets the scene (after `Finish Set Up`);  
+   nothing to change for it.  
+2. `inviteRowLines()`: with nobody invited, `Enter email addresses` over `You may do this after "Go Live".` while the poll has not gone live.  
+3. `goLive()`: no `Nobody is invited yet` dialog;  
+   Go Live goes live at once, as `Go Live anyway` did.  
+4. With nobody invited on a poll that has gone live: `Enter email addresses` over `You may come back later to do this.`;  
+   a new `stateHint()` gives the live poll's `card-state-hint` the words `Final step: add email addresses to Invite participants.`, kept up to date when invitations change.  
+5. Cancel and OK on the open Invitees row:  
+   - in the wizard, `hasFooter()` no longer leaves them out (Cancel and OK already handle the row);  
+   - on the read view, where the row opens in place, a new `readOnlyInviteFooter()` through `SetupChecklist.render`'s `foot`: both close the row, since its invitations are already sent, and Cancel drops addresses typed but not invited.  
+- Artifacts: C40 in `specs/20261210-220626-STREAMLINE-POLL-CREATION/contracts/ui.md`, its `quickstart.md` and `README.md`.  
+- Tests, written but not run: `tests/client-setup-invitees.test.ts` and `tests/client-admin-invitees.test.ts`.  
+
+2026-12-17 13:40
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/adminCard.js`, `src/public/manageCard.js`:  
+  - `inviteRowLines()`: `Enter email addresses` over `You may do this after "Go Live".` before Go Live, over `You may come back later to do this.` after it;  
+  - `goLive()` publishes at once, with no dialog;  
+  - `stateHint()`: `Final step: add email addresses to Invite participants.` on a live invitation-only poll with nobody invited, else `Click a step below to make a change`;  
+    `refreshInviteRow()` updates the hint;  
+  - `hasFooter()`: every open row has Cancel and OK, the Invitees row included;  
+  - `readOnlyInviteFooter()`: Cancel and OK on the read view's open Invitees row, both closing it and putting the focus on its head.  
+- Artifacts: C40 (`specs/20261210-220626-STREAMLINE-POLL-CREATION/contracts/ui.md`), step 3 of that folder's `quickstart.md`, and `README.md`.  
+- Tests:  
+  - `tests/client-setup-invitees.test.ts`: the row's two lines before Go Live;  
+    `goes live with nobody invited without asking …` replaces the dialog test;  
+    a new group checks both cards' live-poll lines, hint, read-view Cancel and OK, and the missing dialog.  
+  - `tests/client-admin-invitees.test.ts`: the row's two lines, and the open row's Cancel and OK.  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+
+2026-12-17 13:47
+
+
 
 ## TWEAK08 List Every Setup, Set-up And Set up  
 [x] Ready for Implementation  
@@ -424,43 +501,1213 @@ Option A, with the developer's wording (2026-12-17 12:05).
 
 2026-12-17 12:08
 
-## TWEAK10 <short title here>  
+## TWEAK10 Hint Directly Under The Card State  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Refer to this image:  
+![alt text](image-15.png)  
+
+1. when the card-state-value  
+only requires 1 line,  
+eliminate the space between it and the  
+card-state-hint.  
+If in the future the card-state-value  
+requires more than 2 lines, make the header grow to fit.  
+The card-state-hint will always appear below the card-state-value,  
+with a normal amount of space.  
+
+### RECOMMENDATION
+
+- The gap comes from the header's flex line: the state shares its first line with the 40px icons (32px on a phone), so the state sits in the middle of that line and the hint wraps to a line of its own below it, with a further 8px `row-gap` on a phone.  
+- `src/public/setup-checklist-m3.css`, only when the header holds a hint (`.card-readonly-header:has(> .card-state-hint)`): a two-column grid;  
+  the state in row 1 resting on the hint (`align-self:end`), the hint in row 2 (`align-self:start`), the icons spanning both rows at the right, `row-gap:0`.  
+  A state of one line then has the hint directly under it;  
+  a state of two or more lines makes row 1, and so the header, taller.  
+- Headers without a hint keep their present layout.  
+- Artifacts: C55 in `specs/20261210-220626-STREAMLINE-POLL-CREATION/contracts/ui.md`.  
+- Test, written but not run: `tests/client-setup-checklist.test.ts` (the grid rules).  
+
+2026-12-17 13:54
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/setup-checklist-m3.css`: four rules under the hint's rule make a header with a hint a grid, the state directly over the hint and the icons spanning both lines;  
+  a longer state grows the header.  
+- `specs/20261210-220626-STREAMLINE-POLL-CREATION/contracts/ui.md`: C55 names the layout, and TWEAK07's second hint wording.  
+- `tests/client-setup-checklist.test.ts`: `is a line of its own in the type of a row’s value line` checks the grid rules.  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  The layout itself is unverified in a browser (jsdom does no layout).  
+
+2026-12-17 13:56
+
+2. add some padding under the card-state-hint  
+
+3.  make the circle in the X/Clise icon the same color as the X.  
+And make the thickness of the X, the same as the circle's border,  
+which is the same as the boxes in the Duplicate Poll icon.
+
+## TWEAK11 Set Up, Capitalized, Everywhere  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+Followup to TWEAK10
+
+All the various forms are going to use "Set Up", capitalized since it is treated as a proper noun for the action of completing the poll setup. 
+
+"setup"/"Setup"  -> "Set Up"  
+"set-up"/"Set-up" -> "Set Up"  
+"to set it up"  -> "complete the Set Up"  
+"Setting up in another tab"  -> "Finishing the Set Up in another window"  
+
+`Continue setting up poll: <title>, at <step>` -> `<title>: finish Set Up at <step> step`  
+
+`Continue setting up poll: <title>` -> `<title>: finish Set Up`  
+
+`Save and finish setting up` -> `Save and Finish Set Up`  
+
+
+In the Poll query option:
+"Setting up" -> "Finishing Set Up"
+
+The state-mark  
+![alt text](image-8.png)  
+needs to change to:  
+"FinishingSetUp"
+
+### RECOMMENDATION
+
+- Apply each mapping as written, in `src/public/adminCard.js` and `src/public/manageCard.js` alike, `admin.html` and `manage.html` alike, and `src/public/setupChecklist.js`.  
+- Read `FinishingSetUp` as the mark's words `Finishing Set Up`: the mark shown, `Setting Up`, also reads without spaces at its size.  
+  Regenerate it with `specs/20261210-220626-STREAMLINE-POLL-CREATION/state-mark.py --all`, which writes `src/public/stateMarks.js`.  
+- Give the EDITING state's own words the Poll Query option's new words, `Finishing Set Up`, since the option list and the state words are tested to match.  
+- Update the tests that hold the old words, `README.md` and `devScripts/CROWDPOLL-BRANDMARKS-INSTRUCTIONS.md`.  
+
+2026-12-17 12:20
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/adminCard.js`, `src/public/manageCard.js`:  
+  - INITIALIZED: `Poll Set Up incomplete` (`poll Set Up incomplete` in a disabled button's tooltip), and `Poll Set Up incomplete. Last step: (Go Live)` on a list row;  
+  - EDITING: `Finishing Set Up` (`finishing Set Up`), and on a card `Finishing the Set Up in another window`;  
+  - the last step's button `Finish Set Up`, read as `Save and Finish Set Up`;  
+  - Go Live's names `<title>: finish Set Up at <step> step` (the step's full name, e.g. `Title and Notes`) and `<title>: finish Set Up`.  
+- `src/public/admin.html`, `src/public/manage.html`: the Poll Query options `Poll Set Up incomplete` and `Finishing Set Up`.  
+- `src/public/setupChecklist.js`: `This is your new poll. Proceed through every step below to complete the Set Up.`  
+- `src/public/pollCard.js`: Your Polls' title for an EDITING poll, `Finishing Set Up`;  
+  TWEAK10's list missed it.  
+- The INITIALIZED mark reads `Finishing Set Up`:  
+  `STATES` in `specs/20261210-220626-STREAMLINE-POLL-CREATION/state-mark.py` changed, then `--all` rewrote `src/public/stateMarks.js` and added `state-mark-finishing-set-up.svg`;  
+  the other marks came out unchanged.  
+- `README.md` and the section 5 table of `devScripts/CROWDPOLL-BRANDMARKS-INSTRUCTIONS.md` follow.  
+- Tests updated: `tests/client-admin-creator.test.ts`, `tests/client-admin-wizard.test.ts`, `tests/client-card-dialog.test.ts`, `tests/client-setup-checklist.test.ts`;  
+  the wizard test also checks the button's `Save and Finish Set Up` name.  
+- Not changed, for a later decision: the poll card's `Click here to finish setting up your poll.` / `Tap here to finish setting up your poll.` (`pollCard.js`), which TWEAK10's list also missed.  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+
+2026-12-17 12:35
+
+
+## TWEAK12 List The Known Test Failures And Their Decisions  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+
+"No full test run is in progress. The last full run left 107 failures, and after fixing 14 files there are 10 known failures awaiting your decision, with the tweak test changes (commit 5780b24) still unrun. I'm continuing with TWEAK11, which touches about 9 test files that expect the old setup wording."
+
+Please list the the test suite failures,  
+and what decision need to be made.
+
+### RECOMMENDATION
+
+- List the 10 failures left after the 14 failing files were fixed, by file and test, each with its cause and the decision it needs;  
+  add the two colour-contrast test changes that wait for approval.  
+  No code changes and no test run.  
+
+2026-12-17 12:40
+
+### ACCEPTED RECOMMENDATION
+
+These are the failures known when each file was last run on its own, before tweaks 01–11.  
+The tests those tweaks added or changed have not been run, so the next full run may show others.  
+
+**1. The words `Complete all of the steps` (6 tests)**  
+
+- The Go Live row's words while a step is not Done: `src/public/setupChecklist.js` (`FINAL_WORDS.blocked`) says `Complete all the steps above`;  
+  the tests, contract C30, `quickstart.md` and STREAMLINE-POLL-CREATION TWEAK63 say `Complete all of the steps`, and no tweak records the change.  
+- Tests:  
+  - `tests/client-admin-wizard.test.ts`: `offers Continue set-up, not Go Live, while a step with every value set was not passed yet`;  
+    `marks the first step with a missing value, and Continue set-up opens editing there`;  
+    `asks for a title first, while the poll keeps its default one`.  
+  - `tests/client-setup-checklist.test.ts`: `says to complete the steps, with the crossed box, while a step is not Done, and carries on when pressed`.  
+  - `tests/client-setup-read-view.test.ts`: `offers Continue set-up, which opens the first row that is not Done, a Default one included`, and one more in the same file.  
+- Decision: which words are right.  
+  Either the code goes back to `Complete all of the steps`, or the tests (and C30, `quickstart.md`) take `Complete all the steps above`.  
+
+**2. The Go Live row loses the invite count (2 tests)**  
+
+- After `Finish Set Up`, the read view's `readOnlyFinal()` in `adminCard.js` / `manageCard.js` builds the row without its words, so it reads `Final step: Click "Go Live"` instead of `Final step: Click "Go Live" and invite 3`.  
+  C39 and STREAMLINE-POLL-CREATION TWEAK56 require the count;  
+  it looks like a regression, probably from TWEAK154.  
+- Tests: `tests/client-setup-invitees.test.ts`: `names how many people Go Live invites`, and one more about the Go Live row's words.  
+- Decision: confirm it is a bug to fix (recommended), or that the count is no longer wanted.  
+
+**3. Comments in two phone sheets (2 tests)**  
+
+- `src/public/phone-admin-m3.css` and `src/public/phone-manage-m3.css` gained `/* … */` comments;  
+  `tests/phone-sheets.test.ts` requires the phone sheets to hold none.  
+- Decision: remove the comments (recommended), or let the phone sheets have comments.  
+
+**4. Literal colours in `setup-checklist-m3.css` (1 test)**  
+
+- `#000000` on the Next Step button, and `#FFFFFF` / `#000000` in its Dark block;  
+  `tests/m3-assets.test.ts` allows only tokens in that sheet.  
+- Decision: use tokens (e.g. `--crowdpoll-color-on-alternate-control` for black), or let this sheet use the literals.  
+
+**Two test changes that wait for approval** (they pass, but relax a colour rule)  
+
+1. `tests/color-contrast.test.ts` now expects Light `--crowdpoll-color-light-control` to be the 20% green `#D5E1DA`, not the 10% green;  
+   the colour was changed in the code, and `devScripts/COLOR-CONTRAST.md` was not.  
+   Decision: keep the 20% green and update `COLOR-CONTRAST.md`, or put the colour and the test back.  
+2. The same test lets `.card-status-line` put on-surface text on the light-control tint, as STREAMLINE-POLL-CREATION TWEAK107 does, with a check that the pair reaches 4.5:1 in both schemes.  
+   Decision: accept it, or change the status line's colours.  
+
+2026-12-17 12:41
+
+## TWEAK13 Settle The Known Test Failures  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Test decision: 
+
+1. the tests (and C30, `quickstart.md`) take `Complete all the steps above`.  
+2. the count is no longer wanted.  
+3. the comments in the phone sheets should be removed.  
+4. use tokens  
+
+Next set: 
+1. keep the 20% green and update `COLOR-CONTRAST.md` accordingly.  
+2. accept it
+
+Then run those tests again.
+
+### RECOMMENDATION
+
+- Apply the six decisions as written:  
+  1. `Complete all the steps above` in the tests, C30, `quickstart.md` (and `README.md`);  
+  2. drop the Go Live row's invite count from both cards, its tests, C39, `quickstart.md` and `README.md`;  
+  3. remove the `/* … */` comments from `phone-admin-m3.css` and `phone-manage-m3.css`;  
+  4. replace the literal colours in `setup-checklist-m3.css` with tokens that are the same in both schemes: `--crowdpoll-color-on-alternate-control` (black) and `--crowdpoll-color-on-control` (white);  
+  5. record the Light 20% green in `devScripts/COLOR-CONTRAST.md`;  
+  6. add the status line's pair to its Required pairs.  
+- Then run the seven files with the failures, one at a time.  
+
+2026-12-17 12:42
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/adminCard.js`, `src/public/manageCard.js`: `goLiveWords()` removed;  
+  the ready Go Live row reads `Final step: Click "Go Live"` on every poll, named `Go Live: <title>`.  
+- `specs/20261210-220626-STREAMLINE-POLL-CREATION/contracts/ui.md` (C30, C39), `quickstart.md` and `README.md`: `Complete all the steps above`, and no count on the Go Live row.  
+- `src/public/phone-admin-m3.css`, `src/public/phone-manage-m3.css`: the three comments in each removed.  
+- `src/public/setup-checklist-m3.css`: the live poll's Next uses `--crowdpoll-color-on-alternate-control`;  
+  the card's Dark block uses `--crowdpoll-color-on-control` and `--crowdpoll-color-on-alternate-control` for its white and black.  
+- `devScripts/COLOR-CONTRAST.md`: a Change log entry for the Light 20% green (the 100% green on it at 4.79:1), and a Required pair, `--md-sys-color-on-surface` on `--crowdpoll-color-light-control`, for `.card-status-line` (15.61:1 in Light).  
+- Tests updated: `client-admin-wizard`, `client-setup-checklist`, `client-setup-read-view` (the new words);  
+  `client-setup-invitees` (no count);  
+  `client-setup-checklist` (the Next's token, the Dark block read through its tokens, six `line-height:calc(` since TWEAK03).  
+- Run, one file at a time:  
+  - `client-admin-wizard` 165/165, `client-setup-checklist` 115/115, `client-setup-read-view` 20/20, `client-setup-invitees` 18/18, `phone-sheets` 128/128, `color-contrast` 209/209;  
+  - `m3-assets` 121/122: `holds only M3 tokens in the set-up checklist sheet` still fails, now on a different line, which the literal colours had hidden:  
+    `font-size:calc(var(--md-sys-typescale-label-small-size) * 1.25)` (the placeholders of the notes and keywords boxes), where only `var(--md-sys-typescale-…)` is allowed.  
+    Left for a decision: a plain typescale token (which changes the size), or a test that allows a token times a number.  
+
+2026-12-17 12:53
+
+## TWEAK14 Placeholder Size As A Plain Token  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+From previous test run,  
+decision needed:  
+  a plain typescale token (which changes the size)
+
+### RECOMMENDATION
+
+- `src/public/setup-checklist-m3.css`: the notes and keywords placeholders take `font-size:var(--md-sys-typescale-body-medium-size)` in place of `calc(var(--md-sys-typescale-label-small-size) * 1.25)`.  
+  Body Medium is the nearest token: 14px for 13.75px, and on a phone 18px for 18.75px.  
+- The Subtitle's own `calc(…)` in `admin-card-m3.css` / `manage-card-m3.css` stays, since those sheets allow it.  
+- Test, written but not run: `tests/client-setup-checklist.test.ts`;  
+  `tests/m3-assets.test.ts` `holds only M3 tokens in the set-up checklist sheet` should then pass.  
+
+2026-12-17 13:20
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/setup-checklist-m3.css`: the placeholders of the Voting Notes and the Keywords boxes are Body Medium (`--md-sys-typescale-body-medium-size`): 0.25px larger than before on wide screens, 0.75px smaller on a phone.  
+- `tests/client-setup-checklist.test.ts`: `sets both like the Title's placeholder` expects the token and no `font-size:calc(`.  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+- No artifacts in this session.  
+
+2026-12-17 13:20
+
+## TWEAK15 Invitees Panel Without Its Heading, Count By Invite  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+When the Invitiees step is open:  
+![alt text](image-16.png)  
+
+Remove the "Invitees" label from the step.  
+
+Move the N of 100 per poll  
+down to the "row wher the "Invite" button is.  
+Make it left justified.  
+
+Reduce the margin/padding between the invitee-count-labels  
+and the invitees-add-actions row
+to 4px.
+
+As shown in this rough mockup:  
+![alt text](image-17.png)  
+
+### RECOMMENDATION
+
+In `src/public/adminCard.js` and `src/public/manageCard.js` alike:  
+
+- Drop the panel's `invitees-heading` (the `Invitees` title);  
+  the panel keeps its name for assistive technology as `aria-label=Invitees`.  
+- Move `invitees-capacity` (`N of 100 per poll`) into `invitees-add-actions`, first, before the timing line and the Invite button.  
+- `src/public/setup-checklist-m3.css`: the count takes `margin-right:auto` (left-justified);  
+  `invitee-counts` directly after the add block moves up to 4px below the Invite line (`-8px` against the 12px panel gap, `-12px` on a phone, where the gap is 8px and the line has 8px below it).  
+- Tests, written but not run: `tests/client-admin-invitees.test.ts`, `tests/client-setup-checklist.test.ts`.  
+
+2026-12-17 14:05
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/adminCard.js`, `src/public/manageCard.js`: no heading in the Invitees panel (named by `aria-label`);  
+  the Invite line holds the count, the timing line and the button, in that order.  
+- `src/public/setup-checklist-m3.css`: the count at the left of that line;  
+  the counts by status 4px under it, on wide screens and phones.  
+- Tests:  
+  - `tests/client-admin-invitees.test.ts`: no `.invitees-title`, the panel's `aria-label`, and the Invite line's order;  
+  - `tests/client-setup-checklist.test.ts`: a new group for the two rules.  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  The 4px is worked out from the sheets, not measured in a browser.  
+- No artifacts needed: C30–C40 and `README.md` do not describe the panel's heading or where the count stands.  
+
+2026-12-17 14:06
+
+## TWEAK16 Header Spacing And Its Outer Corners  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Refer to this image:  
+![alt text](image-18.png)  
+
+1. add 4px padding under the card-state-hint  
+
+2. reduce this margin/padding to 50% of what it is now 
+
+3. change the color of the area outside the rounded corners   
+
+### RECOMMENDATION
+
+All in `src/public/setup-checklist-m3.css`:  
+
+1. The hint (in the header's grid from TWEAK10) takes `padding-bottom:4px`.  
+2. The space under the header is its `margin-bottom`: 12px on wide screens, and 16px on a phone, from `phone-manage-m3.css` / `phone-admin-m3.css`.  
+   It becomes 6px, and 8px on a phone, through a rule specific enough to win over the phone sheet, which may hold no comments.  
+3. In the card's dialog, the card paints a 20px band of `--header-paper` (the site header's colour, as `#site-header` uses it) across its top.  
+   The header covers it except at its rounded corners.  
+   The cards in a list are left as they are.  
+- Test, written but not run: `tests/client-setup-checklist.test.ts`.  
+
+2026-12-17 14:08
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/setup-checklist-m3.css`:  
+  - `.card-state-hint` in a header with a hint: `padding-bottom:4px`;  
+  - `.card-readonly-header`: `margin:-17px -19px 6px`, and on a phone `.card-readonly-header.card-header{ margin-bottom:8px; }`;  
+  - `.card-dialog > .poll-admin-card:has(> .card-readonly-header)`: a 20px band of `--header-paper` at the top, showing only outside the header's rounded corners.  
+- `tests/client-setup-checklist.test.ts`: the margin, the phone rule, the band and the hint's padding.  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  Not seen in a browser.  
+- No artifacts needed.  
+
+2026-12-17 14:09
+
+## TWEAK17 Header Corners, State Spacing, Close X Like The Icons  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Refer to this image:  
+![alt text](image-19.png)  
+
+1. make the color of the area ouytside the top corners,  be the same as the line above the top border.  
+
+2. add some margin/padding above the card-state-value so that there is the same space as there is above the icons on the right.  
+
+3.  make the circle in the X/Close icon the same color as the X.  
+And make the thickness of the X, 
+the same as the boxes in the Duplicate Poll icon.
+
+### RECOMMENDATION
+
+All in `src/public/setup-checklist-m3.css`:  
+
+1. The line above the header is the header's own top border, `--crowdpoll-color-control`;  
+   TWEAK16's band behind the corners takes that colour in place of `--header-paper`.  
+2. The state, in a header with a hint, takes `padding-top:4px`, so its words stand about as far below the header's top as the icons' glyphs, which sit inside their buttons.  
+3. The Close ring takes `border-color:currentColor` (the X's black, in place of the 100% green).  
+   The X's stroke is set in screen pixels (`vector-effect:non-scaling-stroke`) to match the Duplicate icon: `2px` (2 units of a 24px icon), and on a phone, where that icon is 28px, `calc(2px * 28 / 24)`.  
+- Test, written but not run: `tests/client-setup-checklist.test.ts`.  
+
+2026-12-17 14:17
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/setup-checklist-m3.css`:  
+  - the dialog's corner band is `--crowdpoll-color-control`;  
+  - `.card-state` in a header with a hint: `padding-top:4px`;  
+  - `.card-readonly-header .card-close`: `border-color:currentColor`;  
+    its `path` `stroke-width:2px` with `vector-effect:non-scaling-stroke`, and `calc(2px * 28 / 24)` on a phone.  
+- `tests/client-setup-checklist.test.ts`: the band's colour, the state's padding, the ring's colour and the X's stroke.  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  Not seen in a browser.  
+- No artifacts needed;  
+  `devScripts/COLOR-CONTRAST.md` names no pair for the Close ring.  
+
+2026-12-17 14:18
+
+## TWEAK18 Make The Corner Colour And State Space Take Effect  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+A followup to TWEAK17.  
+I restared the server, just in case,  
+and did a hard refresh,  
+but the color outside th rounded corners hasn't changed,  
+and the space aove the card-state-value hasn't changed. 
+
+![alt text](image-21.png)
+
+### RECOMMENDATION
+
+Why TWEAK17 showed nothing:  
+
+- **Corners:** the card itself has `border-radius:20px` (`manage.css`, `admin.css`, `phone-m3.css`), as round as the header.  
+  The band was painted inside the card and clipped by the same curve, so the light area outside the corners is not the card at all: it is what lies behind the card.  
+- **Space above the state:** the icons (40px, 48px on a phone) are taller than the state and the hint together.  
+  The grid shared that spare height between the two rows, and the state, set at the bottom of its row, took the 4px out of its share.  
+
+The fix, in `src/public/setup-checklist-m3.css`:  
+
+1. In the dialog, the card's top corners are square (`border-top-left-radius:0; border-top-right-radius:0`), so the green band fills what the header's rounded corners leave.  
+2. The header's grid gets `grid-template-rows:auto 1fr`;  
+   the icons and the state stand at the top (`align-self:start`), with the hint directly under the state, and any spare height falls under the hint.  
+   The state takes `padding-top:5px`, and `6.5px` on a phone, so its words are level with the icons' glyphs.  
+   That is half of the button less the glyph (8px; 10px on a phone) less Title Small's half-leading (3px; 3.5px).  
+- Test, written but not run: `tests/client-setup-checklist.test.ts`.  
+
+2026-12-17 14:22
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/setup-checklist-m3.css`:  
+  - `.card-dialog > .poll-admin-card:has(> .card-readonly-header)`: square top corners;  
+  - a header with a hint: `grid-template-rows:auto 1fr`;  
+    `.card-state` `align-self:start; padding-top:5px` (`6.5px` on a phone);  
+    `.card-actions` `align-self:start`.  
+- `tests/client-setup-checklist.test.ts`: the square corners, the rows, the state's padding on both widths and the icons' alignment.  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  Not seen in a browser: the padding is worked out from the tokens.  
+- No artifacts needed;  
+  C55 still holds.  
+
+2026-12-17 14:23
+
+## TWEAK19 Ticks On A Live Poll's Steps  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+When a Poll is live,  
+render the green checkmark beside the steps,  
+just as there is beside the "Go Live" and "Invitees" step. 
+
+![alt text](image-22.png)
+
+### RECOMMENDATION
+
+In `src/public/adminCard.js` and `src/public/manageCard.js` alike:  
+
+- Read view: `buildReadOnlyRows()` passes no statuses for a poll that has gone live;  
+  it passes `done` for all five steps, so each shows the green tick (a Done row has no tag).  
+- Editor of a live poll: `shownStatuses()` turned `done` into no status;  
+  it now passes each step's status, so Done rows are ticked and a row that needs fixing still shows its Problem.  
+- Artifacts: C27 in `specs/20261210-220626-STREAMLINE-POLL-CREATION/contracts/ui.md`, `README.md`.  
+- Tests, written but not run: `tests/client-admin-wizard.test.ts` (3 assertions), `tests/client-setup-read-view.test.ts` (1 updated, 1 added).  
+
+2026-12-17 14:24
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/adminCard.js`, `src/public/manageCard.js`:  
+  - `buildReadOnlyRows()`: `statuses` is `done` for every step of a poll that has gone live;  
+  - `shownStatuses()` returns `stepStatuses()` unchanged.  
+- Artifacts: C27 and `README.md` say the five Done rows show their tick.  
+- Tests:  
+  - `tests/client-admin-wizard.test.ts`: the live editor's rows are `done` (two tests), and an ended poll's When row is `done`;  
+  - `tests/client-setup-read-view.test.ts`: the live editor's rows are `done`;  
+    the live read view's five step icons are `done`.  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+
+2026-12-17 14:26
+
+## TWEAK20 Colour Outside The Header's Corners  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Sorry for the trouble.  
+The area outside the corners is a dark green now:  
+![alt text](image-23.png)
+
+### RECOMMENDATION
+
+The requirement can be read two ways, so here are two options.  
+Since TWEAK18 the corners take `--crowdpoll-color-control`, the dark green of the header's own border, as TWEAK17 asked.  
+
+- **Option A — keep the dark green.**  
+  The corners are as TWEAK17 asked;  
+  mark this tweak done with no change.  
+  - Pros: no change;  
+    the corners join the header's border into one dark frame.  
+  - Cons: the corners stand out against the grey-green site header above them.  
+- **Option B — the site header's colour (recommended).**  
+  The band behind the corners takes `--header-paper`, the colour `#site-header` paints (TWEAK16's first wording), in `src/public/setup-checklist-m3.css`.  
+  The test in `tests/client-setup-checklist.test.ts` is updated to match, written but not run.  
+  - Pros: the header's rounded corners stand out from the site header, as in TWEAK16's picture;  
+    the screenshot shows the dark corners as heavy.  
+  - Cons: reverses TWEAK17's wording.  
+
+Recommended: Option B, because the first request (TWEAK16) pointed at the site header and the dark corners now look heavy.  
+
+2026-12-17 14:30
+
+### ACCEPTED RECOMMENDATION
+
+Option B, chosen by the developer.  
+
+- `src/public/setup-checklist-m3.css`: in the card's dialog, the band behind the header's rounded corners is `--header-paper`, the site header's colour, in place of `--crowdpoll-color-control`.  
+  The square top corners from TWEAK18 stay.  
+- `tests/client-setup-checklist.test.ts`: the band's colour.  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+- No artifacts needed.  
+
+2026-12-17 14:26
+
+## TWEAK21 Space Above And Below The Hint  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Add 4px padding above and below the card-state-hint:  
+![alt text](image-24.png)
+
+### RECOMMENDATION
+
+- `src/public/setup-checklist-m3.css`: the hint in the header's grid takes `padding-block:4px` in place of TWEAK16's `padding-bottom:4px`.  
+- The hint's line is `0.75` of Body Medium's line height, so its descenders reach past its line box and use up part of the 4px below.  
+  If the space still looks too small, the next step is a larger bottom padding.  
+- Test, written but not run: `tests/client-setup-checklist.test.ts`.  
+
+2026-12-17 14:32
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/setup-checklist-m3.css`: `.card-state-hint` in a header with a hint has `padding-block:4px`.  
+- `tests/client-setup-checklist.test.ts`: the hint's rule.  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+- No artifacts needed.  
+
+2026-12-17 14:33
+
+## TWEAK22 Site Header Green Above The Card Header  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+I wasn't clear enough with my specification: 
+
+This image shows what is there now,  
+and what we require:  
+![alt text](image-25.png)
+
+### RECOMMENDATION
+
+- The light strip above the yellow header, and the corners, are TWEAK20's band.  
+  It used `--header-paper`, but the green the site header shows is not that colour: it is its row background, `--header-row-background` (`header-fixed-m3.css`), drawn on `--crowdpoll-green-40-percent`.  
+- `src/public/setup-checklist-m3.css`: the band takes `--crowdpoll-green-40-percent`, so the strip and the corners continue the site header's green under its dark lower edge, as in the After picture.  
+- Test, written but not run: `tests/client-setup-checklist.test.ts`, which also checks that the row background is still drawn on that green.  
+
+2026-12-17 14:44
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/setup-checklist-m3.css`: the dialog's band behind the card header is `--crowdpoll-green-40-percent`.  
+- `tests/client-setup-checklist.test.ts`: the band's colour, and `--header-row-background` drawn on the same green.  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  Not seen in a browser.  
+- No artifacts needed.  
+
+2026-12-17 14:44
+
+## TWEAK23 How Long The New Poll Greeting Shows  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Regarding the message that appear for 20 seconds:  
+"This is your new poll. Proceed through every step below to complete the Setup."  
+
+If there a CONST for settiong the duration it appears?
+
+### RECOMMENDATION
+
+- Yes.  
+  `NEW_POLL_STATUS_MS = 20000` in `src/public/setupChecklist.js` (line 307), beside the message itself, `NEW_POLL_STATUS`.  
+  Both cards (`adminCard.js`, `manageCard.js`) read it through `statusPassingMs()`, so changing that one number changes the time on both pages.  
+- The greeting also leaves earlier, when the creator moves on to the next step (`dropGreeting()` in each card).  
+- No code change: the tweak asks a question.  
+  No test needed, because nothing changes.  
+
+2026-12-17 17:32
+
+### ACCEPTED RECOMMENDATION
+
+- Answered: the duration is `NEW_POLL_STATUS_MS` (20000 ms) in `src/public/setupChecklist.js`.  
+- No code, test or artifact changed.  
+
+2026-12-17 17:32
+
+## TWEAK24 New Poll Greeting As A Dark Box  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For the NEW POLL message mentioned above,   
+
+![alt text](image-26.png)  
+
+1. remove the current message.  
+
+2. Add a black and white dialog, similar to the "Keep voting" dialog after voting.  
+It will be displayed for NEW_POLL_STATUS_MS.
+
+### RECOMMENDATION
+
+- `src/public/setupChecklist.js`: new `greeting(onClose)` builds `div.setup-greeting` (`role=status`, hidden), with the message `NEW_POLL_STATUS` and a `button.setup-greeting-close` showing `X` (`aria-label` `Close`);  
+  `placeGreeting(box, card)` sets its top level with the card's first step row.  
+  `statusPassingMs()` no longer knows the greeting, since it is no longer a status.  
+- `src/public/adminCard.js`, `src/public/manageCard.js`: a new poll calls `greet()` instead of putting the message in `.card-status-line`.  
+  The box shows for `NEW_POLL_STATUS_MS`, and leaves sooner on its X, on a `Next Step` button (`dropGreeting()`), or when the wizard is left (it is drawn only while the wizard is open).  
+- `src/public/setup-checklist-m3.css`: the box is drawn like the `Keep voting` snackbar (`--md-sys-color-inverse-surface` on `--md-sys-color-inverse-on-surface`, extra-small corners, elevation 3, Body Medium), laid over the right of the steps, 260px wide at most.  
+  It sits inside the card rather than being the page's snackbar, because the card dialog (z-index 40) would cover an anchored snackbar and scrolls on its own.  
+- Tests, written but not run:  
+  - `tests/client-admin-wizard.test.ts`: the new poll shows the box and no status line;  
+    its X and the `Next Step` button hide it;  
+    a draft opened again does not show it.  
+  - `tests/client-setup-checklist.test.ts`: `greeting()`'s element, role and Close button, the 20-second constant, and the box's rule.  
+- Contract C59 in STREAMLINE `contracts/ui.md` follows.  
+
+2026-12-17 17:50
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/setupChecklist.js`: `greeting()` and `placeGreeting()`;  
+  `statusPassingMs()` drops the greeting's case.  
+- `src/public/adminCard.js`, `src/public/manageCard.js`: `greet()` and `dropGreeting()` show and hide the box;  
+  `renderCard` keeps it in the card while the wizard is open.  
+- `src/public/setup-checklist-m3.css`: the box and its Close X.  
+- Tests updated: `tests/client-admin-wizard.test.ts` (two tests), `tests/client-setup-checklist.test.ts` (the status test);  
+  also `tests/client-setup-checklist.test.ts`'s invitees-panel test, which still expected the code before TWEAK15 and would have failed.  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  Not seen in a browser.  
+- Artifacts: STREAMLINE `contracts/ui.md` C59.  
+
+2026-12-17 17:50
+
+## TWEAK25 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK11 <short title here>  
+## TWEAK26 Phone Card Header Stays, Card Scrolls Up To Its Dates  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+This TWEAK only applies to phone devices.
+
+Refer to this screenshot of a Poll Card in Management/Admin section:  
+![alt text](image-28.png)  
+Currently, when the users scrolls the entire card scrolls up and down, including the header.  
+The card height actually grows and shrinks.  This is good.
+
+Notice in this screenshot,  
+![alt text](image-27.png)  
+
+1. the new requirement is that the header remains fixed while scrolling the card content.  
+2. under the card is the existing Poll List, greyed out slightly, and not clickable.  
+
+This screenshot show how currently the user can't scroll past the bottom of the card,  
+even though the card starts out that way.  
+![alt text](image-29.png)  
+The new requirement will allow the user to scroll and as the card shrinks the content under the card can be exposed, though greyed out.  
+
+As shown in this image:  
+![alt text](image-31.png)  
+the Poll Card can be scrolled all the way to the cards-dates-panel  .
+That panel will be considered the minimum.
+
+
+Also, I changed NEW_POLL-STATUS_MS to 10000.
+
+### RECOMMENDATION
+
+- The card dialog (`cardDialog.js`, `card-dialog-m3.css`) is used only on a phone, so the change is phone-only by itself.  
+- Header fixed: `src/public/card-dialog-m3.css` makes the card's `.card-readonly-header` sticky at the dialog's top (`position:sticky; top:0; z-index:4`).  
+  The notes editor's Done bar, which stuck at the dialog's top, now sticks under that header (`top:var(--card-dialog-header, 0px)`).  
+- Scrolling past the card's bottom: the dialog gets room under the card, `.card-dialog::after` with `height:var(--card-dialog-room)`.  
+  `src/public/cardDialog.js` sets that room, in a new `leaveRoom()`, to the dialog's height less the header and the card from `.card-dates-panel` down.  
+  Scrolled to the end, the card shows only its header and, under it, the dates panel and Close, as in image-31.  
+  The room is transparent, so the list under the card shows there, greyed by the scrim and inert as before.  
+  It is worked out again whenever the card resizes and when the window does.  
+- A press in that room closes the dialog, as a press on the scrim does.  
+- The dialog's height keeps its rule: the tallest the card has been, at most the screen.  
+- `NEW_POLL_STATUS_MS` was still `20000` in `src/public/setupChecklist.js`, so it is set to `10000`;  
+  its test and contract C59 follow.  
+- Tests, written but not run:  
+  - `tests/client-card-dialog.test.ts`: the room and header height set from the card's measurements, a press in the room dismissing as the scrim, and the two new rules.  
+  - `tests/m3-assets.test.ts`: the Done bar's new `top`.  
+  - `tests/client-setup-checklist.test.ts`: `NEW_POLL_STATUS_MS` is `10000`.  
+
+2026-12-17 18:16
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/cardDialog.js`: `leaveRoom()` sets `--card-dialog-room` and `--card-dialog-header` on open, on the card's resize and on the window's;  
+  a press on the box itself (the room) dismisses as the scrim.  
+- `src/public/card-dialog-m3.css`: the room under the card, the sticky header, and the Done bar under it.  
+- `src/public/setupChecklist.js`: `NEW_POLL_STATUS_MS = 10000`.  
+- Tests: `tests/client-card-dialog.test.ts` (one added), `tests/m3-assets.test.ts` (one updated), `tests/client-setup-checklist.test.ts` (one line).  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  Not seen on a phone.  
+  The header's rounded top corners may show the card's content scrolling behind them, since the green band behind them scrolls away with the card.  
+- Artifacts: STREAMLINE `contracts/ui.md` C59 (10 seconds).  
+
+2026-12-17 18:16
+
+## TWEAK27 Greeting Leaves On Any Control  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Is it possible to make the new "New poll" dialog disappear early if the user clicks omne of the controls on the card?  
+
+if so, please implement.
+
+### RECOMMENDATION
+
+- Yes.  
+- `src/public/setupChecklist.js`: new `pressesControl(event, box)` tells whether a press lands on a control (`button`, link, `input`, `select`, `textarea`, `label`, `role=button`, `role=menuitem`, editable text) other than the greeting's own X.  
+- `src/public/adminCard.js`, `src/public/manageCard.js`: each card listens for clicks in the capture phase, so a control that stops the click still counts, and calls `dropGreeting()` while the greeting shows.  
+  A press on plain text or empty space leaves it.  
+- Tests, written but not run:  
+  - `tests/client-admin-wizard.test.ts`: a press on the card header leaves the greeting, a press on a control in the open step hides it.  
+  - `tests/client-setup-checklist.test.ts`: `pressesControl()` for a button's inner text, a field, plain text and the X.  
+- Contract C59 in STREAMLINE `contracts/ui.md` follows.  
+
+2026-12-17 18:20
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/setupChecklist.js`: `pressesControl()`.  
+- `src/public/adminCard.js`, `src/public/manageCard.js`: a capture-phase click listener drops the greeting.  
+- Tests: `tests/client-admin-wizard.test.ts` (one added), `tests/client-setup-checklist.test.ts` (the status test extended).  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+- Artifacts: STREAMLINE `contracts/ui.md` C59.  
+
+2026-12-17 18:20
+
+## TWEAK28 Open Step Scrolls Up Under The Header  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+The new scrolling feature works perfectly.  
+
+Now, that we have scrolling under the header,  
+this new requirement is that when a Step is open for editing,  
+the step-row-head will be scrolled  
+to be just below the header.  
+
+Here's and example of the scrolling when the  
+"When" Step is open.  
+![alt text](image-32.png)
+
+This feature makes sense since a typical configuration Wizard goes from left to right.  
+With the pointed ends of the "Previous" and "Next Step..." buttons,  
+it should appear as if the Steps are going to the left and right when they are open.  
+
+### RECOMMENDATION
+
+- `src/public/setupChecklist.js`: `reveal()`, which both cards call whenever a step opens, scrolls the open row's head to the top (`block: start`) when the card is in the phone's card dialog;  
+  elsewhere it keeps `nearest`.  
+- `src/public/card-dialog-m3.css`: the open row's head gets `scroll-margin-top:var(--card-dialog-header, 0px)`, so it stops just under the sticky card header rather than behind it.  
+  The room TWEAK26 left under the card lets even the last step (When) reach the top.  
+- The left-and-right feel is left to the position: each step opens in the same place, between the pointed `Previous` and `Next Step` buttons.  
+  No sideways animation is added;  
+  that would be a tweak of its own.  
+- Test, written but not run: `tests/client-card-dialog.test.ts`, the head scrolled with `start` after `Next Step`, and the rule.  
+- No artifact names this scrolling.  
+
+2026-12-17 18:33
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/setupChecklist.js`: `reveal()` uses `block: start` inside `.card-dialog`.  
+- `src/public/card-dialog-m3.css`: `scroll-margin-top` on the open row's head.  
+- Tests: `tests/client-card-dialog.test.ts` (one added).  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  Not seen on a phone.  
+- No artifacts needed.  
+
+2026-12-17 18:33
+
+## TWEAK29 No Finish Set Up Button, OK And Cancel Scroll To Top  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+When the last step "When" is open,  
+the current button "Finish Set Up" replaces the "Next Step:..." button that is on the other steps.  
+We realized that the wording "Finish Set Up" is a bit misleading  
+so we are going to remove the "Finish Set Up" button on the "When" step.  
+The user can click "OK" to accomplish the same action.  
+
+![alt text](image-33.png)  
+
+When the OK or Cancel buttons are clicked,  
+the cards will be scrolled back to the top.
+
+### RECOMMENDATION
+
+- `src/public/adminCard.js`, `src/public/manageCard.js`: the last step (When) of a first set-up draws no step button, only `Previous`;  
+  `primaryStep()` loses its `Finish Set Up` case.  
+  OK already ran the same `finishStep()`, so it saves, marks When passed and closes every row as `Finish Set Up` did, and the server's Go Live gate is unchanged.  
+  A live poll's disabled `Next Step` on the last step stays as it was.  
+- OK and Cancel: new `toCardTop(card)` in `src/public/setupChecklist.js` scrolls the phone's card dialog to its top once no step is open.  
+  Both cards call it after the wizard's OK and Cancel, and after the read view's Invitees OK and Cancel.  
+  A save that fails keeps its step open, so the dialog stays where the notice is.  
+- On the When step, Enter on an option no longer finishes the set-up, since there is no step button to press.  
+- Tests, written but not run:  
+  - `tests/client-admin-wizard.test.ts`: the last step's foot reads `Previous`, `Cancel`, `OK`;  
+    the `next` helper presses OK on the last step.  
+  - `tests/client-setup-checklist.test.ts`: the step-button labels end at `Next Step: When`;  
+    OK closes every row;  
+    the `press` helper presses OK on the last step.  
+  - `tests/client-setup-invitees.test.ts`: `closeRows` presses OK.  
+  - `tests/client-card-dialog.test.ts`: OK in place of `Finish Set Up`, and a new test that OK and Cancel scroll the dialog to the top.  
+- Artifacts: STREAMLINE `contracts/ui.md` C23 and C53, `quickstart.md` step 5, `README.md`.  
+  This changes requirement R9 (`step 5 is left with Finish set-up`), which `CLAUDE.md` also states;  
+  it is not edited here.  
+
+2026-12-17 19:02
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/adminCard.js`, `src/public/manageCard.js`: no step button on the last step;  
+  OK and Cancel call `toCardTop()`.  
+- `src/public/setupChecklist.js`: `toCardTop()`.  
+- Tests: `tests/client-admin-wizard.test.ts`, `tests/client-setup-checklist.test.ts`, `tests/client-setup-invitees.test.ts`, `tests/client-card-dialog.test.ts` (one added).  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  Other suites may still press the step button on the When step;  
+  the full run will show them.  
+- Artifacts: STREAMLINE `contracts/ui.md` (C23, C53), `quickstart.md`, `README.md`.  
+
+2026-12-17 19:02
+
+## TWEAK30 Inactivity Message As A Dark Box  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Do the same for the "After a period of inactivity..." message appearing above the card  
+as we did for the new poll message.  
+It won't have a timeout, but rather goes away when the user clicks the X  
+or outside the dialog.  
+
+![alt text](image-34.png)
+
+### RECOMMENDATION
+
+- `src/public/setupChecklist.js`: `greeting(onClose, text)` takes an optional message, so the same dark box can carry another one.  
+- `src/public/adminCard.js`, `src/public/manageCard.js`: `loseSession()` calls a new `showLostNotice()` instead of `showStatus()`, for both of its messages:  
+  - `After a period of inactivity, you are no longer editing the "<step>" step.`  
+  - `Your poll is no longer being edited in this tab.`  
+- The box sits over the read view's first step row, like the new poll's greeting.  
+  It has no timeout.  
+  It goes on its X, or on any press outside it anywhere on the page (a capture-phase listener on the document, removed when it goes).  
+- Tests, written but not run:  
+  - `tests/polls-editing-eligibility.test.ts`: `loseSession()` uses the box, not the status line, with no timer and the outside-press listener.  
+  - `tests/client-setup-checklist.test.ts`: `greeting()` with another message.  
+- No artifact describes this message.  
+
+2026-12-17 19:03
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/setupChecklist.js`: `greeting()` takes a message.  
+- `src/public/adminCard.js`, `src/public/manageCard.js`: `showLostNotice()`, `dropLostNotice()` and the outside-press listener;  
+  the read view draws the box.  
+- Tests: `tests/polls-editing-eligibility.test.ts` (extended), `tests/client-setup-checklist.test.ts` (one line).  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+- No artifacts needed.  
+
+2026-12-17 19:03
+
+## TWEAK31 Other Messages Above The Card  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+Are there any other messages that can appear above the Poll Card?
+
+### RECOMMENDATION
+
+- Yes, one kind is left in the status line above the card (`.card-status-line`, set by `showStatus()`):  
+  the refusal when a step is pressed but the poll cannot be edited (`POST /edit-session` not granted).  
+  Its text comes from the server (`src/polls/service.ts`), or the card's own fallback:  
+  - `This poll is currently being edited. Please try again shortly.`  
+  - `This poll is awaiting approval and cannot be edited.`  
+  - `This poll is hidden.`  
+  - `Changes are being reviewed. Try again shortly.`  
+  - `Your poll cannot be edited right now.` (no answer, or one without a message)  
+- It stays until the next message replaces it, or the card clears it when editing starts or ends.  
+- `statusPasses()` still lets a `Saved…` message leave by itself after 5 seconds, but no code shows one any more.  
+- No change: the tweak asks a question.  
+  These could move into the dark box too, in a tweak of their own.  
+
+2026-12-17 19:04
+
+### ACCEPTED RECOMMENDATION
+
+- Answered: only the edit-refusal messages listed above still use the status line.  
+- No code, test or artifact changed.  
+
+2026-12-17 19:04
+
+## TWEAK32 Edit Refusals In The Dark Box  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Followup to TWEAK31  
+Render these in the dark box above the card instead of the status line.  
+Now there will be no way for the Poll Card to be scrolled down.  
+
+### RECOMMENDATION
+
+- `src/public/adminCard.js`, `src/public/manageCard.js`: the refusal when editing cannot start now calls `showLostNotice()` (TWEAK30) instead of `showStatus()`.  
+  It shows in the dark box over the card's first step row, with no timeout, and goes on its X or any press outside it.  
+- Nothing calls `showStatus()` with a message any more, so `.card-status-line` stays hidden and never pushes the card down.  
+  The line and `showStatus("")` stay, as they are harmless;  
+  removing them would be a cleanup of its own.  
+- Tests, written but not run: `tests/client-admin-wizard.test.ts`:  
+  - the pending-review refusal is in the box, and a press outside hides it;  
+  - two tests that list the card's children now include the greeting box after the status line.  
+    TWEAK24 had added it there, and those tests would have failed.  
+- No artifact describes these messages.  
+
+2026-12-17 19:06
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/adminCard.js`, `src/public/manageCard.js`: edit refusals use `showLostNotice()`.  
+- Tests: `tests/client-admin-wizard.test.ts` (three tests updated).  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+- No artifacts needed.  
+
+2026-12-17 19:06
+
+## TWEAK33 Card State Level With The Icons  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Refer to this screenshot:  
+![alt text](image-35.png)  
+
+Add margin/padding above card-state-value,  
+so the top lines up with the top of the icons to the right.
+
+### RECOMMENDATION
+
+- A header without a hint (a poll being set up) still centred its state against the icons, so a state of two lines started above them.  
+- `src/public/setup-checklist-m3.css`: with or without a hint, the state stands at the top with `padding-top:5px` (on a phone `6.5px`), and the icons at the top too.  
+  That is TWEAK18's measure: half the button less the glyph, less Title Small's half-leading, so the words start level with the glyphs.  
+- Test, written but not run: `tests/client-setup-checklist.test.ts`, the three rules.  
+- No artifact needed.  
+
+2026-12-17 19:10
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/setup-checklist-m3.css`: the header's state and icons start at the top, the state 5px (phone 6.5px) down.  
+- Tests: `tests/client-setup-checklist.test.ts` (one added).  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  Not seen in a browser.  
+- No artifacts needed.  
+
+2026-12-17 19:10
+
+## TWEAK34 Rich Text Editor With Its Bar At The Foot  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Currently, here is how every rich text editor appears.  
+![alt text](image-36.png)  
+
+Here is the new requirement:  
+![alt text](image-37.png)  
+
+The editor does not need a title. The title already appears above it.  
+Much less vertical space is needed for the Bold Underline Italic toolbar.  
+The Done bar will be moved to the bottom.  
+The character counter will be moved to the bottom bar, left justified. 
+
+### RECOMMENDATION
+
+- `src/public/notesEditor.js` (Notes, Custom Email Message, Link Preview Message): no `h3.notes-editor-heading`;  
+  the editor is the toolbar, the text, then `.notes-editor-bar` holding the counter at the left and Done at the right.  
+  The editor keeps its name in its `aria-label` (`<label> editor`).  
+- `src/public/setup-checklist-m3.css`, shared by both pages:  
+  - the B, I, U buttons are 24px tall (they were 40px, 48px on a phone) in a toolbar with no padding above or below;  
+    on a phone their touch area is still widened by the phone sheet's `::after`.  
+  - the bar at the foot has the bottom corners and a line above it, and sticks at the bottom (`bottom:0`) while the text is long;  
+  - the counter in it is left-aligned, in the bar's colour, red when over the limit.  
+- The Keywords box's own Done bar stays on top: the new rules apply only inside `.notes-editor`.  
+- Tests, written but not run:  
+  - `tests/client-notes-editor.test.ts`: no heading, the order of the editor's parts and of the bar's.  
+  - `tests/client-admin-wizard.test.ts`: the message editors named by their `aria-label` instead of a heading.  
+  - `tests/client-setup-checklist.test.ts`: the new rules.  
+- `README.md`: Done sits at the editor's foot, beside the count.  
+
+2026-12-17 19:25
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/notesEditor.js`: no heading;  
+  the bar with the counter and Done is at the foot.  
+- `src/public/setup-checklist-m3.css`: the short toolbar, the foot bar, the counter in it.  
+- Tests: `tests/client-notes-editor.test.ts`, `tests/client-admin-wizard.test.ts` (two lines), `tests/client-setup-checklist.test.ts` (one added).  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  Not seen in a browser.  
+- Artifacts: `README.md`.  
+
+2026-12-17 19:25
+
+## TWEAK35 Dark Box X Like The Close Icon, Tighter Text  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+For the new Poll Card edit-mode  
+black and white notification dialog,  
+make the "X" look like the X that is in the "Close" icon above it in this screenshot:  
+![alt text](image-39.png)  
+Still white and no circle around it though.    
+
+Also, start the text on the line just under the X.  
+Reduce the line-spacing of the text slightly.  
+Reduce the padding around the box border a couple pixels.
+
+### RECOMMENDATION
+
+- `src/public/setupChecklist.js`: the box's close button draws the card's Close X (the same `svg` path) instead of the letter `X`;  
+  it keeps its `aria-label` `Close`.  
+- `src/public/setup-checklist-m3.css`:  
+  - the X is 18px with a 2px stroke, as on the Close icon, white (the box's text colour), with no ring;  
+  - the box is a column: the X on a line of its own at the top right (24px, pulled up 4px), the text starting just under it;  
+  - line spacing 2px less than Body Medium's;  
+  - padding 2px less on every side (`10px 6px 10px 14px`).  
+- This box carries the new poll's greeting, the inactivity message and the edit refusals alike.  
+- Test, written but not run: `tests/client-setup-checklist.test.ts`, the X's path and the new rules.  
+- No artifact needed.  
+
+2026-12-17 19:39
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/setupChecklist.js`: the Close X `svg` in the box's button.  
+- `src/public/setup-checklist-m3.css`: the X on its own line above the text, tighter lines and padding.  
+- Tests: `tests/client-setup-checklist.test.ts` (extended).  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  Not seen in a browser.  
+- No artifacts needed.  
+
+2026-12-17 19:39
+
+## TWEAK36 Voting Notes Label Above Its Box  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Update the "Voting Notes" field when not in edit mode 
+from this:    
+![alt text](image-40.png)  
+
+to this:  
+![alt text](image-41.png)  
+
+### RECOMMENDATION
+
+- `src/public/setup-checklist-m3.css`: in the Title step's More options, the Voting Notes field keeps its `m3-field--side-label` class, but:  
+  - its label and `?` take a row of their own above the box, across both columns, with no rules and 4px under them, in every state (focus and error too);  
+  - the box and the line under it (help text and counter) span both columns, so `enter voting notes here` starts at the left under the label.  
+- The Keywords field keeps its label at the side.  
+- The editor opened from the box stands in the same place, under the label, as the Who step's message editors do.  
+- Test, written but not run: `tests/client-setup-checklist.test.ts`, the two rules.  
+- No artifact needed.  
+
+2026-12-17 19:44
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/setup-checklist-m3.css`: the Voting Notes' label above its box, the box and its line across the field.  
+- Tests: `tests/client-setup-checklist.test.ts` (one added).  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  Not seen in a browser.  
+- No artifacts needed.  
+
+2026-12-17 19:44
+
+## TWEAK37 Choices Count, Message And Done In One Bar  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+Here is how the Choice edit field currently appears now:  
+![alt text](image-43.png)  
+
+Here is the new requirement:  
+![alt text](image-42.png)  
+
+### RECOMMENDATION
+
+- `src/public/adminCard.js`, `src/public/manageCard.js`: when the Choices box is open, the field's line under the box (`.m3-field-below`, the help or error and the count) moves into the Done bar at the field's foot.  
+- `src/public/setup-checklist-m3.css`: in that bar, the count stands at the left, the help or the error in the middle (centred, red when it is an error), Done at the right.  
+  The bar keeps its light green and its bottom corners.  
+- The message keeps its wording, `Add at least 2 choices.` with its period, as the Choices row also shows it.  
+- The closed box keeps its line under it.  
+- Tests, written but not run:  
+  - `tests/client-admin-choices-field.test.ts`: the bar is the field's last part, holding the line with the help and the count, and no line is left under the box.  
+  - `tests/client-setup-checklist.test.ts`: the new rules.  
+- No artifact needed.  
+
+2026-12-17 19:50
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/adminCard.js`, `src/public/manageCard.js`: the open Choices box's count and message go into its Done bar.  
+- `src/public/setup-checklist-m3.css`: count left, message centred, Done right.  
+- Tests: `tests/client-admin-choices-field.test.ts` (one updated), `tests/client-setup-checklist.test.ts` (one added).  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  Not seen in a browser.  
+- No artifacts needed.  
+
+2026-12-17 19:50
+
+## TWEAK38 Shorter Invitee Address Box  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+REduce the height of the "Enter the email addresses, one per line" field  
+by 20% of what it is now.  
+![alt text](image-44.png)
+
+### RECOMMENDATION
+
+- The box's height came from its three rows: three lines, the padding above and below and the border (82px, on a phone 106px).  
+- `src/public/setup-checklist-m3.css`: `textarea.invitees-input` gets `height` at 80% of that, worked out from the type tokens (about 66px, on a phone about 85px), and no `min-height`.  
+  It can still be dragged taller.  
+- Test, written but not run: `tests/client-setup-checklist.test.ts`, both rules.  
+- No artifact needed.  
+
+2026-12-17 19:57
+
+### ACCEPTED RECOMMENDATION
+
+- `src/public/setup-checklist-m3.css`: the invitees' address box at 80% of its former height, on every width.  
+- Tests: `tests/client-setup-checklist.test.ts` (one added).  
+- Tests postponed (Run Tests not ticked), not run;  
+  `npx tsc --noEmit` passes.  
+  Not seen in a browser.  
+- No artifacts needed.  
+
+2026-12-17 19:57
+
+## TWEAK39 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK12 <short title here>  
+## TWEAK40 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
 tweak requirements...  
 
-## TWEAK13 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
-
-## TWEAK14 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
-
-## TWEAK15 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
-[ ] Run Tests  
-tweak requirements...  
-
-## TWEAK16 <short title here>  
+## TWEAK41 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
