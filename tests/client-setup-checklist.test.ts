@@ -914,7 +914,7 @@ describe("the buttons that move a step, at the foot of the open step", () => {
       const js = readFileSync("src/public/" + card, "utf8");
       expect(js, card).toContain("panel.append(body, buildStepNav());");
       expect(js, card).toContain('const nav = el("div", "wizard-step-nav");');
-      expect(js, card).toContain("nav.append(prevButton(), forward);");
+      expect(js, card).toContain("nav.append(prevButton(), ...(forward ? [forward] : []));");
       // The footer holds only Cancel and OK, after a notice.
       expect(js, card).toContain("footer.append(...(existing && dirty && reviewNeeded() ? [reviewNote()] : []), footerNotice(), cancel, ok);");
       expect(js, card).not.toContain("primaryStep() : null");
@@ -1126,8 +1126,9 @@ describe("the line spacing of a row’s value", () => {
     expect(sheet).toContain(".poll-admin-card .setup-row-line{ padding-left:30px; overflow-wrap:anywhere; line-height:calc(var(--md-sys-typescale-body-medium-line-height) * 0.75); }");
     // A line holding the title or subtitle is spaced the same way, from the larger text it holds.
     expect(sheet).toContain(".poll-admin-card .setup-row-line:has(> .setup-row-title, > .setup-row-subtitle){ line-height:calc(var(--md-sys-typescale-body-large-line-height) * 0.75); }");
-    // Three more are the dates panel's (TWEAK03): its labels, its values, and its labels on a phone.
-    expect(sheet.split("line-height:calc(").length - 1).toBe(6);
+    // Three more are the dates panel's (TWEAK03): its labels, its values, and its labels on a phone;
+    // one more is the dark box's text (TWEAK35).
+    expect(sheet.split("line-height:calc(").length - 1).toBe(7);
   });
 
   it("sets a poll’s title and subtitle body-large in the Title row, on lines three quarters of that type’s line height", () => {

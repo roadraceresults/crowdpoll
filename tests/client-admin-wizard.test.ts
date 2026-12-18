@@ -2386,7 +2386,7 @@ describe("setting up a poll from the keyboard", () => {
     await next(p);
     expect(walk(p, 4)).toEqual(["option", "option", "next", "previous", "help", "help", "help", "help"]);
     await next(p);
-    expect(walk(p, 5)).toEqual(["option", "option", "next", "previous", "date", "date", "help", "help", "help"]);
+    expect(walk(p, 5)).toEqual(["option", "option", "previous", "date", "date", "help", "help", "help"]);
   });
 
   it("moves with Tab and Shift+Tab in that order, and on to the open row's Cancel after the step", async () => {
@@ -2430,7 +2430,7 @@ describe("setting up a poll from the keyboard", () => {
     press(p, "Enter", { ctrlKey: true });
     await p.settle(60);
     expect(openStep(wizardCard(p))).toBe("4");
-    for (const [step, second, after] of [["4", "mutable-", "5"], ["5", "ends-", ""]] as const) {
+    for (const [step, second, after] of [["4", "mutable-", "5"], ["5", "ends-", "5"]] as const) {
       expect(openStep(wizardCard(p))).toBe(step);
       panel(p).querySelector<HTMLElement>(".m3-radio:checked")!.focus();
       press(p, "Enter");
