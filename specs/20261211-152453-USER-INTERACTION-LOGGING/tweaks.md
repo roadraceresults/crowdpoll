@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261211-152453-USER-INTERACTION-LOGGING` |
 | Tweak file created | 2026-12-18 12:50 |
-| Last updated | 2026-12-18 15:38 |
+| Last updated | 2026-12-18 21:14 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -340,11 +340,790 @@ No test (nothing in the test suite reads the lock file).
 2026-12-18 15:38
 
 
-## TWEAK06 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
+## TWEAK06 Plan Wants To Create Everything  
+[x] Ready for Implementation  
+[X] Resolved  
 [ ] Run Tests  
-tweak requirements...  
+
+.\devScripts\terraform.ps1 plan  
+give the following output.  
+Is this expected?
+
+```
+(base) PS C:\crowdPoll\user-tracking> .\devScripts\terraform.ps1 plan
+random_password.fcaptcha_verify_secret: Refreshing state... [id=none]
+random_password.fcaptcha_secret: Refreshing state... [id=none]
+
+Terraform used the selected providers to generate the following execution plan. Resource actions are indicated with the
+following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # digitalocean_app.crowdpoll will be created
+  + resource "digitalocean_app" "crowdpoll" {
+      + active_deployment_id = (known after apply)
+      + created_at           = (known after apply)
+      + default_ingress      = (known after apply)
+      + deployment_per_page  = 20
+      + id                   = (known after apply)
+      + live_domain          = (known after apply)
+      + live_url             = (known after apply)
+      + project_id           = (known after apply)
+      + updated_at           = (known after apply)
+      + urn                  = (known after apply)
+
+      + dedicated_ips (known after apply)
+
+      + spec {
+          + disable_edge_cache              = false
+          + disable_email_obfuscation       = false
+          + domains                         = (known after apply)
+          + enhanced_threat_control_enabled = false
+          + features                        = (known after apply)
+          + name                            = "crowdpoll"
+          + region                          = "tor"
+
+          + database {
+              + cluster_name = "db-pgsql-tor1-crowdpoll"
+              + db_name      = "defaultdb"
+              + db_user      = "doadmin"
+              + engine       = "PG"
+              + name         = "db-pgsql-tor1-crowdpoll"
+              + production   = true
+              + version      = "18"
+            }
+          + database {
+              + cluster_name = "valkey-tor1-crowdpoll"
+              + engine       = "VALKEY"
+              + name         = "valkey-tor1-crowdpoll"
+              + production   = true
+              + version      = "9"
+            }
+
+          + domain {
+              + name     = "crowdpoll.vote"
+              + type     = "PRIMARY"
+              + wildcard = (known after apply)
+              + zone     = "crowdpoll.vote"
+            }
+          + domain {
+              + name     = "www.crowdpoll.vote"
+              + type     = "ALIAS"
+              + wildcard = (known after apply)
+              + zone     = "crowdpoll.vote"
+            }
+
+          + ingress {
+              + rule {
+                  + component {
+                      + name                 = "fcaptcha"
+                      + preserve_path_prefix = false
+                    }
+                  + match {
+                      + path {
+                          + prefix = "/fcaptcha"
+                        }
+                    }
+                }
+              + rule {
+                  + component {
+                      + name = "web"
+                    }
+                  + match {
+                      + path {
+                          + prefix = "/"
+                        }
+                    }
+                }
+            }
+
+          + service {
+              + build_command      = "npm ci --include=dev && npm run build && npm run publish-assets && npm prune --omit=dev"
+              + environment_slug   = "node-js"
+              + http_port          = 8080
+              + instance_size_slug = "apps-d-1vcpu-2gb"
+              + internal_ports     = (known after apply)
+              + name               = "web"
+              + run_command        = "npm start"
+
+              + alert {
+                  + disabled = false
+                  + operator = "GREATER_THAN"
+                  + rule     = "CPU_UTILIZATION"
+                  + value    = 85
+                  + window   = "FIVE_MINUTES"
+                }
+              + alert {
+                  + disabled = false
+                  + operator = "GREATER_THAN"
+                  + rule     = "RESTART_COUNT"
+                  + value    = 3
+                  + window   = "FIVE_MINUTES"
+                }
+
+              + autoscaling {
+                  + max_instance_count = 1
+                  + min_instance_count = 1
+
+                  + metrics {
+                      + cpu {
+                          + percent = 70
+                        }
+                    }
+                }
+
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+
+              + github {
+                  + branch         = "main"
+                  + deploy_on_push = false
+                  + repo           = "roadraceresults/crowdpoll"
+                }
+
+              + health_check {
+                  + failure_threshold     = 3
+                  + http_path             = "/healthz"
+                  + initial_delay_seconds = 10
+                  + period_seconds        = 10
+                  + success_threshold     = 1
+                  + timeout_seconds       = 3
+                }
+
+              + routes (known after apply)
+
+              + termination {
+                  + grace_period_seconds = 30
+                }
+            }
+          + service {
+              + build_command      = "npm ci --omit=dev"
+              + environment_slug   = "node-js"
+              + http_port          = 8080
+              + instance_size_slug = "apps-d-1vcpu-1gb"
+              + internal_ports     = (known after apply)
+              + name               = "fcaptcha"
+              + run_command        = "npm start"
+              + source_dir         = "fcaptcha-server"
+
+              + autoscaling {
+                  + max_instance_count = 1
+                  + min_instance_count = 1
+
+                  + metrics {
+                      + cpu {
+                          + percent = 70
+                        }
+                    }
+                }
+
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+              + env {
+                  # At least one attribute in this block is (or was) sensitive,
+                  # so its contents will not be displayed.
+                }
+
+              + github {
+                  + branch         = "main"
+                  + deploy_on_push = false
+                  + repo           = "roadraceresults/crowdpoll"
+                }
+
+              + health_check {
+                  + failure_threshold     = 3
+                  + http_path             = "/health"
+                  + initial_delay_seconds = 5
+                  + period_seconds        = 10
+                  + success_threshold     = 1
+                  + timeout_seconds       = 3
+                }
+
+              + routes (known after apply)
+            }
+        }
+    }
+
+  # digitalocean_cdn.crowdpoll will be created
+  + resource "digitalocean_cdn" "crowdpoll" {
+      + certificate_id   = (known after apply)
+      + certificate_name = (known after apply)
+      + created_at       = (known after apply)
+      + endpoint         = (known after apply)
+      + id               = (known after apply)
+      + origin           = (known after apply)
+      + ttl              = (known after apply)
+    }
+
+  # digitalocean_database_cluster.pg will be created
+  + resource "digitalocean_database_cluster" "pg" {
+      + database             = (known after apply)
+      + engine               = "pg"
+      + host                 = (known after apply)
+      + id                   = (known after apply)
+      + metrics_endpoints    = (known after apply)
+      + name                 = "db-pgsql-tor1-crowdpoll"
+      + node_count           = 1
+      + password             = (sensitive value)
+      + port                 = (known after apply)
+      + private_host         = (known after apply)
+      + private_network_uuid = (known after apply)
+      + private_uri          = (sensitive value)
+      + project_id           = (known after apply)
+      + region               = "tor1"
+      + size                 = "db-s-1vcpu-1gb"
+      + storage_size_mib     = (known after apply)
+      + ui_database          = (known after apply)
+      + ui_host              = (known after apply)
+      + ui_password          = (sensitive value)
+      + ui_port              = (known after apply)
+      + ui_uri               = (sensitive value)
+      + ui_user              = (known after apply)
+      + uri                  = (sensitive value)
+      + urn                  = (known after apply)
+      + user                 = (known after apply)
+      + version              = "18"
+    }
+
+  # digitalocean_database_cluster.valkey will be created
+  + resource "digitalocean_database_cluster" "valkey" {
+      + database             = (known after apply)
+      + engine               = "valkey"
+      + host                 = (known after apply)
+      + id                   = (known after apply)
+      + metrics_endpoints    = (known after apply)
+      + name                 = "valkey-tor1-crowdpoll"
+      + node_count           = 1
+      + password             = (sensitive value)
+      + port                 = (known after apply)
+      + private_host         = (known after apply)
+      + private_network_uuid = (known after apply)
+      + private_uri          = (sensitive value)
+      + project_id           = (known after apply)
+      + region               = "tor1"
+      + size                 = "db-s-1vcpu-1gb"
+      + storage_size_mib     = (known after apply)
+      + ui_database          = (known after apply)
+      + ui_host              = (known after apply)
+      + ui_password          = (sensitive value)
+      + ui_port              = (known after apply)
+      + ui_uri               = (sensitive value)
+      + ui_user              = (known after apply)
+      + uri                  = (sensitive value)
+      + urn                  = (known after apply)
+      + user                 = (known after apply)
+      + version              = "9"
+    }
+
+  # digitalocean_database_firewall.pg will be created
+  + resource "digitalocean_database_firewall" "pg" {
+      + cluster_id = (known after apply)
+      + id         = (known after apply)
+
+      + rule {
+          + created_at = (known after apply)
+          + type       = "app"
+          + uuid       = (known after apply)
+          + value      = (known after apply)
+        }
+      + rule {
+          + created_at = (known after apply)
+          + type       = "ip_addr"
+          + uuid       = (known after apply)
+          + value      = "153.68.125.117"
+        }
+    }
+
+  # digitalocean_database_firewall.valkey will be created
+  + resource "digitalocean_database_firewall" "valkey" {
+      + cluster_id = (known after apply)
+      + id         = (known after apply)
+
+      + rule {
+          + created_at = (known after apply)
+          + type       = "app"
+          + uuid       = (known after apply)
+          + value      = (known after apply)
+        }
+      + rule {
+          + created_at = (known after apply)
+          + type       = "ip_addr"
+          + uuid       = (known after apply)
+          + value      = "153.68.125.117"
+        }
+    }
+
+  # digitalocean_spaces_bucket.crowdpoll will be created
+  + resource "digitalocean_spaces_bucket" "crowdpoll" {
+      + acl                = "private"
+      + bucket_domain_name = (known after apply)
+      + endpoint           = (known after apply)
+      + force_destroy      = false
+      + id                 = (known after apply)
+      + name               = "crowdpoll-cdn"
+      + region             = "tor1"
+      + urn                = (known after apply)
+    }
+
+  # digitalocean_spaces_bucket_cors_configuration.crowdpoll will be created
+  + resource "digitalocean_spaces_bucket_cors_configuration" "crowdpoll" {
+      + bucket = (known after apply)
+      + id     = (known after apply)
+      + region = "tor1"
+
+      + cors_rule {
+          + allowed_headers = [
+              + "*",
+            ]
+          + allowed_methods = [
+              + "GET",
+              + "HEAD",
+            ]
+          + allowed_origins = [
+              + "https://crowdpoll.vote",
+            ]
+          + expose_headers  = []
+            id              = null
+          + max_age_seconds = 3600
+        }
+    }
+
+Plan: 8 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + app_id          = (known after apply)
+  + cdn_endpoint    = (known after apply)
+  + default_ingress = (known after apply)
+  + live_url        = (known after apply)
+
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't guarantee to take exactly these actions if
+you run "terraform apply" now.
+(base) PS C:\crowdPoll\user-tracking>
+```
+
+### RECOMMENDATION
+
+No, it is not expected, and **do not run `apply` from this folder**: it would try to create a second app, second databases and a second bucket beside the live ones.  
+`Plan: 8 to add` means this checkout's state file does not know the live site.  
+The state is local and git-ignored (`infra/terraform.tfstate`, no `backend` block), so each clone has its own:
+
+| Checkout | State | Resources in it |
+|---|---|---|
+| `C:\crowdPoll\main\infra` | serial 58, 2026-12-08 | all 10: the app, CDN, both database clusters and firewalls, the bucket and its CORS, the two `random_password` |
+| `C:\crowdPoll\user-tracking\infra` | serial 10, created today | only the two `random_password`, with values of its own |
+
+Nothing in the code is wrong;  
+the plan just ran against the wrong state.
+
+- **Option A** _(recommended)_: run Terraform only from `C:\crowdPoll\main` (after `git pull` there), which holds the real state;  
+  rename this checkout's stray `infra/terraform.tfstate` and `infra/terraform.tfstate.backup` to `*.stray-20261218` so a later run here cannot mistake them for the real state;  
+  and add one sentence to `README.md`'s Terraform paragraph: Terraform runs only from the checkout that holds the state.  
+  - Pros: no infrastructure change;  
+    nothing to migrate.  
+  - Cons: relies on remembering which folder holds the state.  
+- **Option B**: move the state to a shared remote backend (a `backend "s3"` block pointing at a private Spaces bucket, with `terraform init -migrate-state` from `C:\crowdPoll\main`), so every checkout sees the same state.  
+  - Pros: any clone plans against the live site;  
+    the state is no longer one file on one disk.  
+  - Cons: a production infrastructure change (new bucket, keys in every shell, `terraform.ps1` must pass them into the container);  
+    the state holds secrets, so the bucket needs care;  
+    out of scope for this feature.  
+
+I recommend A.  
+2026-12-18 21:09
+
+### ACCEPTED RECOMMENDATION
+
+Option A, accepted by the developer.
+
+- `infra/terraform.tfstate` and `infra/terraform.tfstate.backup` in this checkout renamed to `terraform.tfstate.stray-20261218` and `terraform.tfstate.backup.stray-20261218` (still git-ignored, nothing deleted);  
+  `C:\crowdPoll\main\infra\terraform.tfstate` untouched.  
+- `README.md`, the `The state.` paragraph: each clone has its own state file, so Terraform runs only from the checkout that holds the real one;  
+  elsewhere the plan offers to create the whole stack again.  
+- From now on: `cd C:\crowdPoll\main; git pull; .\devScripts\terraform.ps1 plan`, which should show the live resources and only this branch's changes (for example `ENV_VERBOSE_TEST_LOGGING` and `ENV_TEST_LOGGING_EMAILS` on the app once `main` has them).  
+- No code changed;  
+  no test written, since only a local file and documentation changed;  
+  tests postponed (Run Tests not ticked), none to run.  
+
+2026-12-18 21:14
 
 ## TWEAK07 <short title here>  
 [ ] Ready for Implementation  
