@@ -35,12 +35,18 @@ $env:ENV_VERBOSE_TEST_LOGGING = "true"; $env:ENV_TEST_LOGGING_EMAILS = "<your ad
 npm run build; npm start
 ```
 
+Set the two settings in this terminal, as above, rather than as Windows System variables: a System variable reaches
+only programs started after it was saved (VS Code must be closed completely, every window, and started again), and
+while `ENV_VERBOSE_TEST_LOGGING` is `true` machine-wide every `npm run build` on the machine includes the recorder.
+
 Expected start-up line: `[test-recording] Recording available for 1 tester(s); store: folder .recordings`.
 
 Use the built server: `npm run dev` (which `devScripts/launch-dev.ps1` ends with) serves the unbuilt `src/public`, so
 it logs `[test-recording] ENV_VERBOSE_TEST_LOGGING is true but this build has no recorder; recording is off` and records
 nothing. To keep the development settings, set them as `launch-dev.ps1` does (or copy its `$env:` lines into the
-shell) and run `npm run build; npm start` instead. Leave the `ENV_SPACES_*` settings empty, so recordings go to
+shell) and run `npm run build; npm start` instead: `.\devScripts\launch-dev.ps1 -Built` does both with them. A copy
+made before the template had `-Built` needs that switch added (`param([switch]$Built)` and the template's closing
+`if ($Built)` block). Leave the `ENV_SPACES_*` settings empty, so recordings go to
 `.recordings/`. Only step 6 needs DigitalOcean.
 
 Then:
@@ -72,8 +78,21 @@ and seek to their place.
 
 ## 6. Production recordings (after a beta deploy)
 
-Set `ENV_SPACES_BUCKET`, `ENV_SPACES_REGION`, `ENV_SPACES_KEY` and `ENV_SPACES_SECRET` in your shell, and
-`ENV_TEST_LOGGING_EMAILS` to the testers' addresses. Then `npm run recordings -- list`. Expected: the testers' sittings,
+Terraform sets the Spaces settings for the web service on DigitalOcean, but not in your terminal, and
+`npm run recordings` reads only the terminal's variables. Set them in the one terminal you run the tool from, from the
+same sources Terraform uses (`infra/spaces.tf`, and the git-ignored `infra/secrets.auto.tfvars` for the key):
+
+```powershell
+$env:ENV_SPACES_BUCKET = "crowdpoll-cdn"                     # local.bucket_name in infra/spaces.tf
+$env:ENV_SPACES_REGION = "tor1"                              # region in infra/spaces.tf
+$env:ENV_SPACES_KEY    = "<spaces_access_id from infra/secrets.auto.tfvars>"
+$env:ENV_SPACES_SECRET = "<spaces_secret_key from infra/secrets.auto.tfvars>"
+$env:ENV_TEST_LOGGING_EMAILS = "<the testers' addresses>"    # optional: shows addresses instead of account ids
+npm run recordings -- list
+```
+
+The key is the production one: close that terminal when you are done, and do not start the server from it (a local
+`ENV_PUBLIC_ORIGIN` with `ENV_SPACES_*` set stops the app anyway). Expected: the testers' sittings,
 downloaded into `.recordings/` when played. The `recordings/` prefix is not reachable through the CDN address (expect
 `403`).
 
