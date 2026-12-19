@@ -2,8 +2,8 @@
 param([switch]$Built)
 
 # --- Frequently changed ---
-$env:ENV_PORT = "8081"  # default 8080
-$env:ENV_PUBLIC_ORIGIN = "http://localhost:8081"
+$env:ENV_PORT = "8080"  # default 8080
+$env:ENV_PUBLIC_ORIGIN = "http://localhost:8080"
 $env:ENV_ADMINS = "devadmin01@crowdpoll.vote, devadmin02@crowdpoll.vote, devadmin03@crowdpoll.vote"
 # Pre-launch allowlist; empty lets everyone in.
 $env:ENV_ALLOWED_EMAILS = ""
