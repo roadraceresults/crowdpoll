@@ -941,7 +941,9 @@ is changed in the console.
 
 **The state.** Terraform keeps its record of the resources in `infra/terraform.tfstate` (git-ignored). It holds every
 secret in plain text: back it up in encrypted form (for example as a password-manager attachment) after each apply, and
-keep it and `infra/secrets.auto.tfvars` out of cloud-synced folders. A lost state is restored from that backup.
+keep it and `infra/secrets.auto.tfvars` out of cloud-synced folders. A lost state is restored from that backup. Each
+clone has its own state file, so run Terraform only from the checkout that holds the real one: in another clone the
+plan offers to create the whole stack again, and an apply there would duplicate it.
 
 **The one-time switch-over** from the hand-made stack: note the old clusters' sizes; fill the secrets file and check
 the plan; in the console delete the old app, the two clusters, the bucket's CDN endpoint and then the emptied bucket,
