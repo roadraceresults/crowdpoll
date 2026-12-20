@@ -139,3 +139,7 @@ Walk-through of 2026-12-18 (implementation run), on the development machine:
   - **SC-005** (no visible difference, no prompt): the recorder changes no page script, adds no global, storage key or
     console output (`client-test-recorder.test.ts` C1/C2); looking at the recorded pages is unchecked.
 - Step 6 needs a beta deploy and is the developer's.
+
+Walk-through by the developer, reported 2026-12-20 (TWEAK07 in `tweaks.md`): **all manual steps passed**, in a real
+browser on a locally built server (`.\devScripts\launch-dev.ps1 -Built`, TWEAK03). That checks what the walk-through of
+2026-12-18 left open: steps 3 and 4, the browser parts of step 5, and with them **SC-001**, **SC-002** and **SC-005**.

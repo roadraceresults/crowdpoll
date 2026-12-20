@@ -451,7 +451,7 @@ tool's delete commands.
   section in the style of the earlier features.
 - [X] T041 Run `npx tsc --noEmit` and `npm test`; all suites pass, including `cookie-use-list.test.ts` and
   `m3-assets.test.ts` unchanged.
-- [ ] T042 Walk through `quickstart.md` steps 2–5, 7 and 8 on a locally built server and record the outcome under
+- [X] T042 Walk through `quickstart.md` steps 2–5, 7 and 8 on a locally built server and record the outcome under
   "Notes" in `quickstart.md`, naming each success criterion checked:
   - SC-001: from `list` to the replay playing in under 5 minutes (step 5);
   - SC-002: the replay shows every vote, poll-creation step and error message of the visit (steps 3 and 5);

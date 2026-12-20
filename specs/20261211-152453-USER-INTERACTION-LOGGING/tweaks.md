@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261211-152453-USER-INTERACTION-LOGGING` |
 | Tweak file created | 2026-12-18 12:50 |
-| Last updated | 2026-12-18 21:14 |
+| Last updated | 2026-12-20 16:16 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -1125,8 +1125,34 @@ Option A, accepted by the developer.
 
 2026-12-18 21:14
 
-## TWEAK07 <short title here>  
+## TWEAK07 Quickstart Walk-Through Passed  
+[x] Ready for Implementation  
+[X] Resolved  
+[ ] Run Tests  
+
+All manual steps in quickstart.md have passed.
+### RECOMMENDATION
+
+Record the result where the feature tracks it.  
+- `tasks.md`: tick T042, the walk-through task, the last open task of the feature.  
+- `quickstart.md`, `Notes`: add the developer's walk-through of 2026-12-20, which checks what the run of 2026-12-18 left open: steps 3 and 4, the browser parts of step 5, and SC-001, SC-002 and SC-005.  
+- No code change and no test, since only the record of a manual check changes.  
+
+2026-12-20 16:16
+
+### ACCEPTED RECOMMENDATION
+
+- `tasks.md`: T042 ticked `[X]`;  
+  all 42 tasks are now done.  
+- `quickstart.md`, `Notes`: a paragraph recording that all manual steps passed in a real browser on a locally built server, which checks steps 3 and 4, the browser parts of step 5, and SC-001, SC-002 and SC-005.  
+- No code changed;  
+  no test written, since only documentation changed;  
+  tests postponed (Run Tests not ticked), none to run.  
+
+2026-12-20 16:16
+
+## TWEAK08 <short title here>  
 [ ] Ready for Implementation  
 [ ] Resolved  
 [ ] Run Tests  
-
+tweak requirements...  
