@@ -60,9 +60,9 @@ sequenceDiagram
   participant PG as PostgreSQL
   participant VK as Valkey
   participant OS as OpenSearch
-  S->>S: loadConfig (fails fast, names the variable; a partial login provider stops it; records each default used)
+  S->>S: loadConfig (fails fast, names the variable#59; a partial login provider stops it#59; records each default used)
   S->>S: log each setting left at its default ([config] … was not found, using default value: …)
-  S->>S: log login mode and providers; sign Apple's client secret (renewed every 30 days)
+  S->>S: log login mode and providers#59; sign Apple's client secret (renewed every 30 days)
   S->>PG: migrateToLatest (abort on failure)
   S->>VK: connect, XGROUP CREATE votes writers
   S->>OS: ensureIndex + health probe (fallback to PostgreSQL FTS on failure)
@@ -283,11 +283,11 @@ sequenceDiagram
   R->>C: HINCRBY cnt:<pid> choice/total/seq, trend bucket, SADD dirty
   R->>C: XADD votes {pid, email, choices, votedAt, mutability, + accountId and keyed hashes when collecting}
   R-->>B: 200 { status, voteCount, choiceCounts, countsVersion, myChoiceIds, nextRefreshMs }
-  B-->>V: counts from the answer, the vote's message (Undo); a refusal restores the earlier choice
+  B-->>V: counts from the answer, the vote's message (Undo)#59; a refusal restores the earlier choice
   loop every batch
     W->>C: XREADGROUP writers COUNT 500 BLOCK 1000 (+ XAUTOCLAIM idle entries)
     W->>PG: one transaction: votes upsert (last wins on Dynamic-Vote, first on Final-Vote), vote_history, device_events, user_polls voted upsert or delete
-    W->>C: XACK; queue:lag sampled once a second
+    W->>C: XACK#59; queue:lag sampled once a second
   end
   Note over C,PG: flush sweep every 10 s (ENV_COUNTER_FLUSH_SWEEP_INTERVAL): UPDATE polls … FROM (VALUES …) for the dirty set
 ```
@@ -1506,14 +1506,16 @@ sequenceDiagram
   participant PG as PostgreSQL
   participant VK as Valkey
   C->>E: clientGuid
-  E-->>C: poll is EDITING; the served projection keeps the stashed state, so voting continues
+  E-->>C: poll is EDITING#59; the served projection keeps the stashed state, so voting continues
   C->>R: colors list, clientGuid
   R->>PG: UPDATE choices, state = stashed state, clear session WHERE clientGuid matches
   R->>PG: bump content version
   R->>VK: refresh the poll's cached projection
   R-->>C: pollState, choices
   Note over VK: open cards receive the new colour on their next content refresh
-``` Only the wizard
+```
+
+Only the wizard
 holds a server-side session with an owning tab id and a heartbeat, and the card in the wizard
 is exempt from the list's periodic refresh. `keywords` is a poll field: comma-separated
 lower-case words, stored only on a public poll, frozen once the poll
@@ -1858,7 +1860,7 @@ sequenceDiagram
     S-->>B: 302 / + session_token, signin_binding cleared
   else opened anywhere else
     O->>S: GET verify (no or other cookie)
-    S-->>O: 302 /confirm-signin (token not consumed; expired → /login?error=invalid-link)
+    S-->>O: 302 /confirm-signin (token not consumed#59; expired → /login?error=invalid-link)
     O->>S: GET /api/auth/link-info?token=t
     S-->>O: {email, requestedAt}
     O->>S: POST /api/auth/confirm-signin (same-origin only)
@@ -1919,13 +1921,13 @@ sequenceDiagram
   S-->>B: 404 (no code waiting): the human check, then the card
   B->>S: POST /api/auth/request-login-link {email} (Send Log in email)
   S->>D: supersede the address's links and codes
-  S->>D: magic-link row hash(t); code row login-code:hash(v) {mac, linkId: hash(t)}
+  S->>D: magic-link row hash(t)#59; code row login-code:hash(v) {mac, linkId: hash(t)}
   S-->>B: 200 + Set-Cookie signin_binding=v
   S->>M: code K7M9 and link …/api/auth/verify?token=t&bind=hash(v)
   B->>B: four boxes under the Email address, Send again
   B->>S: POST /api/auth/verify-code {code} (cookie v, same Origin)
   S->>D: code row valid? link row hash(t) still there? mac matches?
-  S->>D: delete the code row; mintLoginToken supersedes hash(t)
+  S->>D: delete the code row#59; mintLoginToken supersedes hash(t)
   S-->>B: {redirect} + session_token, signin_binding cleared
 ```
 

@@ -6,7 +6,7 @@
 |---|---|
 | Feature directory | `specs/20261218-212321-USER-TRACKING` |
 | Tweak file created | 2026-12-18 21:23 |
-| Last updated | 2026-12-20 15:18 |
+| Last updated | 2026-12-20 16:25 |
 
 Legend: `[ ]` open · `[X]` Resolved · `[-]` Resolved (manually)  
 (or accepted as-is) by the developer.
@@ -1057,17 +1057,68 @@ That is why the start-up line says `0 tester(s)`, and why `recordings list` is e
 
 2026-12-20 15:18
 
-## TWEAK09 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
+## TWEAK09 Mermaid Semicolons In Sequence Diagrams  
+[x] Ready for Implementation  
+[X] Resolved  
 [ ] Run Tests  
-tweak requirements...  
 
-## TWEAK10 <short title here>  
-[ ] Ready for Implementation  
-[ ] Resolved  
+The mermaid diagram on line 269 of ARCHITECTURE.md 
+has a parse error:  
+![alt text](image-2.png)
+
+### RECOMMENDATION
+
+In a mermaid `sequenceDiagram`, a bare `;` ends the statement.  
+So the vote path's line 17, `B-->>V: counts from the answer, the vote's message (Undo); a refusal restores the earlier choice`, splits into a message plus a fragment with no arrow, which is the parse error.  
+Seven more sequence-diagram messages in `ARCHITECTURE.md` hold a bare `;` and would fail the same way: lines 63, 65, 290, 1509, 1861, 1922 and 1928.  
+Semicolons in flowchart and ER labels are inside quotes and are fine.  
+
+- `ARCHITECTURE.md`: write each such `;` as mermaid's entity `#59;`, which renders as `;`, so the wording is unchanged.  
+- `tests/architecture-diagrams.test.ts` (new): fails when a sequence diagram in `ARCHITECTURE.md` holds a bare `;` (written, not run).  
+
+2026-12-20 16:23
+
+### ACCEPTED RECOMMENDATION
+
+- `ARCHITECTURE.md`: `;` → `#59;` in 8 sequence-diagram messages (lines 63, 65, 286, 290, 1509, 1861, 1922, 1928).  
+- `tests/architecture-diagrams.test.ts`: new test `writes a semicolon in a sequence diagram as #59;, since a bare one ends the statement`.  
+  Tests postponed (Run Tests not ticked), so the test was not run and the tweak is unverified by a run.  
+  `npx tsc --noEmit` passed.  
+  The diagrams were not rendered here: check the vote path in your preview.  
+- Artifacts: none.  
+
+2026-12-20 16:23
+
+## TWEAK10 Mermaid Fence Not Closed  
+[x] Ready for Implementation  
+[X] Resolved  
 [ ] Run Tests  
-tweak requirements...  
+Also line 1501:
+
+![alt text](image-3.png)
+
+### RECOMMENDATION
+
+The colours diagram's closing fence at `ARCHITECTURE.md` line 1516 reads ``` Only the wizard`, with the next paragraph's first words after it.  
+A fence with text after it does not close the block.  
+So the following paragraph became part of the diagram, and mermaid's line 15 is that prose.  
+It is the only fence like this in `ARCHITECTURE.md`, `README.md`, `CLAUDE.md` and `CLAUDE_COMPLETE.md`.  
+
+- `ARCHITECTURE.md`: put the closing fence on its own line, then a blank line, then `Only the wizard`.  
+  The prose is unchanged.  
+- `tests/architecture-diagrams.test.ts`: add a test that no line of `ARCHITECTURE.md` is a fence followed by text (written, not run).  
+
+2026-12-20 16:25
+
+### ACCEPTED RECOMMENDATION
+
+- `ARCHITECTURE.md` line 1516: the fence is closed on its own line, and `Only the wizard` starts the next paragraph.  
+- `tests/architecture-diagrams.test.ts`: added `closes every code block with a fence on its own line`.  
+  Tests postponed (Run Tests not ticked), so the test was not run and the tweak is unverified by a run.  
+  `npx tsc --noEmit` passed.  
+- Artifacts: none.  
+
+2026-12-20 16:25
 
 ## TWEAK11 <short title here>  
 [ ] Ready for Implementation  
