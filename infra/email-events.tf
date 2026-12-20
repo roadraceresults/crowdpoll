@@ -44,6 +44,11 @@ data "aws_caller_identity" "current" {
 resource "aws_sesv2_configuration_set" "invitations" {
   count                  = local.email_events_count
   configuration_set_name = "crowdpoll-invitations"
+
+  # TWEAK06: See specs\20261218-212321-USER-TRACKING for details.
+  lifecycle {
+    ignore_changes = [delivery_options]
+  }
 }
 
 resource "aws_sns_topic" "email_events" {

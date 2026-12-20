@@ -934,6 +934,64 @@ asked of AWS. On the first apply SNS asks the app to confirm the subscription be
 the topic's address, so after `npm run deploy` ask once more:
 `terraform -chdir=infra apply -replace="aws_sns_topic_subscription.email_events[0]"`.
 
+The IAM user behind `aws_admin_access_key_id` needs this policy, with your account id in place of `<account-id>`.
+If the sending key's policy lists resources rather than `"*"`, it also needs the configuration set's ARN
+(`arn:aws:ses:ca-central-1:<account-id>:configuration-set/crowdpoll-invitations`) next to its identity, or
+tagged invitations are refused.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ManageInvitationConfigurationSet",
+      "Effect": "Allow",
+      "Action": [
+        "ses:CreateConfigurationSet",
+        "ses:GetConfigurationSet",
+        "ses:DeleteConfigurationSet",
+        "ses:PutConfigurationSetDeliveryOptions",
+        "ses:PutConfigurationSetReputationOptions",
+        "ses:PutConfigurationSetSendingOptions",
+        "ses:PutConfigurationSetSuppressionOptions",
+        "ses:PutConfigurationSetTrackingOptions",
+        "ses:PutConfigurationSetVdmOptions",
+        "ses:CreateConfigurationSetEventDestination",
+        "ses:GetConfigurationSetEventDestinations",
+        "ses:UpdateConfigurationSetEventDestination",
+        "ses:DeleteConfigurationSetEventDestination",
+        "ses:TagResource",
+        "ses:UntagResource",
+        "ses:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:ses:ca-central-1:<account-id>:configuration-set/crowdpoll-invitations"
+    },
+    {
+      "Sid": "ManageEmailEventsTopic",
+      "Effect": "Allow",
+      "Action": [
+        "sns:CreateTopic",
+        "sns:DeleteTopic",
+        "sns:GetTopicAttributes",
+        "sns:SetTopicAttributes",
+        "sns:Subscribe",
+        "sns:Unsubscribe",
+        "sns:ListSubscriptionsByTopic",
+        "sns:GetSubscriptionAttributes",
+        "sns:SetSubscriptionAttributes",
+        "sns:TagResource",
+        "sns:UntagResource",
+        "sns:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:aws:sns:ca-central-1:<account-id>:crowdpoll-email-events",
+        "arn:aws:sns:ca-central-1:<account-id>:crowdpoll-email-events:*"
+      ]
+    }
+  ]
+}
+```
+
 **Plan and apply.** In `infra/`: `terraform init`, `terraform fmt -check`, `terraform validate`, then `terraform plan`
 to review every change (secrets show as `(sensitive value)`), and `terraform apply` to make them. A second `plan` right
 after an apply should report `No changes.` A change to the hosting is a change to `infra/`, reviewed in a plan; nothing

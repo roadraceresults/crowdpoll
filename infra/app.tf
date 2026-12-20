@@ -78,7 +78,7 @@ locals {
     ENV_FCAPTCHA_SITE_KEY                           = "crowdpoll"
     ENV_DEVICE_EVENTS_ENABLED                       = "true"
     # Beta-tester recording: read by the build (it adds the recorder) and by the server, so RUN_AND_BUILD_TIME.
-    ENV_VERBOSE_TEST_LOGGING = "false"
+    ENV_VERBOSE_TEST_LOGGING = "true"
   }
 
   # Read only at run time: the build (publish-assets) runs loadConfig without the RUN_TIME secrets they depend on.

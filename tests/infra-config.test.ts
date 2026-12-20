@@ -132,6 +132,12 @@ describe("delivery reports for invitation emails", () => {
     expect(read("app.tf")).toMatch(/for_each\s*=\s*local\.email_events_settings\s*\r?\n\s*content \{\s*\r?\n\s*key\s*=\s*env\.key\s*\r?\n\s*value\s*=\s*env\.value\s*\r?\n\s*scope\s*=\s*"RUN_TIME"/);
   });
 
+  // TWEAK06: See specs\20261218-212321-USER-TRACKING for details.
+  it("ignores the empty delivery options AWS reads back, and the README policy may set them", () => {
+    expect(events()).toMatch(/configuration_set_name = "crowdpoll-invitations"\s*\r?\n(?:\s*#.*\r?\n|\s*\r?\n)*\s*lifecycle \{\s*\r?\n\s*ignore_changes = \[delivery_options\]/);
+    expect(readFileSync(path.join(infraDir, "..", "README.md"), "utf8")).toContain('"ses:PutConfigurationSetDeliveryOptions"');
+  });
+
   it("pins the AWS provider exactly, as the others are", () => {
     expect(read("versions.tf")).toMatch(/aws = \{\s*\r?\n\s*source\s*=\s*"hashicorp\/aws"\s*\r?\n\s*version\s*=\s*"= \d+\.\d+\.\d+"/);
     expect(readFileSync(path.join(infraDir, ".terraform.lock.hcl"), "utf8")).toContain('provider "registry.terraform.io/hashicorp/aws"');
