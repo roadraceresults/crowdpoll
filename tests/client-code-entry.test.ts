@@ -8,6 +8,7 @@ interface Entry {
   focus(): void;
   clear(): void;
   setBusy(on: boolean): void;
+  close(): void;
   showError(text: string): void;
   hideError(): void;
   destroy(): void;
@@ -45,7 +46,7 @@ describe("the code entry (C1–C6)", () => {
     expect(children[0]!.querySelectorAll(".code-entry-box")).toHaveLength(4);
     expect(children[0]!.querySelector(".code-entry-boxes")!.getAttribute("aria-hidden")).toBe("true");
     expect(children[0]!.contains(input)).toBe(true);
-    expect(children[1]!.textContent).toBe("Type or Paste the verification code from the email here.");
+    expect(children[1]!.textContent).toBe("Enter the code from the email here. Capitals don't matter.");
     expect(children[2]!.getAttribute("role")).toBe("alert");
     expect(children[2]!.textContent).toBe("");
   });
@@ -61,7 +62,7 @@ describe("the code entry (C1–C6)", () => {
     expect(input.hasAttribute("pattern")).toBe(false);
     expect(input.getAttribute("aria-label")).toBe("Verification code");
     const help = entry.element.querySelector(`#${input.getAttribute("aria-describedby")}`);
-    expect(help?.textContent).toBe("Type or Paste the verification code from the email here.");
+    expect(help?.textContent).toBe("Enter the code from the email here. Capitals don't matter.");
   });
 
   it("keeps only the code's characters, in upper case, at most four, and mirrors them in the boxes (C3, TWEAK02)", () => {
@@ -74,7 +75,11 @@ describe("the code entry (C1–C6)", () => {
     type("A2-B3");
     expect(input.value).toBe("A2B3");
     type("0o1li");
+    expect(input.value).toBe("OLI");
+    type("01 -!$_");
     expect(input.value).toBe("");
+    type("book");
+    expect(input.value).toBe("BOOK");
     type("a2b3c4d5");
     expect(input.value).toBe("A2B3");
     expect(boxes()).toEqual(["A", "2", "B", "3"]);
@@ -131,6 +136,32 @@ describe("the code entry (C1–C6)", () => {
     expect(error.textContent).toBe("That code is not correct. Check the email and try again.");
     entry.hideError();
     expect(error.textContent).toBe("");
+  });
+
+  it("takes every letter and the digits 2 to 9", () => {
+    const { input, type } = mount();
+    for (const c of "abcdefghijklmnopqrstuvwxyz23456789") {
+      type(c);
+      expect(input.value).toBe(c.toUpperCase());
+    }
+  });
+
+  it("closes empty and read-only until it is cleared", () => {
+    const { window, entry, input, type, boxes } = mount();
+    type("BOOK");
+    entry.setBusy(true);
+    entry.setBusy(false);
+    entry.close();
+    expect(input.value).toBe("");
+    expect(boxes()).toEqual(["", "", "", ""]);
+    expect(input.readOnly).toBe(true);
+    expect(entry.element.classList.contains("is-closed")).toBe(true);
+    expect(window.document.activeElement).not.toBe(input);
+    expect((entry.element.querySelector(".code-entry-busy") as HTMLElement).hidden).toBe(true);
+    entry.clear();
+    expect(input.readOnly).toBe(false);
+    expect(entry.element.classList.contains("is-closed")).toBe(false);
+    expect(window.document.activeElement).toBe(input);
   });
 
   it("keeps Enter from submitting the form around it", () => {

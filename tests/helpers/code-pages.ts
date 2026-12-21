@@ -22,7 +22,7 @@ export interface CodePage extends BrowserPage {
 }
 
 export function codeOf(mail: CapturedMail): string {
-  return /\n\n([A-HJKMNP-Z2-9]{4})\n\n/.exec(mail.text)![1]!;
+  return /\n\n([A-Z2-9]{4})\n\n/.exec(mail.text)![1]!;
 }
 
 export async function openCodePage(

@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import request from "supertest";
 import { hashToken, LINK_EXPIRY_SECONDS } from "../src/auth/auth.js";
 import { createAccountIdentifier, issueCreateAccountToken } from "../src/auth/createAccountLinks.js";
-import { storeLoginCode } from "../src/auth/loginCodes.js";
+import { loginCodeMac, storeLoginCode } from "../src/auth/loginCodes.js";
 import { TERMS_VERSION } from "../src/legal/version.js";
 import {
   extractLink,
@@ -45,7 +45,7 @@ function cookies(res: request.Response): string[] {
 }
 
 function codeOf(mail: CapturedMail): string {
-  return /\n\n([A-HJKMNP-Z2-9]{4})\n\n/.exec(mail.text)![1]!;
+  return /\n\n([A-Z2-9]{4})\n\n/.exec(mail.text)![1]!;
 }
 
 interface Sent {
@@ -84,7 +84,7 @@ function pending(cookie?: string, app: TestContext = ctx) {
   return cookie ? req.set("Cookie", cookie) : req;
 }
 
-const otherCode = (code: string) => code.slice(0, 3) + (code.endsWith("A") ? "B" : "A");
+const otherCode = (code: string) => (code === "BOOK" ? "LION" : "BOOK");
 
 describe("POST /api/auth/verify-code — an existing account (US1)", () => {
   it("logs in with the emailed code in the same browser, as the link would", async () => {
@@ -108,22 +108,36 @@ describe("POST /api/auth/verify-code — an existing account (US1)", () => {
     expect((await verify({ code: `${dashed.code.slice(0, 2)}-${dashed.code.slice(2)}`.toLowerCase() }, { cookie: dashed.cookie })).status).toBe(200);
   });
 
-  it("answers wrong-code five times, then refuses even the right code as expired", async () => {
+  it("logs in with a word that holds o, i and l, typed in lower case", async () => {
     const sent = await send(freshEmail());
-    for (let i = 0; i < 5; i++) {
+    const bindingHash = hashToken(sent.cookie.split("=")[1]!);
+    const identifier = `login-code:${bindingHash}`;
+    const row = await ctx.db.selectFrom("verification").select("value").where("identifier", "=", identifier).executeTakeFirstOrThrow();
+    const value = JSON.stringify({ ...JSON.parse(row.value), mac: loginCodeMac(ctx.config.betterAuthSecret, bindingHash, "lion") });
+    await ctx.db.updateTable("verification").set({ value }).where("identifier", "=", identifier).execute();
+    expect((await verify({ code: "lion" }, { cookie: sent.cookie })).body).toEqual({ redirect: "/?signedIn=1" });
+  });
+
+  it("answers wrong-code three times and code-used-up the fourth, then expired; the email's link still logs in", async () => {
+    const sent = await send(freshEmail());
+    for (let i = 0; i < 3; i++) {
       const res = await verify({ code: otherCode(sent.code) }, { cookie: sent.cookie });
       expect(res.status).toBe(400);
       expect(res.body).toEqual({ error: "That code is not correct. Check the email and try again.", code: "wrong-code" });
     }
+    const last = await verify({ code: otherCode(sent.code) }, { cookie: sent.cookie });
+    expect(last.status).toBe(400);
+    expect(last.body).toEqual({ error: "That code is not correct, and it can no longer be used. Send a new Log in email.", code: "code-used-up" });
     const res = await verify({ code: sent.code }, { cookie: sent.cookie });
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: "That code has expired. Send a new Log in email.", code: "code-expired" });
+    const link = await request(ctx.app).get(extractLinkPath(sent.mail)).set("Cookie", sent.cookie).redirects(0);
+    expect(link.headers.location).toBe("/?signedIn=1");
   });
 
   it("counts something other than four of the code's characters as a wrong code (TWEAK02)", async () => {
     const sent = await send(freshEmail());
     expect((await verify({ code: `${sent.code.slice(0, 3)}!` }, { cookie: sent.cookie })).body.code).toBe("wrong-code");
-    expect((await verify({ code: "O2B3" }, { cookie: sent.cookie })).body.code).toBe("wrong-code");
     expect((await verify({ code: `${sent.code}2` }, { cookie: sent.cookie })).body.code).toBe("wrong-code");
     expect((await verify({}, { cookie: sent.cookie })).body.code).toBe("wrong-code");
     expect((await verify({ code: sent.code }, { cookie: sent.cookie })).status).toBe(200);
@@ -208,7 +222,7 @@ describe("POST /api/auth/verify-code — an existing account (US1)", () => {
     const all = log.mock.calls.map((call) => call.map(String).join(" ")).join("\n");
     expect(all).not.toContain(sent.code);
     expect(all).not.toContain(email);
-    expect(all).toContain("[auth] Wrong code (1 of 5)");
+    expect(all).toContain("[auth] Wrong code (1 of 4)");
     expect(all).toContain("[auth] Code accepted for c•••@example.com");
     expect(all).toContain("[auth] Code refused (expired or used)");
   });
@@ -295,6 +309,85 @@ describe("a code for an address with no account (US3, A3 rows 5–7)", () => {
       .send({ token, ...AGREE });
     expect(created.status).toBe(200);
     expect((await verify({ code: sent.code, ...AGREE }, { cookie: sent.cookie })).body.code).toBe("code-expired");
+  });
+});
+
+describe("an address at its limit of wrong codes", () => {
+  const NOTICE = "Too many wrong codes for this address. Use the link in the email, or try again tomorrow.";
+  const LIMITED = { error: NOTICE, code: "address-limited" };
+
+  /** Ten wrong tries over three emails, each check from another client; the last email's code is not used up. */
+  async function exhaust(email: string, newcomer: boolean) {
+    const answers: string[] = [];
+    let sent = await send(email, {}, { newcomer });
+    while (answers.length < 10) {
+      const res = await verify({ code: otherCode(sent.code) }, { cookie: sent.cookie });
+      answers.push(res.body.code);
+      if (res.body.code === "code-used-up") sent = await send(email, {}, { newcomer: true });
+    }
+    return { answers, sent };
+  }
+
+  function sendRaw(email: string, route = "request-login-link", body: Record<string, unknown> = {}) {
+    return request(ctx.app).post(`/api/auth/${route}`).set("x-forwarded-for", freshIp()).send({ email, ...body });
+  }
+
+  const codeRows = async () =>
+    (await ctx.db.selectFrom("verification").select("value").where("identifier", "like", "login-code:%").execute()).map((r) => r.value);
+
+  it.each([
+    ["with an account", false, "Your CrowdPoll.vote log in link"],
+    ["without an account", true, "Finish creating your CrowdPoll.vote account"]
+  ])("refuses every code for an address %s, and emails it only a link", async (_name, newcomer, subject) => {
+    const log = vi.spyOn(console, "log");
+    const email = freshEmail("limited");
+    const { answers, sent } = await exhaust(email, newcomer);
+    const four = ["wrong-code", "wrong-code", "wrong-code", "code-used-up"];
+    expect(answers).toEqual([...four, ...four, "wrong-code", "address-limited"]);
+    const right = await verify({ code: sent.code }, { cookie: sent.cookie });
+    expect(right.status).toBe(400);
+    expect(right.body).toEqual(LIMITED);
+    expect((await pending(sent.cookie)).status).toBe(404);
+
+    const again = await sendRaw(email);
+    expect(again.status).toBe(200);
+    expect(again.body).toEqual({ message: "Check your inbox", notice: NOTICE });
+    expect(cookies(again).some((c) => /^signin_binding=[^;]+;/.test(c))).toBe(true);
+    const mail = ctx.sent.at(-1)!;
+    expect(mail.to).toBe(email);
+    expect(mail.subject).toBe(subject);
+    expect(mail.text).toContain("so this email has no code.");
+    expect(mail.text).not.toMatch(/\n\n[A-Z2-9]{4}\n\n/);
+    expect((await codeRows()).filter((value) => value.includes(email))).toEqual([]);
+
+    const all = log.mock.calls.map((call) => call.map(String).join(" ")).join("\n");
+    expect(all).toContain("[auth] Code refused: l•••@example.com is at its limit of wrong codes");
+    expect(all).not.toContain(email);
+    expect(all).not.toContain(sent.code);
+  });
+
+  it("still logs in by the emailed link, which does not reset the count", async () => {
+    const email = freshEmail("limited");
+    const { sent } = await exhaust(email, false);
+    const old = await request(ctx.app).get(extractLinkPath(sent.mail)).set("Cookie", sent.cookie).redirects(0);
+    expect(old.headers.location).toBe("/?signedIn=1");
+    const again = await sendRaw(email);
+    expect(again.body.notice).toBe(NOTICE);
+    const binding = cookies(again).find((c) => c.startsWith("signin_binding="))!.split(";")[0]!;
+    const link = await request(ctx.app).get(extractLinkPath(ctx.sent.at(-1)!)).set("Cookie", binding).redirects(0);
+    expect(link.headers.location).toBe("/?signedIn=1");
+    expect((await sendRaw(email)).body.notice).toBe(NOTICE);
+  });
+
+  it("answers the same from the Create Account page, and lifts after 24 hours", async () => {
+    const email = freshEmail("limited");
+    await exhaust(email, false);
+    const res = await sendRaw(email, "create-account", AGREE);
+    expect(res.body).toEqual({ message: "Check your inbox", notice: NOTICE });
+    expect(ctx.sent.at(-1)!.subject).toBe("Your CrowdPoll.vote log in link");
+    timeShiftMinutes(24 * 60 + 1);
+    expect((await sendRaw(email)).body).toEqual({ message: "Check your inbox" });
+    expect(codeOf(ctx.sent.at(-1)!)).toMatch(/^[A-Z2-9]{4}$/);
   });
 });
 

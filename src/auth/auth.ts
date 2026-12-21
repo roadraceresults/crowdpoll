@@ -249,7 +249,7 @@ export function createAuth(db: Db, config: AppConfig, cache?: Cache, store: Obje
           const create = !pid && metadata?.create === true;
           const bind = typeof metadata?.bind === "string" ? metadata.bind : "";
           const url = `${origin}/api/auth/verify?token=${encodeURIComponent(token)}&stay=${stay}${pid ? `&PID=${encodeURIComponent(pid)}` : ""}${pid && tab ? `&tab=${tab}` : ""}${create ? "&create=1" : ""}${bind ? `&bind=${encodeURIComponent(bind)}` : ""}`;
-          const code = typeof metadata?.code === "string" ? metadata.code : "";
+          const code = typeof metadata?.code === "string" ? metadata.code : undefined;
           if (code && bind) {
             await storeLoginCode(db, config.betterAuthSecret, {
               bindingHash: bind,

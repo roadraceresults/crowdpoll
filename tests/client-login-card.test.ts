@@ -41,8 +41,8 @@ async function createAccount(ctx: TestContext, query = ""): Promise<BrowserPage>
 const lines = (p: BrowserPage) => [...p.document.querySelectorAll(".card-shell-subtitle-line")].map((n) => n.textContent);
 const note = (p: BrowserPage) => p.document.querySelector(".card-shell-subtitle-note")?.textContent;
 const foot = (p: BrowserPage) => p.document.querySelector(".card-shell-foot");
-const NEW_HINT = "New to CrowdPoll.vote?Enter your email address and we will send you an email to create your account.";
-const NEW_HINT_BOTH = "New to CrowdPoll.vote?To Create an Account, use one of the provider buttons above.OR enter your email address and we will send you an email to create your account.";
+const NEW_HINT = "New to CrowdPoll.vote?Request a one-time Login Code. An account will be created for you.";
+const NEW_HINT_BOTH = "New to CrowdPoll.vote?Log in with Google above,OR request a one-time Login Code. An account will be created for you.";
 const newHint = (p: BrowserPage) => p.document.querySelector("#login-form .login-new-hint");
 
 function expectBadge(p: BrowserPage): void {
@@ -66,7 +66,7 @@ describe("native mode", () => {
   it("the Login card has the badge, its subtitle lines and a newcomers' hint instead of a Create account line", async () => {
     page = await login(ctx);
     expectBadge(page);
-    expect(lines(page)).toEqual(["We will send you a Log in email."]);
+    expect(lines(page)).toEqual(["We will send you a one-time Login Code."]);
     expect(note(page)).toBe("We do not store passwords.");
     expect(foot(page)).toBeNull();
     expect(page.document.querySelector('a[href^="/create-account"]')).toBeNull();
@@ -74,7 +74,7 @@ describe("native mode", () => {
     expect(hint?.textContent).toBe(NEW_HINT);
     expect(hint?.previousElementSibling?.classList.contains("login-send")).toBe(true);
     expect(hint?.previousElementSibling?.previousElementSibling?.id).toBe("email");
-    expect(hint?.previousElementSibling?.querySelector(".card-shell-action button")?.textContent).toBe("Send log in email");
+    expect(hint?.previousElementSibling?.querySelector(".card-shell-action button")?.textContent).toBe("Send one-time Login Code");
     expect(page.document.querySelector(".card-shell-actions")).toBeNull();
   });
 
@@ -99,7 +99,7 @@ describe("native mode", () => {
     await p.settle(100);
     const status = scrolled.at(-1) as HTMLElement | undefined;
     expect(status?.classList.contains("card-shell-status")).toBe(true);
-    expect(status?.textContent).toContain("Check your inbox");
+    expect(status?.textContent).toContain("Check your email Inbox for a 4-character code.");
   });
 
   it("the Create Account card has the badge, its subtitle lines and a Log in line", async () => {
@@ -135,15 +135,40 @@ describe("both mode", () => {
   it("the Login card names both ways in two lines and has the newcomers' hint, no Create account line", async () => {
     page = await login(ctx);
     expectBadge(page);
-    expect(lines(page)).toEqual(["Log in with a provider in one step,", "OR enter your email address and we will send you a Log in email."]);
+    expect(lines(page)).toEqual(["Log in with Google in one step,", "OR enter your email address and we will send you a one-time Login Code."]);
     expect(note(page)).toBe("We do not store passwords.");
     expect(foot(page)).toBeNull();
     expect(newHint(page)?.textContent).toBe(NEW_HINT_BOTH);
     expect(newHint(page)?.querySelectorAll("br")).toHaveLength(2);
     expect(page.document.querySelector("h1")?.textContent).toBe("Log in");
     expect(page.document.querySelector(".oauth-divider")?.textContent).toBe("OR");
-    expect(page.document.querySelector("#login-form .login-send .card-shell-action button")?.textContent).toBe("Send log in email");
+    expect(page.document.querySelector("#login-form .login-send .card-shell-action button")?.textContent).toBe("Send one-time Login Code");
   });
+
+  const named: [string[], string][] = [
+    [["google", "amazon"], "Google or Amazon"],
+    [["google", "apple", "microsoft", "amazon"], "Google, Apple, Microsoft or Amazon"]
+  ];
+  for (const [oauthProviders, names] of named) {
+    it(`names the providers that are on: ${names}`, async () => {
+      page = await openPage(ctx, "login.html", {
+        url: "http://localhost/login",
+        scripts: ["app.js", "cardShell.js", "codeEntry.js", "loginCard.js"],
+        beforeScripts: (window) => {
+          const real = window.fetch;
+          window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+            const res = await real(input, init);
+            if (String(input) !== "/api/config") return res;
+            const body = await res.json();
+            return { ...res, ok: true, status: 200, json: async () => ({ ...body, oauthProviders }) } as unknown as Response;
+          }) as typeof window.fetch;
+        }
+      });
+      await page.settle();
+      expect(lines(page)[0]).toBe(`Log in with ${names} in one step,`);
+      expect(newHint(page)?.textContent).toContain(`Log in with ${names} above,`);
+    });
+  }
 });
 
 describe("oauth mode", () => {
@@ -189,7 +214,7 @@ describe("the Log in card's sheet (TWEAK215)", () => {
     expect(rule).not.toContain("border-top");
   });
 
-  it("draws Send Log in email full width with round ends, Send again beside the boxes, and no gap above Stay logged in (TWEAK05)", () => {
+  it("draws Send one-time Login Code full width with round ends, Send again beside the boxes, and no gap above Stay logged in (TWEAK05)", () => {
     const css = readFileSync(path.join(process.cwd(), "src/public/card-shell-m3.css"), "utf8");
     const button = css.match(/\.card-shell-face #login-form \.login-send \.card-shell-action \.btn-primary\{([^}]*)\}/)![1];
     expect(button).toContain("width:100%;");

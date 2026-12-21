@@ -1061,3 +1061,17 @@ describe("ENV_VERBOSE_TEST_LOGGING in production", () => {
     expect(loadConfig(env).testRecording.enabled).toBe(false);
   });
 });
+
+describe("ENV_LOGIN_TRY_LIMIT", () => {
+  it("is 4 unless set to a whole number from 1 to 10", () => {
+    expect(loadConfig(baseEnv()).loginTryLimit).toBe(4);
+    expect(loadConfig(baseEnv({ ENV_LOGIN_TRY_LIMIT: "1" })).loginTryLimit).toBe(1);
+    expect(loadConfig(baseEnv({ ENV_LOGIN_TRY_LIMIT: "10" })).loginTryLimit).toBe(10);
+  });
+
+  it.each(["0", "11", "2.5", "abc"])("stops the site when it is %s, naming the setting", (value) => {
+    const load = () => loadConfig(baseEnv({ ENV_LOGIN_TRY_LIMIT: value }));
+    expect(load).toThrow(ConfigError);
+    expect(load).toThrow(/ENV_LOGIN_TRY_LIMIT/);
+  });
+});

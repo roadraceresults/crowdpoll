@@ -72,7 +72,8 @@
 }
 .code-entry .code-entry-busy[hidden]{ display:none; }
 
-.code-entry.is-busy .code-entry-box{
+.code-entry.is-busy .code-entry-box,
+.code-entry.is-closed .code-entry-box{
   color:var(--md-sys-color-on-surface-variant);
 }
 

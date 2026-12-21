@@ -136,7 +136,7 @@
   /* C15: the Create Account button's label, restored from here when the code entry goes. */
   var CREATE_LABEL = "Create account";
   var SEND_AGAIN_LABEL = "Send again";
-  var CODE_SENT = "Check your inbox for your code.";
+  var CODE_SENT = "Check your email Inbox for a 4-character code. Come back to this page and enter it here.";
 
   function startForm(notice, restoredEmail) {
     var card = window.CardShell.mount(main, {
@@ -172,10 +172,13 @@
 
     var termsLabel = terms.closest("label") || terms;
     var entry = null;
+    /* A send was answered with a notice instead of a code. */
+    var noticed = false;
 
     function showEntry() {
       if (!entry) entry = window.CodeEntry.create({ onComplete: checkCode });
       else entry.clear();
+      noticed = false;
       entry.hideError();
       termsLabel.after(entry.element);
       action.button.textContent = SEND_AGAIN_LABEL;
@@ -183,12 +186,21 @@
     }
 
     function removeEntry() {
-      if (!entry) return;
-      entry.destroy();
+      if (!entry && !noticed) return;
+      if (entry) entry.destroy();
       entry = null;
+      noticed = false;
       action.button.textContent = CREATE_LABEL;
       action.status.textContent = "";
       action.status.className = "card-shell-status";
+    }
+
+    function showNotice(text) {
+      removeEntry();
+      noticed = true;
+      action.button.textContent = SEND_AGAIN_LABEL;
+      action.status.textContent = text;
+      action.status.className = "card-shell-status error";
     }
 
     function checkCode(code) {
@@ -213,7 +225,12 @@
       if (!entry) return;
       var message = window.CodeEntry.errorText(r);
       entry.showError(message === null ? (r.body && r.body.error) || "Something went wrong, please try again." : message);
-      entry.clear();
+      if (window.CodeEntry.closes(r)) {
+        entry.close();
+        action.button.focus();
+      } else {
+        entry.clear();
+      }
     }
 
     function drawCreateStep(info, code) {
@@ -257,6 +274,10 @@
           return res.json().then(function (body) { return { res: res, body: body }; });
         })
         .then(function (r) {
+          if (r.res.ok && r.body.notice) {
+            showNotice(r.body.notice);
+            return;
+          }
           if (r.res.ok) {
             status.textContent = CODE_SENT;
             status.className = "card-shell-status";

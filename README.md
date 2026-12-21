@@ -7,7 +7,7 @@ With You, Polls You Are Following and Live Results; **Popular**, a dropdown of T
 with its own icon, under a rule that runs the full width of the window), vote
 once per poll (or change their vote on a poll that allows it), follow the polls they care about,
 and follow up to five polls update live. Administrators create, edit, screen and moderate polls. Login emails a
-four-character code and a one-time login link (no passwords, ever), or goes through Google, Apple, Microsoft or Amazon: `ENV_SIGNIN_METHOD`
+four-character code that is easy to remember, such as `BOOK` or `7CAT`, and a one-time login link (no passwords, ever), or goes through Google, Apple, Microsoft or Amazon: `ENV_SIGNIN_METHOD`
 chooses the email link alone (`native`), the providers alone (`oauth`) or both.
 
 The site is built to hold a million concurrent visitors over a quarter of a million polls on a
@@ -812,9 +812,12 @@ CrowdPoll sends six messages: the log in email, the create-account invitation, t
 notice to the old address after a change, the notice that an account was deleted, and a poll creator's invitation to a
 private poll (with its one reminder). The four with a link also link
 the Privacy Policy and the Terms of Service; the two notices carry no link at all. The log in email and the
-create-account invitation each carry a four-character code (letters and digits, never `0`, `O`, `1`, `L` or `I`), large under the heading, and one line with a one-time link; they
+create-account invitation each carry a four-character code, large under the heading, to be remembered and typed into the
+page that is already open: a common four-letter word, or a three-letter word or acronym with a digit from 2 to 9 before
+or after it (`BOOK`, `7CAT`, `CAT7`), in capitals or not. A small last line offers a one-time link instead; they
 have no button. The code and the link work once, for 15 minutes, and only the newest email's: using either uses up
-both. The create-account invitation, sent when someone asks to log in with an address that has no account, opens
+both. Four wrong tries (`ENV_LOGIN_TRY_LIMIT`) use a code up, though not its link. After 10 wrong tries in 24 hours, over
+all its codes, an address cannot log in with a code: its emails carry only the link, which keeps working. The create-account invitation, sent when someone asks to log in with an address that has no account, opens
 Create Account for that address from its link; ticking the Terms and pressing Create account creates the account and
 logs in, with no second email; a link that can no longer be used falls back to the ordinary Create Account form.
 They share one branded layout (`src/email/templates.ts`), come from
@@ -878,7 +881,8 @@ They share one branded layout (`src/email/templates.ts`), come from
   Amazon, Apple and Microsoft accounts keep the default avatar. It needs Spaces: without `ENV_SPACES_*`, every account
   keeps the default avatar. A failure to fetch or store the picture never stops the login.
 - The Log in card is the one way in for new and returning people alike: it has no Create account link, and under its email
-  field says "New to CrowdPoll.vote? Enter your email address and we will send you an email to create your account." An address with no
+  field says "New to CrowdPoll.vote? Request a one-time Login Code. An account will be created for you.", after the names of
+  the login providers that are on, when there are any. An address with no
   account is emailed the create-account link (see Email). The Create Account page stays, for those links and for anyone
   who opens `/create-account`.
 - **Stay logged in** applies to every way of logging in. On the Log in card it sits above the provider buttons when there
@@ -1112,6 +1116,7 @@ provider settings only with `oauth` or `both`, and administrator addresses are m
 | `ENV_OAUTH_GOOGLE_*`, `ENV_OAUTH_MICROSOFT_*`, `ENV_OAUTH_AMAZON_*` (`CLIENT_ID`, `CLIENT_SECRET`) | — | Login provider credentials; a provider is on when both are set |
 | `ENV_OAUTH_APPLE_CLIENT_ID` / `_TEAM_ID` / `_KEY_ID` / `_PRIVATE_KEY` | — | Sign in with Apple: the Services ID, team, key id and the key's PEM (`\n` pairs read as line breaks) |
 | `ENV_EMAIL_RATE_LIMIT_WINDOW_MINUTES` / `ENV_EMAIL_RATE_LIMIT_MAX_REQUESTS_PER_WINDOW` | `15` / `2` | Email-sending rate limit (window in **minutes**) |
+| `ENV_LOGIN_TRY_LIMIT` | `4` | Wrong tries that use up one emailed login code, from 1 to 10; anything else stops the app. Apart from it, an address is refused every code after 10 wrong tries in 24 hours, and only the emailed link logs in |
 | `ENV_SCREENING_CALL_TIMEOUT` | `10000` | Bound on one screening call |
 | `ENV_POLL_APPROVAL_SWEEP_INTERVAL` | `5000` | Screening sweep interval |
 | `ENV_POLL_DATE_CHECK_SWEEP_INTERVAL` | `60000` | Schedule sweep interval |

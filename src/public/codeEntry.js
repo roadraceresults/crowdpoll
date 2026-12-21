@@ -2,8 +2,8 @@
   "use strict";
 
   var LENGTH = 4;
-  var NOT_IN_CODE = /[^ABCDEFGHJKMNPQRSTUVWXYZ2-9]/g;
-  var HELP = "Type or Paste the verification code from the email here.";
+  var NOT_IN_CODE = /[^A-Z2-9]/g;
+  var HELP = "Enter the code from the email here. Capitals don't matter.";
   var NETWORK_ERROR = "Could not reach the server, please try again.";
   var NOT_LAUNCHED = "not-launched";
   var serial = 0;
@@ -108,9 +108,20 @@
         draw();
       },
       clear: function () {
+        element.classList.remove("is-closed");
+        input.readOnly = false;
         input.value = "";
         fired = false;
         input.focus();
+        draw();
+      },
+      /* Empty and read-only until clear(): no code can be entered before a new email is sent. */
+      close: function () {
+        element.classList.add("is-closed");
+        input.readOnly = true;
+        input.value = "";
+        fired = false;
+        input.blur();
         draw();
       },
       setBusy: function (on) {
@@ -167,6 +178,12 @@
     return body.error || "Something went wrong, please try again.";
   }
 
+  /* True when a refused check means no code can be entered until a new email is sent. */
+  function closes(r) {
+    var code = r.body && r.body.code;
+    return code === "code-used-up" || code === "address-limited";
+  }
+
   /* C12: "Create your account as …", the Terms box and Create Account, posting the code with the agreement.
      `onDone(redirect)` on success; `onError(r)` with the refused check otherwise. */
   function createStep(container, options) {
@@ -214,5 +231,5 @@
     return { terms: terms, button: button, status: status };
   }
 
-  window.CodeEntry = { create: create, createStep: createStep, check: check, errorText: errorText };
+  window.CodeEntry = { create: create, createStep: createStep, check: check, errorText: errorText, closes: closes };
 })();

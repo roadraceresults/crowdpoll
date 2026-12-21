@@ -7,7 +7,7 @@ let ctx: TestContext;
 let page: CodePage | null = null;
 let serial = 0;
 const freshEmail = (prefix = "card") => `${prefix}${++serial}@example.com`;
-const SENT = "Check your inbox for your code.";
+const SENT = "Check your email Inbox for a 4-character code. Come back to this page and enter it here.";
 
 beforeAll(async () => {
   ctx = await startTestContext({ ENV_EMAIL_RATE_LIMIT_MAX_REQUESTS_PER_WINDOW: "1000" });
@@ -20,7 +20,7 @@ afterEach(() => {
   page = null;
 });
 
-/** Opens /login, types an address and presses Send Log in email. */
+/** Opens /login, types an address and presses Send one-time Login Code. */
 async function sendOnCard(email: string, options: { existing?: boolean } = {}): Promise<CodePage> {
   if (options.existing !== false) await forgeSession(ctx, email);
   const p = await openCodePage(ctx, "login");
@@ -76,12 +76,12 @@ describe("after a send (C8, C9)", () => {
 });
 
 describe("editing the address (C10)", () => {
-  it("removes the entry, shows the hint, restores Send Log in email and clears the status", async () => {
+  it("removes the entry, shows the hint, restores Send one-time Login Code and clears the status", async () => {
     page = await sendOnCard(freshEmail());
     await page.type("#email", "someone-else@example.com");
     expect(page.codeInput()).toBeNull();
     expect(hint(page).hidden).toBe(false);
-    expect(page.actionButton().textContent).toBe("Send log in email");
+    expect(page.actionButton().textContent).toBe("Send one-time Login Code");
     expect(page.status()).toBe("");
     expect(page.document.querySelector(".login-send")?.classList.contains("has-code")).toBe(false);
   });
@@ -152,7 +152,7 @@ describe("restoring the card after a reload (C13)", () => {
     page = await openCodePage(ctx, "login");
     expect(page.gates).toEqual(["login"]);
     expect(page.codeInput()).toBeNull();
-    expect(page.actionButton().textContent).toBe("Send log in email");
+    expect(page.actionButton().textContent).toBe("Send one-time Login Code");
   });
 
   it("asks for the human check when Send again from a restored card is refused for want of a pass", async () => {
@@ -200,5 +200,59 @@ describe("the Create Account step (C12)", () => {
     expect(page.document.querySelector(".code-entry-step-box")).toBeNull();
     expect(page.document.getElementById("login-form")!.hidden).toBe(false);
     expect(entryError(page)).toBe("That code has expired. Send a new Log in email.");
+  });
+});
+
+describe("limits on wrong codes (C5–C7)", () => {
+  const NOTICE = "Too many wrong codes for this address. Use the link in the email, or try again tomorrow.";
+  const USED_UP = "That code is not correct, and it can no longer be used. Send a new Log in email.";
+  const SEND = "/api/auth/request-login-link";
+  const statusLine = (p: CodePage) => p.document.querySelector(".card-shell-action .card-shell-status")!;
+
+  it.each([
+    ["code-used-up", USED_UP],
+    ["address-limited", NOTICE]
+  ])("closes the boxes on %s, moves the focus to Send again, and opens them after a new send", async (code, error) => {
+    page = await sendOnCard(freshEmail());
+    page.overrides.set("/api/auth/verify-code", () => ({ status: 400, body: { error, code } }));
+    await page.enterCode("ZZZZ");
+    expect(entryError(page)).toBe(error);
+    expect(page.codeInput()!.value).toBe("");
+    expect(page.codeInput()!.readOnly).toBe(true);
+    expect(page.document.querySelector(".code-entry")!.classList.contains("is-closed")).toBe(true);
+    expect(page.document.activeElement).toBe(page.actionButton());
+    page.actionButton().click();
+    await page.settle(80);
+    expect(page.codeInput()!.readOnly).toBe(false);
+    expect(entryError(page)).toBe("");
+    expect(page.document.activeElement).toBe(page.codeInput());
+  });
+
+  it("shows the notice instead of the boxes when a send answers with one", async () => {
+    page = await sendOnCard(freshEmail());
+    page.overrides.set(SEND, () => ({ status: 200, body: { message: "Check your inbox", notice: NOTICE } }));
+    page.actionButton().click();
+    await page.settle(80);
+    expect(page.codeInput()).toBeNull();
+    expect(page.status()).toBe(NOTICE);
+    expect(statusLine(page).classList.contains("error")).toBe(true);
+    expect(page.actionButton().textContent).toBe("Send again");
+    expect(page.actionButton().disabled).toBe(false);
+    page.overrides.delete(SEND);
+    page.actionButton().click();
+    await page.settle(80);
+    expect(page.codeInput()!.value).toBe("");
+    expect(page.codeInput()!.readOnly).toBe(false);
+    expect(statusLine(page).classList.contains("error")).toBe(false);
+  });
+
+  it("clears the notice and restores the button when the address is edited", async () => {
+    page = await sendOnCard(freshEmail());
+    page.overrides.set(SEND, () => ({ status: 200, body: { message: "Check your inbox", notice: NOTICE } }));
+    page.actionButton().click();
+    await page.settle(80);
+    await page.type("#email", "other@example.com");
+    expect(page.status()).toBe("");
+    expect(page.actionButton().textContent).toBe("Send one-time Login Code");
   });
 });

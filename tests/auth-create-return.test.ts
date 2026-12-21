@@ -41,7 +41,7 @@ function cookies(res: request.Response): string[] {
 }
 
 const sessionOf = (res: request.Response) => cookies(res).find((c) => c.startsWith("session_token="))!.split(";")[0]!;
-const codeOf = (mail: CapturedMail) => /\n\n([A-HJKMNP-Z2-9]{4})\n\n/.exec(mail.text)![1]!;
+const codeOf = (mail: CapturedMail) => /\n\n([A-Z2-9]{4})\n\n/.exec(mail.text)![1]!;
 
 /** Asks for a login email from a browser; the address has an account unless `newcomer`. */
 async function ask(email: string, body: Record<string, unknown>, newcomer = false) {

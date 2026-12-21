@@ -54,6 +54,7 @@
           card.body,
           "It was requested on " + new Date(info.requestedAt).toLocaleString() + " from another browser or device."
         );
+        paragraph(card.body, "Still have the log in page open? You can go back to it and type the code from the email instead.");
 
         var notNow = el("a", "card-shell-link");
         notNow.href = loginHref();

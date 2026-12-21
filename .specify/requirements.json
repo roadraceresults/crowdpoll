@@ -1,6 +1,8 @@
 {
-    "requirements_directory": "requirements/20261211-152453-user-interaction-logging",
+    "requirements_directory": "requirements/20261220-231211-memorable-login-codes",
     "last_written": {
+        "requirements/20261220-231211-memorable-login-codes/requirements.md": "f95516c25c88579e3e6d194bcfccac8a72036352b02baf37f992dfde1df5ffb4",
+        "requirements/20261220-231211-memorable-login-codes/requirements-report.md": "8292c528a706c89773e63ee3963d8cba077b8a25df424032cf2d8859d17d183c",
         "requirements/20261211-152453-user-interaction-logging/requirements.md": "f87266333954fb412242904cb6363ee964b6c905a44a7b498505da089812ab40",
         "requirements/20261211-152453-user-interaction-logging/requirements-report.md": "d6fa7b92e20fa1825a25ac0bc8b7ecdf6ae1b9b0ec19757a4887a118b45728f3",
         "requirements/20261210-220626-streamline-poll-creation/requirements.md": "a5da464009cb1c8790fef34141439a03072be643a74c2d25f8243ababc441dc5",
