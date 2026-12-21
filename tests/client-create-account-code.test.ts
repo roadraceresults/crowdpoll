@@ -41,7 +41,7 @@ describe("the Create Account page (C14, C15)", () => {
   it("shows the code entry after the Terms box once the account is created, and the code logs in", async () => {
     const email = freshEmail();
     page = await createOnPage(email);
-    expect(page.status()).toBe("Check your inbox for your code.");
+    expect(page.status()).toBe("Check your email Inbox for a 4-character code. Come back to this page and enter it here.");
     const termsLabel = page.document.getElementById("terms")!.closest("label")!;
     expect(termsLabel.nextElementSibling?.classList.contains("code-entry")).toBe(true);
     expect(page.actionButton().textContent).toBe("Send again");
@@ -100,5 +100,59 @@ describe("restoring the page after a reload (C16)", () => {
     expect(last.body).toEqual({ code: sent.code, acceptedTerms: true, termsVersion: TERMS_VERSION });
     expect((last as { status?: number }).status).toBe(200);
     expect(await ctx.db.selectFrom("user").select("id").where("email", "=", email).executeTakeFirst()).toBeDefined();
+  });
+});
+
+describe("limits on wrong codes (C5–C7)", () => {
+  const NOTICE = "Too many wrong codes for this address. Use the link in the email, or try again tomorrow.";
+  const USED_UP = "That code is not correct, and it can no longer be used. Send a new Log in email.";
+  const SEND = "/api/auth/create-account";
+  const statusLine = (p: CodePage) => p.document.querySelector(".card-shell-action .card-shell-status")!;
+
+  it.each([
+    ["code-used-up", USED_UP],
+    ["address-limited", NOTICE]
+  ])("closes the boxes on %s, moves the focus to Send again, and opens them after a new send", async (code, error) => {
+    page = await createOnPage(freshEmail());
+    page.overrides.set("/api/auth/verify-code", () => ({ status: 400, body: { error, code } }));
+    await page.enterCode("ZZZZ");
+    expect(entryError(page)).toBe(error);
+    expect(page.codeInput()!.value).toBe("");
+    expect(page.codeInput()!.readOnly).toBe(true);
+    expect(page.document.querySelector(".code-entry")!.classList.contains("is-closed")).toBe(true);
+    expect(page.document.activeElement).toBe(page.actionButton());
+    page.actionButton().click();
+    await page.settle(80);
+    expect(page.codeInput()!.readOnly).toBe(false);
+    expect(entryError(page)).toBe("");
+    expect(page.document.activeElement).toBe(page.codeInput());
+  });
+
+  it("shows the notice instead of the boxes when a send answers with one", async () => {
+    page = await createOnPage(freshEmail());
+    page.overrides.set(SEND, () => ({ status: 200, body: { message: "Check your inbox", notice: NOTICE } }));
+    page.actionButton().click();
+    await page.settle(80);
+    expect(page.codeInput()).toBeNull();
+    expect(page.status()).toBe(NOTICE);
+    expect(statusLine(page).classList.contains("error")).toBe(true);
+    expect(page.actionButton().textContent).toBe("Send again");
+    expect(page.actionButton().disabled).toBe(false);
+    page.overrides.delete(SEND);
+    page.actionButton().click();
+    await page.settle(80);
+    expect(page.codeInput()!.value).toBe("");
+    expect(page.codeInput()!.readOnly).toBe(false);
+    expect(statusLine(page).classList.contains("error")).toBe(false);
+  });
+
+  it("clears the notice and restores the button when the address is edited", async () => {
+    page = await createOnPage(freshEmail());
+    page.overrides.set(SEND, () => ({ status: 200, body: { message: "Check your inbox", notice: NOTICE } }));
+    page.actionButton().click();
+    await page.settle(80);
+    await page.type("#email", "other@example.com");
+    expect(page.status()).toBe("");
+    expect(page.actionButton().textContent).toBe("Create account");
   });
 });

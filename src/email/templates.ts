@@ -12,7 +12,7 @@ const PHONE_STYLE =
 const TEXT = "#1A1C19";
 const MUTED = "#5C6058";
 const CODE_FONT = "'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace";
-const CODE_COPY_LINE = "Copy this code into the CrowdPoll.vote log in page.";
+const CODE_COPY_LINE = "Enter this code into the CrowdPoll.vote Log In page you have open.";
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const SUPPORT = "support@crowdpoll.vote";
 const FOOTER = [
@@ -38,6 +38,8 @@ interface LayoutInput {
   code?: string;
   /** One normal-size line with a plain link, in place of a button. */
   link?: { label: string; url: string };
+  /** The way in without the code: the last line, small, its address behind the label. */
+  fallback?: { question: string; label: string; url: string };
   closing?: string[];
 }
 
@@ -50,7 +52,7 @@ function policyLinksHtml(origin: string): string {
   return `<p style="margin:0 0 16px;font-family:${FONT};font-size:13px;line-height:1.5;color:${MUTED};">${link("/privacy", "Privacy Policy")} · ${link("/terms", "Terms of Service")}</p>`;
 }
 
-export function layout({ origin, preheader, heading, headingLine2, paragraphs, messageBox, action, code, link, closing = [] }: LayoutInput): {
+export function layout({ origin, preheader, heading, headingLine2, paragraphs, messageBox, action, code, link, fallback, closing = [] }: LayoutInput): {
   text: string;
   html: string;
 } {
@@ -60,8 +62,11 @@ export function layout({ origin, preheader, heading, headingLine2, paragraphs, m
 ${headingLine2}`, ...(code === undefined ? [] : [code.toUpperCase(), CODE_COPY_LINE]), ...lead, ...(messageBox ? [messageBox.text] : []), ...rest];
   if (action) textParts.push(`${action.label}:\n${action.url}`);
   if (link) textParts.push(`${link.label}:\n${link.url}`);
-  const policy = action || link ? [`Privacy Policy: ${origin}/privacy · Terms of Service: ${origin}/terms`] : [];
-  textParts.push(...closing, [...FOOTER, ...policy].join("\n"));
+  const hasLink = Boolean(action || link || fallback);
+  const policy = hasLink ? [`Privacy Policy: ${origin}/privacy · Terms of Service: ${origin}/terms`] : [];
+  textParts.push(...closing);
+  if (fallback) textParts.push(`${fallback.question} ${fallback.label}:\n${fallback.url}`);
+  textParts.push([...FOOTER, ...policy].join("\n"));
   const text = `${textParts.join("\n\n")}\n`;
 
   const actionHtml = action
@@ -74,11 +79,15 @@ ${headingLine2}`, ...(code === undefined ? [] : [code.toUpperCase(), CODE_COPY_L
   const codeHtml =
     code === undefined
       ? ""
-      : `<p style="margin:0 0 4px;font-family:${CODE_FONT};font-size:32px;font-weight:700;line-height:1.2;letter-spacing:6px;color:${TEXT};user-select:all;-webkit-user-select:all;">${escapeHtml(code.toUpperCase())}</p>` +
+      : `<p style="margin:0 0 4px;font-family:${CODE_FONT};font-size:32px;font-weight:700;line-height:1.2;letter-spacing:2px;color:${TEXT};user-select:all;-webkit-user-select:all;">${escapeHtml(code.toUpperCase())}</p>` +
         paragraphHtml(CODE_COPY_LINE, MUTED, 13);
   const linkHtml = link
     ? `<p style="margin:0 0 16px;font-family:${FONT};font-size:16px;line-height:1.5;color:${TEXT};">${escapeHtml(link.label)}: ` +
       `<a href="${escapeHtml(link.url)}" style="color:${PRIMARY};word-break:break-all;">${escapeHtml(link.url)}</a></p>`
+    : "";
+  const fallbackHtml = fallback
+    ? `<p style="margin:0 0 16px;font-family:${FONT};font-size:13px;line-height:1.5;color:${MUTED};">${escapeHtml(fallback.question)} ` +
+      `<a href="${escapeHtml(fallback.url)}" style="color:${MUTED};">${escapeHtml(fallback.label)}</a></p>`
     : "";
 
   const html =
@@ -103,10 +112,11 @@ ${headingLine2}`, ...(code === undefined ? [] : [code.toUpperCase(), CODE_COPY_L
     actionHtml +
     linkHtml +
     closing.map((p) => paragraphHtml(p)).join("") +
+    fallbackHtml +
     `</td></tr>` +
     `<tr><td class="cp-pad" style="padding:16px 24px;border-top:1px solid ${RULE};">` +
     FOOTER.map((line) => paragraphHtml(line, MUTED, 13)).join("") +
-    (action || link ? policyLinksHtml(origin) : "") +
+    (hasLink ? policyLinksHtml(origin) : "") +
     `</td></tr></table></td></tr></table></body></html>`;
 
   return { text, html };
@@ -116,36 +126,70 @@ function originOf(url: string): string {
   return new URL(url).origin;
 }
 
-/** E1: the code under the heading, a link line, no button. */
-export function loginLinkMessage(url: string, code: string, logoOrigin?: string): EmailMessage {
+const NO_CODE =
+  "Too many wrong codes were entered for this address, so this email has no code. Use this link instead. It works once, for 15 minutes.";
+
+/** The code under the heading and a small link at the end; without a code, for an address at its limit, only the link. */
+export function loginLinkMessage(url: string, code?: string, logoOrigin?: string): EmailMessage {
+  const origin = logoOrigin ?? originOf(url);
+  if (code === undefined) {
+    return {
+      subject: "Your CrowdPoll.vote log in link",
+      ...layout({
+        origin,
+        preheader: "Your CrowdPoll.vote log in link is inside; it works once, for 15 minutes.",
+        heading: "Log in to CrowdPoll.vote",
+        paragraphs: [NO_CODE],
+        link: { label: "Log in with this link", url },
+        closing: ["If you did not ask to log in, you can ignore this email; nobody can log in without this link."]
+      })
+    };
+  }
   return {
     subject: "Your CrowdPoll.vote log in code",
     ...layout({
-      origin: logoOrigin ?? originOf(url),
+      origin,
       preheader: "Your CrowdPoll.vote log in code is inside; it works once, for 15 minutes.",
-      heading: "Log in to CrowdPoll.vote",
+      heading: "This is your one-time Log in Code.",
       code,
-      paragraphs: ["Enter this code on the log in page. It works once, for 15 minutes."],
-      link: { label: "Or log in with this link", url },
-      closing: ["If you did not ask to log in, you can ignore this email; nobody can log in without this code or link."]
+      paragraphs: ["It works once, for 15 minutes."],
+      closing: ["If you did not ask to log in, you can ignore this email; nobody can log in without this code or link."],
+      fallback: { question: "Can't enter the code?", label: "Log in with a link instead", url }
     })
   };
 }
 
-/** E2: the same layout for an address with no account. */
-export function createAccountMessage(url: string, code: string, logoOrigin?: string): EmailMessage {
+/** The same two layouts for an address with no account. */
+export function createAccountMessage(url: string, code?: string, logoOrigin?: string): EmailMessage {
+  const subject = "Finish creating your CrowdPoll.vote account";
+  const origin = logoOrigin ?? originOf(url);
+  const heading = "Create your CrowdPoll.vote account";
+  const ignore = "If it was not you, you can ignore this email; no account is created unless you finish.";
+  if (code === undefined) {
+    return {
+      subject,
+      ...layout({
+        origin,
+        preheader: "Your CrowdPoll.vote link to create your account is inside; it works once, for 15 minutes.",
+        heading,
+        paragraphs: [NO_CODE],
+        link: { label: "Create your account with this link", url },
+        closing: ["Someone asked to log in to CrowdPoll with this address, but there is no account for it yet.", ignore]
+      })
+    };
+  }
   return {
-    subject: "Finish creating your CrowdPoll.vote account",
+    subject,
     ...layout({
-      origin: logoOrigin ?? originOf(url),
+      origin,
       preheader: "Your CrowdPoll.vote code to create your account is inside; it works once, for 15 minutes.",
-      heading: "Create your CrowdPoll.vote account",
+      heading,
       code,
       paragraphs: [
         "Someone asked to log in to CrowdPoll with this address, but there is no account for it yet. If it was you, enter this code on the log in page to create your account. It works once, for 15 minutes."
       ],
-      link: { label: "Or create your account with this link", url },
-      closing: ["If it was not you, you can ignore this email; no account is created unless you finish."]
+      closing: [ignore],
+      fallback: { question: "Can't enter the code?", label: "Create your account with a link instead", url }
     })
   };
 }

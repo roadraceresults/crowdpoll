@@ -73,6 +73,8 @@ export interface AppConfig {
   emailRateLimitWindowMinutes: number;
   /** 012: how many requests that window allows per client. */
   emailRateLimitMaxRequestsPerWindow: number;
+  /** Wrong tries that use up one emailed login code. */
+  loginTryLimit: number;
   /**
    * 012: the voter ceiling on a private poll — serving as both the limit a blank
    * field means and the largest value an administrator may enter, because the
@@ -413,6 +415,11 @@ export function loadConfig(env: Env = process.env): AppConfig {
     throw new ConfigError(`Invalid ENV_HOME_TAB_REFRESH_INTERVAL: ${homeTabRefreshIntervalMs} — must be at least 60000.`);
   }
 
+  const loginTryLimit = read.int("ENV_LOGIN_TRY_LIMIT", 4);
+  if (loginTryLimit > 10) {
+    throw new ConfigError(`Invalid ENV_LOGIN_TRY_LIMIT: ${loginTryLimit} — must be from 1 to 10.`);
+  }
+
   const serverMaxRequestsPerInstancePerSecond = read.int("ENV_SERVER_MAX_REQUESTS_PER_INSTANCE_PER_SECOND", 1_250);
   const serverMaxRequestsPerSecond = read.int("ENV_SERVER_MAX_REQUESTS_PER_SECOND", 15_000);
   if (serverMaxRequestsPerSecond < serverMaxRequestsPerInstancePerSecond) {
@@ -499,6 +506,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     // minutes here; auth.ts converts to the seconds the limiter takes.
     emailRateLimitWindowMinutes: read.int("ENV_EMAIL_RATE_LIMIT_WINDOW_MINUTES", 15),
     emailRateLimitMaxRequestsPerWindow: read.int("ENV_EMAIL_RATE_LIMIT_MAX_REQUESTS_PER_WINDOW", 2),
+    loginTryLimit,
     maxPrivatePollVoters: read.int("ENV_MAX_PRIVATE_POLL_VOTERS", 100),
     minChoices,
     maxChoices,

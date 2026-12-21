@@ -114,26 +114,31 @@ describe("the log in and create-account emails carry a code (E1–E3)", () => {
   const SHOWN = "K7M9";
   const login = loginLinkMessage(url, CODE);
   const create = createAccountMessage(url, CODE);
+  const lastBodyLine = (html: string) => {
+    const beforeFooter = html.slice(0, html.indexOf("Questions?"));
+    const body = beforeFooter.slice(0, beforeFooter.lastIndexOf("</td></tr><tr>"));
+    return body.slice(body.lastIndexOf("<p "));
+  };
 
-  it("E1: subject, preheader, heading, paragraph, link line and closing", () => {
+  it("E2: subject, preheader, heading, paragraph, closing and the link as the last line", () => {
     expect(login.subject).toBe("Your CrowdPoll.vote log in code");
     expect(login.html).toContain(">Your CrowdPoll.vote log in code is inside; it works once, for 15 minutes.</span>");
-    expect(login.html).toContain(">Log in to CrowdPoll.vote</h1>");
-    expect(login.html).toContain(">Enter this code on the log in page. It works once, for 15 minutes.</p>");
-    expect(login.html).toContain(
-      `Or log in with this link: <a href="https://crowdpoll.vote/api/auth/verify?token=abc&amp;bind=def"`
+    expect(login.html).toContain(">This is your one-time Log in Code.</h1>");
+    expect(login.html).toContain(">It works once, for 15 minutes.</p>");
+    expect(lastBodyLine(login.html)).toMatch(
+      /^<p style="[^"]*font-size:13px;[^"]*">Can&#39;t enter the code\? <a href="https:\/\/crowdpoll\.vote\/api\/auth\/verify\?token=abc&amp;bind=def"[^>]*>Log in with a link instead<\/a><\/p>$/
     );
     expect(login.html).toContain(
       ">If you did not ask to log in, you can ignore this email; nobody can log in without this code or link.</p>"
     );
   });
 
-  it("E2: subject, preheader, heading, paragraph and link line", () => {
+  it("E3: subject, preheader, heading, paragraph, closing and the link as the last line", () => {
     expect(create.subject).toBe("Finish creating your CrowdPoll.vote account");
     expect(create.html).toContain(">Your CrowdPoll.vote code to create your account is inside; it works once, for 15 minutes.</span>");
     expect(create.html).toContain(">Create your CrowdPoll.vote account</h1>");
     expect(create.html).toContain("enter this code on the log in page to create your account. It works once, for 15 minutes.</p>");
-    expect(create.html).toContain(`Or create your account with this link: <a href="https://crowdpoll.vote/api/auth/verify`);
+    expect(lastBodyLine(create.html)).toMatch(/>Can&#39;t enter the code\? <a href="[^"]+"[^>]*>Create your account with a link instead<\/a><\/p>$/);
     expect(create.html).toContain("no account is created unless you finish.</p>");
   });
 
@@ -147,11 +152,15 @@ describe("the log in and create-account emails carry a code (E1–E3)", () => {
       expect(message.text).not.toContain(CODE);
       expect(codeBlock).toContain("font-size:32px");
       expect(codeBlock).toContain("font-weight:700");
-      expect(codeBlock).toContain("letter-spacing:");
+      expect(codeBlock).toContain("letter-spacing:2px");
       expect(codeBlock).toContain("user-select:all");
       expect(codeBlock).toContain("monospace");
-      expect(afterHeading.slice(codeBlock.length)).toMatch(/^<p [^>]*>Copy this code into the CrowdPoll\.vote log in page\.<\/p>/);
+      expect(afterHeading.slice(codeBlock.length)).toMatch(/^<p [^>]*>Enter this code into the CrowdPoll\.vote Log In page you have open\.<\/p>/);
     }
+  });
+
+  it("shows no link address in the formatted part", () => {
+    for (const message of [login, create]) expect(message.html.replace(/<[^>]*>/g, " ")).not.toContain("/api/auth/verify");
   });
 
   it("has no button, but keeps the footer's Privacy Policy and Terms links", () => {
@@ -173,16 +182,16 @@ describe("the log in and create-account emails carry a code (E1–E3)", () => {
     }
   });
 
-  it("orders the plain text: CrowdPoll, heading, code, copy line, paragraph, link line, closing, footer (E3)", () => {
+  it("orders the plain text: CrowdPoll, heading, code, copy line, paragraph, closing, link line, footer", () => {
     expect(login.text).toBe(
       [
         "CrowdPoll",
-        "Log in to CrowdPoll.vote",
+        "This is your one-time Log in Code.",
         SHOWN,
-        "Copy this code into the CrowdPoll.vote log in page.",
-        "Enter this code on the log in page. It works once, for 15 minutes.",
-        `Or log in with this link:\n${url}`,
+        "Enter this code into the CrowdPoll.vote Log In page you have open.",
+        "It works once, for 15 minutes.",
         "If you did not ask to log in, you can ignore this email; nobody can log in without this code or link.",
+        `Can't enter the code? Log in with a link instead:\n${url}`,
         [
           "Questions? Write to support@crowdpoll.vote.",
           "You received this email because someone entered this address at crowdpoll.vote.",
@@ -191,10 +200,59 @@ describe("the log in and create-account emails carry a code (E1–E3)", () => {
       ].join("\n\n") + "\n"
     );
     expect(create.text.indexOf(SHOWN)).toBeLessThan(create.text.indexOf("Someone asked"));
-    expect(create.text).toContain(`Or create your account with this link:\n${url}`);
+    expect(create.text).toContain(`Can't enter the code? Create your account with a link instead:\n${url}\n\nQuestions?`);
   });
 
   it("loads the brand from the logo origin when given", () => {
     expect(loginLinkMessage(url, CODE, "https://assets.example").html).toContain('src="https://assets.example/email-brand.png"');
+  });
+});
+
+describe("the emails without a code, for an address at its limit (E4, E5)", () => {
+  const login = loginLinkMessage(url);
+  const create = createAccountMessage(url);
+  const EXPLANATION =
+    "Too many wrong codes were entered for this address, so this email has no code. Use this link instead. It works once, for 15 minutes.";
+  const FOOTER_START = "Questions? Write to support@crowdpoll.vote.";
+
+  it("E4: names the link in the subject and preview, and shows it at normal size", () => {
+    expect(login.subject).toBe("Your CrowdPoll.vote log in link");
+    expect(login.html).toContain(">Your CrowdPoll.vote log in link is inside; it works once, for 15 minutes.</span>");
+    expect(login.text).toContain(
+      [
+        "CrowdPoll",
+        "Log in to CrowdPoll.vote",
+        EXPLANATION,
+        `Log in with this link:\n${url}`,
+        "If you did not ask to log in, you can ignore this email; nobody can log in without this link.",
+        FOOTER_START
+      ].join("\n\n")
+    );
+    expect(login.html).toMatch(/font-size:16px[^>]*>Log in with this link: <a href="[^"]+"[^>]*>https:\/\/crowdpoll\.vote\/api\/auth\/verify/);
+  });
+
+  it("E5: keeps its subject, and says who asked in the closing", () => {
+    expect(create.subject).toBe("Finish creating your CrowdPoll.vote account");
+    expect(create.html).toContain(">Your CrowdPoll.vote link to create your account is inside; it works once, for 15 minutes.</span>");
+    expect(create.text).toContain(
+      [
+        "CrowdPoll",
+        "Create your CrowdPoll.vote account",
+        EXPLANATION,
+        `Create your account with this link:\n${url}`,
+        "Someone asked to log in to CrowdPoll with this address, but there is no account for it yet.",
+        "If it was not you, you can ignore this email; no account is created unless you finish.",
+        FOOTER_START
+      ].join("\n\n")
+    );
+  });
+
+  it("have no code block, code line or fallback line, and keep the policy links", () => {
+    for (const message of [login, create]) {
+      expect(message.html).not.toContain("user-select");
+      expect(message.text).not.toContain("Enter this code");
+      expect(message.text).not.toContain("Can't enter the code?");
+      expect(message.text).toContain("Privacy Policy: https://crowdpoll.vote/privacy");
+    }
   });
 });

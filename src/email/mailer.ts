@@ -92,12 +92,12 @@ async function send(type: MessageType, to: string, subject: string, text: string
   }
 }
 
-export async function sendLoginLink(to: string, url: string, code: string): Promise<void> {
+export async function sendLoginLink(to: string, url: string, code?: string): Promise<void> {
   const { subject, text, html } = loginLinkMessage(url, code, logoOrigin);
   await send("login-link", to, subject, text, html);
 }
 
-export async function sendCreateAccountInvitation(to: string, createAccountUrl: string, code: string): Promise<void> {
+export async function sendCreateAccountInvitation(to: string, createAccountUrl: string, code?: string): Promise<void> {
   const { subject, text, html } = createAccountMessage(createAccountUrl, code, logoOrigin);
   await send("create-account", to, subject, text, html);
 }

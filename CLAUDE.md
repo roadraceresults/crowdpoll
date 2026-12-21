@@ -6,25 +6,15 @@ The full description, every earlier feature's decisions and the settings table a
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/20261211-152453-USER-INTERACTION-LOGGING/plan.md` (research R1–R16, `data-model.md` — store layout and JSONL
-lines, no database; the contracts `contracts/api.md` A1–A4 and `contracts/recorder.md` C1–C8, and the quickstart live
-alongside it).
-The requirements report is `requirements/20261211-152453-user-interaction-logging/requirements-report.md`: 21 findings,
-all resolved; `requirements.md` beside it is the accurate record where the report's prose still mentions the withdrawn
-Site Settings switch.
+`specs/20261220-231211-MEMORABLE-LOGIN-CODES/plan.md` (research R1–R9, `data-model.md` — the word lists, the code row and
+the address-tries row, no migration; the contracts `contracts/api.md` A1–A4, `contracts/email.md` E1–E5 and
+`contracts/ui.md` C1–C8, and the quickstart live alongside it).
 Decisions that are easy to get wrong:
-- **Inclusion is decided by the build only**: `ENV_VERBOSE_TEST_LOGGING=true` makes `buildAssets` copy
-  `src/testRecording/client/testRecorder.js` and rrweb into `dist/public` and put the recorder first in each page's
-  `<head>`; with it off the output is unchanged. The recorder never lives in `src/public` (R2).
-- **The server is active only when the switch is on and the manifest lists `/testRecorder.js`** (R5); otherwise no
-  route, no `/api/me` field, one log line.
-- **rrweb is loaded for testers only**, from `testRecording.rrwebUrl` on the page's own `GET /api/me` (R3, R4).
-- **No existing client script changes**: masking and named moments are done from outside, in the recorder (R10, R11).
-- **No database**: recordings are private Spaces objects `recordings/<account>/<visit>/<seq>.jsonl`, or `.recordings/`
-  on a development machine (refused in production); retention by object age, plus by missing account on Spaces only
-  (`.recordings/` also holds downloads from production). The store, the sweep and the removal on account deletion do not
-  depend on the switch (R8, R14).
-- **The server writes `account` and `emailDigest` into the context line**, never trusting the page (R7, R9).
+- **Every code is equally likely, not every list**: one `randomInt` over all 22,791 codes (R2).
+- **A check and its count are one transaction** (`checkLoginCode`), locking the address row, then the code row (R4).
+- **The address limit wins**: 10 wrong tries in 24 hours refuse even the right code; the emailed link always works (R5, R6).
+- **An address at its limit is sent an email without a code**, and the page shows `notice` instead of the boxes (R5).
+- **The lists never reach the browser**, and the 57 blocked entries are absent from `loginCodeWords.ts` (R1).
 <!-- SPECKIT END -->
 
 ## Project Overview

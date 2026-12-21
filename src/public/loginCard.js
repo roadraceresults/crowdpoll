@@ -14,11 +14,19 @@
     "CrowdPoll has not launched yet. For now, accounts are open to invited testers only.";
 
   var PROVIDERS = {
-    google: { label: "Sign in with Google" },
-    apple: { label: "Sign in with Apple" },
-    microsoft: { label: "Sign in with Microsoft" },
-    amazon: { label: "Login with Amazon" }
+    google: { name: "Google", label: "Sign in with Google" },
+    apple: { name: "Apple", label: "Sign in with Apple" },
+    microsoft: { name: "Microsoft", label: "Sign in with Microsoft" },
+    amazon: { name: "Amazon", label: "Login with Amazon" }
   };
+
+  /* "Google", "Google or Amazon", "Google, Apple or Amazon": the providers that have a button. */
+  function providerNames(enabled) {
+    var names = enabled.filter(function (provider) { return PROVIDERS[provider]; })
+      .map(function (provider) { return PROVIDERS[provider].name; });
+    var last = names.pop();
+    return names.length > 0 ? names.join(", ") + " or " + last : last;
+  }
 
   var PROVIDER_ERRORS = {
     "not-launched": NOT_LAUNCHED_MESSAGE,
@@ -43,9 +51,9 @@
   }
 
   /* LOGIN-VERIFICATION-CODE C7, C8: the action's label, restored from this one constant when the code entry goes. */
-  var SEND_LABEL = "Send log in email";
+  var SEND_LABEL = "Send one-time Login Code";
   var SEND_AGAIN_LABEL = "Send again";
-  var CODE_SENT = "Check your inbox for your code.";
+  var CODE_SENT = "Check your email Inbox for a 4-character code. Come back to this page and enter it here.";
 
   var currentConfig = null;
   /* What the person had typed when the server asked for the human check again. */
@@ -106,8 +114,8 @@
       subtitle: oauth
         ? ["Log in with your Google, Apple, Microsoft or Amazon account."]
         : mode === "both"
-          ? ["Log in with a provider in one step,", "OR enter your email address and we will send you a Log in email."]
-          : ["We will send you a Log in email."],
+          ? ["Log in with " + providerNames(config.oauthProviders) + " in one step,", "OR enter your email address and we will send you a one-time Login Code."]
+          : ["We will send you a one-time Login Code."],
       note: "We do not store passwords.",
       closeHref: "/"
     });
@@ -128,7 +136,7 @@
       }
       card.body.appendChild(el("div", "oauth-divider")).textContent = "OR";
     }
-    renderNative(card, stayChoice, mode !== "both");
+    renderNative(card, stayChoice, mode === "both" ? providerNames(config.oauthProviders) : "");
   }
 
   function providerLogo(file, className) {
@@ -241,7 +249,8 @@
     return { label: label, input: input };
   }
 
-  function renderNative(card, stayChoice, emailOnly) {
+  function renderNative(card, stayChoice, providers) {
+    var emailOnly = !providers;
     // The form keeps id="login-form": tests/pages.test.ts asserts a guest's
     // GET /login contains it, and a page-guard test should not be rewritten
     // because a stylesheet changed.
@@ -268,10 +277,10 @@
     var newHint = el("p", "card-shell-hint login-new-hint");
     newHint.append(document.createTextNode("New to CrowdPoll.vote?"), document.createElement("br"));
     if (emailOnly) {
-      newHint.append(document.createTextNode("Enter your email address and we will send you an email to create your account."));
+      newHint.append(document.createTextNode("Request a one-time Login Code. An account will be created for you."));
     } else {
-      newHint.append(document.createTextNode("To Create an Account, use one of the provider buttons above."), document.createElement("br"),
-        document.createTextNode("OR enter your email address and we will send you an email to create your account."));
+      newHint.append(document.createTextNode("Log in with " + providers + " above,"), document.createElement("br"),
+        document.createTextNode("OR request a one-time Login Code. An account will be created for you."));
     }
 
     var sendSlot = el("div", "login-send");
@@ -294,10 +303,13 @@
     card.body.appendChild(form);
 
     var entry = null;
+    /* A send was answered with a notice instead of a code. */
+    var noticed = false;
 
     function showEntry() {
       if (!entry) entry = window.CodeEntry.create({ onComplete: checkCode });
       else entry.clear();
+      noticed = false;
       entry.hideError();
       sendSlot.insertBefore(entry.element, sendSlot.firstChild);
       sendSlot.classList.add("has-code");
@@ -307,14 +319,23 @@
     }
 
     function removeEntry() {
-      if (!entry) return;
-      entry.destroy();
+      if (!entry && !noticed) return;
+      if (entry) entry.destroy();
       entry = null;
+      noticed = false;
       sendSlot.classList.remove("has-code");
       newHint.hidden = false;
       action.button.textContent = SEND_LABEL;
       action.status.textContent = "";
       action.status.className = "card-shell-status";
+    }
+
+    function showNotice(text) {
+      removeEntry();
+      noticed = true;
+      action.button.textContent = SEND_AGAIN_LABEL;
+      action.status.textContent = text;
+      action.status.className = "card-shell-status error";
     }
 
     /* C11: the code is checked as soon as it is whole. */
@@ -345,7 +366,12 @@
         return;
       }
       entry.showError(message);
-      entry.clear();
+      if (window.CodeEntry.closes(r)) {
+        entry.close();
+        action.button.focus();
+      } else {
+        entry.clear();
+      }
     }
 
     /* C12: a correct code for an address with no account opens the Create Account step in place of the card's body;
@@ -389,6 +415,10 @@
           return res.json().then(function (body) { return { res: res, body: body }; });
         })
         .then(function (r) {
+          if (r.res.ok && r.body.notice) {
+            showNotice(r.body.notice);
+            return;
+          }
           if (r.res.ok) {
             status.textContent = CODE_SENT;
             status.className = "card-shell-status";

@@ -34,15 +34,14 @@ import {
   useCreateAccountToken
 } from "../auth/createAccountLinks.js";
 import {
-  codeMatches,
+  addressAtTryLimit,
+  checkLoginCode,
   normalizeLoginCode,
   deleteLoginCode,
   findLoginCode,
   generateLoginCode,
-  recordWrongTry,
   storeLoginCode,
   supersedeLoginCodes,
-  MAX_CODE_TRIES,
   type LoginCode
 } from "../auth/loginCodes.js";
 import { NOT_LAUNCHED, isAllowed, logRefusal } from "../auth/allowlist.js";
@@ -106,6 +105,11 @@ const INVALID_LINK = "This login link is invalid or has expired.";
 // contracts/api.md A3 rows 2 and 3.
 const CODE_EXPIRED = { error: "That code has expired. Send a new Log in email.", code: "code-expired" } as const;
 const WRONG_CODE = { error: "That code is not correct. Check the email and try again.", code: "wrong-code" } as const;
+const CODE_USED_UP = {
+  error: "That code is not correct, and it can no longer be used. Send a new Log in email.",
+  code: "code-used-up"
+} as const;
+const ADDRESS_LIMITED = "Too many wrong codes for this address. Use the link in the email, or try again tomorrow.";
 const TERMS_CHANGED = "The Terms of Service or Privacy Policy have changed. Reload the page and accept them again.";
 
 function bindingCookie(value: string, maxAgeSeconds: number): string {
@@ -226,6 +230,21 @@ export function createApiRouter(deps: ApiDeps): Router {
     });
   });
 
+  /** Whether an email to this address must go without a code; logged here, so every send reports it alike. */
+  async function sendsWithoutCode(email: string): Promise<boolean> {
+    const limited = await addressAtTryLimit(db, config.betterAuthSecret, email);
+    if (limited) logAddressLimited(email);
+    return limited;
+  }
+
+  function logAddressLimited(email: string): void {
+    console.log(`[auth] Code refused: ${mailer.maskAddress(email)} is at its limit of wrong codes`);
+  }
+
+  function sentReply(limited: boolean) {
+    return { message: "Check your inbox", ...(limited ? { notice: ADDRESS_LIMITED } : {}) };
+  }
+
   async function issueLoginLink(
     req: Request,
     res: Response,
@@ -233,19 +252,19 @@ export function createApiRouter(deps: ApiDeps): Router {
     stay: boolean,
     pid: string | null,
     tab: TabName | null,
-    create: boolean
+    create: boolean,
+    withCode: boolean
   ): Promise<void> {
     await supersedeLoginLinks(db, email);
     const binding = randomBytes(24).toString("base64url");
     await supersedeLoginCodes(db, email, hashToken(binding));
-    const code = generateLoginCode();
     // Server-side call: controlled headers keep the library's CSRF/origin
     // checks out of play behind the deployment proxy.
     await auth.api.signInMagicLink({
       body: {
         email,
         callbackURL: "/",
-        metadata: { origin: requestOrigin(req), stay, bind: hashToken(binding), code, ...(pid ? { pid } : {}), ...(pid && tab ? { tab } : {}), ...(!pid && create ? { create: true } : {}) }
+        metadata: { origin: requestOrigin(req), stay, bind: hashToken(binding), ...(withCode ? { code: generateLoginCode() } : {}), ...(pid ? { pid } : {}), ...(pid && tab ? { tab } : {}), ...(!pid && create ? { create: true } : {}) }
       },
       headers: new Headers()
     });
@@ -408,6 +427,7 @@ export function createApiRouter(deps: ApiDeps): Router {
         res.status(403).json(NOT_LAUNCHED);
         return;
       }
+      const limited = await sendsWithoutCode(email);
       try {
         const existing = await userByKey(email);
         let accountId = existing?.id;
@@ -421,7 +441,7 @@ export function createApiRouter(deps: ApiDeps): Router {
           console.log(`[auth] Created pending account for ${mailer.maskAddress(email)}`);
         }
         await recordAgreement(db, sessions, accountId!);
-        await issueLoginLink(req, res, existing?.email ?? email, false, parsePid(req.body?.pid), parseTab(req.body?.tab), parseCreate(req.body?.create));
+        await issueLoginLink(req, res, existing?.email ?? email, false, parsePid(req.body?.pid), parseTab(req.body?.tab), parseCreate(req.body?.create), !limited);
       } catch (err) {
         if (err instanceof mailer.MailError) {
           respondMailFailure(res);
@@ -429,7 +449,7 @@ export function createApiRouter(deps: ApiDeps): Router {
         }
         throw err;
       }
-      res.json({ message: "Check your inbox" });
+      res.json(sentReply(limited));
     })
   );
 
@@ -459,10 +479,11 @@ export function createApiRouter(deps: ApiDeps): Router {
         res.status(403).json(NOT_LAUNCHED);
         return;
       }
+      const limited = await sendsWithoutCode(email);
       try {
         const existing = await userIdByEmail(email);
         if (existing) {
-          await issueLoginLink(req, res, email, stay, parsePid(req.body?.pid), parseTab(req.body?.tab), parseCreate(req.body?.create));
+          await issueLoginLink(req, res, email, stay, parsePid(req.body?.pid), parseTab(req.body?.tab), parseCreate(req.body?.create), !limited);
           console.log(`[auth] Login link sent to ${mailer.maskAddress(email)}`);
         } else {
           const pid = parsePid(req.body?.pid);
@@ -471,19 +492,21 @@ export function createApiRouter(deps: ApiDeps): Router {
           const binding = randomBytes(24).toString("base64url");
           await supersedeLoginCodes(db, email, hashToken(binding));
           const token = await issueCreateAccountToken(db, { email, pid, stay, create });
-          const code = generateLoginCode();
-          await storeLoginCode(db, config.betterAuthSecret, {
-            bindingHash: hashToken(binding),
-            code,
-            email,
-            kind: "create",
-            linkId: createAccountIdentifier(token),
-            stay,
-            pid,
-            tab: pid ? tab : null,
-            create,
-            expiresAt: new Date(Date.now() + LINK_EXPIRY_SECONDS * 1000)
-          });
+          const code = limited ? undefined : generateLoginCode();
+          if (code) {
+            await storeLoginCode(db, config.betterAuthSecret, {
+              bindingHash: hashToken(binding),
+              code,
+              email,
+              kind: "create",
+              linkId: createAccountIdentifier(token),
+              stay,
+              pid,
+              tab: pid ? tab : null,
+              create,
+              expiresAt: new Date(Date.now() + LINK_EXPIRY_SECONDS * 1000)
+            });
+          }
           res.append("Set-Cookie", bindingCookie(binding, LINK_EXPIRY_SECONDS));
           await mailer.sendCreateAccountInvitation(
             email,
@@ -499,7 +522,7 @@ export function createApiRouter(deps: ApiDeps): Router {
         }
         throw err;
       }
-      res.json({ message: "Check your inbox" });
+      res.json(sentReply(limited));
     })
   );
 
@@ -686,17 +709,27 @@ export function createApiRouter(deps: ApiDeps): Router {
         return;
       }
       const binding = bindingFrom(req);
-      const row = await findLoginCode(db, binding ? hashToken(binding) : null);
+      const row = await findLoginCode(db, binding ? hashToken(binding) : null, config.loginTryLimit);
       if (!row) {
         console.log("[auth] Code refused (expired or used)");
         res.status(400).json(CODE_EXPIRED);
         return;
       }
-      const code = normalizeLoginCode(req.body?.code);
-      if (!codeMatches(config.betterAuthSecret, row, code)) {
-        const tries = await recordWrongTry(db, row.bindingHash);
-        console.log(`[auth] Wrong code (${tries} of ${MAX_CODE_TRIES})`);
-        res.status(400).json(WRONG_CODE);
+      const typed = normalizeLoginCode(req.body?.code);
+      const { result, tries } = await checkLoginCode(db, config.betterAuthSecret, row, typed, config.loginTryLimit);
+      if (result === "address-limited") {
+        logAddressLimited(row.email);
+        res.status(400).json({ error: ADDRESS_LIMITED, code: "address-limited" });
+        return;
+      }
+      if (result === "expired") {
+        console.log("[auth] Code refused (expired or used)");
+        res.status(400).json(CODE_EXPIRED);
+        return;
+      }
+      if (result !== "right") {
+        console.log(`[auth] Wrong code (${tries} of ${config.loginTryLimit})`);
+        res.status(400).json(result === "used-up" ? CODE_USED_UP : WRONG_CODE);
         return;
       }
       if (!isAllowed(row.email, config)) {
@@ -731,8 +764,8 @@ export function createApiRouter(deps: ApiDeps): Router {
     wrap(async (req, res) => {
       res.setHeader("Cache-Control", "no-store");
       const binding = bindingFrom(req);
-      const row = await findLoginCode(db, binding ? hashToken(binding) : null);
-      if (!row) {
+      const row = await findLoginCode(db, binding ? hashToken(binding) : null, config.loginTryLimit);
+      if (!row || (await addressAtTryLimit(db, config.betterAuthSecret, row.email))) {
         res.status(404).json({ error: "No code is waiting." });
         return;
       }

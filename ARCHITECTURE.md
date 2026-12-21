@@ -1878,7 +1878,7 @@ a visitor into its account.
 
 The log in email and the create-account invitation carry a four-character code beside their link
 (`specs/20261206-110940-LOGIN-VERIFICATION-CODE`); the emails have no button, the code sits under the heading and the
-link is one line (`layout()`'s `code` and `link`). `src/auth/loginCodes.ts` keeps one code per browser as a row of
+link is a small last line whose address shows only in the plain-text part (`layout()`'s `code` and `fallback`). `src/auth/loginCodes.ts` keeps one code per browser as a row of
 the same `verification` table, no migration:
 
 - **Key and value.** Identifier `login-code:<hashToken(signin_binding)>`; the value is JSON that starts
@@ -1890,21 +1890,36 @@ the same `verification` table, no migration:
   (`create-account:` + hash). A code is valid only while that row exists and is unexpired, so using the link, a newer
   request (which supersedes the link) or the 15 minutes kill the code with no extra code in the link paths; a correct
   code finishes through `mintLoginToken`, whose `supersedeLoginLinks` kills the link.
-- **Issue.** `issueLoginLink` generates the code (`crypto.randomInt` over `CODE_ALPHABET`: a–z and 2–9 without `0`, `o`,
-  `1`, `l` and `i`, 31 characters, so 923,521 codes; shown in upper case, read in either case), supersedes the address's code rows and this
+- **The codes.** A code is a word people can remember while they switch from the mail app to the open page: one of 1,943
+  four-letter words, or one of 1,303 three-letter words and acronyms with a digit from 2 to 9 before or after it, 22,791
+  codes in all. `generateLoginCode` draws one `crypto.randomInt` over all of them (`loginCodeAt`), so each is equally
+  likely. The lists are in `src/auth/loginCodeWords.ts`, without offensive and distressing entries, and never reach the
+  browser. A code is shown in upper case and read in either.
+- **Issue.** `issueLoginLink` generates the code, supersedes the address's code rows and this
   browser's, and passes it in the magic-link metadata; `sendMagicLink` stores the row before mailing (the minted-token
   path stores none). The no-account branch of `request-login-link` does the same around `issueCreateAccountToken`, and
   now sets `signin_binding` too, so the response does not reveal whether the address is registered; the honeypot sets
   nothing.
 - **Check.** `POST /api/auth/verify-code` (native modes, on the terms gate's list): same-origin check, then
   `RATE_LIMITED.verifyCode` (10 checks per client per email window, consumed on every call), then the binding cookie's row
-  (`code-expired` when there is none), the code (`wrong-code`, `tries` + 1 under `SELECT … FOR UPDATE`, the fifth deleting
-  the row), the allowlist, and the link's own path: delete the row, `mintLoginToken`, `completeSignIn` with the request's
+  (`code-expired` when there is none), the code (`checkLoginCode`, below), the allowlist, and the link's own path: delete the row, `mintLoginToken`, `completeSignIn` with the request's
   `stay`, `pid` and `tab`. A `kind: "create"` code for an address still without an account answers
   `{step: "create-account"}` and uses nothing up; sent again with the Terms it goes through `finishCreateAccount`, the
   tail it shares with the create-account link (rate limit, allowlist, use the row up, create the account, record the
   agreement, log in).
-- **Restore.** `GET /api/auth/verify-code/pending` answers `{email}` while the cookie's row is valid. The Log in card and
+- **Limits on wrong codes.** With so few codes, guessing is held back twice, and `checkLoginCode` checks a code and counts
+  a wrong one in one transaction, so parallel tries cannot pass a limit.
+  - *Per code*: the `ENV_LOGIN_TRY_LIMIT`-th wrong try (default 4) deletes the code's row and answers `code-used-up`; the
+    link stays valid.
+  - *Per address*: 10 wrong tries in 24 hours, over all codes, browsers and clients, refuse every code for the address,
+    the right one included (`address-limited`), so four tries at each of many emails lead nowhere. The times are in one
+    more `verification` row, `code-tries:` + an HMAC of the address's email key, which holds no readable address, expires
+    24 hours after the newest try and is not cleared by a login. Refused tries add nothing.
+  - *At the address limit* a send answers `notice` and the email carries a link but no code, with the same answer whether
+    or not the address has an account; the page shows the notice in place of the boxes. The link always works, so nobody
+    can lock another person out by entering wrong codes.
+- **Restore.** `GET /api/auth/verify-code/pending` answers `{email}` while the cookie's row is valid and the address is
+  under its limit. The Log in card and
   the Create Account page (`loginCard.js`, `createAccountCard.js`) ask it before `HumanCheck.gate`, so a reloaded page,
   or a phone that switched to its mail app and back, shows the address and the code boxes again without a second human
   check; Send again from there goes through the gate as any send. Both pages draw the boxes and the Create Account step
@@ -1919,14 +1934,14 @@ sequenceDiagram
   participant M as Mailbox
   B->>S: GET /api/auth/verify-code/pending
   S-->>B: 404 (no code waiting): the human check, then the card
-  B->>S: POST /api/auth/request-login-link {email} (Send Log in email)
+  B->>S: POST /api/auth/request-login-link {email} (Send one-time Login Code)
   S->>D: supersede the address's links and codes
   S->>D: magic-link row hash(t)#59; code row login-code:hash(v) {mac, linkId: hash(t)}
   S-->>B: 200 + Set-Cookie signin_binding=v
-  S->>M: code K7M9 and link …/api/auth/verify?token=t&bind=hash(v)
+  S->>M: code 7CAT and link …/api/auth/verify?token=t&bind=hash(v)
   B->>B: four boxes under the Email address, Send again
   B->>S: POST /api/auth/verify-code {code} (cookie v, same Origin)
-  S->>D: code row valid? link row hash(t) still there? mac matches?
+  S->>D: code row valid? link row hash(t) still there? address under its limit? mac matches?
   S->>D: delete the code row#59; mintLoginToken supersedes hash(t)
   S-->>B: {redirect} + session_token, signin_binding cleared
 ```

@@ -225,15 +225,16 @@ Decisions that are easy to get wrong:
 - **Code and link share a fate through `linkId`** (R4): a code is valid only while its link row exists (the magic-link
   row `hashToken(token)`, or `create-account:<hashToken(token)>`); using the link deletes that row, a new request
   supersedes it, and a correct code finishes through `mintLoginToken` (which supersedes the link) + `completeSignIn`.
-- **Where the code is made** (R5): since TWEAK02 four characters (`CODE_LENGTH`) from `CODE_ALPHABET` (a–z and 2–9
-  without `0`, `o`, `1`, `l`, `i`), drawn by `crypto.randomInt` in `issueLoginLink` and passed in the magic-link
+- **Where the code is made** (R5): since MEMORABLE-LOGIN-CODES a listed word, or a listed three-letter entry and a digit
+  (`generateLoginCode`, `src/auth/loginCodeWords.ts`), drawn by `crypto.randomInt` in `issueLoginLink` and passed in the magic-link
   `metadata`; `sendMagicLink` stores the row and calls `mailer.sendLoginLink(email, url, code)`. For an address with no
   account `request-login-link` issues the create-account token, stores the row and sets `signin_binding` too (R11, so the
   response does not reveal registration; the honeypot branch sets none). The minted-token path stores no code.
 - **Never stored readable or logged** (R6): `mac = HMAC-SHA256(ENV_BETTER_AUTH_SECRET, bindingHash + ":" + code)`,
   compared with `timingSafeEqual`; codes never go in a log, URL, subject or preheader.
-- **Tries** (R7): a wrong code increments `tries` under `SELECT … FOR UPDATE`; the fifth deletes the row
-  (`MAX_CODE_TRIES`). Separately `RATE_LIMITED.verifyCode` with a fixed `VERIFY_CODE_CHECKS_PER_WINDOW = 10` per client
+- **Tries** (R7): since MEMORABLE-LOGIN-CODES `checkLoginCode` counts a wrong code for the code (`ENV_LOGIN_TRY_LIMIT`,
+  default 4, the last deleting the row) and for its address (10 in 24 hours, a `code-tries:` row) in one transaction.
+  Separately `RATE_LIMITED.verifyCode` with a fixed `VERIFY_CODE_CHECKS_PER_WINDOW = 10` per client
   in the email window, the existing 429.
 - **`POST /api/auth/verify-code`** (R8): `nativeOnly`, same-origin check, no human check; body
   `{code, acceptedTerms?, termsVersion?}`; `stay`, `pid`, `tab` come from the row. Login: `isAllowed`, delete the row,
@@ -1958,6 +1959,7 @@ All runtime configuration comes from `ENV_*` environment variables:
 | `ENV_ALLOWED_EMAILS` | unset | Pre-launch allowlist: comma-separated addresses allowed to create an account and log in, compared by email key, or patterns holding `*` (any characters except `@`, e.g. `*@crowdpoll.vote`) matched against the email key; `ENV_ADMINS` addresses always are. Unset or empty → off (everyone). An invalid entry, or a pattern without one `@`, stops the app; startup logs only the counts (`2 addresses, 1 pattern; 3 administrators always allowed`). Production: `allowed_emails` in the git-ignored `infra/secrets.auto.tfvars`, never in a committed file; the templates carry it empty |
 | `ENV_EMAIL_RATE_LIMIT_WINDOW_MINUTES` | `15` | Rate-limit window for email-sending endpoints, in **minutes** (not ms or seconds, unlike the intervals above) |
 | `ENV_EMAIL_RATE_LIMIT_MAX_REQUESTS_PER_WINDOW` | `2` | Requests allowed per client in that window. Lower the window and raise this while testing login — the defaults lock you out for 15 minutes after two login links |
+| `ENV_LOGIN_TRY_LIMIT` | `4` | Wrong tries that use up one emailed login code, from 1 to 10; anything else stops the app. Apart from it, an address is refused every code after 10 wrong tries in 24 hours, and only the emailed link logs in |
 | `ENV_MAX_INVITATIONS_PER_DAY` | `200` | Invitation and reminder emails one poll creator may send in any rolling 24 hours, counted across all their polls; what does not fit waits as `Not sent yet` and goes as the window frees up. Lower it (e.g. `3`) to see the limit while testing |
 | `ENV_MAX_PRIVATE_POLL_VOTERS` | `100` | Voter ceiling on a private poll — both the limit a blank field means and the largest value enterable. Lower it (e.g. `10`) to fill a test poll in a few votes |
 | `ENV_PARTICIPANTS_VIEWPORT_SIZE` | `10` | Rows per page in the admin poll card's `Invitees` list (an "Only people you invite" poll), sent to the browser as `participantsViewportSize` on `GET /api/config`. Lower it (e.g. `3`) to make paging visible with a handful of invitees |
